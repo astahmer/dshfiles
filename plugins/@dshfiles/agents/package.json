@@ -20,6 +20,10 @@
     "./contract": {
       "types": "./src/contract.ts",
       "default": "./dist/contract.js"
+    },
+    "./agent-activity": {
+      "types": "./src/agent-activity.ts",
+      "default": "./dist/agent-activity.js"
     }
   },
   "scripts": {

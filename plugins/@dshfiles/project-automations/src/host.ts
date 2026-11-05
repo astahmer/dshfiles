@@ -16,6 +16,7 @@ import { runScheduler } from './scheduler.js'
 import { projectAutomationsSettings } from './settings.js'
 import { handleWebhook, WEBHOOK_PATH, WebhookGuards } from './webhook-route.js'
 import { WebhookReplayStore } from './webhook-replay-store.js'
+import { PublicWebhooks } from './public-webhooks.js'
 
 const PACKAGE_ID = '@dshfiles/project-automations'
 
@@ -48,8 +49,15 @@ const ProjectsLive = Layer.effect(
 /** Where the Host web server answers, so a webhook path becomes a URL the user can copy. */
 const OriginLive = Layer.effect(
   AutomationOrigin,
-  Effect.map(hostService('webServer'), web => AutomationOrigin.of({ origin: Effect.sync(() => (web.port === undefined ? null : web.getOrigin())) })),
-)
+  Effect.gen(function* () {
+    const web = yield* hostService('webServer')
+    const published = yield* PublicWebhooks
+    // The public URL from Settings › Public access when it publishes the webhooks; the web server's own origin otherwise.
+    return AutomationOrigin.of({
+      origin: Effect.map(published.publicOrigin, publicOrigin => publicOrigin ?? (web.port === undefined ? null : web.getOrigin())),
+    })
+  }),
+).pipe(Layer.provideMerge(PublicWebhooks.layer), Layer.provide(projectAutomationsSettingsLayer))
 
 /** Serve `/automations/webhook/<id>` on the Host web server while the plugin is active. */
 const WebhookRouteLive = Layer.effectDiscard(

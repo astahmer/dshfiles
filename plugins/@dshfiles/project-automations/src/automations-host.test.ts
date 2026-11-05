@@ -10,6 +10,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { ApiHostInput } from '@dshfiles/dshx/api'
 import { createHostApiClient, defineHost, pluginStorage } from '@dshfiles/dshx/host'
 import { createTestHost } from '@dshfiles/dshx/testing'
+import { publicAccessApi } from '@dshfiles/public-access/api'
 import { recordSpans } from '@dshfiles/dshx/tracing'
 import { sessionsApi } from '@dshfiles/session-controller/sessions-api'
 import { afterEach, expect, it } from 'vitest'
@@ -43,7 +44,7 @@ const eventually = async <A>(read: () => Promise<A | undefined>, timeoutMs = 5_0
 }
 
 /** The sessions owner stands in for session-controller; the secret port stands in for the Secret Catalog. */
-const fixture = async (input: { readonly githubDeliveryWindowHours?: number } = {}) => {
+const fixture = async (input: { readonly githubDeliveryWindowHours?: number; readonly publicUrl?: string } = {}) => {
   const root = await mkdtemp(join(tmpdir(), 'project-automations-'))
   const host = await createTestHost()
   cleanups.push(async () => {
@@ -121,6 +122,36 @@ const fixture = async (input: { readonly githubDeliveryWindowHours?: number } = 
     }),
     { packageId: '@dshfiles/session-controller' },
   )
+  const exposed: Array<{ readonly prefix: string; readonly target: string; readonly owner: string }> = []
+  if (input.publicUrl !== undefined) {
+    const publicUrl = input.publicUrl
+    const status = () => ({
+      provider: 'cloudflare-quick',
+      state: 'ready' as const,
+      publicUrl,
+      message: null,
+      verifiedAt: 1,
+      router: { state: 'listening' as const, host: '127.0.0.1', port: 8796, message: null },
+      routes: exposed.map(route => ({ ...route, expiresAt: Number.MAX_SAFE_INTEGER })),
+    })
+    await host.mount(
+      defineHost({
+        name: '@dshfiles/public-access',
+        apis: [
+          publicAccessApi.host({
+            status,
+            expose: ({ input: request, caller }) => {
+              exposed.push({ prefix: request.prefix, target: request.target, owner: caller.kind === 'plugin' ? caller.packageId : caller.kind })
+              return status()
+            },
+            withdraw: status,
+            restart: status,
+          }),
+        ],
+      }),
+      { packageId: '@dshfiles/public-access' },
+    )
+  }
   let plugin = await host.mount(automationsHost, { packageId: '@dshfiles/project-automations' })
   const restart = async () => {
     await plugin.dispose()
@@ -149,6 +180,7 @@ const fixture = async (input: { readonly githubDeliveryWindowHours?: number } = 
     references,
     restart,
     routes,
+    exposed,
     automations: createHostApiClient(ctx, automationsApi, '@acme/automations-test'),
     /** Change a stored record directly, as a browser write or a Host that was down would leave it. */
     rewrite: async (id: string, change: (record: AutomationRecord) => AutomationRecord) => {
@@ -271,6 +303,19 @@ it('starts one thread for the latest missed occurrence when a schedule is due, a
   await backdate(5)
   await new Promise(resolve => setTimeout(resolve, 400))
   expect(created).toHaveLength(2)
+})
+
+it('publishes /automations/webhook through Public access and hands out the public webhook URL', async () => {
+  const { automations, exposed } = await fixture({ publicUrl: 'https://brave-route.trycloudflare.com' })
+  await eventually(async () => (exposed.length > 0 ? true : undefined))
+  expect(exposed[0]).toEqual({ prefix: '/automations/webhook', target: 'http://127.0.0.1:3080', owner: '@dshfiles/project-automations' })
+  const saved = await automations.save({
+    title: 'Grok routine',
+    projectId: 'project-1',
+    prompt: 'Grok says: {{body.text}}',
+    trigger: { kind: 'webhook', secretRef: 'secret:HOOK' },
+  })
+  expect(saved.webhookUrl).toBe(`https://brave-route.trycloudflare.com/automations/webhook/${saved.id}`)
 })
 
 it('starts a thread from a signed webhook with a templated prompt and refuses forged, replayed and excess requests', async () => {

@@ -85,7 +85,11 @@ const runPnpm = async (profileRoot: string, homeRoot: string, args: readonly str
       child.once('error', handleError)
       child.once('close', handleClose)
     })
-    if (status !== 0) throw new Error(`pnpm ${args[0] ?? 'command'} exited with code ${String(status)}.`)
+    if (status !== 0) {
+      // The last lines say why (a peer or lockfile error, a missing package); without them the failure has no next step.
+      const tail = output.trim().split('\n').slice(-8).join('\n').replaceAll(homeRoot, '[scratch-home]')
+      throw new Error(`pnpm ${args[0] ?? 'command'} exited with code ${String(status)}.${tail === '' ? '' : `\n${tail}`}`)
+    }
     return output.trim()
   } finally {
     await stopOwnedProcess(child)

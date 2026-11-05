@@ -1,6 +1,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
+import { createHostApiClient } from '@dshfiles/dshx/host'
 import { createTestHost, type TestHost } from '@dshfiles/dshx/testing'
+import { recordSpans } from '@dshfiles/dshx/tracing'
+import { mcpServersApi } from './api.js'
 import * as Schema from 'effect/Schema'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import mcpServersHost from './host.js'
@@ -213,5 +216,33 @@ describe('MCP manager wire failures', () => {
     },
   ])('$name fails with its domain code and message', async ({ method, input, code, message }) => {
     expect(await call(method, input)).toEqual({ ok: false, error: { code, message } })
+  })
+})
+
+describe('OAuth access for other Host plugins', () => {
+  it('hands a signed-in token to a Host plugin, refuses a browser caller, and names the fix for a server without OAuth', async () => {
+    const state = await authorize()
+    expect((await callback(`state=${state}&code=authorization-code`)).status).toBe(200)
+    const fromBrowser = await call('oauthAccess', { id: 'oauth-server' })
+    expect(fromBrowser).toMatchObject({ ok: false, error: { code: 'mcp-oauth-plugin-only' } })
+    const plugin = createHostApiClient(host.ctx, mcpServersApi, '@dshfiles/mcp-events')
+    await expect(plugin.oauthAccess({ id: 'oauth-server' })).resolves.toMatchObject({ url: `${providerBase}/mcp`, accessToken: 'access-token' })
+    await expect(plugin.oauthAccess({ id: 'plain-server' })).rejects.toMatchObject({ remoteCode: 'mcp-oauth-not-supported' })
+  })
+
+  it('reconnects the tool client when a Host plugin call refreshes the token, and not when the token is still fresh', async () => {
+    const state = await authorize()
+    expect((await callback(`state=${state}&code=authorization-code`)).status).toBe(200)
+    // Servers such as the Discord bridge revoke the old access token on refresh, so the tool connection must follow.
+    for (const [key, record] of grants)
+      if (record.kind === 'grant') grants.set(key, { ...record, payload: { ...Object(record.payload), expiresAt: Date.now() } })
+    const plugin = createHostApiClient(host.ctx, mcpServersApi, '@dshfiles/mcp-events')
+    using recorder = recordSpans()
+    const before = tokenRequests.length
+    await plugin.oauthAccess({ id: 'oauth-server' })
+    expect(tokenRequests.length).toBe(before + 1)
+    expect(recorder.spans.filter(span => span.name === 'mcp servers reconcile request')).toHaveLength(1)
+    await plugin.oauthAccess({ id: 'oauth-server' })
+    expect(recorder.spans.filter(span => span.name === 'mcp servers reconcile request')).toHaveLength(1)
   })
 })

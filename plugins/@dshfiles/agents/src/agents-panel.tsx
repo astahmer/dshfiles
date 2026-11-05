@@ -1,6 +1,6 @@
 import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
-import { useApi } from '@dshfiles/dshx/client'
+import { useApi, useRegistry } from '@dshfiles/dshx/client'
 import { EntityList, EntityRow } from '@dshfiles/plugin-ui/components/entity-row'
 import { EmptyState, Page, PageSection } from '@dshfiles/plugin-ui/components/page'
 import {
@@ -34,6 +34,7 @@ import { agentEditorMachine, type AgentEditorSelection } from './agent-editor-ma
 import { AgentFocusModel } from './agent-focus.js'
 import { AGENT_TEMPLATES, AgentEditor, type AgentFix, type AgentTemplate } from './agent-editor.js'
 import { AgentEditorForm, agentFieldId } from './agent-editor-form.js'
+import { AgentActivitySources } from './agent-activity.js'
 import { AgentSavePlans, type AgentSavePlan, type ProjectDefaults } from './agent-save-plan.js'
 import { AgentList, AgentName, AgentTemplates } from './agent-list.js'
 import { AgentStartDialog } from './agent-start-dialog.js'
@@ -107,7 +108,9 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
 
   const [editor, sendEditor, editorActor] = useMachine(agentEditorMachine)
   const [draft, setDraft] = useState<AgentDraft>(() => AgentEditor.draftOf(null))
-  const [tab, setTab] = useState<'settings' | 'threads'>('settings')
+  // 'settings', 'threads', or the id of an activity source (another plugin's tab, such as MCP events).
+  const [tab, setTab] = useState<string>('settings')
+  const activitySources = useRegistry(AgentActivitySources)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [attempted, setAttempted] = useState(false)
   /** The projects this agent should be the default of, once the person touched the picker; null follows the Host. */
@@ -337,6 +340,8 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
     queryKey: [AGENTS_QUERY_ROOT, 'threads', selectedHandle ?? ''],
     queryFn: () => props.loadThreads(selectedHandle ?? ''),
     enabled: selectedHandle !== null,
+    // Events and dispatches add threads while the page is open: keep the open Threads tab current.
+    refetchInterval: tab === 'threads' ? 10_000 : false,
   })
   const agentThreadIds = (threads.data ?? []).map(thread => thread.sessionId)
   const schedules = useQuery({
@@ -408,6 +413,7 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
             pendingHandles={toggling}
             routeLabel={routeLabel}
             actions={listActions}
+            badges={handle => activitySources.map(source => <source.Badge key={source.id} handle={handle} />)}
           />
           {list.isError ? (
             <EntityList>
@@ -523,7 +529,11 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
               >
                 <Tabs
                   value={tab}
-                  onValueChange={value => setTab(value === 'threads' ? 'threads' : 'settings')}
+                  onValueChange={value => {
+                    const next = value === 'threads' || activitySources.some(source => source.id === value) ? value : 'settings'
+                    setTab(next)
+                    if (next === 'threads') void threads.refetch()
+                  }}
                   className="dshx:flex dshx:min-h-0 dshx:flex-1 dshx:flex-col dshx:gap-2"
                 >
                   {current === null ? null : (
@@ -534,6 +544,12 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
                       <TabsTrigger value="threads" className="dshx:flex-none">
                         Threads <span className="dshx:text-xs dshx:text-muted-foreground dshx:tabular-nums">{current.threadCount}</span>
                       </TabsTrigger>
+                      {activitySources.map(source => (
+                        <TabsTrigger key={source.id} value={source.id} className="dshx:flex-none dshx:gap-1.5">
+                          {source.label}
+                          <source.Badge handle={current.handle} />
+                        </TabsTrigger>
+                      ))}
                     </TabsList>
                   )}
                   <TabsContent value="settings" className="dshx:min-h-0 dshx:flex-1 dshx:overflow-y-auto">
@@ -580,6 +596,13 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
                       />
                     </TabsContent>
                   )}
+                  {current === null
+                    ? null
+                    : activitySources.map(source => (
+                        <TabsContent key={source.id} value={source.id} className="dshx:min-h-0 dshx:flex-1 dshx:overflow-y-auto">
+                          <source.Panel handle={current.handle} openThread={props.openThread} />
+                        </TabsContent>
+                      ))}
                 </Tabs>
               </PageSection>
 

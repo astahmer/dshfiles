@@ -321,6 +321,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 3
     },
     {
+      "name": "mcp-events",
+      "description": "Event inbox for long-running DSH threads: MCP Events webhook subscriptions and generic webhooks (Grok routines, CI, anything that POSTs) wake a bound thread with the events.",
+      "ui": true,
+      "features": 2
+    },
+    {
       "name": "mcp-servers",
       "description": "Manage profile-wide MCP server configurations and native DSH MCP clients.",
       "ui": true,
@@ -433,6 +439,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "description": "Save and reuse shared prompt snippets.",
       "ui": true,
       "features": 5
+    },
+    {
+      "name": "public-access",
+      "description": "Publish the routes plugins register (MCP events webhooks…) through a Cloudflare tunnel, Tailscale Funnel/Serve or a manual URL, with a supervised tunnel process and a reachability probe.",
+      "ui": true,
+      "features": 1
     },
     {
       "name": "pull-requests",
@@ -17586,6 +17598,77 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       }
     },
     {
+      "key": "mcp-events#mcp-events-subscriptions",
+      "plugin": "mcp-events",
+      "id": "mcp-events-subscriptions",
+      "title": "Wake a long-running thread with MCP Events",
+      "summary": "A thread subscribes to an event of a configured MCP Events server (SEP-3415, Final). Push delivery (events/stream) is used when the server offers it: one held stream per subscription, heartbeat liveness, cursor resume with jittered reconnect, no public URL. Otherwise webhook del…",
+      "destination": "none",
+      "currentSurface": "host: push streams and the webhook receiver; tools mcp_events_status, mcp_events_catalog, mcp_events_subscribe, mcp_events_remove",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "mcp-events#mcp-events-settings",
+      "plugin": "mcp-events",
+      "id": "mcp-events-settings",
+      "title": "See and remove event subscriptions",
+      "summary": "Settings › MCP events shows how events arrive (push streams need nothing; webhook mode shows the receiver and the public URL it uses), lists every subscription with its thread, delivery mode, count and last error, and removes one (closing its stream or unsubscribing). Generic we…",
+      "destination": "settings",
+      "currentSurface": "settings: MCP events",
+      "reach": [
+        {
+          "text": "seed tool-call-thread",
+          "action": "seed",
+          "by": null,
+          "name": null,
+          "value": "tool-call-thread"
+        },
+        {
+          "text": "click button \"Account menu\"",
+          "action": "click",
+          "by": "button",
+          "name": "Account menu",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Settings*\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Settings*",
+          "value": null
+        },
+        {
+          "text": "click button \"MCP events\"",
+          "action": "click",
+          "by": "button",
+          "name": "MCP events",
+          "value": null
+        },
+        {
+          "text": "expect region \"Event routes\"",
+          "action": "expect",
+          "by": "region",
+          "name": "Event routes",
+          "value": null
+        }
+      ],
+      "reachNarrow": null,
+      "onboarding": {
+        "prerequisites": [
+          "account"
+        ],
+        "firstAction": "Ask a thread to watch an event: it lists a server's events with mcp_events_catalog and subscribes with mcp_events_subscribe.",
+        "doneWhen": "The subscription is listed in Settings › MCP events and its events arrive in the thread.",
+        "open": {
+          "settings": {
+            "section": "dshfiles-mcp-events"
+          }
+        }
+      }
+    },
+    {
       "key": "mcp-servers#server-configuration",
       "plugin": "mcp-servers",
       "id": "server-configuration",
@@ -20682,6 +20765,55 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       ],
       "reachNarrow": null,
       "onboarding": null
+    },
+    {
+      "key": "public-access#public-access-tunnel",
+      "plugin": "public-access",
+      "id": "public-access-tunnel",
+      "title": "Publish plugin routes through Cloudflare, Tailscale or a manual URL",
+      "summary": "One loopback router serves only the path prefixes Host plugins expose with a renewed lease (MCP events publishes /hooks) and a probe path; every other path is 404, so the DSH UI is never published. The provider the user picks in Settings › Public access publishes that router: a…",
+      "destination": "settings",
+      "currentSurface": "settings: Public access; tools public_access_status, public_access_restart",
+      "reach": [
+        {
+          "text": "click button \"Account menu\"",
+          "action": "click",
+          "by": "button",
+          "name": "Account menu",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Settings*\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Settings*",
+          "value": null
+        },
+        {
+          "text": "click button \"Public access\"",
+          "action": "click",
+          "by": "button",
+          "name": "Public access",
+          "value": null
+        },
+        {
+          "text": "expect region \"Public access status\"",
+          "action": "expect",
+          "by": "region",
+          "name": "Public access status",
+          "value": null
+        }
+      ],
+      "reachNarrow": null,
+      "onboarding": {
+        "firstAction": "Open Settings › Public access and pick a provider, such as a Cloudflare quick tunnel.",
+        "doneWhen": "The status says ready and shows a public URL.",
+        "open": {
+          "settings": {
+            "section": "dshfiles-public-access"
+          }
+        }
+      }
     },
     {
       "key": "pull-requests#github-pull-request-links",

@@ -13,7 +13,7 @@ import { Spinner } from '@dshfiles/plugin-ui/components/ui/spinner'
 import { Switch } from '@dshfiles/plugin-ui/components/ui/switch'
 import { CopyIcon, EllipsisIcon, SendIcon, TrashIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
-import { memo, useState } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 
 import type { AgentTemplate } from './agent-editor.js'
 import type { Agent } from './agent.js'
@@ -57,6 +57,8 @@ const AgentListRows = (props: {
   readonly pendingHandles: ReadonlySet<string>
   readonly routeLabel: (agent: Agent) => string
   readonly actions: AgentListActions
+  /** Markers other plugins add beside an agent's handle (MCP events: "listening"). */
+  readonly badges?: (handle: string) => ReactNode
 }): JSX.Element => {
   const [query, setQuery] = useState('')
   const visible = props.agents.filter(agent => matches(agent, query))
@@ -78,7 +80,12 @@ const AgentListRows = (props: {
             className={cn(!agent.enabled && 'dshx:[&_[data-slot=entity-row-title]]:text-muted-foreground')}
             onSelect={() => props.actions.select(agent.handle)}
             heading={<AgentName glyph={agent.glyph} name={agent.name} />}
-            meta={<span className="dshx:font-mono">@{agent.handle}</span>}
+            meta={
+              <span className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-1.5">
+                <span className="dshx:font-mono">@{agent.handle}</span>
+                {props.badges?.(agent.handle)}
+              </span>
+            }
             description={`${agent.enabled ? props.routeLabel(agent) : 'Off · mentions ignore it'}${agent.threadCount > 0 ? ` · ${plural(agent.threadCount, 'thread')}` : ''}`}
             trailing={
               <>

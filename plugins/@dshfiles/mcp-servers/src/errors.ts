@@ -20,6 +20,16 @@ export class OAuthNotSupported extends Schema.TaggedError<OAuthNotSupported>()(
   }
 }
 
+export class OAuthNotSignedIn extends Schema.TaggedError<OAuthNotSignedIn>()(
+  'OAuthNotSignedIn',
+  { id: Schema.String, cause: Schema.optional(Schema.Defect()) },
+  { dshxWireCode: 'mcp-oauth-not-signed-in' },
+) {
+  override get message(): string {
+    return `MCP server ${this.id} is not signed in, or its sign-in expired. Sign in again in MCP Servers › ${this.id}.`
+  }
+}
+
 export class OAuthRegistrationUnsupported extends Schema.TaggedError<OAuthRegistrationUnsupported>()(
   'OAuthRegistrationUnsupported',
   { id: Schema.String, cause: Schema.optional(Schema.Defect()) },

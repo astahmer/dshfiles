@@ -31,6 +31,7 @@
   "dependencies": {
     "@dshfiles/credential-port": "workspace:*",
     "@dshfiles/plugin-ui": "workspace:*",
+    "@dshfiles/public-access": "workspace:*",
     "@dshfiles/session-controller": "workspace:*",
     "@dshfiles/shared-runtime": "workspace:*",
     "@dshfiles/thread-sidebar": "workspace:*",

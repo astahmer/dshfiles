@@ -55,8 +55,10 @@ const SECTION_PLACEMENT: Readonly<Record<string, Placement>> = {
   'ai-accounts': { group: 'models', label: 'AI accounts', order: 5 },
   'agent-presets': { group: 'agents', order: 10 },
   'dshfiles-mcp-endpoint': { group: 'tools', order: 20 },
+  'dshfiles-mcp-events': { group: 'tools', label: 'MCP events', order: 21 },
   'dshfiles-new-thread': { group: 'projects', order: 0 },
   'dshfiles-network-access': { group: 'hosts', order: 20 },
+  'dshfiles-public-access': { group: 'hosts', label: 'Public access', order: 21 },
   plugins: { group: 'plugins', order: 0 },
   [DSHFILES_PLUGINS_SECTION_ID]: { group: 'plugins', label: 'Plugins by category', order: 2 },
   // thread-sidebar's Update DSH (fetch, What's new, sync and rebuild, then Restart when idle).
@@ -156,6 +158,7 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   subagent: { group: 'agents', label: 'Subagents', order: 20 },
   'subagent-model-selection-settings': { group: 'agents', label: 'Subagent models', order: 21 },
   // Tools & MCP
+  'dshfiles-mcp-events': { group: 'tools', entry: 'dshfiles-mcp-events' },
   'dshfiles-web-search-brave': { group: 'tools', label: 'Web search (Brave)', order: 30 },
   'web-search-deepseek': { group: 'tools', label: 'Web search (DeepSeek)', order: 31 },
   'web-deepseek-api': { group: 'tools', label: 'DeepSeek web API', order: 32 },
@@ -170,6 +173,7 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   // Hosts & network
   web: { group: 'hosts', label: 'Web server', order: 30 },
   'dshfiles-multi-host': { group: 'hosts', label: 'Hosts', order: 10 },
+  'dshfiles-public-access': { group: 'hosts', entry: 'dshfiles-public-access' },
   // Security
   'secret-catalog': { group: 'security', label: 'Secrets', order: 0 },
   'dshfiles-policies': { group: 'security', label: 'Policies', order: 10 },
