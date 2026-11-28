@@ -486,7 +486,8 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                 // Round 5 U6: an empty catalog is sized to its message, not to a list it does not have.
                 catalogEmpty
                   ? 'dshx:h-auto'
-                  : 'dshx:h-[min(26rem,var(--radix-popover-content-available-height))] dshx:@max-pane-compact:h-[min(calc(72dvh-2rem),var(--radix-popover-content-available-height,100dvh))]',
+                  : // Round 8 X1: 32rem, so the details with an open chain (11, 23) fit without scrolling.
+                    'dshx:h-[min(32rem,var(--radix-popover-content-available-height))] dshx:@max-pane-compact:h-[min(calc(72dvh-2rem),var(--radix-popover-content-available-height,100dvh))]',
               )}
               data-model-picker-surface
             >

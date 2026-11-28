@@ -20,7 +20,9 @@ describe('details body under its header (council picker round 4, T10)', () => {
     expect(fallbacks).toMatch(/if \(!props\.expanded\) opening\.current = true/u)
     expect(fallbacks.match(/onClick=\{toggle\}/gu) ?? []).toHaveLength(2)
     // Round 7 W2: it lands a section heading under the line, following the chain as it loads.
-    expect(fallbacks).toContain("if (plan.top !== body.scrollTop) body.scrollTo({ top: plan.top, behavior: 'auto' })")
+    // Round 8 X1: it shows the whole editor, landing on a boundary, and never adds room.
+    expect(fallbacks).toContain("if (top !== body.scrollTop) body.scrollTo({ top, behavior: 'auto' })")
+    expect(fallbacks).not.toContain('paddingBottom')
     expect(fallbacks).toContain('const observer = new ResizeObserver(reveal)')
   })
 

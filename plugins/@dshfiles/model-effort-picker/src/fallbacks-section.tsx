@@ -112,21 +112,19 @@ export const FallbackList = (props: {
     const element = section.current
     const body = element?.closest('[data-model-details-body]')
     if (element === null || element === undefined || !(body instanceof HTMLElement)) return
-    // Round 6 V2, round 7 W2: show what opening revealed (the first route, or Add fallback's whole 44 pt target), but
-    // land on a section heading 12 px under the header line, never on a row cut in half. The chain can arrive a moment
-    // after the section opens, so the reveal runs again as the section grows, for a short while.
+    // Round 8 X1: show the whole editor down to its last control (the Add fallback / Reset row), scrolling the least
+    // amount that does, with the top landing on a heading or row boundary under the line (never mid-row). The body never
+    // grows for it. The chain can arrive a moment after the section opens, so the reveal follows it for a short while.
     const reveal = (): void => {
-      const target = element.querySelector('[data-model-fallback-rung]') ?? element.querySelector('[data-model-fallback-add]')
+      const target = element.querySelector('[data-model-fallback-end]') ?? element
       const box = body.getBoundingClientRect()
-      const plan = FallbackReveal.plan({
+      const top = FallbackReveal.plan({
         scrollTop: body.scrollTop,
         maxScroll: body.scrollHeight - body.clientHeight,
-        below: (target ?? element).getBoundingClientRect().bottom - box.bottom,
-        headings: [...body.querySelectorAll('[data-model-section-heading]')].map(heading => heading.getBoundingClientRect().top - box.top),
+        below: target.getBoundingClientRect().bottom - (box.bottom - FallbackReveal.BOTTOM_FADE),
+        boundaries: [...body.querySelectorAll(FallbackReveal.BOUNDARIES)].map(row => row.getBoundingClientRect().top - box.top),
       })
-      // A short body cannot scroll a heading up to the line: give it just that much room below, until Fallbacks closes.
-      if (plan.room > 0) body.style.paddingBottom = `${String(plan.room)}px`
-      if (plan.top !== body.scrollTop) body.scrollTo({ top: plan.top, behavior: 'auto' })
+      if (top !== body.scrollTop) body.scrollTo({ top, behavior: 'auto' })
     }
     reveal()
     if (typeof ResizeObserver === 'undefined') return
@@ -138,42 +136,64 @@ export const FallbackList = (props: {
       observer.disconnect()
     }
   }, [props.expanded])
-  useEffect(() => {
-    if (props.expanded) return
-    const body = section.current?.closest('[data-model-details-body]')
-    if (body instanceof HTMLElement) body.style.paddingBottom = ''
-  }, [props.expanded])
 
   return (
     <section aria-label="Fallbacks" className="dshx:mt-3 dshx:flex dshx:flex-col dshx:gap-1" data-model-fallbacks ref={section}>
-      {/* Round 4 T10: the label, its chevron and its help icon sit together on the inspector's left edge, as effort's do. */}
-      <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-1" data-model-section-heading>
-        <button
-          aria-controls={listId}
-          aria-expanded={props.expanded}
-          className="dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:rounded-md dshx:px-0 dshx:text-left dshx:text-xs dshx:font-medium dshx:outline-none dshx:hover:text-foreground dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:pointer-coarse:h-11"
-          data-model-fallbacks-toggle
-          onClick={toggle}
-          type="button"
-        >
-          <span className="dshx:truncate">
-            Fallbacks <span className="dshx:font-normal dshx:text-muted-foreground">· {summary}</span>
-          </span>
-        </button>
-        <InfoHint description="Routes tried in order when this model request fails under Priority distribution." label="About fallbacks" />
-        {/* The rest of the row opens it too, for the pointer only (round 5 U15: not a nameless button); the labelled toggle
+      {count === 0 ? (
+        <>
+          {/* Round 8 X1: with no route the row carries Add fallback itself, so nothing needs to open or scroll. */}
+          <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-1" data-model-fallback-end data-model-section-heading>
+            <span className="dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:truncate dshx:text-xs dshx:font-medium dshx:pointer-coarse:h-11">
+              Fallbacks <span className="dshx:ml-1 dshx:font-normal dshx:text-muted-foreground">· none</span>
+            </span>
+            <InfoHint description="Routes tried in order when this model request fails under Priority distribution." label="About fallbacks" />
+            <span className="dshx:flex-1" />
+            <Button
+              className="dshx:h-7 dshx:gap-1 dshx:px-0! dshx:text-xs dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11 dshx:mr-1.75 dshx:pointer-coarse:mr-1.5"
+              data-model-fallback-add
+              disabled={props.disabled || !props.canAdd}
+              onClick={props.onAdd}
+              size="xs"
+              variant="ghost"
+            >
+              <PlusIcon aria-hidden="true" className="dshx:size-3.5" />
+              Add fallback
+            </Button>
+          </div>
+          <p className="dshx:hidden dshx:text-xs dshx:text-pretty dshx:text-muted-foreground dshx:pointer-coarse:block" data-model-fallbacks-help>
+            If this model fails, DSH tries these in order.
+          </p>
+        </>
+      ) : (
+        <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-1" data-model-section-heading>
+          {/* Round 4 T10: the label, its chevron and its help icon sit together on the inspector's left edge, as effort's do. */}
+          <button
+            aria-controls={listId}
+            aria-expanded={props.expanded}
+            className="dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:rounded-md dshx:px-0 dshx:text-left dshx:text-xs dshx:font-medium dshx:outline-none dshx:hover:text-foreground dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:pointer-coarse:h-11"
+            data-model-fallbacks-toggle
+            onClick={toggle}
+            type="button"
+          >
+            <span className="dshx:truncate">
+              Fallbacks <span className="dshx:font-normal dshx:text-muted-foreground">· {summary}</span>
+            </span>
+          </button>
+          <InfoHint description="Routes tried in order when this model request fails under Priority distribution." label="About fallbacks" />
+          {/* The rest of the row opens it too, for the pointer only (round 5 U15: not a nameless button); the labelled toggle
             carries the state for assistive tech and the keyboard. */}
-        <span
-          aria-hidden="true"
-          className="dshx:flex dshx:h-8 dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:justify-end dshx:rounded-md dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:pointer-coarse:h-11 dshx:pr-1.75 dshx:pointer-coarse:pr-1.5"
-          data-model-fallbacks-chevron
-          onClick={toggle}
-        >
-          <ChevronRightIcon aria-hidden="true" className={cn('dshx:size-3.5 dshx:shrink-0 dshx:text-muted-foreground', props.expanded && 'dshx:rotate-90')} />
-        </span>
-      </div>
+          <span
+            aria-hidden="true"
+            className="dshx:flex dshx:h-8 dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:justify-end dshx:rounded-md dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:pointer-coarse:h-11 dshx:pr-1.75 dshx:pointer-coarse:pr-1.5"
+            data-model-fallbacks-chevron
+            onClick={toggle}
+          >
+            <ChevronRightIcon aria-hidden="true" className={cn('dshx:size-3.5 dshx:shrink-0 dshx:text-muted-foreground', props.expanded && 'dshx:rotate-90')} />
+          </span>
+        </div>
+      )}
 
-      {props.expanded ? (
+      {props.expanded && count > 0 ? (
         <div className="dshx:flex dshx:flex-col dshx:gap-1" id={listId}>
           {/* Round 5 U11: on touch the help icon is hidden, so the chain says what it is. */}
           <p className="dshx:hidden dshx:text-xs dshx:text-pretty dshx:text-muted-foreground dshx:pointer-coarse:block" data-model-fallbacks-help>
@@ -324,7 +344,7 @@ export const FallbackList = (props: {
           )}
 
           {/* Add fallback is always the first action under the list, wherever the list ends. */}
-          <div className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-1">
+          <div className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-1" data-model-fallback-end>
             <Button
               className="dshx:h-7 dshx:gap-1 dshx:px-0! dshx:text-xs dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11"
               data-model-fallback-add
@@ -339,6 +359,7 @@ export const FallbackList = (props: {
             {props.threadChain ? (
               <Button
                 className="dshx:h-7 dshx:shrink-0 dshx:px-2 dshx:text-xs dshx:text-muted-foreground dshx:pointer-coarse:h-11"
+                data-model-fallback-reset
                 disabled={props.disabled}
                 onClick={props.onUseDefault}
                 size="xs"
@@ -415,32 +436,29 @@ export class FallbackFocus {
   }
 }
 
-/** Where the reveal scrolls the details body, and the room it adds below (round 7 W2). */
-export interface RevealPlan {
-  readonly top: number
-  readonly room: number
-}
-
-/** Where to scroll the details body so what opening Fallbacks revealed shows (round 6 V2): the nearest position. */
+/** Where to scroll the details body so the opened Fallbacks editor shows whole (round 6 V2, round 7 W2, round 8 X1). */
 export class FallbackReveal {
-  /** The heading's distance under the header line once snapped (the body's 12 px top fade sits above it). */
+  /** A boundary's distance under the header line once snapped (the body's 12 px top fade sits above it). */
   static readonly HEADING_GAP = 12
+  /** The body's bottom fade: a control must end above it. */
+  static readonly BOTTOM_FADE = 8
   /** How long after opening the reveal follows the section's growth (the chain loading in). */
   static readonly SETTLE_MS = 1_500
+  /** The rows and headings a scroll may land on. */
+  static readonly BOUNDARIES =
+    '[data-model-section-heading], [data-model-account], [data-model-account-single], [data-model-effort-options], [data-model-effort-help], [data-model-fast-row], [data-model-fallback-rung], [data-model-fallbacks-help], [data-model-fallback-policy], [data-model-fallback-end]'
 
   /**
-   * Round 7 W2: where to scroll so the target (`below`: how far its bottom is under the body's) shows while a section
-   * heading sits 12 px under the line: the least such heading snap that shows it whole, else the furthest heading; and
-   * the room the body must add below when it cannot scroll that far. Nothing changes when the target already shows.
+   * The least scroll that shows the target whole (`below`: how far its bottom is under the body's fade) with a row or
+   * heading boundary 12 px under the line; the end of the body when no boundary fits. Unchanged when it already shows.
    */
-  static plan(input: { readonly scrollTop: number; readonly maxScroll: number; readonly below: number; readonly headings: readonly number[] }): RevealPlan {
-    if (input.below <= 0) return { top: input.scrollTop, room: 0 }
+  static plan(input: { readonly scrollTop: number; readonly maxScroll: number; readonly below: number; readonly boundaries: readonly number[] }): number {
+    if (input.below <= 0) return input.scrollTop
     const needed = input.scrollTop + input.below
-    const snaps = input.headings.map(offset => Math.round(input.scrollTop + offset - FallbackReveal.HEADING_GAP)).filter(top => top > input.scrollTop)
-    if (snaps.length === 0) return { top: input.scrollTop, room: 0 }
-    const showing = snaps.filter(top => top >= needed)
-    const top = showing.length > 0 ? Math.min(...showing) : Math.max(...snaps)
-    return { top, room: Math.max(0, top - input.maxScroll) }
+    const snaps = input.boundaries
+      .map(offset => Math.round(input.scrollTop + offset - FallbackReveal.HEADING_GAP))
+      .filter(top => top >= needed && top <= input.maxScroll)
+    return snaps.length > 0 ? Math.min(...snaps) : Math.min(input.maxScroll, Math.ceil(needed))
   }
 }
 
