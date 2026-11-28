@@ -368,7 +368,7 @@ export const FallbackList = (props: {
             </Button>
             {props.threadChain ? (
               <Button
-                className="dshx:h-7 dshx:shrink-0 dshx:px-2 dshx:text-xs dshx:text-muted-foreground dshx:pointer-coarse:h-11"
+                className="dshx:h-7 dshx:shrink-0 dshx:px-2 dshx:text-xs dshx:font-normal dshx:text-muted-foreground dshx:pointer-coarse:h-11"
                 data-model-fallback-reset
                 disabled={props.disabled}
                 onClick={props.onUseDefault}
