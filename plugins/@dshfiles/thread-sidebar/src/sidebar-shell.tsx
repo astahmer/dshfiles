@@ -2114,7 +2114,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
                       aria-controls="thread-sidebar-fan-out-models"
                       aria-expanded={fanOutPicking}
                       // Round 8 X5: Add fallback's pattern, so it starts on the content column with the chips and Prompt.
-                      className="dshx:h-8 dshx:gap-1 dshx:px-0! dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11"
+                      className="dshx:h-8 dshx:gap-1 dshx:px-0! dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11 dshx:in-[html[data-shell-phone-nav]]:basis-full dshx:in-[html[data-shell-phone-nav]]:justify-start"
                       data-fan-out-edit
                       onClick={() => setFanOutPicking(!fanOutPicking)}
                       size="sm"

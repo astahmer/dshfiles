@@ -120,7 +120,7 @@ describe('fan-out sheet with the keyboard open (council picker round 4, T3)', ()
     expect(html.match(/data-model-mark/gu) ?? []).toHaveLength(2)
     expect(html).toContain('dshx:-ml-1.5')
     expect(text(html)).toContain('6 models')
-    expect(html).toMatch(/<button[^>]*>Edit<\/button>/u)
+    expect(html).toMatch(/<button[^>]*><svg[\s\S]*?<\/svg>Edit<\/button>/u)
     expect(dialog).toMatch(/<FanOutChosen[\s\S]{0,400}className="dshx:in-\[html\[data-phone-keyboard\]\]:hidden"/u)
     expect(dialog).toMatch(/<FanOutSummary[\s\S]{0,80}className="dshx:hidden dshx:in-\[html\[data-phone-keyboard\]\]:flex"/u)
   })
@@ -219,6 +219,19 @@ describe('Edit models starts on the content column (council picker round 8, X5)'
   it("takes Add fallback's pattern: no side padding, a leading 14 px pencil, muted, ink on hover", () => {
     expect(shell).toContain('dshx:h-8 dshx:gap-1 dshx:px-0! dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11')
     expect(shell).toMatch(/<PencilIcon aria-hidden="true" className="dshx:size-3\.5" \/>\s*\{text\(props\.t, 'threadSidebarFanOutEditModels'\)\}/u)
+  })
+})
+
+describe('Edit models on its own line on the phone (picker closing, Y4)', () => {
+  const shell = readFileSync(new URL('./sidebar-shell.tsx', import.meta.url), 'utf8')
+  const parts = readFileSync(new URL('./fan-out-dialog-parts.tsx', import.meta.url), 'utf8')
+
+  it('spans the chip row on the phone, starting on the content column', () => {
+    expect(shell).toContain('dshx:in-[html[data-shell-phone-nav]]:basis-full dshx:in-[html[data-shell-phone-nav]]:justify-start')
+  })
+
+  it("gives the keyboard-up summary's Edit the 14 px pencil, muted, at 400", () => {
+    expect(parts).toMatch(/className="dshx:gap-1 dshx:font-normal dshx:text-muted-foreground dshx:hover:text-foreground dshx:pointer-coarse:h-11"[\s\S]{0,200}<PencilIcon aria-hidden="true" className="dshx:size-3\.5" \/>/u)
   })
 })
 

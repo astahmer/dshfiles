@@ -3,7 +3,7 @@ import { AccountDot, type AccountAccent } from '@dshfiles/ai-accounts/account-co
 import { ModelMark, RouteModel, modelFamily, modelIdentity } from '@dshfiles/plugin-ui/components/model-mark'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
-import { XIcon } from '@dshfiles/plugin-ui/icons'
+import { PencilIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 
 export interface FanOutChosenRoute {
   readonly provider: string
@@ -85,7 +85,15 @@ export const FanOutSummary = (props: {
       ))}
     </span>
     <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-sm dshx:font-medium">{props.countLabel}</span>
-    <Button className="dshx:pointer-coarse:h-11" onClick={props.onEdit} size="sm" type="button" variant="ghost">
+    {/* Closing Y4: Edit as Edit models is drawn: a 14 px pencil, muted, at 400. */}
+    <Button
+      className="dshx:gap-1 dshx:font-normal dshx:text-muted-foreground dshx:hover:text-foreground dshx:pointer-coarse:h-11"
+      onClick={props.onEdit}
+      size="sm"
+      type="button"
+      variant="ghost"
+    >
+      <PencilIcon aria-hidden="true" className="dshx:size-3.5" />
       {props.editLabel}
     </Button>
   </div>
