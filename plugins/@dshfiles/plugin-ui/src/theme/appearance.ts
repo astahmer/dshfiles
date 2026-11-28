@@ -197,7 +197,9 @@ function runtimeThemeCss(settings: Partial<AppearanceSettings> | undefined, scen
   const pinned = definition !== undefined && isPresetInput(base, input) ? definition : undefined
   const parts: string[] = []
   if (!isDefaultInput(input) || pinned !== undefined) {
-    const block = (selector: string, scheme: 'light' | 'dark') => [`${selector} {`, ...ThemeCss.blockDeclarations(input, scheme), '}'].join('\n')
+    // A pinned theme generates each scheme from that scheme's own colours; an override applies to both.
+    const schemeInput = (scheme: 'light' | 'dark') => (pinned === undefined ? input : ThemeDefinitionModel.baseInput(pinned, scheme))
+    const block = (selector: string, scheme: 'light' | 'dark') => [`${selector} {`, ...ThemeCss.blockDeclarations(schemeInput(scheme), scheme), '}'].join('\n')
     parts.push(block(RUNTIME_LIGHT_SELECTOR, 'light'), block(RUNTIME_DARK_SELECTOR, 'dark'))
     if (pinned !== undefined)
       parts.push(ThemeDefinitionModel.css(pinned, { light: RUNTIME_LIGHT_SELECTOR, dark: RUNTIME_DARK_SELECTOR }, scenes, readingVeil(settings)))

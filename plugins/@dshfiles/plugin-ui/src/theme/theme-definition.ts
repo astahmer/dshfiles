@@ -10,7 +10,7 @@
 import type * as Schema from 'effect/Schema'
 import { IdentityDerivation } from './identity-derivation.ts'
 import { COOL_ORDER, IDENTITY_SLOT_COUNT } from './identity-palette.ts'
-import { PaletteMath, type PaletteInput, type Scheme } from './palette.ts'
+import { PaletteMath, type Oklch, type PaletteInput, type Scheme } from './palette.ts'
 import { ReadabilityModel, type Rgb, type VeilInput } from './readability.ts'
 import { SCENE_IDS, SceneCatalog, type SceneGlass } from './scene-catalog.ts'
 
@@ -358,9 +358,13 @@ function contrastWarnings(definition: ThemeDefinition): string[] {
   return warnings
 }
 
-/** The generator input a definition starts from: the hue and tint of its background, the hue of its accent. */
-function baseInput(definition: ThemeDefinition): Omit<PaletteInput, 'scheme'> {
-  const theme = definition.dark ?? definition.light
+/**
+ * The generator input a definition starts from: the hue and tint of its background, the hue of its accent. With a
+ * scheme, that scheme's own colours: a light scheme painted warm under a cool dark one (Halftone, Plotter Tide) must not
+ * take its generated field edges, chips and primary fill from the dark hue.
+ */
+function baseInput(definition: ThemeDefinition, scheme?: Scheme): Omit<PaletteInput, 'scheme'> {
+  const theme = (scheme === undefined ? undefined : definition[scheme]) ?? definition.dark ?? definition.light
   // parseDefinition guarantees at least one scheme; a hand-built definition without one gets the default hues.
   if (theme === undefined) return { hue: 65, chroma: 0.007, accentHue: 270, contrast: 1 }
   const bg = PaletteMath.hexToOklch(theme.colours.bg)
@@ -374,10 +378,14 @@ const rgba = (hex: string, alpha: number): string => {
   return `rgb(${(value >> 16) & 255} ${(value >> 8) & 255} ${value & 255} / ${alpha})`
 }
 
-function pins(theme: SchemeTheme): string[] {
+function pins(theme: SchemeTheme, generatedWash: Oklch): string[] {
   const out: string[] = []
   const push = (name: string, value: string) => out.push(`  ${name}: ${value};`)
   NEUTRAL_ROLES.forEach((role, step) => push(`--dshx-tone-${step}`, theme.colours[role]))
+  // The selected-row wash keeps the generated lightness its edge and text are fitted to, in the theme's own selected
+  // hue: the generated wash is a fixed warm grey that read brown on a navy or teal theme.
+  const selected = PaletteMath.hexToOklch(theme.colours.selected)
+  push('--dshx-selected-wash', PaletteMath.toCss({ l: generatedWash.l, c: Math.min(selected.c, 0.03), h: selected.h }))
   // The nav column is the theme's own panel colour (council round 6 A4 lifts only the generated dark palette).
   push('--dshx-tone-nav', theme.colours.panel)
   // Its Ready dot is its own success colour (council round 6 A6 lightens only the generated light palette's).
@@ -826,7 +834,8 @@ function definitionCss(
     const theme = definition[scheme]
     if (theme === undefined) continue
     const selector = selectors[scheme]
-    parts.push([`${selector} {`, ...pins(theme), '}'].join('\n'))
+    const generatedWash = PaletteMath.palette({ ...baseInput(definition, scheme), scheme }).selectedWash
+    parts.push([`${selector} {`, ...pins(theme, generatedWash), '}'].join('\n'))
     // The light block is guarded: these slots have no generated dark value to out-rank a light one in dark.
     parts.push(
       [`${scheme === 'light' ? `${selector}:not([data-ds-dark-theme])` : selector} {`, ...identityPins(IdentityDerivation.paletteOf(theme, scheme)), '}'].join(
