@@ -56,6 +56,18 @@
   font-size: max(13px, var(--dsh-content-font-size-secondary, 13px));
 }
 
+/* Compound field (DESIGN.md Focus ring): the bar is one box with one ring, drawn on the bar while its field has focus,
+   2px inside along the bar's radius; the field draws none. The kit's page-wide ring rule weighs (0,3,0), so the field's
+   rule names the bar to outweigh it. */
+.bar:has(.input:focus-visible) {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+.bar .input:focus-visible:not([aria-invalid='true']) {
+  outline: none;
+}
+
 .input::placeholder {
   color: var(--dsw-alias-label-tertiary);
 }
