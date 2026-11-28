@@ -152,7 +152,7 @@ Read [REFERENCE.md](REFERENCE.md#gotchas) before a reach that seeds threads,
 picks a project, needs ThreadSidebar or AI Accounts, or runs beside another
 `dshx dev` instance (pass `--name <topic>` to every command then). The two that
 bite most: no provider is configured, so turns end immediately unless a seed's
-fake provider or `up --bundle dsh-our-free-model` answers; and an idle instance is
+fake provider or a credential answers; and an idle instance is
 stopped by the watchdog (`not-up`; `up` again or `dshx dev keep --forever`).
 
 ## Safety

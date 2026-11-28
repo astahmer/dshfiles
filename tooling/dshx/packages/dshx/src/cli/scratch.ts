@@ -68,7 +68,7 @@ and grace expired or whose dsh exited, and lists the ones waiting in their warni
 Options:
   --plugin <id>        Owned bundle to load, repeatable (default: every owned bundle profiles/web depends
                        on; opt-in bundles such as @dshfiles/tool-search load only when named).
-  --bundle <id>        Also load a registry bundle the web profile installs (e.g. dsh-our-free-model), repeatable.
+  --bundle <id>        Also load a registry bundle the web profile installs (e.g. dshmarket), repeatable.
   --project <dir>      Register this folder instead of seeding a sample jj project; down keeps it.
   --port <port>        Host port (default: a free one; 3080 is refused).
   --skip-build         Use each plugin's existing dist/.

@@ -83,9 +83,6 @@
 # leaves content search on the read path that froze the Host for 290 s per search.
 - id: session-query-sqlite
   disabled: true
-- id: our-free-model
-  config:
-    distribution: managed
 # Feedback surfaces and uploads are opt-in; session-log download stays enabled.
 - id: command-feedback
   disabled: true

@@ -104,7 +104,7 @@ test('reports a stock row disabled only above the managed region', () => {
   const seedPatch = `- id: session-query-sqlite
   disabled: true
 # BEGIN NIX-MANAGED DSH PLUGINS
-- id: our-free-model
+- id: dshmarket
 # END NIX-MANAGED DSH PLUGINS
 `
 
