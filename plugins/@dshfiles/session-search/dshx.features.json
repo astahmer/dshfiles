@@ -154,7 +154,8 @@
     {
       "id": "message-search",
       "title": "Search user and assistant messages across threads",
-      "summary": "Search current-surface user/message and assistant/message documents across top-level threads, optionally narrowed by role (all, user, assistant), leaving out user messages a plugin or agent sent, routing through conversation_documents once backfilled and returning each hit's sessionId, event seq, role, time and snippet for the command palette Messages tab and the session_search_messages agent tool.",
+      "summary": "Search what you and your agents wrote across all threads, narrowed to your messages or the agent's.",
+      "details": "Search current-surface user/message and assistant/message documents across top-level threads, optionally narrowed by role (all, user, assistant), leaving out user messages a plugin or agent sent, routing through conversation_documents once backfilled and returning each hit's sessionId, event seq, role, time and snippet for the command palette Messages tab and the session_search_messages agent tool.",
       "surfaces": ["host", "storage", "api"],
       "surface": "infrastructure",
       "destination": "none",
