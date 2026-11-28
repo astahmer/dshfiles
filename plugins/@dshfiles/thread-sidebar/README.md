@@ -1167,13 +1167,24 @@ which is a root thread and never resumes its creator — calls
 then on that target's `turn/end` sends ONE compact notice into the subscriber.
 The notice carries the status (`finished`, `landed` when the thread's workspace
 landed on the trunk during that turn, `failed`, `blocked`, `stopped`,
-`truncated`, or `waiting-on-question` when the target stopped on a question,
+`truncated`, or `input-needed` when the target stopped on a question,
 which outranks its finish reason) plus a 320-character preview of the answer of
 the turn that ended — taken from that turn's own `assistant/message` events, so
 it never quotes an earlier or later turn, and never the transcript or tool
 output — and says that quoted text is data, not instructions. A turn that only
 compacted (a `compaction/*` bracket and no answer) sends nothing unless it
 failed.
+
+A question is also noticed on its own, because a blocking `ask_user_question`
+never ends its turn: the watcher parks every `ask_user_question` call it sees on
+a subscribed target and, once that question stayed unanswered for 20 s, sends
+the subscribers one `input-needed` notice quoting each question's header,
+question and option labels, plus both ways to answer it — the thread's own
+question card, or `answer_thread_question` from `agent-questions` once a timed
+wait returned pending (an open form is answerable only in its own thread, which
+is a DSH Host rule, not this plugin's). A question answered inside those 20 s
+sends nothing, one call is announced at most once however long the thread then
+waits, and the turn end that follows an announced question does not repeat it.
 
 Delivery (`src/subscription-notices.ts`, `src/subscription-notices-host.ts`) is
 session-controller's `sessions.message` with `wake: true`, the same inbox path a

@@ -805,10 +805,13 @@ Semantics worth knowing:
   completion (b:eqtb). The subscription defaults the subscriber to the calling
   thread, is durable Host state in the `thread_subscriptions` domain, and makes
   the target's `turn/end` queue ONE compact notice into the subscriber — status
-  (`finished`, `failed`, `blocked`, `stopped`, `truncated`, or
-  `waiting-on-question`) plus a 320-character answer preview, never the
-  transcript — through session-controller's `sessions.message` with
-  `wake: true`. Without an edge nothing is delivered, so a thread started with
+  (`finished`, `failed`, `blocked`, `stopped`, `truncated`, or `input-needed`)
+  plus a 320-character answer preview, never the transcript — through
+  session-controller's `sessions.message` with `wake: true`. A question the
+  target was left waiting on is noticed on its own once it stayed open 20 s (a
+  blocking `ask_user_question` never ends its turn), quoting the header,
+  question and options and both ways to answer it. Without an edge nothing is
+  delivered, so a thread started with
   `thread_create`/`thread_fork` stays silent. A thread cannot watch itself, a
   pair cannot watch itself in both directions (they would wake each other), and
   an archived subscriber or target ends the edge. `thread_subscriptions` is the
