@@ -981,6 +981,10 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
                 </CommandItem>
               </CommandGroup>
             ) : null}
+            {showAskEntry && phoneShell && view === 'messages' && messagesStatus !== null ? (
+              // The Ask DSH row makes the list non-empty, which hides the empty state: say what Messages searches below it.
+              <p className="dshx:px-3 dshx:py-6 dshx:text-center dshx:text-sm dshx:text-muted-foreground">{messagesStatus}</p>
+            ) : null}
             {backlogRows.length > 0 ? (
               <CommandGroup heading={props.copy.backlog}>
                 {backlogRows.map(row => (

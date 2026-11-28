@@ -991,6 +991,37 @@ describe('ThreadPalette on a phone (unslop phone 27)', () => {
     // The prefix hint is for a keyboard: a phone keeps that row for a notice or Ask DSH's status only.
     expect(screen.getByRole('button', { name: /Prefixes/u }).className).toContain('dshx:phone:hidden')
   })
+
+  const phonePalette = () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    render(
+      <ThreadPalette
+        mode="all"
+        threads={[]}
+        context={context}
+        additionalActions={[]}
+        recentLimit={6}
+        mac={false}
+        copy={copy}
+        searchContent={null}
+        searchMessages={vi.fn(async () => ({ kind: 'ready' as const, hasMore: false, hits: [] }))}
+        onAsk={vi.fn(async () => {})}
+        onBacklogCapture={vi.fn(() => true)}
+        onOpenThread={vi.fn()}
+        onSelectMessage={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const messagesTab = screen.getByRole('tab', { name: 'Messages' })
+    fireEvent.mouseDown(messagesTab, { button: 0 })
+    fireEvent.click(messagesTab)
+  }
+
+  it('keeps the Messages hint under the Ask DSH row a phone leads with, as upstream shows both (merge ea078ced)', async () => {
+    phonePalette()
+    expect(await screen.findByRole('option', { name: /Ask DSH/u })).toBeTruthy()
+    expect(screen.getByText('Type to search user and agent messages across threads.')).toBeTruthy()
+  })
 })
 
 describe('ThreadPalette Messages tab', () => {
