@@ -579,7 +579,8 @@ the finished model picker, round 35's polish, the Filters panel, the Ctrl+K / Ct
 performance table: **Astra 9.5 / Opus 9.5 / Fable 9.5**. Every core screen, the subagent set and the picker hold 9.5;
 nothing got worse since round 35 except upstream's merged Ctrl+F (a square browser outline in the find field, a hard
 outline on the located event, an indigo selected chip). Those, the Ctrl+K phone message rows, the doubled Filters
-hairline and the phone project Browse breadcrumb are fixed last (`round-36-fixes.md`, Z1–Z7).
+hairline and the phone project Browse breadcrumb are fixed last (`round-36-fixes.md`, Z1–Z5 and Z7; Z6, "62% left" in
+the phone picker list, does not fit its 32 px quota column and was not taken). Evidence: `.cache/unslop-audit/after/r12/`.
 
 ## Round four
 
