@@ -886,7 +886,8 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
             </Button>
           </div>
           {/* The filters at 13px, and under them the palette's one rule before the results (council round 4 B7). */}
-          <div className="dshx:flex dshx:items-center dshx:gap-2 dshx:border-b dshx:px-3 dshx:pt-0.5 dshx:pb-1.5 dshx:text-xs dshx:text-muted-foreground dshx:phone:flex-wrap dshx:[&_[role=tab]]:text-sm">
+          {/* Five tabs since upstream's Messages: on a phone each keeps 4px sides and the list fills the row, so Backlog fits at 390px. */}
+          <div className="dshx:flex dshx:items-center dshx:gap-2 dshx:border-b dshx:px-3 dshx:pt-0.5 dshx:pb-1.5 dshx:text-xs dshx:text-muted-foreground dshx:phone:flex-wrap dshx:[&_[role=tab]]:text-sm dshx:phone:[&_[role=tab]]:px-1">
             {ask || subview ? (
               <Button
                 type="button"
@@ -904,13 +905,14 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
               </Button>
             ) : (
               <Tabs
+                className="dshx:phone:w-full"
                 value={mode}
                 onValueChange={(value: string) => {
                   if (value !== 'all' && value !== 'threads' && value !== 'messages' && value !== 'files' && value !== 'backlog') return
                   sendNavigation({ type: 'mode.change', mode: value })
                 }}
               >
-                <TabsList aria-label={props.copy.searchIn}>
+                <TabsList aria-label={props.copy.searchIn} className="dshx:phone:w-full">
                   <TabsTrigger value="all">{props.copy.viewAll}</TabsTrigger>
                   <TabsTrigger value="threads">{props.copy.threads}</TabsTrigger>
                   <TabsTrigger value="messages">{props.copy.messages}</TabsTrigger>

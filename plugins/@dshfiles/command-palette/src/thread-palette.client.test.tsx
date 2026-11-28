@@ -1022,6 +1022,15 @@ describe('ThreadPalette on a phone (unslop phone 27)', () => {
     expect(await screen.findByRole('option', { name: /Ask DSH/u })).toBeTruthy()
     expect(screen.getByText('Type to search user and agent messages across threads.')).toBeTruthy()
   })
+
+  it('fits the five search tabs in a 390 px row: the list fills it and each tab keeps 4 px sides (merge ea078ced)', () => {
+    phonePalette()
+    const list = screen.getByRole('tablist')
+    expect(list.className).toContain('dshx:phone:w-full')
+    expect(list.parentElement?.className).toContain('dshx:phone:w-full')
+    expect(list.parentElement?.parentElement?.className).toContain('dshx:phone:[&_[role=tab]]:px-1')
+    expect(screen.getAllByRole('tab')).toHaveLength(5)
+  })
 })
 
 describe('ThreadPalette Messages tab', () => {
