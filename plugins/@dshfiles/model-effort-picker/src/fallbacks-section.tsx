@@ -263,7 +263,8 @@ export const FallbackList = (props: {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
-                        aria-label={`Actions for fallback ${String(index + 1)}`}
+                        // Round 8 X7: the button names its route, so it reads apart from the next one.
+                        aria-label={`Actions for fallback ${String(index + 1)}: ${row.model} on ${row.account}`}
                         className="dshx:size-7 dshx:shrink-0 dshx:text-muted-foreground dshx:data-[state=open]:bg-accent dshx:data-[state=open]:text-foreground dshx:pointer-coarse:size-11 dshx:pointer-coarse:justify-end dshx:pointer-coarse:pr-1.5"
                         data-model-fallback-actions
                         disabled={props.disabled}

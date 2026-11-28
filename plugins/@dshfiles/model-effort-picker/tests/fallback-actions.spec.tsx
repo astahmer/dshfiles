@@ -12,7 +12,7 @@ describe('fallback order is editable by touch (council picker round 5, U5)', () 
   it('replaces each route remove button with one 44 pt actions button per rank', () => {
     expect(source).not.toMatch(/aria-label=\{`Remove \$\{row\.model\}/u)
     const trigger = tagOf('data-model-fallback-actions')
-    expect(trigger).toContain('aria-label={`Actions for fallback ${String(index + 1)}`}')
+    expect(trigger).toContain('aria-label={`Actions for fallback ${String(index + 1)}: ${row.model} on ${row.account}`}')
     expect(trigger).toMatch(/dshx:pointer-coarse:size-11/u)
   })
 
