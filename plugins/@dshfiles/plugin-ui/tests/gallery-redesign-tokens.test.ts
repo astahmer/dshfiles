@@ -43,6 +43,12 @@ describe('the redesign tokens over every gallery theme', () => {
     expect(cr(text, g.segmentThumb), 'text on the selected segment').toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(cases)('$name: its accent never reads as a status: 40° or more from its error, warning and success hues', ({ theme, scheme }) => {
+    const colours = theme[scheme]!.colours
+    const accent = hex(colours.accent)
+    for (const status of ['danger', 'warning', 'success'] as const) expect(hueGap(accent.h, hex(colours[status]).h), status).toBeGreaterThanOrEqual(40)
+  })
+
   it.each(cases)('$name: generates from its own scheme, and tints its selected rows in its own hue', ({ theme, scheme }) => {
     const colours = theme[scheme]!.colours
     const css = AppearanceModel.runtimeThemeCss({ ...DEFAULT_APPEARANCE, customTheme: theme.id })
