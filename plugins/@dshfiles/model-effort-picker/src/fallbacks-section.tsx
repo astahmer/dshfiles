@@ -306,6 +306,13 @@ export const FallbackList = (props: {
                       <DropdownMenuItem className={ACTION_ITEM} onSelect={() => removeAt(index)} variant="destructive">
                         Remove
                       </DropdownMenuItem>
+                      {/* Round 8 X6: the phone sheet ends in a Cancel row after an 8 pt gap, as an iOS action sheet does.
+                          Rendered only there, so desktop keyboard navigation never lands on a hidden item. */}
+                      {FallbackSheet.isPhone() ? (
+                        <DropdownMenuItem className="dshx:mt-2 dshx:justify-center dshx:font-medium" data-model-fallback-actions-cancel>
+                          Cancel
+                        </DropdownMenuItem>
+                      ) : null}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </li>
@@ -385,6 +392,13 @@ export const FallbackList = (props: {
  * The ordered routes the Host walks when this thread's model request fails under Priority distribution. The Host
  * owns the chain (AI Accounts runs the fail-over), so every edit is a Host write and the list renders what it stored.
  */
+/** Round 8 X6: whether the menus here open as the phone shell's bottom sheets. */
+export class FallbackSheet {
+  static isPhone(): boolean {
+    return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-shell-phone-nav')
+  }
+}
+
 /** A chain write as the Host settled it (round 7 W9). */
 export type FallbackWrite =
   | { readonly ok: true; readonly chain: readonly { readonly provider: string; readonly model: string }[] }
