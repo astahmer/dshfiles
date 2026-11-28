@@ -28,7 +28,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "occupancy": "unavailable",
       "occupants": [],
       "details": [],
-      "source": "tooling/dshx/packages/dshx/src/client/index.ts:13",
+      "source": "tooling/dshx/packages/dshx/src/client/index.ts:14",
       "docs": "tooling/dshx/docs/guides/client.md",
       "command": "dshx add ui"
     },
@@ -48,7 +48,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "occupancy": "unavailable",
       "occupants": [],
       "details": [],
-      "source": "tooling/dshx/packages/dshx/src/client/index.ts:99",
+      "source": "tooling/dshx/packages/dshx/src/client/index.ts:100",
       "docs": "docs/plugin-boundaries.md",
       "command": null
     },
@@ -68,7 +68,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "occupancy": "unavailable",
       "occupants": [],
       "details": [],
-      "source": "tooling/dshx/packages/dshx/src/client/index.ts:98",
+      "source": "tooling/dshx/packages/dshx/src/client/index.ts:99",
       "docs": "docs/plugin-boundaries.md",
       "command": null
     },

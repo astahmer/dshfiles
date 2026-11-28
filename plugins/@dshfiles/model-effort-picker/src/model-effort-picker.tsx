@@ -288,19 +288,24 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
 
   const fastApi = useApi(aiAccountsFastModeApi)
 
-  const submitSelection = async (selection: ModelSelection): Promise<void> => {
+  /** @returns whether the route changed: a cancelled handoff question or a failure leaves it. */
+  const submitSelection = async (selection: ModelSelection): Promise<boolean> => {
     setSelectionError(null)
     try {
       const result = await select(selection)
       if (result !== undefined && !result.ok) {
+        // The user kept the current model at the compact-before-switching question.
+        if (result.error.code === 'gateway/cancelled') return false
         setSelectionError(selectionFailureNotice(result.error.message))
-        return
+        return false
       }
       const group = state.groups.find(candidate => candidate.id === selection.provider)
       const model = group?.models.find(candidate => candidate.id === selection.model)
       setAnnouncement(`Switched to ${group === undefined || model === undefined ? selection.model : ModelPickerModel.displayName({ group, model })}`)
+      return true
     } catch (error) {
       setSelectionError(selectionFailureNotice(error instanceof Error ? error.message : String(error)))
+      return false
     }
   }
 
@@ -312,8 +317,8 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
   /** S1: "Use ‹model›" commits a draft, then the Fast mode it staged (a per-thread route setting). */
   const useDraft = async (selection: ModelSelection, fast: boolean | undefined): Promise<void> => {
     setInspected({ model: selection.model, provider: selection.provider })
-    await submitSelection(selection)
-    if (fast === undefined) return
+    const switched = await submitSelection(selection)
+    if (!switched || fast === undefined) return
     try {
       const updated = await fastApi.setFast({ sessionId, provider: selection.provider, model: selection.model, enabled: fast })
       setFastModeOverride({ enabled: updated.enabled, routeKey: fastModeRouteKey({ sessionId, provider: selection.provider, model: selection.model }) })

@@ -332,6 +332,8 @@ export function ModelSelect(
       return
     }
     const { error } = result
+    // The user kept the current model at the compact-before-switching question.
+    if (error.code === 'gateway/cancelled') return
     toastSeq.current += 1
     setToast({
       seq: toastSeq.current,

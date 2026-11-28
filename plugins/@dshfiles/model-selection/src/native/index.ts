@@ -158,6 +158,8 @@ export function apply(ctx: ClientContext): void {
           }
           const result = await directory.select(selection)
           if (!result.ok) {
+            // The user kept the current model at the handoff question: nothing to report.
+            if (result.error.code === 'gateway/cancelled') return
             if (result.error.code === 'session/writer-held') throw new Error(t('error.sessionInUse'))
             throw result.error
           }

@@ -26,7 +26,7 @@
         "The details pane keeps showing the current route's reasoning controls while a search matches nothing.",
         "Without the Multi-host bundle the picker lists the local catalog instead of failing the whole list.",
         "Reasoning controls stay unavailable until a model is selected.",
-        "A handoff compacts only when both route capacities are known, the target is smaller, and the current projected pressure reaches 80% of the target window.",
+        "A handoff asks before it compacts, and only when both route capacities are known, the target is smaller, and the current projected pressure reaches 80% of the target window: Compact and switch, Switch only, or Cancel. Escape or an outside click cancels and keeps the current route, so one click never compacts alone.",
         "Unknown or stale context measurements skip the handoff compaction; DSH's normal pre-request compaction remains responsible for the next request.",
         "A failed manual compaction leaves the current model/account selected."
       ],
@@ -38,8 +38,8 @@
         },
         {
           "id": "@dshfiles/model-selection",
-          "boundary": "The shared selection directory calls the registered route-capacity API and owns /compact preflight for every model-selection surface.",
-          "deterministicFake": "The model-selection directory tests exercise threshold decisions, compaction ordering and failure handling."
+          "boundary": "The shared selection directory calls the registered route-capacity API, asks through the app dialogs and owns /compact preflight for every model-selection surface.",
+          "deterministicFake": "The model-selection directory tests exercise threshold decisions, each answer to the handoff question, compaction ordering and failure handling."
         },
         {
           "id": "@deepseek-ai/dsh-command-compact",
