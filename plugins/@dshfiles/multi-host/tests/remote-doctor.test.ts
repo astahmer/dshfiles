@@ -74,4 +74,24 @@ describe('remote doctor', () => {
     const codes = RemoteDoctor.diagnose({ facts, expected: { profile: 'web' } }).map(diagnostic => diagnostic.code)
     expect(codes).toEqual(['node-is-nix', 'fnm-missing', 'dsh-missing', 'runtime-not-running', 'profile-missing', 'checkout-missing'])
   })
+
+  test('a shared pnpm global virtual store is reported, because a global dsh cannot resolve its own dependencies there', () => {
+    const facts = RemoteDoctor.parseFacts({ output: `${probeOutput}\npnpm_global_virtual_store=true`, profile: 'web', checkoutPath: undefined })
+    expect(facts.pnpm).toEqual({ path: '/Users/me/.nix-profile/bin/pnpm', version: '12.3.4', globalVirtualStore: 'true' })
+    const diagnostic = RemoteDoctor.diagnose({ facts, expected: { profile: 'web', dshVersion: '0.2.1-rc.2' } }).find(
+      entry => entry.code === 'pnpm-global-virtual-store',
+    )
+    expect(diagnostic?.severity).toBe('warning')
+    expect(diagnostic?.message).toContain('pnpm add -g --config.enableGlobalVirtualStore=false @deepseek-ai/dsh@<version>')
+    expect(diagnostic?.message).toContain("Cannot find package 'zod'")
+  })
+
+  test('a local virtual store, or a pnpm that predates the setting, is not reported', () => {
+    for (const value of ['false', 'undefined']) {
+      const facts = RemoteDoctor.parseFacts({ output: `${probeOutput}\npnpm_global_virtual_store=${value}`, profile: 'web', checkoutPath: undefined })
+      expect(facts.pnpm.globalVirtualStore).toBe(value)
+      const codes = RemoteDoctor.diagnose({ facts, expected: { profile: 'web', dshVersion: '0.2.1-rc.2' } }).map(entry => entry.code)
+      expect(codes).not.toContain('pnpm-global-virtual-store')
+    }
+  })
 })

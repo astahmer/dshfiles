@@ -556,7 +556,11 @@ const remoteFactsSchema = Schema.Struct({
   fnm: Schema.Struct({ path: Schema.optional(Schema.String), nodes: Schema.Array(Schema.Struct({ version: Schema.String, path: Schema.String })) }),
   dsh: Schema.Struct({ path: Schema.optional(Schema.String), version: Schema.optional(Schema.String) }),
   jj: Schema.Struct({ path: Schema.optional(Schema.String), version: Schema.optional(Schema.String) }),
-  pnpm: Schema.Struct({ path: Schema.optional(Schema.String), version: Schema.optional(Schema.String) }),
+  pnpm: Schema.Struct({
+    path: Schema.optional(Schema.String),
+    version: Schema.optional(Schema.String),
+    globalVirtualStore: Schema.optional(Schema.String),
+  }),
   launch: Schema.Struct({
     files: Schema.Array(Schema.String),
     port: Schema.optional(Schema.Number.check(Schema.isFinite()).check(Schema.isInt())),
@@ -614,6 +618,7 @@ const provisionStepRunSchema = Schema.Struct({
   detail: Schema.String,
   stdout: Schema.String,
   stderr: Schema.String,
+  hint: Schema.optional(Schema.String),
 })
 
 const remoteRuntimeStatusSchema = Schema.Struct({

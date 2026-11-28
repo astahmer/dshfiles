@@ -182,7 +182,9 @@ method with a `multi_host_*` tool:
 - `multi_host_doctor` — read-only facts plus diagnostics: a Nix Node build DSH
   cannot boot, an fnm-managed official Node that is available, a profile pinning
   a core version the runtime does not run, a missing launch file, a moving
-  checkout with conflicts.
+  checkout with conflicts, and a pnpm that installs globals into a shared virtual
+  store (`enableGlobalVirtualStore=true`), where the globally installed dsh
+  cannot resolve its own dependencies.
 - `multi_host_provision` — the whole setup as ordered, state-checked steps:
   `node`, `checkout`, `install`, `build`, `cli`, `profile`, `runtime`.
   `dryRun: true` returns the plan and commands without touching the machine;
@@ -190,7 +192,11 @@ method with a `multi_host_*` tool:
   its own opt-in; `confirm: 'all'` runs the named steps in order. A step already
   satisfied from the machine's own facts is skipped, never repeated, and a step
   needing something no plugin may install (fnm on a machine without it) comes
-  back `blocked` with the reason.
+  back `blocked` with the reason. The `cli` step installs with
+  `--config.enableGlobalVirtualStore=false`: pnpm 12's shared global virtual
+  store leaves the installed dsh unable to resolve its dependencies, and the
+  runtime then fails at startup with `typert-loader … Cannot find package 'zod'`.
+  A failed `cli` step comes back with that recovery command in its `hint`.
 - `multi_host_runtime_status` / `multi_host_runtime_control` /
   `multi_host_runtime_logs` — whether the headless runtime is up, start it with
   an official Node build and a free loopback port, stop it (refusing a pid that

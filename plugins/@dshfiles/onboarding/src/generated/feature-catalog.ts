@@ -28329,7 +28329,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "thread-sidebar",
       "id": "thread-subscriptions",
       "title": "Opt-in completion notices between threads",
-      "summary": "A thread can follow another thread and get one short notice each time its turn ends.",
+      "summary": "A thread can follow another thread and get a short notice when its turn ends or when it waits on a question.",
       "destination": "threads",
       "currentSurface": "threads: row context menu → Notify when finished",
       "reach": [

@@ -8,7 +8,13 @@ import { SidebarHost } from './sidebar-host-promise.js'
 import { ThreadHostCallFailed } from './sidebar-errors.js'
 import { hostCall } from './subscription-host-promise.js'
 import { SidebarSettings } from './sidebar-settings.js'
-import { SubscriptionNotices, makeSubscriptionNoticeTracker, type DeliveryOutcome, type SubscriptionNoticeDeps } from './subscription-notices.js'
+import {
+  QUESTION_SWEEP_MS,
+  SubscriptionNotices,
+  makeSubscriptionNoticeTracker,
+  type DeliveryOutcome,
+  type SubscriptionNoticeDeps,
+} from './subscription-notices.js'
 import { threadSubscriptionsApi } from './subscriptions-api.js'
 import { ThreadSubscriptions } from './subscriptions-store.js'
 
@@ -105,7 +111,8 @@ export const subscriptionNoticeHostLayer = Layer.effect(
 
 /**
  * The watcher: one Session event stream, and for every turn end of a subscribed target one compact notice into the
- * subscriber. Nothing else wakes a thread — no subscription, no notice.
+ * subscriber, plus one for a question the target was left waiting on. Nothing else wakes a thread — no subscription,
+ * no notice.
  */
 export const subscriptionNoticer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -113,6 +120,8 @@ export const subscriptionNoticer = Layer.effectDiscard(
     const subscriptions = yield* ThreadSubscriptions
     const events = yield* (yield* SessionEvents).subscribe
     const tracker = yield* makeSubscriptionNoticeTracker({ notices, subscriptions })
+    // A blocking question never ends its turn, so the turn end alone cannot report it: this sweep does.
+    yield* Effect.forkScoped(Effect.forever(Effect.sleep(QUESTION_SWEEP_MS).pipe(Effect.andThen(tracker.announceParkedQuestions))))
     yield* DshxPlugin.worker(Stream.runForEach(events, tracker.observe))
   }),
 )

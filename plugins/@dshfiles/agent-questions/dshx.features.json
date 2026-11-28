@@ -328,7 +328,7 @@
       "id": "cross-thread-question-inbox",
       "title": "List and answer thread questions",
       "summary": "Agents can list open questions across threads and answer the ones they are allowed to.",
-      "details": "Root Agents can list timed native questions across Sessions or by id, plus direct-child durable questions, with recommendation, timeout, and answerability metadata. Native forms that report canAnswer (continued, or still open and held on this Host) and parent-scoped child questions use their authorized answer tools.",
+      "details": "Root Agents can list timed native questions across Sessions or by id, plus direct-child durable questions, with recommendation, timeout, and answerability metadata. answer_thread_question answers a form on a live root Session whether its wait returned pending or it is still open on that thread's screen: the Host joins the answerer waterfall the call waits on and wins that race with the card's own validation, so the thread continues and the card closes. A native form reports canAnswer when one of those paths reaches it, and parent-scoped child questions use answer_parent_question.",
       "reach": [
         "click tab \"Agents\"",
         "click button \"Capabilities\"",
@@ -352,7 +352,7 @@
       "states": ["native-open", "native-continued", "child-pending", "answer-queued", "expired", "unavailable"],
       "failureModes": [
         "A non-root Agent attempts cross-thread native access.",
-        "An open native form asked before this plugin started is not held and stays on the answerer waterfall, or its target root is not live.",
+        "Its target root is not live, or no Client presented the open form's waterfall in this Host (a form asked before this plugin started, or one nobody has on screen, answers only once its timed wait returned pending).",
         "The Session projection is unavailable or a legacy-schema question has no timed projection."
       ],
       "externalDependencies": [],
@@ -487,7 +487,7 @@
       ],
       "failureModes": [
         "Only forms the native question projection tracks are listed: it records forms whose tool schema carries the timed `timeout` parameter, which the web seed's `tool-ask-user` row selects; a profile on the legacy schema lists none, the same coverage as list_thread_questions.",
-        "A form asked before this plugin started is not held on this Host: it is refused in place and answered in its thread. An answer given here closes the form the browser shows, through the request's own cancellation signal.",
+        "A form asked before this plugin started is not held on this Host: it is refused in place and answered in its thread. An open form answered here goes through the same validated waterfall answerer as answer_thread_question, and the form the browser shows closes through the request's own cancellation signal.",
         "Without the inbox (activity-timeline) loaded, questions work exactly as before; the provider reconciles when the inbox announces it is ready.",
         "The native question fork (@dshfiles/user-questions) keeps its upstream no-op Host half; agent-questions already reads the forms Host-side, so it owns this provider."
       ],

@@ -22,7 +22,12 @@ export interface RemoteFacts {
   readonly fnm: { readonly path: string | undefined; readonly nodes: Schema.Schema.Type<typeof fnmNodeSchema>[] }
   readonly dsh: { readonly path: string | undefined; readonly version: string | undefined }
   readonly jj: { readonly path: string | undefined; readonly version: string | undefined }
-  readonly pnpm: { readonly path: string | undefined; readonly version: string | undefined }
+  readonly pnpm: {
+    readonly path: string | undefined
+    readonly version: string | undefined
+    /** The effective `enableGlobalVirtualStore`; `true` leaves a global dsh unable to resolve its own dependencies. */
+    readonly globalVirtualStore: string | undefined
+  }
   readonly launch: { readonly files: string[]; readonly port: number | undefined; readonly pid: number | undefined }
   readonly profile: { readonly path: string; readonly exists: boolean; readonly pluginLinks: number; readonly coreVersion: string | undefined }
   readonly checkout: {
@@ -79,6 +84,9 @@ const probeScript = ({
     'v dsh_path "$dsh_path"',
     'v jj_path "$(command -v jj 2>/dev/null)"',
     'v pnpm_path "$(command -v pnpm 2>/dev/null)"',
+    // A shared global virtual store leaves a globally installed dsh unable to resolve its own dependencies, so the
+    // effective setting is read (pnpm prints `undefined` for one that version does not know).
+    'v pnpm_global_virtual_store "$(pnpm config get enableGlobalVirtualStore 2>/dev/null | head -1)"',
     'p=$(command -v node 2>/dev/null)',
     'hops=0',
     'while [ -n "$p" ] && [ -L "$p" ] && [ "$hops" -lt 20 ]; do t=$(readlink "$p" 2>/dev/null); case "$t" in /*) p=$t ;; *) p="$(dirname "$p")/$t" ;; esac; hops=$((hops+1)); done',
@@ -178,7 +186,11 @@ const parseRemoteFacts = ({
     fnm: { path: valueOf(values, 'fnm_path') || valueOf(values, 'fnm_brew') || undefined, nodes: fnmNodes },
     dsh: { path: valueOf(values, 'dsh_path') || undefined, version: valueOf(values, 'dsh_version') || undefined },
     jj: { path: valueOf(values, 'jj_path') || undefined, version: valueOf(values, 'jj_version') || undefined },
-    pnpm: { path: valueOf(values, 'pnpm_path') || undefined, version: valueOf(values, 'pnpm_version') || undefined },
+    pnpm: {
+      path: valueOf(values, 'pnpm_path') || undefined,
+      version: valueOf(values, 'pnpm_version') || undefined,
+      globalVirtualStore: valueOf(values, 'pnpm_global_virtual_store') || undefined,
+    },
     launch: {
       files: values.get('launch_file') ?? [],
       port: numberOrUndefined(valueOf(values, 'launch_port')),
@@ -271,6 +283,13 @@ const diagnoseRemote = ({
       code: 'dsh-version-mismatch',
       severity: 'warning',
       message: `The remote DSH is ${facts.dsh.version}, this DSH is ${expected.dshVersion}; a remote thread then runs another version.`,
+    })
+  }
+  if (facts.pnpm.globalVirtualStore === 'true') {
+    diagnostics.push({
+      code: 'pnpm-global-virtual-store',
+      severity: 'warning',
+      message: `This machine installs pnpm globals into a shared virtual store (enableGlobalVirtualStore=true), so a global dsh cannot resolve its own dependencies and fails at startup with "typert-loader … Cannot find package 'zod'"; install it with pnpm add -g --config.enableGlobalVirtualStore=false @deepseek-ai/dsh@<version>, or pnpm config set enableGlobalVirtualStore false and reinstall.`,
     })
   }
   if (facts.launch.files.length === 0) {

@@ -1,0 +1,135 @@
+import type { AskUserQuestionAnswer, AskUserQuestionItem, AskUserQuestionRequest } from '@deepseek-ai/dsh-user-questions'
+import { Deferred, Effect, Fiber } from 'effect'
+import { describe, expect, it } from 'vitest'
+import { OpenFormAnswers, openFormRefusal } from './open-form-answers.js'
+
+const questions: ReadonlyArray<AskUserQuestionItem> = [
+  { id: 'deploy', question: 'Deploy now?', options: [{ label: 'Deploy' }, { label: 'Wait' }] },
+  { id: 'why', question: 'Which reason?' },
+]
+
+const batch = (answers: AskUserQuestionAnswer['answers']): AskUserQuestionAnswer => ({ answers })
+
+const accepted = batch([
+  { id: 'deploy', selected: ['Wait'] },
+  { id: 'why', selected: [], custom: 'the release notes are stale' },
+])
+
+const request = (callId: string): AskUserQuestionRequest =>
+  // SAFETY: a test fixture: joining a request reads only its timed call identity and its owning Session id.
+  ({ questions, wait: { callId }, agent: { id: 'session-child' } }) as unknown as AskUserQuestionRequest
+
+/** One form nobody else answers: the card's own waterfall stays pending until the test settles it. */
+const openForm = (callId: string) =>
+  Effect.gen(function* () {
+    const card = yield* Deferred.make<AskUserQuestionAnswer>()
+    const answers = yield* OpenFormAnswers
+    const joined = yield* Effect.forkChild(answers.join({ request: request(callId), forwarded: Deferred.await(card) }))
+    yield* Effect.yieldNow
+    return { answers, card, joined }
+  })
+
+describe('an open question form takes an Agent answer', () => {
+  it('refuses a batch a person could not have submitted from the card', () => {
+    const refusal = (answer: AskUserQuestionAnswer) => openFormRefusal({ questions, answer })
+    expect(refusal(accepted)).toBeUndefined()
+    expect(refusal(batch([{ id: 'deploy', selected: ['Wait'] }]))).toContain('one answer for each of its 2 question(s): deploy, why')
+    expect(
+      refusal(
+        batch([
+          { id: 'deploy', selected: ['Wait'] },
+          { id: 'deploy', selected: ['Deploy'] },
+        ]),
+      ),
+    ).toContain('answer question deploy once')
+    expect(
+      refusal(
+        batch([
+          { id: 'deploy', selected: ['Wait'] },
+          { id: 'ship', selected: [] },
+        ]),
+      ),
+    ).toContain('answer only the questions the form asked: deploy, why')
+    expect(
+      refusal(
+        batch([
+          { id: 'deploy', selected: ['Deploy it'] },
+          { id: 'why', selected: [], custom: 'x' },
+        ]),
+      ),
+    ).toContain('choose one of the options of question deploy (Deploy | Wait), not “Deploy it”')
+    expect(
+      refusal(
+        batch([
+          { id: 'deploy', selected: ['Deploy', 'Wait'] },
+          { id: 'why', selected: [], custom: 'x' },
+        ]),
+      ),
+    ).toContain('question deploy takes one option, not 2')
+    expect(
+      refusal(
+        batch([
+          { id: 'deploy', selected: [] },
+          { id: 'why', selected: [], custom: 'x' },
+        ]),
+      ),
+    ).toContain('choose an option of question deploy or write its answer')
+  })
+
+  it('settles the open form with the Agent batch, and no second answer reaches it', async () => {
+    const outcome = await Effect.gen(function* () {
+      const { answers, card, joined } = yield* openForm('call-1')
+      const first = yield* answers.answer({ sessionId: 'session-child', callId: 'call-1', answer: accepted })
+      const second = yield* answers.answer({ sessionId: 'session-child', callId: 'call-1', answer: accepted })
+      // The card the person holds stays pending; the settled call is what closes it in the UI.
+      const cardStillWaits = !(yield* Deferred.isDone(card))
+      return { first, second, settled: yield* Fiber.join(joined), cardStillWaits }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome.first).toEqual({ kind: 'answered' })
+    expect(outcome.second).toEqual({ kind: 'not-open' })
+    expect(outcome.settled).toEqual(accepted)
+    expect(outcome.cardStillWaits).toBe(true)
+  })
+
+  it('keeps the form open when the batch is refused, so a corrected answer still lands', async () => {
+    const outcome = await Effect.gen(function* () {
+      const { answers, joined } = yield* openForm('call-2')
+      const refused = yield* answers.answer({ sessionId: 'session-child', callId: 'call-2', answer: batch([{ id: 'deploy', selected: ['Nope'] }]) })
+      const corrected = yield* answers.answer({ sessionId: 'session-child', callId: 'call-2', answer: accepted })
+      return { refused, corrected, settled: yield* Fiber.join(joined) }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome.refused.kind).toBe('refused')
+    expect(outcome.corrected).toEqual({ kind: 'answered' })
+    expect(outcome.settled).toEqual(accepted)
+  })
+
+  it('lets the card win, and closes the Agent path once the person answered', async () => {
+    const outcome = await Effect.gen(function* () {
+      const { answers, card, joined } = yield* openForm('call-3')
+      const fromTheCard = batch([{ id: 'deploy', selected: ['Deploy'] }])
+      yield* Deferred.succeed(card, fromTheCard)
+      const settled = yield* Fiber.join(joined)
+      const late = yield* answers.answer({ sessionId: 'session-child', callId: 'call-3', answer: accepted })
+      return { settled, late }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome.settled).toEqual(batch([{ id: 'deploy', selected: ['Deploy'] }]))
+    expect(outcome.late).toEqual({ kind: 'not-open' })
+  })
+
+  it('reports a form that is not waiting on this Host', async () => {
+    const outcome = await Effect.gen(function* () {
+      const answers = yield* OpenFormAnswers
+      return yield* answers.answer({ sessionId: 'session-child', callId: 'call-gone', answer: accepted })
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome).toEqual({ kind: 'not-open' })
+  })
+
+  it('forwards a request no Agent answer can name, so a blocking question stays on its card', async () => {
+    const outcome = await Effect.gen(function* () {
+      const answers = yield* OpenFormAnswers
+      const untimed: AskUserQuestionRequest = { questions: [...questions] }
+      return yield* answers.join({ request: untimed, forwarded: Effect.succeed(accepted) })
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome).toEqual(accepted)
+  })
+})
