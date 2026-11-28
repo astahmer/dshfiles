@@ -96,6 +96,35 @@ describe('confirm', () => {
   })
 })
 
+describe('decide', () => {
+  const input = { title: 'Compact first?', confirm: 'Compact and switch', alternative: 'Switch only' }
+
+  it('resolves each way out and starts focus on the confirm action', async () => {
+    const first = ask(() => queue.service.decide(input))
+    const confirm = await screen.findByRole('button', { name: 'Compact and switch' })
+    await waitFor(() => expect(document.activeElement).toBe(confirm))
+    fireEvent.click(confirm)
+    await expect(first).resolves.toBe('confirm')
+    const second = ask(() => queue.service.decide(input))
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch only' }))
+    await expect(second).resolves.toBe('alternative')
+    const third = ask(() => queue.service.decide(input))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await expect(third).resolves.toBeUndefined()
+  })
+
+  it('resolves undefined on Escape and on a press outside, never the alternative', async () => {
+    const escaped = ask(() => queue.service.decide(input))
+    await screen.findByRole('alertdialog')
+    pressEscape()
+    await expect(escaped).resolves.toBeUndefined()
+    const outside = ask(() => queue.service.decide(input))
+    await screen.findByRole('alertdialog')
+    fireEvent.pointerDown(document.body)
+    await expect(outside).resolves.toBeUndefined()
+  })
+})
+
 describe('alert', () => {
   it('shows one button and resolves when it is pressed', async () => {
     const answer = ask(() => queue.service.alert({ title: 'Saved', description: 'All done.' }))

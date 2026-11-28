@@ -486,6 +486,25 @@ describe('services', () => {
     provider.plugin.provide(Dialogs, provided)
     expect(await createPlugin('@test/owner').plugin.dialogs.confirm({ title: 'Sure?' })).toBe(true)
   })
+
+  it('routes decide to the provider, and to browser dialogs when an older provider lacks it', async () => {
+    const input = { title: 'Compact first?', confirm: 'Compact', alternative: 'Switch only' }
+    const provider = createPlugin('@test/dialogs')
+    const dispose = provider.plugin.provide(Dialogs, { ...AppServicesModel.browserDialogs, decide: async () => 'alternative' })
+    expect(await AppServicesModel.dialogs.decide(input)).toBe('alternative')
+    dispose()
+    const { decide: _absent, ...older } = AppServicesModel.browserDialogs
+    // SAFETY: a provider bundle built before `decide` existed is exactly this shape at runtime.
+    provider.plugin.provide(Dialogs, older as DialogsService)
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.stubGlobal('window', { confirm })
+    try {
+      expect(await AppServicesModel.dialogs.decide(input)).toBe('alternative')
+      expect(confirm).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('layout.side', () => {

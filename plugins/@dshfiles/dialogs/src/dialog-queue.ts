@@ -2,6 +2,8 @@ import {
   createSource,
   type AlertInput,
   type ConfirmInput,
+  type DecideAnswer,
+  type DecideInput,
   type DialogsService,
   type PromptInput,
   type SelectInput,
@@ -17,6 +19,7 @@ type Request<Kind extends string, Input, Answer> = {
 
 export type DialogRequest =
   | Request<'confirm', ConfirmInput, boolean>
+  | Request<'decide', DecideInput, DecideAnswer | undefined>
   | Request<'alert', AlertInput, void>
   | Request<'prompt', PromptInput, string | undefined>
   | Request<'select', SelectInput<string>, string | undefined>
@@ -35,6 +38,7 @@ export const cancelRequest = (request: DialogRequest): void => {
       return request.settle(false)
     case 'alert':
       return request.settle()
+    case 'decide':
     case 'prompt':
     case 'select':
       return request.settle(undefined)
@@ -67,6 +71,7 @@ export const createDialogQueue = (): DialogQueue => {
 
   const service: DialogsService = {
     confirm: input => enqueue<boolean>((id, settle) => ({ id, kind: 'confirm', input, settle })),
+    decide: input => enqueue<DecideAnswer | undefined>((id, settle) => ({ id, kind: 'decide', input, settle })),
     alert: input => enqueue<void>((id, settle) => ({ id, kind: 'alert', input, settle })),
     prompt: input => enqueue<string | undefined>((id, settle) => ({ id, kind: 'prompt', input, settle })),
     select: <Value extends string>(input: SelectInput<Value>) =>

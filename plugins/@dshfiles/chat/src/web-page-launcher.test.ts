@@ -21,6 +21,7 @@ describe('web page launcher', () => {
             api = plugin
             plugin.provide(Dialogs, {
               confirm: async () => false,
+              decide: async () => undefined,
               alert: async () => undefined,
               prompt: async input => {
                 prompts.push(`${input.title}|${input.placeholder}`)

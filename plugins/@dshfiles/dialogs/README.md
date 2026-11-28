@@ -2,7 +2,7 @@
 
 ![Dialogs for every plugin](docs/screenshots/app-dialogs.png)
 
-The app's own confirm, alert, prompt and select dialogs, and its toasts, for every plugin. It provides the dshx
+The app's own confirm, decide, alert, prompt and select dialogs, and its toasts, for every plugin. It provides the dshx
 `Dialogs` and `Toasts` contracts from `@dshfiles/dshx/client`, so any plugin's `api.dialogs.confirm(...)` or
 `api.toast.show(...)` opens plugin-ui components here instead of the browser's `window.confirm` / `window.prompt` and a
 console line, which is what dshx falls back to while this plugin is absent or disabled.
@@ -18,11 +18,12 @@ const dismiss = api.toast.show({ title: 'Saved', tone: 'success', action: { labe
 ## Dialogs
 
 One dialog is open at a time; a request made while another is open waits, in arrival order. Cancel, Escape and a
-press outside each dialog answer `false` (confirm) or `undefined`.
+press outside each dialog answer `false` (confirm) or `undefined`, never `decide`'s alternative.
 
 | Call      | Shows                                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------- |
 | `confirm` | Alert dialog with Cancel and confirm. `danger` makes confirm destructive and starts focus on Cancel.      |
+| `decide`  | Alert dialog with Cancel, an outlined `alternative` and `confirm`; answers `'confirm'` or `'alternative'`. |
 | `alert`   | Alert dialog with one OK button.                                                                          |
 | `prompt`  | Dialog with one field, its initial value selected. `secret` hides the text. An empty submit does nothing. |
 | `select`  | Dialog with a searchable list (title and description), grouped by `group`, the `current` option marked.   |

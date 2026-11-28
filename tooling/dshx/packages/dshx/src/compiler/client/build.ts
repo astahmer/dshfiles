@@ -281,6 +281,8 @@ function clientEntryPlugin(paths: Awaited<ReturnType<typeof resolveOptions>>, op
           'export const constantSource = PluginContextModel.constant',
           'export const createSource = PluginContextModel.signal',
           `export { Command, Composer, Dialogs, SessionScreen, Toasts } from ${JSON.stringify(CLIENT_APP_SERVICES_PATH)}`,
+          `import { AppServicesModel } from ${JSON.stringify(CLIENT_APP_SERVICES_PATH)}`,
+          'export const appDialogs = AppServicesModel.dialogs',
           `export { LinkHandler, MarkdownLinks } from ${JSON.stringify(CLIENT_LINKS_PATH)}`,
           `export { Browser, Changes, Files } from ${JSON.stringify(CLIENT_APP_CONTRACTS_PATH)}`,
           `export { ComposerAction, ComposerPill, ComposerTool, ComposerTools, FileViewer, HeaderAction, MenuItem, Overlay, Panel, PluginDetailBadge, PluginDetailSection, SessionRowAccessory, SettingsSection } from ${JSON.stringify(CLIENT_REGISTRIES_PATH)}`,
