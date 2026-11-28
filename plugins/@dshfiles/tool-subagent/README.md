@@ -140,6 +140,48 @@ then work, three hand-backs hitting the budget with the parent notice, the live 
 then a hand-back that also says not to land), a hand-back after an `edit` and after a `jj describe` (never resumed), a
 normal finish, and the off switch. The decision rules and the per-call classification are unit-tested beside it.
 
+## Spawn admission: hold a start while the host is out of descriptors
+
+On 2026-11-28 this Mac crashed twice from system-wide file-descriptor exhaustion: `kern.num_files` reached
+`kern.maxfiles` (184 320) while agents kept delegating, and one daemonized editor alone held 92 167 descriptors. A
+start is the moment a delegation adds a whole agent's worth of work, so the tool now reads the host first:
+
+| Reading                     | Source                                                                    | Held above                |
+| --------------------------- | ------------------------------------------------------------------------- | ------------------------- |
+| open files / the ceiling    | macOS `sysctl -n kern.num_files kern.maxfiles`, Linux `/proc/sys/fs/file-nr` | `maxOpenFileRatio`, 60 %  |
+| 1-minute load / CPU count   | `os.loadavg()`, `os.cpus()`                                                | `maxLoadPerCore`, 3×     |
+
+A held start is not a refusal: the host is re-read every `pollIntervalMs` (2 s) and the child starts as soon as
+pressure drops. The tool result then says how long it waited and why, so a slow start is visible in the transcript:
+
+```text
+started subagent lead after holding it: 4s — 180000 of 184320 open files (98 %) is above the 60 % limit
+```
+
+A host that never recovers inside `timeoutMs` (120 s) fails the delegation with the settings to change, and starts
+nothing. **Nothing is killed and nothing is preempted**: pressure only delays a start, and an unreadable reading
+(Windows, a sandboxed `stat`) is treated as unloaded, so admission never blocks on ignorance.
+
+```yaml
+# profiles/web/cordis.patch.yml, inside the preset-standard `delegation` group
+- id: tool-subagent
+  name: '@dshfiles/tool-subagent'
+  config:
+    provider: spawn
+    toolName: subagent
+    spawnAdmission:
+      enabled: true # false starts every delegation at once
+      maxOpenFileRatio: 0.6 # of the host's open-file ceiling
+      maxLoadPerCore: 3 # runnable processes per CPU
+      pollIntervalMs: 2000
+      timeoutMs: 120000 # then the delegation fails with the settings to change
+```
+
+`src/pressure.test.ts` pins the thresholds (exactly at the ratio and at 3× the cores is admitted; just above is
+held) and `src/spawn-admission.test.ts` the loop, with injected readings and clock: admit without sleeping, hold and
+re-read until pressure drops, fail at the timeout with the recovery path, fail at once at `timeoutMs: 0`, read
+nothing when the row is off, and stop waiting when the caller cancels.
+
 ## Wiring
 
 The tools are children of the `preset-standard` `delegation` group, so this bundle's `cordis.patch.yml` inserts

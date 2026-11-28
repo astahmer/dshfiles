@@ -36,6 +36,7 @@ import type {} from '../agent-resolver.ts'
 import { AGENT_PARAMETER_DESCRIPTION, agentPrompt, agentRouteOptions, selectSubagentAgent } from './agent-selection.ts'
 import { ChildTurnGuard, type ChildTurnGuardRow } from '../child-turn-guard.ts'
 import { installChildTurnGuard } from '../child-turn-guard-host.ts'
+import { awaitSpawnAdmission, DEFAULT_SPAWN_ADMISSION, resolveSpawnAdmission, type SpawnAdmissionRow } from '../spawn-admission.ts'
 import {
   followedSubagentModelSelectionProjectionDefinition,
   followingSubagentModelSelection,
@@ -96,6 +97,15 @@ export interface Config extends PresetSelectionConfig {
    * switch.
    */
   childTurnGuard?: ChildTurnGuardRow
+  /**
+   * Read the host before every child start and hold it while the host is over a
+   * descriptor or load limit (default on: 60 % of the open-file ceiling, or load
+   * above 3 × the CPU count, re-read every 2 s for up to 120 s). A held start
+   * names its reason in the tool result; a host that never recovers fails the
+   * delegation with the settings to change. Nothing is killed. `enabled: false`
+   * is the off switch.
+   */
+  spawnAdmission?: SpawnAdmissionRow
 }
 
 export const Config: z<Config> = z.object({
@@ -128,6 +138,15 @@ export const Config: z<Config> = z.object({
     fileChangeTools: z.array(z.string().min(1)).min(1).default(undefined as unknown as string[]),
     resumeMessage: z.string().min(1).default(ChildTurnGuard.DEFAULT.resumeMessage),
   }).default(undefined as unknown as ChildTurnGuardRow),
+  // Omitted fields keep the admission defaults; Schemastery would otherwise
+  // materialize an omitted row as zeros, which reads as "hold every start".
+  spawnAdmission: z.object({
+    enabled: z.boolean().default(DEFAULT_SPAWN_ADMISSION.enabled),
+    maxOpenFileRatio: z.number().min(0.05).max(0.95).default(DEFAULT_SPAWN_ADMISSION.maxOpenFileRatio),
+    maxLoadPerCore: z.number().min(1).max(64).default(DEFAULT_SPAWN_ADMISSION.maxLoadPerCore),
+    pollIntervalMs: z.natural().min(100).max(60_000).default(DEFAULT_SPAWN_ADMISSION.pollIntervalMs),
+    timeoutMs: z.natural().max(3_600_000).default(DEFAULT_SPAWN_ADMISSION.timeoutMs),
+  }).default(undefined as unknown as SpawnAdmissionRow),
 })
 
 /**
@@ -305,9 +324,13 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
           properties: {
             kind: { type: 'string', required: true, const: 'activation' },
             name: { type: 'string', required: true },
+            held: { type: 'string' },
           },
         },
-        render: (_args, value) => [{ type: 'text', text: `started subagent ${value.name}` }],
+        render: (_args, value) => [{
+          type: 'text',
+          text: value.held === undefined ? `started subagent ${value.name}` : `started subagent ${value.name} after holding it: ${value.held}`,
+        }],
         presentationMeta: (_args, value) => ({ kind: value.kind, name: value.name }),
       },
       isConcurrencySafe: () => true,
@@ -382,6 +405,12 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
           ...maxDepth !== undefined ? { maxDepth } : {},
         }
 
+        // Host admission: a child start adds a whole agent's work to a host that may be out of descriptors.
+        const held = await awaitSpawnAdmission({ row: resolveSpawnAdmission(config.spawnAdmission), signal: exec.signal })
+        if (held.waitedMs > 0) {
+          ctx.logger.info(`subagent: held the start for ${String(held.waitedMs)} ms — ${held.reason ?? 'the host was over its limit'}`)
+        }
+
         // The child's agent is recorded under a reserved id before the child exists, so its first request already
         // gets that agent's tools.
         const childId = chosenAgent === undefined ? undefined : SessionId(randomUUID())
@@ -398,7 +427,11 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
           signal: exec.signal,
           delivery: 'parent',
         })
-        return { kind: 'activation' as const, name: started.name }
+        return {
+          kind: 'activation' as const,
+          name: started.name,
+          ...held.waitedMs === 0 ? {} : { held: `${String(Math.round(held.waitedMs / 1_000))}s — ${held.reason ?? 'the host was over its limit'}` },
+        }
       },
     })
     const disposeTool = ctx.effect(() => {
