@@ -569,6 +569,18 @@ hidden phone hint, five tabs overflowing a phone). Found along the way: the `dsh
 repository is gone (404) but still pinned here, upstream and in the live profile; scratches ran from a scratch-only copy
 without it. dshx hides `pnpm install` errors in `boot-profile.ts` (follow-up).
 
+Upstream `8be0e79e` merged too (agent-questions answers a form still open on screen; a creator is notified when its
+thread parks on a question; multi-host installs outside pnpm's global store). Both sides had built the open-form answerer;
+ours ran first and skipped the label check, so the merge kept upstream's checked `OpenFormAnswers` as the only one. The
+parked-question sweep now records a span only when a question is due (it was ~17k empty spans a day).
+
+Council round 36, the final full-set round, on the 28 standard and 12 subagent shots of `round-33/` (tip `1f141b48`),
+the finished model picker, round 35's polish, the Filters panel, the Ctrl+K / Ctrl+F merge comparison and the
+performance table: **Astra 9.5 / Opus 9.5 / Fable 9.5**. Every core screen, the subagent set and the picker hold 9.5;
+nothing got worse since round 35 except upstream's merged Ctrl+F (a square browser outline in the find field, a hard
+outline on the located event, an indigo selected chip). Those, the Ctrl+K phone message rows, the doubled Filters
+hairline and the phone project Browse breadcrumb are fixed last (`round-36-fixes.md`, Z1–Z7).
+
 ## Round four
 
 Started 2026-11-25: a sweep of what rounds one to three did not look at closely. Three read-only audits run first, in
