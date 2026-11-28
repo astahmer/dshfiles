@@ -150,7 +150,7 @@ export const EffortControl = (props: {
       {/* Round 7 W11, round 8 X2: on touch, where the help icon is hidden, a one-line sentence shows, as it does for
           Fallbacks, so the rows below stay in view. */}
       <p
-        className="dshx:hidden dshx:text-xs dshx:text-pretty dshx:text-muted-foreground dshx:pointer-coarse:block dshx:-mt-1 dshx:shrink-0 dshx:truncate"
+        className="dshx:hidden dshx:text-xs dshx:text-pretty dshx:text-muted-foreground dshx:pointer-coarse:block dshx:-mt-1 dshx:shrink-0 dshx:truncate dshx:max-[340px]:hidden!"
         data-model-effort-help
       >
         Higher effort thinks longer before answering.

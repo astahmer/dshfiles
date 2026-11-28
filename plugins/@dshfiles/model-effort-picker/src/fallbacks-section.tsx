@@ -145,7 +145,7 @@ export const FallbackList = (props: {
   }, [props.expanded])
 
   return (
-    <section aria-label="Fallbacks" className="dshx:mt-3 dshx:flex dshx:flex-col dshx:gap-1" data-model-fallbacks ref={section}>
+    <section aria-label="Fallbacks" className="dshx:mt-3 dshx:max-[340px]:mt-1.5 dshx:flex dshx:flex-col dshx:gap-1" data-model-fallbacks ref={section}>
       {count === 0 ? (
         <>
           {/* Round 8 X1: with no route the row carries Add fallback itself, so nothing needs to open or scroll. */}
