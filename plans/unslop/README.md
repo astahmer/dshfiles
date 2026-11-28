@@ -549,6 +549,26 @@ Decision: the closed Filters trigger drops its "· edited" suffix (it only fit f
 tooltip and the accessible name carry the edited state. Model picker council round 2: Astra 8 / Opus 7.5 / Fable 6.5; fix
 list `picker-2-fixes.md` in progress.
 
+Model picker finished. Focused council, eight rounds (`.cache/unslop-audit/r5/council/picker-*-note.md`, `-fixes.md`):
+Astra / Opus / Fable 6 / 6 / 5.5 → 8 / 7.5 / 6.5 → 8.5 / 8.5 / 8 → 9 / 9 / 8.5 → 9.5 / 9 / 9 → 9.5 / 9 / 9.5 → 9.5 / 9 / 9 →
+**9.5 / 9.5 / 9.5**. What changed: inspecting a model never switches the thread (a draft with "Use ‹model›"); one
+desktop surface with a stable box; one phone sheet with a steady header; effort as a segmented control with Auto as a real
+option; a visible Fast switch (the kit Switch's track was hidden by a tooltip trigger's `data-state`); account radio rows
+with aligned quota; neutral selection (check + weight = chosen, wash + outline = Enter's target); a one-stop combobox
+keyboard model; distinct account hues and one account tag; long names with one ellipsis that keep their suffix; fallbacks
+collapsed, editable by touch (Actions: Move up / down / Remove) and announced after the Host confirms; select mode with a
+tray; the fan-out sheet with chips, a sticky Send and a keyboard-up summary; empty and no-match states with recovery.
+Captures assert their state, root scroll, control bounds and cut rows; 0 touch targets under 44 pt. A closing pass took
+the round-8 polish (Y1–Y10). VoiceOver on a real iPhone is unverified. Follow-ups: anchor the desktop popover to the
+composer box; the kit Switch's off-state edge; a route switch that once didn't hold during capture.
+
+Upstream merged twice more: `ebcb77e3` (notification reminders, the browse plugin) and `ea078ced` (Ctrl+K Messages,
+Ctrl+F event filters, tool-bash's editor guard, tool-subagent's spawn admission and fd watchdog). The merged palette kept
+0 registrations per thread switch; three places where it came out worse than upstream were fixed (double selection cue,
+hidden phone hint, five tabs overflowing a phone). Found along the way: the `dsh-our-free-model` dependency's GitHub
+repository is gone (404) but still pinned here, upstream and in the live profile; scratches ran from a scratch-only copy
+without it. dshx hides `pnpm install` errors in `boot-profile.ts` (follow-up).
+
 ## Round four
 
 Started 2026-11-25: a sweep of what rounds one to three did not look at closely. Three read-only audits run first, in
