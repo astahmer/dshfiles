@@ -1,0 +1,5 @@
+# The Loader row id keeps the scope, so it shares one global namespace with
+# every other bundle in the profile.
+- insert:
+    - id: dshfiles-keep-awake
+      name: '@dshfiles/keep-awake'

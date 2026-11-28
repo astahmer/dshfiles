@@ -297,6 +297,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 13
     },
     {
+      "name": "keep-awake",
+      "description": "Hold one OS sleep inhibitor while this Host runs a turn, a subagent or a background job, and release it the moment the runtime is idle.",
+      "ui": false,
+      "features": 1
+    },
+    {
       "name": "loopback-access",
       "description": "Keep localhost access to the same authenticated DSH when its Web server binds a LAN interface.",
       "ui": true,
@@ -16936,6 +16942,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         }
       ],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "keep-awake#hold-awake",
+      "plugin": "keep-awake",
+      "id": "hold-awake",
+      "title": "Hold the machine awake while a turn, subagent or job runs",
+      "summary": "One OS sleep inhibitor, held while the Host runs at least one turn, subagent or background job and released the moment none is left. The hold is reference-counted, so ten parallel turns cost one inhibitor process instead of ten, and the status tool reports what keeps it held and…",
+      "destination": "none",
+      "currentSurface": "host: runtime activity",
+      "reach": [],
       "reachNarrow": null,
       "onboarding": null
     },
