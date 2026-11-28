@@ -523,14 +523,25 @@
   min-width: 72px;
 }
 
-/* dshfiles fork: the row a focus request (`@dshfiles/chat/chat-focus`) landed on. */
+/* dshfiles fork: the row a focus request (`@dshfiles/chat/chat-focus`) or a find hit without visible text landed on.
+   Round 36 Z2: it is marked like a text match, not like focus: the matches' shallow accent wash, a 2px leading rule
+   and the medium radius. A transcript row (a flow item, no padding of its own) takes the wash 8px wider on each side,
+   a negative margin keeping its text in place, so the mark never touches its text. It leaves after ~2 s as before. */
 .column [data-chat-focus] {
-  border-radius: var(--dsw-radius-sm);
-  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary));
-  /* Inside the box: a folded process group's scroll body clips anything drawn outside its rows. */
-  outline-offset: -2px;
-  background-color: color-mix(in srgb, var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary)) 6%, transparent);
-  transition: outline-color 400ms ease;
+  border-radius: var(--dsw-radius-md);
+  background-color: var(--dshx-tone-accent-bg, var(--dsw-alias-interactive-bg-hover-solid));
+  box-shadow: inset 2px 0 0 var(--dsw-alias-state-business-primary);
+}
+
+.column .flowItem[data-chat-focus] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+
+/* A folded process group's capped body scrolls, so it clips anything wider than its rows: there the wash stays inside. */
+.column :global([data-step-process-body]) .flowItem[data-chat-focus] {
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 /* Local surfaces do not contribute flex spacing or selected message text. */
