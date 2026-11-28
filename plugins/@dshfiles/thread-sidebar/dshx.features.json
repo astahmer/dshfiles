@@ -4717,6 +4717,12 @@
         {
           "kind": "automatic",
           "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "thread subscription question sweep",
+          "file": "plugins/@dshfiles/thread-sidebar/src/subscription-notices.test.ts",
+          "testName": "the question sweep records one span only when a question is due, with its count"
         }
       ],
       "reach": [
