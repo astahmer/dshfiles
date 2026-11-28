@@ -8,7 +8,7 @@ import type { ReactElement } from 'react'
 import { PaletteMath, WARM_STONE, type Oklch } from '@dshfiles/plugin-ui/theme/palette'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { threadSidebarDictionaries } from './locales.js'
-import { filterPanelInitialFocus, ListFilterPanel, nextStatusFilters, type ListFilterPanelProps } from './list-filter-panel.js'
+import { filterPanelInitialFocus, ListFilterPanel, markRuleUnderHeader, nextStatusFilters, type ListFilterPanelProps } from './list-filter-panel.js'
 import { markShownCounts } from './mark-shown.js'
 import { PresetOptionsMenu } from './preset-options-menu.js'
 
@@ -1692,5 +1692,33 @@ describe('Save as new preset… is offered once (council round 34, A5)', () => {
     const user = openOptions({ activeId: 'working', edited: true })
     expect(within(user).getByRole('menuitem', { name: 'Save as new preset…' })).toBeTruthy()
     expect(within(user).getByRole('menuitem', { name: 'Rename…' })).toBeTruthy()
+  })
+})
+
+describe('the phone Filters sheet draws one hairline under its sticky header (round 36 Z4)', () => {
+  /** Give an element a fixed box: jsdom lays nothing out. */
+  const box = (target: Element, top: number, bottom: number): void => {
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ top, bottom, left: 0, right: 390, width: 390, height: bottom - top, x: 0, y: top, toJSON: () => ({}) })
+  }
+
+  it('hides the rule of a section whose edge sits within 16px under the scrolled header, as the forced More statuses state does', () => {
+    render(<ListFilterPanel {...panel({ status: { selected: ['archived'], onChange: vi.fn() } })} />)
+    const root = element(document.querySelector('[data-thread-list-filter-panel]'))
+    // The header owns the boundary: a section's own rule under it is cleared.
+    expect(root.className).toContain('dshx:[&>[data-rule-under-header]]:border-b-transparent')
+    const header = element(root.querySelector(':scope > [data-thread-filter-header]'))
+    const sections = [...root.children].filter(child => child !== header)
+    expect(sections.length).toBeGreaterThan(2)
+    box(header, 0, 44)
+    // The first section's rule 6px under the header (the r11 capture), the next one far below it.
+    sections.forEach((section, index) => box(section, index === 0 ? -100 : 50 + index * 100, index === 0 ? 50 : 140 + index * 100))
+    root.scrollTop = 120
+    markRuleUnderHeader(root)
+    expect(sections[0]?.hasAttribute('data-rule-under-header')).toBe(true)
+    expect(sections.slice(1).some(section => section.hasAttribute('data-rule-under-header'))).toBe(false)
+    // At rest the header draws no rule, so the section keeps its own.
+    root.scrollTop = 0
+    markRuleUnderHeader(root)
+    expect(sections[0]?.hasAttribute('data-rule-under-header')).toBe(false)
   })
 })

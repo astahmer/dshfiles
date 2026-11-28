@@ -250,6 +250,26 @@ export const nextStatusFilters = (next: readonly string[]): readonly ThreadStatu
 /**
  * Where focus lands when the panel opens (council round 27, item 14): the preset in force (checked, edited or not), else the first status chip, else the first control; never the presets' ⋯ menu.
  */
+/** How far under the sticky header a section rule still reads as a second boundary (round 36 Z4). */
+const RULE_CLEARANCE_PX = 16
+
+/**
+ * The header owns the boundary under it (round 36 Z4): a section's own hairline (`divide-y`, its bottom edge) that sits
+ * within 16px under the scrolled header is hidden while it does, so the sheet never shows two rules in a row.
+ */
+export const markRuleUnderHeader = (root: HTMLElement): void => {
+  const header = root.querySelector<HTMLElement>(':scope > [data-thread-filter-header]')
+  const scrolled = root.scrollTop > 0
+  const edge = header?.getBoundingClientRect().bottom ?? 0
+  for (const child of root.children) {
+    if (!(child instanceof HTMLElement) || child === header) continue
+    const bottom = child.getBoundingClientRect().bottom
+    const under = scrolled && header !== null && bottom >= edge - 1 && bottom < edge + RULE_CLEARANCE_PX
+    if (under) child.setAttribute('data-rule-under-header', '')
+    else child.removeAttribute('data-rule-under-header')
+  }
+}
+
 export const filterPanelInitialFocus = (root: ParentNode): HTMLElement | null => {
   const panel = root.querySelector('[data-thread-list-filter-panel]') ?? root
   const target =
@@ -299,6 +319,7 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
     if (root === null) return
     setMoreBelow(root.scrollTop + root.clientHeight < root.scrollHeight - 1)
     setScrolled(root.scrollTop > 0)
+    markRuleUnderHeader(root)
   }
   useLayoutEffect(() => {
     measureMoreBelow()
@@ -328,7 +349,7 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
       // One shrinkable column (an `auto` one grows to a row's min-content: council round 29, item 4) and a clipped x axis
       // as the guard, so the phone sheet never scrolls sideways. Its scroll padding keeps a Tab-focused control clear of
       // the sticky header (44px) and the bottom fade (24px) (council round 31, item 4).
-      className="dshx:grid dshx:min-h-0 dshx:min-w-0 dshx:grid-cols-[minmax(0,1fr)] dshx:divide-y dshx:divide-border dshx:overflow-x-clip dshx:overflow-y-auto dshx:overscroll-contain dshx:scroll-pt-11 dshx:scroll-pb-6 dshx:data-[more-below]:[mask-image:linear-gradient(to_bottom,currentcolor_calc(100%-16px),transparent)]"
+      className="dshx:grid dshx:min-h-0 dshx:min-w-0 dshx:grid-cols-[minmax(0,1fr)] dshx:divide-y dshx:divide-border dshx:[&>[data-rule-under-header]]:border-b-transparent dshx:overflow-x-clip dshx:overflow-y-auto dshx:overscroll-contain dshx:scroll-pt-11 dshx:scroll-pb-6 dshx:data-[more-below]:[mask-image:linear-gradient(to_bottom,currentcolor_calc(100%-16px),transparent)]"
       onScroll={measureMoreBelow}
       data-more-below={moreBelow ? '' : undefined}
       data-thread-list-filter-panel=""
