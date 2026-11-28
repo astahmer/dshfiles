@@ -164,21 +164,27 @@ export const ModelDetails = (props: {
               <h2 className="dshx:line-clamp-2 dshx:text-heading dshx:leading-tight dshx:font-semibold dshx:break-words" data-model-picker-current>
                 {name}
               </h2>
-              <span className="dshx:truncate dshx:text-xs dshx:text-muted-foreground" data-model-details-route>
-                {/* Round 3 R18: the account name already names its service ("Command Code 1"). */}
-                {group.name}
+              {/* Round 8 X2: on the phone the status shares the account's line, so the sections below keep a row of room. */}
+              <span
+                className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-0.5 dshx:@max-pane-compact:flex-row dshx:@max-pane-compact:items-baseline dshx:@max-pane-compact:gap-2"
+                data-model-details-subline
+              >
+                <span className="dshx:truncate dshx:text-xs dshx:text-muted-foreground" data-model-details-route>
+                  {/* Round 3 R18: the account name already names its service ("Command Code 1"). */}
+                  {group.name}
+                </span>
+                {/* Round 3 R11: the header says whether the thread uses this model. */}
+                {draft ? (
+                  <span className="dshx:text-2xs dshx:text-muted-foreground" data-model-details-draft-caption>
+                    Inspecting · not in use
+                  </span>
+                ) : (
+                  <span className="dshx:flex dshx:items-center dshx:gap-1 dshx:text-2xs dshx:font-medium dshx:text-foreground" data-model-details-in-use>
+                    <CheckIcon aria-hidden="true" className="dshx:size-3" />
+                    In use
+                  </span>
+                )}
               </span>
-              {/* Round 3 R11: the header says whether the thread uses this model. */}
-              {draft ? (
-                <span className="dshx:text-2xs dshx:text-muted-foreground" data-model-details-draft-caption>
-                  Inspecting · not in use
-                </span>
-              ) : (
-                <span className="dshx:flex dshx:items-center dshx:gap-1 dshx:text-2xs dshx:font-medium dshx:text-foreground" data-model-details-in-use>
-                  <CheckIcon aria-hidden="true" className="dshx:size-3" />
-                  In use
-                </span>
-              )}
             </span>
           </>
         )}

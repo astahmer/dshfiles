@@ -147,9 +147,13 @@ export const EffortControl = (props: {
         </h3>
         <InfoHint description="Higher effort lets the model think for longer before it answers." label="About reasoning effort" />
       </div>
-      {/* Round 7 W11: on touch, where the help icon is hidden, the same sentence shows, as it does for Fallbacks. */}
-      <p className="dshx:hidden dshx:text-xs dshx:text-pretty dshx:text-muted-foreground dshx:pointer-coarse:block" data-model-effort-help>
-        Higher effort lets the model think for longer before it answers.
+      {/* Round 7 W11, round 8 X2: on touch, where the help icon is hidden, a one-line sentence shows, as it does for
+          Fallbacks, so the rows below stay in view. */}
+      <p
+        className="dshx:hidden dshx:text-xs dshx:text-pretty dshx:text-muted-foreground dshx:pointer-coarse:block dshx:-mt-1 dshx:shrink-0 dshx:truncate"
+        data-model-effort-help
+      >
+        Higher effort thinks longer before answering.
       </p>
       <span aria-live="polite" className="dshx:sr-only" data-model-effort-announcer>
         {applied === null

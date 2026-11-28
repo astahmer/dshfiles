@@ -17,7 +17,7 @@ describe('round 7 smaller fixes (council picker W11)', () => {
         <EffortControl efforts={[{ id: 'low', name: 'Low' }]} onChange={() => undefined} selected={undefined} />
       </TooltipProvider>,
     )
-    expect(/<p[^>]*data-model-effort-help[^>]*>([^<]*)</u.exec(html)?.[1]?.trim()).toBe('Higher effort lets the model think for longer before it answers.')
+    expect(/<p[^>]*data-model-effort-help[^>]*>([^<]*)</u.exec(html)?.[1]?.trim()).toBe('Higher effort thinks longer before answering.')
     expect(/<p[^>]*data-model-effort-help[^>]*>/u.exec(html)?.[0]).toMatch(/dshx:hidden[^"]*dshx:pointer-coarse:block/u)
   })
 
