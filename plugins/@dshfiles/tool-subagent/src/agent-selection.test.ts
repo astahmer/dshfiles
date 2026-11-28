@@ -59,8 +59,16 @@ const boot = async (options: { resolver?: SubagentAgentResolver; allowedModels?:
   const llm = ctx.get('llm')
   if (llm === undefined) throw new Error('llm service missing')
   const preflight = vi.spyOn(llm, 'resolveCallConfig').mockResolvedValue({} as never)
-  await tool.apply(ctx, { provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true })
-  await tool.apply(ctx, { provider: 'fork', toolName: 'subagent_fork' })
+  // Host admission and the fd watchdog read the real machine, which a unit test must not wait on.
+  await tool.apply(ctx, {
+    provider: 'spawn',
+    toolName: 'subagent',
+    modelSelection: true,
+    modelDiscovery: true,
+    spawnAdmission: { enabled: false },
+    fdWatchdog: { enabled: false },
+  })
+  await tool.apply(ctx, { provider: 'fork', toolName: 'subagent_fork', spawnAdmission: { enabled: false }, fdWatchdog: { enabled: false } })
   const session = Session.create(SessionId('parent'))
   if (options.allowedModels !== undefined) session.append('subagent/model-selection-policy', { allowedModels: [...options.allowedModels] })
   const parentFields: Pick<Agent, 'id' | 'session' | 'options'> = { id: session.id, session, options: { ...PARENT_ROUTE } }
@@ -222,9 +230,9 @@ describe('subagent agent argument', () => {
     await booted.run('subagent', { description: 'x', prompt: 'x', agent: 'reviewer', ...EXPLICIT_ROUTE })
     expect(booted.started[0]?.agentOptions).toMatchObject({ provider: 'gamma', model: 'explicit-model' })
     expect(booted.started[0]?.agentPreset).toBe('review')
-    await expect(
-      booted.run('subagent', { description: 'x', prompt: 'x', agent: 'reviewer', provider: 'delta', model: 'nope' }),
-    ).rejects.toThrow('is not allowed for this Session')
+    await expect(booted.run('subagent', { description: 'x', prompt: 'x', agent: 'reviewer', provider: 'delta', model: 'nope' })).rejects.toThrow(
+      'is not allowed for this Session',
+    )
   })
 
   it('admits the agent route without a Session policy entry, because the user configured it', async () => {

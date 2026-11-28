@@ -654,7 +654,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "tool-subagent",
       "description": "Owned fork of DSH's subagent delegation tool whose model-selection policy follows the saved setting in running Sessions",
       "ui": false,
-      "features": 3
+      "features": 5
     },
     {
       "name": "traces",
@@ -27568,6 +27568,30 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "summary": "A delegated child that ends a turn as completed while its closing text hands the task back (reassign, cannot complete, no implementation, unfinished, remains unverified, do not land, not implemented, hand back, take over) receives one continuing message at the loop's turn-stoppi…",
       "destination": "none",
       "currentSurface": "host: delegated child turns",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "tool-subagent#spawn-admission",
+      "plugin": "tool-subagent",
+      "id": "spawn-admission",
+      "title": "Hold a delegation while the host is out of file descriptors or overloaded",
+      "summary": "Before every child start the tool reads the host: open files against the host's ceiling (macOS sysctl kern.num_files/kern.maxfiles, Linux /proc/sys/fs/file-nr) and the one-minute load average against the CPU count. Above 60 % of the ceiling, or load above 3 x the cores, the star…",
+      "destination": "none",
+      "currentSurface": "agent tools: subagent, subagent_fork (host admission)",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "tool-subagent#fd-watchdog",
+      "plugin": "tool-subagent",
+      "id": "fd-watchdog",
+      "title": "Warn the user's threads when the host runs out of file descriptors",
+      "summary": "Every 30 s the plugin reads the host's open-file counters, and above 70 % of the ceiling it posts one notice per pressure episode into each live user (root) thread, through the sessions API: the count, the share, the limit, and the top holder processes with pid, name, descriptor…",
+      "destination": "none",
+      "currentSurface": "host: file-descriptor pressure",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null

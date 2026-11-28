@@ -101,7 +101,7 @@ describe('subagent model selection in a running Session', () => {
 
   it('registers discovery and model-selectable delegation from the Agent-scoped composition', async () => {
     const { ctx } = await boot()
-    await tool.apply(ctx, { provider: 'spawn', modelSelection: true, modelDiscovery: true })
+    await tool.apply(ctx, { provider: 'spawn', modelSelection: true, modelDiscovery: true, spawnAdmission: { enabled: false }, fdWatchdog: { enabled: false } })
     expect(ctx.tools.get('list_subagent_models')).toBeDefined()
   })
 })

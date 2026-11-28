@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { awaitSpawnAdmission, resolveSpawnAdmission, SpawnPressureError } from './spawn-admission.ts'
-import type { SpawnAdmissionDeps, SpawnAdmissionRow } from './spawn-admission.ts'
-import type { HostPressure } from './pressure.ts'
+import type { HostPressureReading } from './pressure.ts'
 
-const relaxed: HostPressure = { openFiles: 8_000, maxFiles: 184_320, loadAverage: 1, cpuCount: 10 }
-const exhausted: HostPressure = { openFiles: 180_000, maxFiles: 184_320, loadAverage: 2, cpuCount: 10 }
+const relaxed: HostPressureReading = { openFiles: 8_000, maxFiles: 184_320, loadAverage: 1, cpuCount: 10 }
+const exhausted: HostPressureReading = { openFiles: 180_000, maxFiles: 184_320, loadAverage: 2, cpuCount: 10 }
 
 /** A deps pair that walks the injected readings in order and advances a fake clock by each sleep. */
-const scripted = (readings: readonly (HostPressure | undefined)[], row: SpawnAdmissionRow = {}): {
-  deps: SpawnAdmissionDeps
-  sleeps: number[]
-  reads: () => number
-} => {
+const scripted = (readings: readonly (HostPressureReading | undefined)[]) => {
   const queue = [...readings]
   const sleeps: number[] = []
   let clock = 0
@@ -37,6 +32,8 @@ const scripted = (readings: readonly (HostPressure | undefined)[], row: SpawnAdm
 
 const signal = () => new AbortController().signal
 
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
 describe('spawn admission', () => {
   it('starts at once on a host below its limits, without sleeping', async () => {
     const scriptedReads = scripted([relaxed])
@@ -57,18 +54,20 @@ describe('spawn admission', () => {
 
   it('fails with the recovery path when the host never recovers', async () => {
     const scriptedReads = scripted([exhausted])
-    const error = await awaitSpawnAdmission({ row: resolveSpawnAdmission({ timeoutMs: 5_000 }), signal: signal(), deps: scriptedReads.deps })
-      .catch((cause: unknown) => cause)
+    const error = await awaitSpawnAdmission({ row: resolveSpawnAdmission({ timeoutMs: 5_000 }), signal: signal(), deps: scriptedReads.deps }).catch(
+      (cause: unknown) => cause,
+    )
     expect(error).toBeInstanceOf(SpawnPressureError)
-    expect((error as Error).message).toContain('held the start for 5000 ms')
-    expect((error as Error).message).toContain('spawnAdmission.timeoutMs')
+    expect(messageOf(error)).toContain('held the start for 5000 ms')
+    expect(messageOf(error)).toContain('spawnAdmission.timeoutMs')
     expect(scriptedReads.sleeps).toEqual([2_000, 2_000, 1_000])
   })
 
   it('fails at once when the configured timeout is zero', async () => {
     const scriptedReads = scripted([exhausted])
-    await expect(awaitSpawnAdmission({ row: resolveSpawnAdmission({ timeoutMs: 0 }), signal: signal(), deps: scriptedReads.deps }))
-      .rejects.toThrow(SpawnPressureError)
+    await expect(awaitSpawnAdmission({ row: resolveSpawnAdmission({ timeoutMs: 0 }), signal: signal(), deps: scriptedReads.deps })).rejects.toThrow(
+      SpawnPressureError,
+    )
     expect(scriptedReads.sleeps).toEqual([])
   })
 
@@ -97,7 +96,13 @@ describe('spawn admission', () => {
     const pending = awaitSpawnAdmission({
       row: resolveSpawnAdmission({}),
       signal: controller.signal,
-      deps: { ...scriptedReads.deps, sleep: () => { controller.abort(new Error('canceled')); return Promise.resolve() } },
+      deps: {
+        ...scriptedReads.deps,
+        sleep: () => {
+          controller.abort(new Error('canceled'))
+          return Promise.resolve()
+        },
+      },
     })
     await expect(pending).rejects.toThrow('canceled')
   })

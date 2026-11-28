@@ -1,9 +1,12 @@
 # @dshfiles/tool-subagent
 
 Owned Host fork of DSH's `@deepseek-ai/dsh-tool-subagent` package, the model-facing `subagent`, `subagent_fork` and
-`list_subagent_models` tools. Two changes: the allowed child model routes follow the Subagents model-selection
-setting in running threads, instead of being frozen when the thread started (b:rmkm); and `subagent` takes an `agent`
-argument that starts the child as a configured agent ([below](#the-agent-argument)).
+`list_subagent_models` tools. Four changes: the allowed child model routes follow the Subagents model-selection
+setting in running threads, instead of being frozen when the thread started (b:rmkm); `subagent` takes an `agent`
+argument that starts the child as a configured agent ([below](#the-agent-argument)); a child that hands the task back
+is kept working ([the child turn guard](#the-child-turn-guard)); and this Host watches its own file descriptors, holding
+delegations while it is out of them ([spawn admission](#spawn-admission-hold-a-start-while-the-host-is-out-of-descriptors))
+and telling the user's threads when they stay high ([the fd watchdog](#the-fd-watchdog-one-notice-when-the-host-runs-out-of-descriptors)).
 
 - Upstream: [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness), `packages/subagent/tool-subagent`
 - Package: `@deepseek-ai/dsh-tool-subagent@0.2.2-rc.2`
@@ -30,6 +33,11 @@ inside this package, so no slot or settings plugin can reach it.
 | `src/agent-resolver.ts`               | added, outside the vendored tree: the `@dshfiles/tool-subagent/agent-resolver` contract                                                                                                                                                                                                                                                             |
 | `src/child-turn-guard.ts`             | added, outside the vendored tree: the hand-back patterns, the per-turn tracker and the verdict                                                                                                                                                                                                                                                      |
 | `src/child-turn-guard-host.ts`        | added, outside the vendored tree: the `agent/turn-stopping` listener, the bounded resume and the parent notice                                                                                                                                                                                                                                      |
+| `src/pressure.ts`                     | added, outside the vendored tree: the host reading (open files, ceiling, load, cores) and its thresholds                                                                                                                                                                                                                                            |
+| `src/spawn-admission.ts`              | added, outside the vendored tree: the resolved row, the bounded wait and its refusal                                                                                                                                                                                                                                                                |
+| `src/fd-holders.ts`                   | added, outside the vendored tree: per-process descriptor counts and working directories, by platform                                                                                                                                                                                                                                                |
+| `src/fd-watchdog.ts`                  | added, outside the vendored tree: the one-notice-per-episode policy and the notice text                                                                                                                                                                                                                                                             |
+| `src/fd-watchdog-host.ts`             | added, outside the vendored tree: the 30 s timer and the notice posted to the user's threads                                                                                                                                                                                                                                                        |
 
 The fork folds under its own key because the native settings row registers the shared `subagentModelSelectionPolicy`
 unit first, and the projection registry shares the first definition of a key, so a changed fold on the shared key
@@ -146,10 +154,10 @@ On 2026-11-28 this Mac crashed twice from system-wide file-descriptor exhaustion
 `kern.maxfiles` (184 320) while agents kept delegating, and one daemonized editor alone held 92 167 descriptors. A
 start is the moment a delegation adds a whole agent's worth of work, so the tool now reads the host first:
 
-| Reading                     | Source                                                                    | Held above                |
-| --------------------------- | ------------------------------------------------------------------------- | ------------------------- |
-| open files / the ceiling    | macOS `sysctl -n kern.num_files kern.maxfiles`, Linux `/proc/sys/fs/file-nr` | `maxOpenFileRatio`, 60 %  |
-| 1-minute load / CPU count   | `os.loadavg()`, `os.cpus()`                                                | `maxLoadPerCore`, 3×     |
+| Reading                   | Source                                                                       | Held above               |
+| ------------------------- | ---------------------------------------------------------------------------- | ------------------------ |
+| open files / the ceiling  | macOS `sysctl -n kern.num_files kern.maxfiles`, Linux `/proc/sys/fs/file-nr` | `maxOpenFileRatio`, 60 % |
+| 1-minute load / CPU count | `os.loadavg()`, `os.cpus()`                                                  | `maxLoadPerCore`, 3×     |
 
 A held start is not a refusal: the host is re-read every `pollIntervalMs` (2 s) and the child starts as soon as
 pressure drops. The tool result then says how long it waited and why, so a slow start is visible in the transcript:
@@ -181,6 +189,44 @@ nothing. **Nothing is killed and nothing is preempted**: pressure only delays a 
 held) and `src/spawn-admission.test.ts` the loop, with injected readings and clock: admit without sleeping, hold and
 re-read until pressure drops, fail at the timeout with the recovery path, fail at once at `timeoutMs: 0`, read
 nothing when the row is off, and stop waiting when the caller cancels.
+
+## The fd watchdog: one notice when the host runs out of descriptors
+
+Every `intervalMs` (30 s) the canonical row reads the host's open-file counters. Above `notifyRatio` (70 % of the
+ceiling) it posts **one** notice per pressure episode into each live user thread — the root agents, not their
+subagents — through the sessions API, so it lands in the thread's own log:
+
+```text
+Host file descriptors: 132000 of 184320 open files (72 %), above the 70 % watchdog limit. Nothing was killed.
+Top holders:
+- fresh (pid 4471): 92167 files, cwd ~/dev/dshfiles
+- node (pid 90210): 1204 files, cwd ~/dev/dshfiles
+Close or restart the programs above: an editor server left behind by a command in an agent shell is the usual
+cause, because it watches the whole workspace.
+This is the only notice for this episode; it repeats only after the open-file count drops back under the limit.
+```
+
+The holders come from `lsof -w -nP -F pcf` on macOS (one `p<pid>` line per process, one `f<fd>` line per open file)
+and `/proc/<pid>/fd` on Linux, with working directories from one `lsof -a -d cwd` call for the top few, all bounded
+by a 20 s timeout. **Nothing is killed, deprioritized or rewritten** anywhere in this path: a timer does not get to
+decide which agent process dies. The notice re-arms once the count falls back under the limit, and `wake` stays off
+because starting a turn costs a model call the pressure itself did not ask for; an idle thread sees the notice at its
+next turn.
+
+```yaml
+# profiles/web/cordis.patch.yml, inside the preset-standard `delegation` group
+- id: tool-subagent
+  name: '@dshfiles/tool-subagent'
+  config:
+    provider: spawn
+    toolName: subagent
+    fdWatchdog:
+      enabled: true # false stops reading the host
+      intervalMs: 30000
+      notifyRatio: 0.7 # of the host's open-file ceiling
+      topProcesses: 5 # holders named in the notice
+      wake: false # true starts a turn to deliver it (costs a model call)
+```
 
 ## Wiring
 

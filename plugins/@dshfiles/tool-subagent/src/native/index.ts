@@ -37,6 +37,8 @@ import { AGENT_PARAMETER_DESCRIPTION, agentPrompt, agentRouteOptions, selectSuba
 import { ChildTurnGuard, type ChildTurnGuardRow } from '../child-turn-guard.ts'
 import { installChildTurnGuard } from '../child-turn-guard-host.ts'
 import { awaitSpawnAdmission, DEFAULT_SPAWN_ADMISSION, resolveSpawnAdmission, type SpawnAdmissionRow } from '../spawn-admission.ts'
+import { DEFAULT_FD_WATCHDOG, type FdWatchdogRow } from '../fd-watchdog.ts'
+import { installFdWatchdog } from '../fd-watchdog-host.ts'
 import {
   followedSubagentModelSelectionProjectionDefinition,
   followingSubagentModelSelection,
@@ -44,7 +46,7 @@ import {
 } from './model-selection-state.ts'
 
 export const name = 'tool-subagent'
-export const inject = ['tools', 'subagents', 'systemPrompt', 'sessionProjections']
+export const inject = ['tools', 'subagents', 'systemPrompt', 'sessionProjections', 'agents']
 
 // Definition identity keeps shared guidance scoped to the actual visible tools,
 // including scoped overrides and independently loaded tool registries.
@@ -106,6 +108,15 @@ export interface Config extends PresetSelectionConfig {
    * is the off switch.
    */
   spawnAdmission?: SpawnAdmissionRow
+  /**
+   * Watch this host's open files every 30 s and, above 70 % of the ceiling, post
+   * one notice per pressure episode to the user's own threads: the count, the
+   * percentage, and the top holder processes (pid, name, count, cwd). It never
+   * kills anything. `wake` (default false) starts a turn in an idle thread, which
+   * costs a model call; without it the notice waits for the thread's next turn.
+   * Only the canonical `subagent` row installs it.
+   */
+  fdWatchdog?: FdWatchdogRow
 }
 
 export const Config: z<Config> = z.object({
@@ -147,6 +158,13 @@ export const Config: z<Config> = z.object({
     pollIntervalMs: z.natural().min(100).max(60_000).default(DEFAULT_SPAWN_ADMISSION.pollIntervalMs),
     timeoutMs: z.natural().max(3_600_000).default(DEFAULT_SPAWN_ADMISSION.timeoutMs),
   }).default(undefined as unknown as SpawnAdmissionRow),
+  fdWatchdog: z.object({
+    enabled: z.boolean().default(DEFAULT_FD_WATCHDOG.enabled),
+    intervalMs: z.natural().min(5_000).max(3_600_000).default(DEFAULT_FD_WATCHDOG.intervalMs),
+    notifyRatio: z.number().min(0.1).max(0.99).default(DEFAULT_FD_WATCHDOG.notifyRatio),
+    topProcesses: z.natural().min(1).max(20).default(DEFAULT_FD_WATCHDOG.topProcesses),
+    wake: z.boolean().default(DEFAULT_FD_WATCHDOG.wake),
+  }).default(undefined as unknown as FdWatchdogRow),
 })
 
 /**
@@ -492,5 +510,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   })
   // The guard is one Host policy, not a per-tool option: the canonical `subagent` row owns
   // it, so a sibling row's defaults can never contradict the switch the user set here.
-  if ((config.toolName ?? 'subagent') === 'subagent') installChildTurnGuard(ctx, config.childTurnGuard)
+  if ((config.toolName ?? 'subagent') === 'subagent') {
+    installChildTurnGuard(ctx, config.childTurnGuard)
+    installFdWatchdog(ctx, config.fdWatchdog)
+  }
 }

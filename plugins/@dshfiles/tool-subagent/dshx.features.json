@@ -308,6 +308,91 @@
       "surface": "agentToolOnly",
       "destination": "none",
       "currentSurface": "agent tools: subagent, subagent_fork (host admission)"
+    },
+    {
+      "id": "fd-watchdog",
+      "title": "Warn the user's threads when the host runs out of file descriptors",
+      "summary": "Every 30 s the plugin reads the host's open-file counters, and above 70 % of the ceiling it posts one notice per pressure episode into each live user (root) thread, through the sessions API: the count, the share, the limit, and the top holder processes with pid, name, descriptor count and working directory. It re-arms once the count drops back under the limit, and it never kills, deprioritizes or rewrites anything: the user decides what to close. The notice costs no model call unless the thread runs a turn anyway; wake is off by default.",
+      "surfaces": ["host"],
+      "configuration": [
+        {
+          "key": "fdWatchdog.enabled",
+          "defaultValue": "true",
+          "constraints": "Boolean; off leaves the host's open files unobserved. Only the canonical subagent row installs it.",
+          "coveredBy": ["tool-subagent.watchdog-episode"]
+        },
+        {
+          "key": "fdWatchdog.intervalMs",
+          "defaultValue": "30000",
+          "constraints": "Milliseconds between readings, 5000 to 3600000.",
+          "coveredBy": ["tool-subagent.watchdog-episode"]
+        },
+        {
+          "key": "fdWatchdog.notifyRatio",
+          "defaultValue": "0.7",
+          "constraints": "Fraction of the open-file ceiling that starts an episode, 0.1 to 0.99; exactly at it stays quiet.",
+          "coveredBy": ["tool-subagent.watchdog-ratio"]
+        },
+        {
+          "key": "fdWatchdog.topProcesses",
+          "defaultValue": "5",
+          "constraints": "How many holder processes the notice names, 1 to 20; the listing is bounded by a 20 s timeout.",
+          "coveredBy": ["tool-subagent.watchdog-holders"]
+        },
+        {
+          "key": "fdWatchdog.wake",
+          "defaultValue": "false",
+          "constraints": "Boolean; true starts a turn in an idle thread to deliver the notice, which costs a model call. false leaves it for the thread's next turn.",
+          "coveredBy": ["tool-subagent.watchdog-episode"]
+        }
+      ],
+      "states": ["quiet", "episode-notified", "episode-ongoing", "re-armed", "off", "no-counter"],
+      "failureModes": [
+        "A profile whose preset-standard delegation rows still name @deepseek-ai/dsh-tool-subagent has no watchdog at all.",
+        "No live user thread means nowhere to post: the reading is logged and the episode latch stays set, so the notice is not posted when one appears later.",
+        "The process listing costs one lsof walk of the file table per episode; it is skipped under 70 % and bounded by a 20 s timeout and 64 MB of output."
+      ],
+      "externalDependencies": [],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-episode",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "notifies on the first reading above the ratio and stays quiet for that episode"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-rearm",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "re-arms once the host drops back under the ratio"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-ratio",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "stays quiet at exactly the ratio and notifies just above it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-holders",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "counts one fd per f record and keeps each process with its command"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "tool-subagent.watchdog-no-browser-surface",
+          "reason": "Host timer only: it posts a Session message the existing chat renders, and the notice text is asserted against the real builder."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "not-applicable",
+          "reason": "Runs on one 30 s Host timer outside any agent turn and starts no span of its own; it logs through the Host logger and posts a Session message."
+        }
+      ],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "host: file-descriptor pressure"
     }
   ]
 }

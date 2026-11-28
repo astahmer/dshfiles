@@ -11,8 +11,8 @@
  */
 
 import { setTimeout as delay } from 'node:timers/promises'
-import { pressureVerdict, readHostPressure } from './pressure.ts'
-import type { HostPressure, PressureLimits } from './pressure.ts'
+import { HostPressure } from './pressure.ts'
+import type { HostPressureReading, PressureLimits } from './pressure.ts'
 
 /** Defaults for the `spawnAdmission` row. */
 export const DEFAULT_SPAWN_ADMISSION = {
@@ -72,7 +72,7 @@ export interface SpawnAdmissionOutcome {
 /** The seams the admission loop reads, injected so its timing is testable. */
 export interface SpawnAdmissionDeps {
   /** Read the host's pressure; `undefined` means no readable counter. */
-  readonly read: () => Promise<HostPressure | undefined>
+  readonly read: () => Promise<HostPressureReading | undefined>
   /** Wait, or reject when the caller's signal fires. */
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>
   /** Wall clock in milliseconds. */
@@ -80,7 +80,7 @@ export interface SpawnAdmissionDeps {
 }
 
 const defaultDeps: SpawnAdmissionDeps = {
-  read: readHostPressure,
+  read: HostPressure.read,
   sleep: (ms, signal) => delay(ms, undefined, { signal }),
   now: () => Date.now(),
 }
@@ -89,9 +89,9 @@ const defaultDeps: SpawnAdmissionDeps = {
 export class SpawnPressureError extends Error {
   constructor(input: { readonly timeoutMs: number; readonly row: ResolvedSpawnAdmission; readonly reason: string }) {
     super(
-      `subagent spawn admission: held the start for ${String(input.timeoutMs)} ms and the host stayed over its limit — ${input.reason}. `
-      + 'Nothing was started. Either free the descriptors or the load (the fd watchdog notice names the top holders), '
-      + 'or raise spawnAdmission.timeoutMs, spawnAdmission.maxOpenFileRatio or spawnAdmission.maxLoadPerCore in the tool-subagent row.',
+      `subagent spawn admission: held the start for ${String(input.timeoutMs)} ms and the host stayed over its limit — ${input.reason}. ` +
+        'Nothing was started. Either free the descriptors or the load (the fd watchdog notice names the top holders), ' +
+        'or raise spawnAdmission.timeoutMs, spawnAdmission.maxOpenFileRatio or spawnAdmission.maxLoadPerCore in the tool-subagent row.',
     )
     this.name = 'SpawnPressureError'
   }
@@ -116,7 +116,7 @@ export const awaitSpawnAdmission = async (input: {
   const verdict = async (): Promise<string | undefined> => {
     const pressure = await deps.read()
     if (pressure === undefined) return undefined
-    const judged = pressureVerdict(pressure, row)
+    const judged = HostPressure.verdict(pressure, row)
     return judged.blocked ? judged.reason : undefined
   }
   const firstReason = await verdict()

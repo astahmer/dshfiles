@@ -14,6 +14,7 @@ const runGuard = async (path: string): Promise<{ code: number; stderr: string }>
     const { stderr } = await run('/bin/sh', ['-c', `${AGENT_EDITOR_GUARD} ${path}`])
     return { code: 0, stderr }
   } catch (error) {
+    // SAFETY: promisify(execFile) rejects with the child_process execFile error, which carries the exit code and stderr.
     const failure = error as { code?: number; stderr?: string }
     return { code: failure.code ?? -1, stderr: failure.stderr ?? '' }
   }

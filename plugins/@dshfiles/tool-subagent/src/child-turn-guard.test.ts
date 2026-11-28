@@ -145,7 +145,8 @@ const boot = async (input: {
     children.push(agent)
   })
   const apply = (toolName: string) => {
-    const config: Parameters<typeof tool.apply>[1] = { provider: 'spawn', toolName }
+    // Host admission and the fd watchdog read the real machine, which a unit test must not wait on.
+    const config: Parameters<typeof tool.apply>[1] = { provider: 'spawn', toolName, spawnAdmission: { enabled: false }, fdWatchdog: { enabled: false } }
     if (input.childTurnGuard !== undefined) config.childTurnGuard = input.childTurnGuard
     return tool.apply(ctx, config)
   }
