@@ -1180,9 +1180,8 @@ never ends its turn: the watcher parks every `ask_user_question` call it sees on
 a subscribed target and, once that question stayed unanswered for 20 s, sends
 the subscribers one `input-needed` notice quoting each question's header,
 question and option labels, plus both ways to answer it — the thread's own
-question card, or `answer_thread_question` from `agent-questions` once a timed
-wait returned pending (an open form is answerable only in its own thread, which
-is a DSH Host rule, not this plugin's). A question answered inside those 20 s
+question card, or `answer_thread_question` from `agent-questions`, which takes a
+form still open on screen as well as one whose timed wait returned pending. A question answered inside those 20 s
 sends nothing, one call is announced at most once however long the thread then
 waits, and the turn end that follows an announced question does not repeat it.
 

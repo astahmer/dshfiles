@@ -66,11 +66,21 @@ time and timeout argument or request-schema default, so `remainingMs` is an
 estimate rather than the exact Client-attached Host timer. Missing or
 unrecognized timeout metadata is reported as unknown. Native forms on child
 Sessions and stopped/persisted Sessions are inspection-only: DSH's native answer
-service accepts only continued forms owned by a live root Agent. Forms still
-open on the answerer waterfall also remain unanswerable by this plugin.
-`answer_thread_question` submits a complete structured batch only to a continued
-form on a live root Agent; accepted replies are queued until that Agent admits
-them. The native projection does not expose this in-memory queue before
+service accepts only continued forms owned by a live root Agent.
+
+A form still open on screen is answerable too. DSH holds an open call on the
+`user-questions/request` waterfall until its card settles, and the Host joins
+that waterfall as its outermost listener, so an Agent batch can win that race
+while the card is still up. The batch is checked before delivery against the
+questions the form asked — one answer per question, the asked ids only, offered
+labels only, one label for a single-select question, and an option or custom
+text for every question — the same rules a person's card applies, so a refused
+batch leaves the form open and returns the reason. When the Agent answer wins,
+the foreground wait closes, the thread continues with that answer, and the card
+closes with it. `answer_thread_question` submits a complete structured batch to
+a form on a live root Agent, whether it was continued past its wait or is still
+open; accepted continued replies are queued until that Agent admits them. The
+native projection does not expose this in-memory queue before
 admission, so a continued row may still appear while its answer is queued; the
 native service rejects duplicate submissions. `answer_parent_question` remains
 the answer path for direct-child plugin questions. Global native inspection and

@@ -8,6 +8,7 @@ import { ChildQuestionAttention } from './attention-provider.js'
 import { DeferredQuestionFiles } from './deferred-question-files.js'
 import { MarkdownDocuments } from './markdown-documents.js'
 import { NativeQuestionAttention } from './native-question-attention.js'
+import { OpenFormAnswers, openFormAnswerer } from './open-form-answers.js'
 import { ParentFeedback } from './parent-feedback.js'
 import { ParentQuestions } from './parent-questions.js'
 import { QuestionScan } from './question-scan.js'
@@ -23,9 +24,10 @@ const HostEdgeLive = Layer.mergeAll(
   NativeQuestions.layer,
   QuestionFactsLive,
   QuestionStore.layer.pipe(Layer.provide(StorageDomain.layer)),
+  OpenFormAnswers.layer,
 )
 
-const AgentQuestionsLive = Layer.merge(ChildQuestionAttention.layer, NativeQuestionAttention.layer).pipe(
+const AgentQuestionsLive = Layer.merge(Layer.mergeAll(ChildQuestionAttention.layer, NativeQuestionAttention.layer), openFormAnswerer).pipe(
   Layer.provideMerge(Layer.mergeAll(ParentQuestions.layer, ParentFeedback.layer, QuestionScan.layer)),
   Layer.provideMerge(Layer.mergeAll(WorkspaceFilesLive, HostEdgeLive, HostApis.layer)),
 )

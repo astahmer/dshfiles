@@ -1798,7 +1798,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "agent-questions",
       "id": "cross-thread-question-inbox",
       "title": "List and answer thread questions",
-      "summary": "Root Agents can list timed native questions across Sessions or by id, plus direct-child durable questions, with recommendation, timeout, and answerability metadata. Continued native forms and parent-scoped child questions use their authorized answer tools.",
+      "summary": "Root Agents can list timed native questions across Sessions or by id, plus direct-child durable questions, with recommendation, timeout, and answerability metadata. `answer_thread_question` answers a form on a live root Session whether its wait returned pending or it is still op…",
       "destination": "inbox",
       "currentSurface": "agent tool: list_thread_questions / answer_thread_question",
       "reach": [
