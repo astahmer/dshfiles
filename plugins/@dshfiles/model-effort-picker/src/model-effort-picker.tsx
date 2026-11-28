@@ -487,8 +487,9 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                 // Round 5 U6: an empty catalog is sized to its message, not to a list it does not have.
                 catalogEmpty
                   ? 'dshx:h-auto'
-                  : // Round 8 X1: 32rem, so the details with an open chain (11, 23) fit without scrolling.
-                    'dshx:h-[min(32rem,var(--radix-popover-content-available-height))] dshx:@max-pane-compact:h-[min(calc(72dvh-2rem),var(--radix-popover-content-available-height,100dvh))]',
+                  : // Round 8 X1, closing Y5: 31rem, so the details with an open chain (11, 23) fit without scrolling and the list shows
+                    // half a row more.
+                    'dshx:h-[min(31rem,var(--radix-popover-content-available-height))] dshx:@max-pane-compact:h-[min(calc(72dvh-2rem),var(--radix-popover-content-available-height,100dvh))]',
               )}
               data-model-picker-surface
             >
@@ -612,7 +613,7 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                   )}
                 </div>
                 <ScrollArea
-                  className="dshx:min-h-0 dshx:flex-1 dshx:data-[empty]:hidden dshx:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] dshx:pointer-coarse:[mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-12px),transparent)] dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:snap-y dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:snap-mandatory dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:scroll-pt-1 dshx:[&_[data-slot=scroll-area-viewport]>div]:block! dshx:[&_[data-slot=scroll-area-viewport]]:[overflow-x:clip]! dshx:pointer-coarse:[&_[data-slot=scroll-area-scrollbar]]:pointer-events-none"
+                  className="dshx:min-h-0 dshx:flex-1 dshx:data-[empty]:hidden dshx:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] dshx:pointer-fine:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-16px),transparent)] dshx:pointer-coarse:[mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-12px),transparent)] dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:snap-y dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:snap-mandatory dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:scroll-pt-1 dshx:[&_[data-slot=scroll-area-viewport]>div]:block! dshx:[&_[data-slot=scroll-area-viewport]]:[overflow-x:clip]! dshx:pointer-coarse:[&_[data-slot=scroll-area-scrollbar]]:pointer-events-none"
                   data-empty={emptyState === null ? undefined : ''}
                   data-model-picker-scroll
                 >

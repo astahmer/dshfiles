@@ -30,7 +30,7 @@ describe('desktop picker is one bounded surface (council picker S2)', () => {
   })
 
   it('splits a 360 px list from a 320 px inspector with a 1 px divider, at a fixed height so typing never moves the search', () => {
-    expect(classesOf(picker, 'data-model-picker-surface')).toMatch(/dshx:h-\[min\(32rem,var\(--radix-popover-content-available-height\)\)\]/u)
+    expect(classesOf(picker, 'data-model-picker-surface')).toMatch(/dshx:h-\[min\(31rem,var\(--radix-popover-content-available-height\)\)\]/u)
     expect(classesOf(picker, 'aria-label="Choose a model"')).toMatch(/dshx:w-90 /u)
     const inspector = classesOf(picker, 'data-model-inspector')
     expect(inspector).toMatch(/dshx:w-80 /u)
