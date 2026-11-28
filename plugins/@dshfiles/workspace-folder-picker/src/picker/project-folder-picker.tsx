@@ -27,10 +27,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfi
 import { ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon, HistoryIcon, PlusIcon, SearchIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { keepPreviousData, useMutation, useQuery } from '@dshfiles/plugin-ui/query'
-import { useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { ProjectTone, type ProjectColorEntry } from '../project-tone.js'
 import { initialPickerFlow, pickerFlowReducer } from './picker-flow.js'
-import { ProjectFolderPickerModel, type PathStyle, type PickerEntry, type PickerSectionId, type PickerTab } from './project-folder-picker-model.js'
+import { ProjectFolderPickerModel, type CrumbClip, type PathStyle, type PickerEntry, type PickerSectionId, type PickerTab } from './project-folder-picker-model.js'
 
 export interface RegisteredProject {
   readonly workspaceId: string
@@ -122,6 +122,13 @@ const rowClassName = (active: boolean): string =>
   cn('dshx:flex dshx:items-center dshx:gap-1 dshx:rounded-md', active && 'dshx:bg-accent dshx:text-accent-foreground')
 
 const listClassName = 'dshx:flex dshx:max-h-[min(420px,55vh)] dshx:min-h-12 dshx:flex-col dshx:gap-0.5 dshx:overflow-y-auto dshx:px-2 dshx:pb-2'
+
+/**
+ * A browsing footer (round 36 Z5): it never shrinks in the sheet's column, clears the home indicator
+ * (`safe-area-inset-bottom`), and its buttons are 44px on a touch screen.
+ */
+const FOOTER_CLASS =
+  'dshx:flex dshx:shrink-0 dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:border-t dshx:p-2 dshx:pb-[max(0.5rem,env(safe-area-inset-bottom))] dshx:pointer-coarse:[&_button]:h-11 dshx:pointer-coarse:[&_input]:h-11'
 
 const emptyClassName = 'dshx:py-6 dshx:text-center dshx:text-sm dshx:text-muted-foreground'
 
@@ -221,6 +228,19 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
   useEffect(() => () => pickRequest.current?.abort(), [])
 
   useEffect(() => setSelectedIndex(-1), [query, listing?.path, tab])
+  // The breadcrumb strip opens at its end, on the folder being browsed (round 36 Z5), and says which edge it clips.
+  const crumbStripRef = useRef<HTMLDivElement | null>(null)
+  const [crumbClip, setCrumbClip] = useState<CrumbClip | undefined>(undefined)
+  const measureCrumbClip = (): void => {
+    const strip = crumbStripRef.current
+    if (strip !== null) setCrumbClip(ProjectFolderPickerModel.crumbClip(strip.scrollLeft, strip.scrollWidth, strip.clientWidth))
+  }
+  useLayoutEffect(() => {
+    const strip = crumbStripRef.current
+    if (strip === null) return
+    strip.scrollLeft = strip.scrollWidth
+    setCrumbClip(ProjectFolderPickerModel.crumbClip(strip.scrollLeft, strip.scrollWidth, strip.clientWidth))
+  }, [listing?.path])
 
   useEffect(() => {
     if (listingQuery.data === undefined || listingQuery.isPlaceholderData || browseTarget === null) return
@@ -370,7 +390,9 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
         <DialogContent
           // One shrinkable column (council round 34 A1): a long path or a row of buttons never widens the sheet past the
           // screen, and the sheet is the container its header and rows query.
-          className="dshx-root dshx:@container dshx:grid-cols-[minmax(0,1fr)] dshx:gap-0 dshx:overflow-hidden dshx:p-0 dshx:sm:max-w-2xl"
+          // A column, not the kit's grid (round 36 Z5): when the phone sheet (72dvh) cannot hold every row, the folder list,
+          // the one scroller, gives up height first, so the header, the breadcrumbs and the footer stay on screen.
+          className="dshx-root dshx:@container dshx:flex dshx:flex-col dshx:gap-0 dshx:overflow-hidden dshx:p-0 dshx:sm:max-w-2xl"
           onOpenAutoFocus={(event: { preventDefault: () => void }) => {
             event.preventDefault()
             searchInput.current?.focus()
@@ -452,12 +474,8 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
           {pathMode ? (
             <>
               {listing !== null && (
-                <div className="dshx:flex dshx:items-center dshx:gap-1 dshx:border-b dshx:pr-2">
-                  <div
-                    aria-label="Folder path"
-                    className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-0.5 dshx:overflow-x-auto dshx:px-2 dshx:py-1.5"
-                    role="navigation"
-                  >
+                <div className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-1 dshx:border-b dshx:pr-2">
+                  <div aria-label="Folder path" className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-0.5 dshx:py-1.5 dshx:pl-2" role="navigation">
                     <Button
                       aria-label="Up one folder"
                       className="dshx:size-7 dshx:shrink-0 dshx:p-0"
@@ -469,6 +487,15 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
                     >
                       <ArrowUpIcon aria-hidden className="dshx:size-4" />
                     </Button>
+                    {/* Round 36 Z5: the crumbs scroll on their own, opened at their end so the current folder shows; the clipped
+                        edge fades over 24px instead of cutting a name, with no scrollbar. */}
+                    <div
+                      ref={crumbStripRef}
+                      className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-0.5 dshx:overflow-x-auto dshx:pr-2 dshx:[scrollbar-width:none] dshx:[&::-webkit-scrollbar]:hidden dshx:data-[clip=start]:[mask-image:linear-gradient(to_right,transparent,black_24px)] dshx:data-[clip=end]:[mask-image:linear-gradient(to_left,transparent,black_24px)] dshx:data-[clip=both]:[mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]"
+                      data-clip={crumbClip}
+                      data-crumb-strip=""
+                      onScroll={measureCrumbClip}
+                    >
                     <TooltipProvider>
                       {ProjectFolderPickerModel.visibleCrumbs(listing.crumbs).map((crumb, index, crumbs) => (
                         <span className="dshx:flex dshx:min-w-0 dshx:shrink-0 dshx:items-center dshx:gap-0.5" key={crumb.path}>
@@ -492,6 +519,7 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
                         </span>
                       ))}
                     </TooltipProvider>
+                    </div>
                   </div>
                   {crumbsHoldAdd ? <PickerAddMenu actions={addActions} /> : null}
                 </div>
@@ -535,7 +563,7 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
                 )}
               </div>
               {canUseTypedPath && (
-                <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:border-t dshx:p-2">
+                <div className={FOOTER_CLASS}>
                   <Button
                     disabled={props.disabled === true || pickMutation.isPending || registerMutation.isPending || createMutation.isPending}
                     onClick={() => useTypedPath()}
@@ -548,7 +576,7 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
                 </div>
               )}
               {showListingActions && (
-                <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:border-t dshx:p-2">
+                <div className={FOOTER_CLASS}>
                   <Button disabled={busy || addTargetPath === null} onClick={() => addTarget()} size="sm" type="button">
                     {props.mode === 'directories' ? `Add ${addTargetName === null ? 'this folder' : `“${addTargetName}”`}` : 'Register project'}
                   </Button>

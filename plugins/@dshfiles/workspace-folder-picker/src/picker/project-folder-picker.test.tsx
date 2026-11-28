@@ -73,7 +73,8 @@ describe('the project picker sheet', () => {
   it('keeps one shrinkable column, so nothing widens the sheet past a phone screen', () => {
     open()
     const sheet = document.querySelector('[data-slot="dialog-content"]')
-    expect(sheet?.className).toContain('dshx:grid-cols-[minmax(0,1fr)]')
+    // One column (round 36 Z5: a flex column, so the folder list gives up height first); its rows stretch to its width.
+    expect(sheet?.className).toContain('dshx:flex-col')
     expect(sheet?.className).toContain('dshx:@container')
     // The search field takes the first line of a narrow sheet; the scope and the add actions share the next.
     expect(screen.getByRole('textbox').parentElement?.className).toContain('dshx:@max-pane-narrow:basis-full')
@@ -197,5 +198,79 @@ describe('the project picker sheet, round 35 polish', () => {
     const option = await screen.findByRole('option', { name: /^api/u })
     expect(within(option).queryByText('/srv/projects/api')).toBeNull()
     expect(option.textContent).toBe('api')
+  })
+})
+
+// Round 36 Z5 (Opus, Fable): the phone Browse view cut the current folder against Add and the footer below the screen.
+describe('the project picker sheet, browsing on a phone (round 36 Z5)', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const deep: DirectoryListing = {
+    path: '/var/folders/3k/k0xz2zs57sq25lq8bfg2yg/T/home',
+    home: '/home/dana',
+    crumbs: ['/', 'var', 'folders', '3k', 'k0xz2zs57sq25lq8bfg2yg', 'T', 'home'].map((name, index, names) => ({
+      name,
+      path: index === 0 ? '/' : `/${names.slice(1, index + 1).join('/')}`,
+      hidden: false,
+    })),
+    entries: [{ name: 'api', path: '/var/folders/3k/k0xz2zs57sq25lq8bfg2yg/T/home/api', hidden: false }],
+    truncated: false,
+  }
+  /** jsdom lays nothing out: the strip holds 600px of crumbs in 280px, and keeps the offset it is given. */
+  const layOut = (): void => {
+    const offsets = new WeakMap<Element, number>()
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-crumb-strip') ? 600 : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-crumb-strip') ? 280 : 0
+    })
+    vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockImplementation(function (this: Element) {
+      return offsets.get(this) ?? 0
+    })
+    vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(function (this: Element, value: number) {
+      offsets.set(this, Math.max(0, Math.min(value, 600 - 280)))
+    })
+  }
+  const browse = async (): Promise<HTMLElement> => {
+    layOut()
+    open({
+      addActions: [{ id: 'create', label: 'Create project\u2026', icon: null, onSelect: vi.fn() }],
+      directoryPicker: { ...directoryPicker, list: async () => deep },
+    })
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: deep.path } })
+    const crumbs = await screen.findByRole('navigation', { name: 'Folder path' })
+    const strip = crumbs.querySelector<HTMLElement>('[data-crumb-strip]')
+    if (strip === null) throw new Error('no crumb strip')
+    return strip
+  }
+
+  it('opens the breadcrumbs at their end, so the folder being browsed shows, and fades the clipped start', async () => {
+    const strip = await browse()
+    expect(strip.scrollLeft).toBe(320)
+    expect(strip.getAttribute('data-clip')).toBe('start')
+    expect(strip.className).toContain('dshx:data-[clip=start]:[mask-image:linear-gradient(to_right,transparent,black_24px)]')
+    // The up arrow stays out of the strip, so the fade never dims it.
+    expect(strip.contains(screen.getByRole('button', { name: 'Up one folder' }))).toBe(false)
+    // Scrolled back to the root, the end clips and fades instead.
+    strip.scrollLeft = 0
+    fireEvent.scroll(strip)
+    expect(strip.getAttribute('data-clip')).toBe('end')
+  })
+
+  it('scrolls the strip with no scrollbar', async () => {
+    const strip = await browse()
+    expect(strip.className).toContain('dshx:[scrollbar-width:none]')
+    expect(strip.className).toContain('dshx:[&::-webkit-scrollbar]:hidden')
+  })
+
+  it('keeps the footer on screen: the folder list gives up height first, the footer clears the home indicator with 44px buttons', async () => {
+    await browse()
+    const sheet = document.querySelector('[data-slot="dialog-content"]')
+    expect(sheet?.className).toMatch(/dshx:flex dshx:flex-col/u)
+    const footer = screen.getByRole('button', { name: 'Register this folder' }).parentElement
+    expect(footer?.className).toContain('dshx:shrink-0')
+    expect(footer?.className).toContain('dshx:pb-[max(0.5rem,env(safe-area-inset-bottom))]')
+    expect(footer?.className).toContain('dshx:pointer-coarse:[&_button]:h-11')
+    expect(screen.getByRole('listbox', { name: 'Folders' }).className).toContain('dshx:overflow-y-auto')
   })
 })
