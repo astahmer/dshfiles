@@ -378,6 +378,28 @@ const rgba = (hex: string, alpha: number): string => {
   return `rgb(${(value >> 16) & 255} ${(value >> 8) & 255} ${value & 255} / ${alpha})`
 }
 
+/**
+ * The user's prompt bubble in a theme's own colours: the generated bubble is a fixed cool slate (hue 230) placed for the
+ * warm stone page, so on Dracula it sat darker than the page in another hue. This keeps the generated bubble's step off
+ * the page (lighter in dark, darker in light) and a little more tint than the page, in the page's own hue, then steps
+ * back toward the page, never past it, until ink, secondary text and links hold 4.5:1 on it and faint text reads within
+ * 0.1 of how it reads on the page (Dracula's faint comment colour sits under 4.5:1 on its own page).
+ */
+function promptFillOf(colours: SchemeTheme['colours']): Oklch {
+  const bg = PaletteMath.hexToOklch(colours.bg)
+  const dark = bg.l < 0.5
+  const readers = [colours.text, colours.muted, colours.accent].map(PaletteMath.hexToOklch)
+  const faint = PaletteMath.hexToOklch(colours.faint)
+  const faintFloor = Math.min(4.5, PaletteMath.contrastRatio(faint, bg))
+  const reads = (fill: Oklch): boolean =>
+    readers.every(reader => PaletteMath.contrastRatio(reader, fill) >= 4.5) && PaletteMath.contrastRatio(faint, fill) >= faintFloor - 0.1
+  const chroma = Number(Math.min(0.03, bg.c + (dark ? 0.011 : 0.008)).toFixed(4))
+  const step = dark ? -0.005 : 0.005
+  let fill: Oklch = { l: Number((bg.l + (dark ? 0.07 : -0.027)).toFixed(4)), c: chroma, h: Number(bg.h.toFixed(1)) }
+  while (!reads(fill) && (dark ? fill.l + step > bg.l : fill.l + step < bg.l)) fill = { ...fill, l: Number((fill.l + step).toFixed(4)) }
+  return fill
+}
+
 function pins(theme: SchemeTheme, generatedWash: Oklch): string[] {
   const out: string[] = []
   const push = (name: string, value: string) => out.push(`  ${name}: ${value};`)
@@ -386,6 +408,7 @@ function pins(theme: SchemeTheme, generatedWash: Oklch): string[] {
   // hue: the generated wash is a fixed warm grey that read brown on a navy or teal theme.
   const selected = PaletteMath.hexToOklch(theme.colours.selected)
   push('--dshx-selected-wash', PaletteMath.toCss({ l: generatedWash.l, c: Math.min(selected.c, 0.03), h: selected.h }))
+  push('--dshx-prompt-fill', PaletteMath.toCss(promptFillOf(theme.colours)))
   // The nav column is the theme's own panel colour (council round 6 A4 lifts only the generated dark palette).
   push('--dshx-tone-nav', theme.colours.panel)
   // Its Ready dot is its own success colour (council round 6 A6 lightens only the generated light palette's).
@@ -859,6 +882,7 @@ export class ThemeDefinitionModel {
   static readonly parse = parseDefinition
   static readonly contrastWarnings = contrastWarnings
   static readonly baseInput = baseInput
+  static readonly promptFillOf = promptFillOf
   static readonly css = definitionCss
   static readonly scenesOf = scenesOf
   static readonly veilMaterial = veilMaterial

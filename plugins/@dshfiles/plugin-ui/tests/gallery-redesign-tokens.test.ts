@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AppearanceModel, DEFAULT_APPEARANCE, RUNTIME_DARK_SELECTOR, RUNTIME_LIGHT_SELECTOR } from '../src/theme/appearance.ts'
+import { DRACULA_THEME } from '../src/theme/dracula.ts'
 import { GALLERY_THEMES } from '../src/theme/gallery.ts'
 import { PaletteMath, type Oklch, type Scheme } from '../src/theme/palette.ts'
 import { ThemeDefinitionModel } from '../src/theme/theme-definition.ts'
@@ -27,6 +28,29 @@ const declared = (css: string, selector: string, name: string): string | undefin
 
 const cases = GALLERY_THEMES.flatMap(theme => schemes.flatMap(scheme => (theme[scheme] === undefined ? [] : [{ theme, scheme, name: `${theme.id} ${scheme}` }])))
 
+const pinned = [DRACULA_THEME, ...GALLERY_THEMES].flatMap(theme =>
+  schemes.flatMap(scheme => (theme[scheme] === undefined ? [] : [{ theme, scheme, name: `${theme.id} ${scheme}` }])),
+)
+
+describe("the user's bubble in a pinned theme", () => {
+  it.each(pinned)('$name: sits a step off its page in the page hue, and its text reads', ({ theme, scheme }) => {
+    const colours = theme[scheme]!.colours
+    const bg = hex(colours.bg)
+    const fill = ThemeDefinitionModel.promptFillOf(colours)
+    const selector = scheme === 'light' ? RUNTIME_LIGHT_SELECTOR : RUNTIME_DARK_SELECTOR
+    const css =
+      theme.id === DRACULA_THEME.id
+        ? AppearanceModel.runtimeThemeCss({ ...DEFAULT_APPEARANCE, preset: 'dracula' })
+        : AppearanceModel.runtimeThemeCss({ ...DEFAULT_APPEARANCE, customTheme: theme.id })
+    expect(declared(css, selector, '--dshx-prompt-fill')).toBe(PaletteMath.toCss(fill))
+    // Lighter than the page in dark, darker in light: never a hole in the page (Dracula's was).
+    expect(scheme === 'dark' ? fill.l > bg.l : fill.l < bg.l, 'a step off the page, the right way').toBe(true)
+    if (bg.c >= 0.006) expect(hueGap(fill.h, bg.h), 'page hue').toBeLessThan(2)
+    for (const role of ['text', 'muted', 'accent'] as const) expect(cr(hex(colours[role]), fill), role).toBeGreaterThanOrEqual(4.5)
+    expect(cr(hex(colours.faint), fill), 'faint').toBeGreaterThanOrEqual(Math.min(4.5, cr(hex(colours.faint), bg)) - 0.1)
+  })
+})
+
 describe('the redesign tokens over every gallery theme', () => {
   it.each(cases)('$name: generated edges, chips, segments and fills hold their contrast on the pinned colours', ({ theme, scheme }) => {
     const colours = theme[scheme]!.colours
@@ -38,7 +62,6 @@ describe('the redesign tokens over every gallery theme', () => {
     expect(cr(g.selectedEdge, wash), 'selected edge on its wash').toBeGreaterThanOrEqual(3)
     expect(cr(muted, wash), 'secondary text on a selected row').toBeGreaterThanOrEqual(4.5)
     for (const surface of [bg, panel]) expect(cr(muted, over(surface, g.triggerFill)), 'secondary text on a filled chip').toBeGreaterThanOrEqual(4.5)
-    expect(cr(text, g.promptFill), 'text in the user bubble').toBeGreaterThanOrEqual(4.5)
     expect(cr(bg, g.primaryFill), 'primary button label').toBeGreaterThanOrEqual(4.5)
     expect(cr(text, g.segmentThumb), 'text on the selected segment').toBeGreaterThanOrEqual(4.5)
   })
