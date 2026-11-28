@@ -24,9 +24,9 @@ const en = {
   commandPaletteMessagesEmptyPrompt: 'Type to search user and agent messages across threads.',
   commandPaletteMessagesSearching: 'Searching messages…',
   commandPaletteMessagesTooShort: 'Type at least 2 characters to search messages.',
-  commandPaletteMessagesUnavailable: 'Message search needs @dshfiles/session-search with message search on this Host. Install or update it, then restart DSH.',
+  commandPaletteMessagesUnavailable: 'Message search needs an up-to-date thread search plugin. Install or update it, then restart DSH.',
   commandPaletteMessagesNotOwner:
-    'Another plugin owns thread search on this Host, so @dshfiles/session-search keeps no message index. Disable the other search backend in Settings › Plugins and restart DSH.',
+    'Another plugin runs thread search in DSH, so no message index is kept. Disable the other search backend in Settings › Plugins and restart DSH.',
   commandPaletteMessagesFailed: 'Message search failed. Edit the search or switch the sender filter to try again.',
   commandPaletteMessagesMore: 'Showing the best matches only. Add words to narrow the search.',
   commandPaletteUnassigned: 'Unassigned',
