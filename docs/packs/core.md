@@ -87,7 +87,7 @@ From the onboarding feature catalog: 215 features, the 105 curated ones first.
 37. **Navigate from a bottom tab bar on a phone** (`thread-sidebar`, threads) — On a phone, a bottom tab bar holds Threads, Inbox, New and More.
 38. **See the threads waiting on you in one page** (`thread-sidebar`, inbox) — One page lists every thread waiting on you, with Open, its action and Done.
 39. **Live subagent preview in the transcript and above the composer** (`thread-sidebar`, transcript) — A subagent's row shows its current step and latest answer, and opens its thread or stops it.
-40. **Opt-in completion notices between threads** (`thread-sidebar`, threads) — A thread can follow another thread and get one short notice each time its turn ends.
+40. **Opt-in completion notices between threads** (`thread-sidebar`, threads) — A thread can follow another thread and get a short notice when its turn ends or when it waits on a question.
 41. **Resume, Review and Inbox cards on the new-thread screen** (`thread-sidebar`, composer) — The new-thread screen offers cards to resume a quiet thread, review ready work or open the Inbox.
 42. **Thread menu on a phone** (`rich-composer`, composer) — On a phone, the top bar's menu holds this thread's views, header controls and composer tools.
 43. **Paste thread mentions as chips** (`rich-composer`, composer) — A thread mention you paste into the composer becomes a reference chip.
