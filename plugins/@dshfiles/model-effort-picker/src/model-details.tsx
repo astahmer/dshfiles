@@ -215,7 +215,7 @@ export const ModelDetails = (props: {
         // Round 5 U10, round 7 W2: an 8 px top inset; once scrolled, a 12 px top fade under the hairline, and the reveal
         // lands a section heading below it (fallbacks-section.tsx), so no row is cut in half there.
         // Round 6 V1: on touch no scrollbar takes width (as on an iPhone), so a scrolling body is as wide as a still one.
-        className="dshx:min-h-0 dshx:flex-1 dshx:overflow-y-auto dshx:[overflow-x:clip] dshx:pt-2 dshx:pb-2 dshx:pointer-fine:pt-3 dshx:[scroll-padding-top:12px] dshx:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] dshx:data-[scrolled]:[mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-8px),transparent)] dshx:pointer-coarse:[scrollbar-width:none] dshx:pointer-coarse:[&::-webkit-scrollbar]:hidden"
+        className="dshx:min-h-0 dshx:flex-1 dshx:pointer-fine:flex-initial dshx:overflow-y-auto dshx:[overflow-x:clip] dshx:pt-2 dshx:pb-2 dshx:pointer-fine:pt-3 dshx:[scroll-padding-top:12px] dshx:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] dshx:data-[scrolled]:[mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-8px),transparent)] dshx:pointer-coarse:[scrollbar-width:none] dshx:pointer-coarse:[&::-webkit-scrollbar]:hidden"
         data-model-details-body
         data-scrolled={scrolled || undefined}
         onScroll={event => setScrolled(event.currentTarget.scrollTop > 0)}
@@ -267,7 +267,9 @@ export const ModelDetails = (props: {
       </div>
 
       {draft && name !== undefined ? (
-        <footer className="dshx:mt-2 dshx:flex dshx:min-w-0 dshx:shrink-0 dshx:justify-end" data-model-details-use>
+        <footer className="dshx:mt-2 dshx:pointer-fine:mt-4 dshx:flex dshx:min-w-0 dshx:shrink-0 dshx:justify-end" data-model-details-use>
+          {/* Closing Y7: with a mouse the body shrinks to its content, so Use follows the last control 24 px below it and
+              sits at the foot only when the body scrolls. */}
           {/* Round 3 R1: the button never leaves the sheet. It truncates a long name (the full name is its accessible
               name) and spans the sheet at 44 pt on touch. */}
           <UseButton busy={props.busy} name={name} onUse={use} />
