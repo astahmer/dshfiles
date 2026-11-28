@@ -383,7 +383,7 @@ export class ClaudeCliSessions {
     const socketPath =
       process.platform === 'win32' ? `\\\\.\\pipe\\${basename(directory)}-${randomBytes(12).toString('hex')}-bridge` : join(directory, 'bridge.sock')
     writeFileSync(join(directory, 'tools.json'), JSON.stringify(input.tools.map(CliBridge.toMcpTool)))
-    writeFileSync(join(directory, 'system.md'), input.system)
+    writeFileSync(join(directory, 'system.md'), `${input.system}\n\nDSH tools are MCP tools: invoke their full names with the mcp__dsh__ prefix, for example mcp__dsh__bash, not bash. This also applies to short tool names in conversation summaries.`)
     writeFileSync(
       join(directory, 'mcp.json'),
       JSON.stringify({

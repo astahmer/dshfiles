@@ -89,6 +89,22 @@ const envReport = async (configDir: string): Promise<Record<string, string>> => 
   return JSON.parse(textOf(await finished(cli.stream(model, context, { sessionId: `synthetic-${configDir}` }))))
 }
 
+it('instructs Claude to use the MCP tool prefix even after compaction', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'claude-cli-prompt-'))
+  directories.push(directory)
+  const executable = join(directory, 'claude')
+  writeFileSync(executable, FAKE_CLAUDE.replace("'echo ' + process.pid + ': ' + text", "readFileSync(process.argv[process.argv.indexOf('--system-prompt-file') + 1], 'utf8')"))
+  chmodSync(executable, 0o755)
+  const cli = new ClaudeCliSessions({ configDir: () => directory, executable })
+  sessions.push(cli)
+  const [model] = anthropicProvider().getModels()
+  if (model === undefined) throw new Error('pi-ai lists no Anthropic model')
+  const context = normalizeContext({ systemPrompt: 'Synthetic.', messages: [{ role: 'user', content: 'hello', timestamp: 1 }] })
+  const prompt = textOf(await finished(cli.stream(model, context, { sessionId: 'synthetic-prefix' })))
+  expect(prompt).toContain('mcp__dsh__bash')
+  expect(prompt).toContain('Synthetic.')
+})
+
 it('reaches the default login with CLAUDE_CONFIG_DIR unset, the keychain item the account status reads', async () => {
   vi.stubEnv('CLAUDE_CONFIG_DIR', '/synthetic/unrelated-config')
   vi.stubEnv('CLAUDE_SECURESTORAGE_CONFIG_DIR', '/synthetic/unrelated-storage')
