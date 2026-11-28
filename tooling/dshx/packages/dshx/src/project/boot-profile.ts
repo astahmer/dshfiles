@@ -11,6 +11,7 @@ import { withUnknownProperties } from '../schema.js'
 import { parse } from 'yaml'
 import { CORDIS_IDENTITY_DEPENDENCIES } from 'create-dshx/capabilities'
 import { spawnOwnedProcess, stopOwnedProcess } from './owned-process.js'
+import { ScratchProfileRuntime } from './scratch-profile.js'
 import { seedRowsComposingNestedBundles, seedRowsSwappingNestedForks, type NestedForkSwap } from './seed-nested-rows.js'
 import { BundleSuppliers } from './bundle-suppliers.js'
 
@@ -85,7 +86,12 @@ const runPnpm = async (profileRoot: string, homeRoot: string, args: readonly str
       child.once('error', handleError)
       child.once('close', handleClose)
     })
-    if (status !== 0) throw new Error(`pnpm ${args[0] ?? 'command'} exited with code ${String(status)}.`)
+    if (status !== 0) {
+      // The cause (an unreachable git dependency, a lockfile mismatch) is in pnpm's last lines; without them the error is
+      // a dead end. URLs are redacted and the scratch home is named, never printed.
+      const tail = ScratchProfileRuntime.redactHostOutput(output.trim().split('\n').slice(-12).join('\n')).replaceAll(homeRoot, '[scratch-home]')
+      throw new Error(`pnpm ${args[0] ?? 'command'} exited with code ${String(status)}.${tail === '' ? '' : `\n${tail}`}`)
+    }
     return output.trim()
   } finally {
     await stopOwnedProcess(child)
