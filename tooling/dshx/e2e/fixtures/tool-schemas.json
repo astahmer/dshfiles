@@ -93,12 +93,12 @@
     "@dshfiles/workspace-folder-picker",
     "@dshfiles/worktree-memory"
   ],
-  "apiMethods": 708,
-  "apiToolBindings": 502,
-  "apiToolNameCount": 502,
-  "apiToolSchemas": 501,
+  "apiMethods": 709,
+  "apiToolBindings": 503,
+  "apiToolNameCount": 503,
+  "apiToolSchemas": 502,
   "definedTools": 26,
-  "tools": 527,
+  "tools": 528,
   "schemas": [
     {
       "name": "activity_timeline_attention",
@@ -11057,7 +11057,7 @@
     },
     {
       "name": "session_find_in_thread",
-      "description": "Find every event of one DSH thread (Session) whose text contains all words of `text` (the last word may be a prefix), in transcript order: the whole stored transcript, older turns and tool calls and results included (model thinking is not indexed). Each match has its event seq, type, time and a short snippet. `limit` defaults to 200; with `newest: true` the newest `limit` matches are returned (still in transcript order), which is what a find bar starting from the tail reads. `ownsService` is false when another plugin owns the sessionQuery service and this index is not built. Read-only.",
+      "description": "Find every event of one DSH thread (Session) whose text contains all words of `text` (the last word may be a prefix), in transcript order: the whole stored transcript, older turns and tool calls and results included (model thinking is not indexed). Pass `types` (e.g. `[\"assistant/message\"]`, `[\"user/message\"]`, `[\"tool/call\", \"tool/result\"]`) to narrow matches to specific event types (full `area/name` event types, not bare words like `assistant`). Each match has its event seq, type, time and a short snippet. `limit` defaults to 200; with `newest: true` the newest `limit` matches are returned (still in transcript order), which is what a find bar starting from the tail reads. `ownsService` is false when another plugin owns the sessionQuery service and this index is not built. Read-only.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -11072,6 +11072,12 @@
           },
           "newest": {
             "type": "boolean"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -11142,6 +11148,33 @@
       "parameters": {
         "type": "object",
         "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "session_search_messages",
+      "description": "Search user and assistant messages across every top-level DSH thread (Session) whose indexed text contains all words of `text` (the last word may be a prefix), at most 3 per thread, best match first. Each match has its sessionId, event seq, role, time, snippet and cwd. Tool calls, tool results, thinking, subagent threads and user messages a plugin or agent sent are left out; `role` narrows to `user`, `assistant`, or `all` (default); `limit` defaults to 25. `ownsService` is false when another plugin owns the sessionQuery service and this index is not built. Read-only.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "all",
+              "user",
+              "assistant"
+            ]
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text"
+        ],
         "additionalProperties": false
       }
     },
