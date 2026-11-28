@@ -41,6 +41,7 @@ import {
   LinkIcon,
   MessageSquareIcon,
   PanelLeftIcon,
+  PencilIcon,
   PanelRightOpenIcon,
   PinIcon,
   QrCodeIcon,
@@ -2112,7 +2113,8 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
                     <Button
                       aria-controls="thread-sidebar-fan-out-models"
                       aria-expanded={fanOutPicking}
-                      className="dshx:h-8 dshx:rounded-lg dshx:px-2.5 dshx:pointer-coarse:h-11"
+                      // Round 8 X5: Add fallback's pattern, so it starts on the content column with the chips and Prompt.
+                      className="dshx:h-8 dshx:gap-1 dshx:px-0! dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11"
                       data-fan-out-edit
                       onClick={() => setFanOutPicking(!fanOutPicking)}
                       size="sm"
@@ -2120,6 +2122,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
                       // Round 7 W11: the kit's ghost button, not a dashed outline.
                       variant="ghost"
                     >
+                      <PencilIcon aria-hidden="true" className="dshx:size-3.5" />
                       {text(props.t, 'threadSidebarFanOutEditModels')}
                     </Button>
                   }

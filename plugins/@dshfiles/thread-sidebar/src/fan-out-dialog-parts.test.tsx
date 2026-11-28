@@ -133,7 +133,7 @@ describe('fan-out sheet with the keyboard open (council picker round 4, T3)', ()
   it('puts Cancel / Send on one footer row, and Edit models at the end of the chips', () => {
     expect(dialog).toMatch(/className="dshx:flex dshx:shrink-0 dshx:flex-row dshx:items-center[^"]*"\s+data-fan-out-footer/u)
     // Round 5 U2, round 7 W11: Edit models is the chip row's last item, the kit's ghost button.
-    expect(dialog).toMatch(/trailing=\{\s*<Button[\s\S]{0,700}variant="ghost"/u)
+    expect(dialog).toMatch(/trailing=\{\s*<Button[\s\S]{0,900}variant="ghost"/u)
     expect(dialog).not.toContain('dshx:border-dashed')
   })
 })
@@ -212,3 +212,13 @@ describe('closing the fan-out dialog returns focus to the model trigger (council
     expect(shell).toContain('trigger.focus({ focusVisible: true })')
   })
 })
+
+describe('Edit models starts on the content column (council picker round 8, X5)', () => {
+  const shell = readFileSync(new URL('./sidebar-shell.tsx', import.meta.url), 'utf8')
+
+  it("takes Add fallback's pattern: no side padding, a leading 14 px pencil, muted, ink on hover", () => {
+    expect(shell).toContain('dshx:h-8 dshx:gap-1 dshx:px-0! dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11')
+    expect(shell).toMatch(/<PencilIcon aria-hidden="true" className="dshx:size-3\.5" \/>\s*\{text\(props\.t, 'threadSidebarFanOutEditModels'\)\}/u)
+  })
+})
+
