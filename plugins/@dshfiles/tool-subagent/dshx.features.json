@@ -224,7 +224,8 @@
     {
       "id": "spawn-admission",
       "title": "Hold a delegation while the host is out of file descriptors or overloaded",
-      "summary": "Before every child start the tool reads the host: open files against the host's ceiling (macOS sysctl kern.num_files/kern.maxfiles, Linux /proc/sys/fs/file-nr) and the one-minute load average against the CPU count. Above 60 % of the ceiling, or load above 3 x the cores, the start is held instead of refused: the host is re-read every 2 s and the child starts as soon as pressure drops. The tool result says how long it waited and why, and a host that never recovers before the timeout fails the delegation with the settings to change. Nothing is ever killed, and progress is never reported where there is none.",
+      "summary": "A new subagent waits while the host is short of open files or overloaded, and starts once pressure drops.",
+      "details": "Before every child start the tool reads the host: open files against the host's ceiling (macOS sysctl kern.num_files/kern.maxfiles, Linux /proc/sys/fs/file-nr) and the one-minute load average against the CPU count. Above 60 % of the ceiling, or load above 3 x the cores, the start is held instead of refused: the host is re-read every 2 s and the child starts as soon as pressure drops. The tool result says how long it waited and why, and a host that never recovers before the timeout fails the delegation with the settings to change. Nothing is ever killed, and progress is never reported where there is none.",
       "surfaces": ["host"],
       "configuration": [
         {
@@ -315,7 +316,8 @@
     {
       "id": "fd-watchdog",
       "title": "Warn the user's threads when the host runs out of file descriptors",
-      "summary": "Every 30 s the plugin reads the host's open-file counters, and above 70 % of the ceiling it posts one notice per pressure episode into each live user (root) thread, through the sessions API: the count, the share, the limit, and the top holder processes with pid, name, descriptor count and working directory. It re-arms once the count drops back under the limit, and it never kills, deprioritizes or rewrites anything: the user decides what to close. The notice costs no model call unless the thread runs a turn anyway; wake is off by default.",
+      "summary": "Your threads get one notice when the host runs low on open files, naming the processes that hold the most.",
+      "details": "Every 30 s the plugin reads the host's open-file counters, and above 70 % of the ceiling it posts one notice per pressure episode into each live user (root) thread, through the sessions API: the count, the share, the limit, and the top holder processes with pid, name, descriptor count and working directory. It re-arms once the count drops back under the limit, and it never kills, deprioritizes or rewrites anything: the user decides what to close. The notice costs no model call unless the thread runs a turn anyway; wake is off by default.",
       "surfaces": ["host"],
       "configuration": [
         {
