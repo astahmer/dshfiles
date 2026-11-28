@@ -220,6 +220,182 @@
       "surface": "infrastructure",
       "destination": "none",
       "currentSurface": "host: delegated child turns"
+    },
+    {
+      "id": "spawn-admission",
+      "title": "Hold a delegation while the host is out of file descriptors or overloaded",
+      "summary": "Before every child start the tool reads the host: open files against the host's ceiling (macOS sysctl kern.num_files/kern.maxfiles, Linux /proc/sys/fs/file-nr) and the one-minute load average against the CPU count. Above 60 % of the ceiling, or load above 3 x the cores, the start is held instead of refused: the host is re-read every 2 s and the child starts as soon as pressure drops. The tool result says how long it waited and why, and a host that never recovers before the timeout fails the delegation with the settings to change. Nothing is ever killed, and progress is never reported where there is none.",
+      "surfaces": ["host"],
+      "configuration": [
+        {
+          "key": "spawnAdmission.enabled",
+          "defaultValue": "true",
+          "constraints": "Boolean; reads the host before each child start. false starts every delegation at once, whatever the host holds.",
+          "coveredBy": ["tool-subagent.admission-off"]
+        },
+        {
+          "key": "spawnAdmission.maxOpenFileRatio",
+          "defaultValue": "0.6",
+          "constraints": "Fraction of the open-file ceiling, 0.05 to 0.95; a start above it is held. A host that exposes no counter (Windows) is never held.",
+          "coveredBy": ["tool-subagent.admission-ratio"]
+        },
+        {
+          "key": "spawnAdmission.maxLoadPerCore",
+          "defaultValue": "3",
+          "constraints": "Runnable processes per CPU, 1 to 64; a start above it is held. Exactly 3 x the cores is admitted.",
+          "coveredBy": ["tool-subagent.admission-load"]
+        },
+        {
+          "key": "spawnAdmission.pollIntervalMs",
+          "defaultValue": "2000",
+          "constraints": "Milliseconds between host re-reads while a start is held, 100 to 60000.",
+          "coveredBy": ["tool-subagent.admission-queue"]
+        },
+        {
+          "key": "spawnAdmission.timeoutMs",
+          "defaultValue": "120000",
+          "constraints": "Milliseconds a held start waits for pressure to drop before it fails; 0 fails at once and never starts a child on a host that is already over its limit.",
+          "coveredBy": ["tool-subagent.admission-timeout"]
+        }
+      ],
+      "states": ["admitted", "held-then-started", "held-then-refused", "off", "no-counter"],
+      "failureModes": [
+        "A profile whose preset-standard delegation rows still name @deepseek-ai/dsh-tool-subagent keeps the native tool, which starts every child unconditionally.",
+        "A host whose counters cannot be read (Windows, a sandboxed stat) is treated as unloaded: admission never blocks on an unknown reading.",
+        "A held start delays the delegation by up to timeoutMs; the parent is told in the tool result, so a slow start is visible rather than silent."
+      ],
+      "externalDependencies": [],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.admission-ratio",
+          "file": "plugins/@dshfiles/tool-subagent/src/pressure.test.ts",
+          "testName": "admits exactly at the file ratio and blocks just above it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.admission-load",
+          "file": "plugins/@dshfiles/tool-subagent/src/pressure.test.ts",
+          "testName": "admits exactly at three times the core count and blocks above it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.admission-queue",
+          "file": "plugins/@dshfiles/tool-subagent/src/spawn-admission.test.ts",
+          "testName": "holds the start, re-reads the host, and starts when pressure drops"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.admission-timeout",
+          "file": "plugins/@dshfiles/tool-subagent/src/spawn-admission.test.ts",
+          "testName": "fails with the recovery path when the host never recovers"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.admission-off",
+          "file": "plugins/@dshfiles/tool-subagent/src/spawn-admission.test.ts",
+          "testName": "reads nothing when the row is off"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "tool-subagent.admission-no-browser-surface",
+          "reason": "Host-only admission before a child start: no client surface changes, and the real-runtime unit tests drive the injected host readings."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        }
+      ],
+      "surface": "agentToolOnly",
+      "destination": "none",
+      "currentSurface": "agent tools: subagent, subagent_fork (host admission)"
+    },
+    {
+      "id": "fd-watchdog",
+      "title": "Warn the user's threads when the host runs out of file descriptors",
+      "summary": "Every 30 s the plugin reads the host's open-file counters, and above 70 % of the ceiling it posts one notice per pressure episode into each live user (root) thread, through the sessions API: the count, the share, the limit, and the top holder processes with pid, name, descriptor count and working directory. It re-arms once the count drops back under the limit, and it never kills, deprioritizes or rewrites anything: the user decides what to close. The notice costs no model call unless the thread runs a turn anyway; wake is off by default.",
+      "surfaces": ["host"],
+      "configuration": [
+        {
+          "key": "fdWatchdog.enabled",
+          "defaultValue": "true",
+          "constraints": "Boolean; off leaves the host's open files unobserved. Only the canonical subagent row installs it.",
+          "coveredBy": ["tool-subagent.watchdog-episode"]
+        },
+        {
+          "key": "fdWatchdog.intervalMs",
+          "defaultValue": "30000",
+          "constraints": "Milliseconds between readings, 5000 to 3600000.",
+          "coveredBy": ["tool-subagent.watchdog-episode"]
+        },
+        {
+          "key": "fdWatchdog.notifyRatio",
+          "defaultValue": "0.7",
+          "constraints": "Fraction of the open-file ceiling that starts an episode, 0.1 to 0.99; exactly at it stays quiet.",
+          "coveredBy": ["tool-subagent.watchdog-ratio"]
+        },
+        {
+          "key": "fdWatchdog.topProcesses",
+          "defaultValue": "5",
+          "constraints": "How many holder processes the notice names, 1 to 20; the listing is bounded by a 20 s timeout.",
+          "coveredBy": ["tool-subagent.watchdog-holders"]
+        },
+        {
+          "key": "fdWatchdog.wake",
+          "defaultValue": "false",
+          "constraints": "Boolean; true starts a turn in an idle thread to deliver the notice, which costs a model call. false leaves it for the thread's next turn.",
+          "coveredBy": ["tool-subagent.watchdog-episode"]
+        }
+      ],
+      "states": ["quiet", "episode-notified", "episode-ongoing", "re-armed", "off", "no-counter"],
+      "failureModes": [
+        "A profile whose preset-standard delegation rows still name @deepseek-ai/dsh-tool-subagent has no watchdog at all.",
+        "No live user thread means nowhere to post: the reading is logged and the episode latch stays set, so the notice is not posted when one appears later.",
+        "The process listing costs one lsof walk of the file table per episode; it is skipped under 70 % and bounded by a 20 s timeout and 64 MB of output."
+      ],
+      "externalDependencies": [],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-episode",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "notifies on the first reading above the ratio and stays quiet for that episode"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-rearm",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "re-arms once the host drops back under the ratio"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-ratio",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "stays quiet at exactly the ratio and notifies just above it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.watchdog-holders",
+          "file": "plugins/@dshfiles/tool-subagent/src/fd-watchdog.test.ts",
+          "testName": "counts one fd per f record and keeps each process with its command"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "tool-subagent.watchdog-no-browser-surface",
+          "reason": "Host timer only: it posts a Session message the existing chat renders, and the notice text is asserted against the real builder."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "not-applicable",
+          "reason": "Runs on one 30 s Host timer outside any agent turn and starts no span of its own; it logs through the Host logger and posts a Session message."
+        }
+      ],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "host: file-descriptor pressure"
     }
   ]
 }

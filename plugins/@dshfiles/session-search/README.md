@@ -62,6 +62,10 @@ in seq order, with a short snippet:
 - The default limit is 200 and the most is 1 000; `hasMore` says when a thread has more.
 - `newest: true` keeps the newest `limit` matches instead of the oldest (still in seq order): Chat's find bar starts
   from the tail, so it asks for the newest 500.
+- `types` (1 to 16 event types, ORed) keeps only those events, before `limit` applies: `["assistant/message"]`,
+  `["user/message"]`, `["tool/call", "tool/result"]`. A filter of user and assistant messages only reads the
+  conversation table once it is backfilled. Omitting `types` matches every indexed type. A Host older than `types`
+  rejects the key (dshx decodes input strictly); Chat's find bar then filters the newest matches itself.
 - An archived Session is indexed for that request, as a targeted search is.
 - A match is one event: several hits inside one tool output count once. Core's text extraction leaves model thinking
   out of the index, and tool payloads are capped at 8 KB per event, so neither a thought nor a hit past that cap is
@@ -86,6 +90,24 @@ thread, newest first, each text once. `@dshfiles/prompt-stash` calls it for its 
 - Rows indexed before the migration have no sender flag and are kept until their thread is indexed again. The
   migration backfills from `session_documents` once, in the worker.
 - Reindexing or forgetting (archiving) a thread drops its rows with its documents.
+
+## Cross-thread message search
+
+The `searchMessages` method of the `session-search` API (agent tool `session_search_messages`, read-only) searches
+`user/message` and `assistant/message` documents on the current surface across every top-level thread, leaving out tool
+calls, tool results, thinking and subagent threads. `@dshfiles/command-palette` calls it for its **Messages** tab and
+decodes the answer with the `searchMessagesOutputSchema` the `@dshfiles/session-search/search-api` module exports.
+
+- `role` narrows the lookup to `user`, `assistant`, or `all` (default).
+- A user message a plugin or agent sent (`user_prompts.human = 0`: a scheduled prompt, a relay from another thread)
+  is left out; on a real index those outnumber typed prompts about ten to one. Rows indexed before the flag existed
+  stay in until their thread is reindexed, as in the prompt history.
+- Measured on a 237 000-message index: 1-character queries take 0.7–1 s, common words 0.1–0.3 s, rare words under
+  10 ms, so the palette waits for 2 characters.
+- Searches route through `conversation_documents` once backfilled (falling back to `session_documents` before backfill),
+  keep up to 3 top-ranked matches per thread so one busy thread cannot drown out the rest, and return each match's
+  `sessionId`, event `seq`, `role`, timestamp, snippet and optional `cwd`.
+- `ownsService: false` means another plugin owns `sessionQuery` and this index is not built.
 
 ## Measured
 

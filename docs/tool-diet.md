@@ -307,6 +307,10 @@ a timed-out command to a background job, a path the hint never reaches. `tool-fs
 removes 0.66 % of failed calls and 0.02 wasted turns per 100 calls, fifty times under the turn bar. Revisit
 `tool-fs` alone if past-end and tail-jump reads grow, or if the not-found suggestions learn the agent's workspace.
 
+The `tool-bash` row is now the owned fork for a reason this token measurement does not cover: only the caller of
+`ctx.shell` can set an ordinary environment variable, so the fork is where the editor guard lives
+([native forks](native-forks.md), [its README](../plugins/@dshfiles/tool-bash/README.md#the-editor-guard)).
+
 ## Next levers, by size
 
 1. **Fewer schemas per request.** tool-search in `cache-safe` mode, measured above: 36 tools instead of 468, 56 %

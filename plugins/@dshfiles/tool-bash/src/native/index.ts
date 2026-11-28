@@ -28,6 +28,7 @@ import { subprocessSpawnFailure } from '@deepseek-ai/dsh-subprocess'
 import type { SandboxPolicyService } from '@deepseek-ai/dsh-sandbox-policy'
 import { DSH_ENV_PREFIX } from '@deepseek-ai/dsh-shell'
 import type { ShellExecRequest, ShellExecSpec, ShellExecution, ShellRunResult } from '@deepseek-ai/dsh-shell'
+import { AGENT_EDITOR_GUARD, agentEditorEnv } from '../agent-editor.ts'
 import { processJob, processOutcome, processSources, ringDelta } from './background.ts'
 import type { ProcessJobHooks } from './background.ts'
 import { parseExitStatus, renderJobRead, renderPromoted, renderResult } from './render.ts'
@@ -52,12 +53,22 @@ export interface Config {
    * controller) also runs under the deadline kill.
    */
   promoteOnTimeout?: boolean
+  /**
+   * Exported as `EDITOR`, `VISUAL`, `GIT_EDITOR` and `JJ_EDITOR` in every
+   * shell call (default: a command that prints "no interactive editor in an
+   * agent shell: pass -m / --message" and exits 1). A command that reaches for
+   * an interactive editor then fails at once instead of hanging a turn or
+   * leaving a daemonized editor watching the workspace. `false` exports
+   * nothing and lets the Host's own environment decide.
+   */
+  editor?: string | false
 }
 
 /** Runtime configuration schema for the bash tool plugin. */
 export const Config: z<Config> = z.object({
   enableRunInBackground: z.boolean().default(true),
   promoteOnTimeout: z.boolean().default(true),
+  editor: z.union([z.string(), z.const(false as const)]).default(AGENT_EDITOR_GUARD),
 })
 
 /** Parsed tool args; execute validates value constraints absent from ParameterSchemaSpec. */
@@ -511,10 +522,13 @@ export function apply(ctx: Context, config: Config = {}): void {
         const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
         const workdir = resolveWorkdir(args.workdir, cwd)
         const dshEnv = ctx.shellEnv.collect(exec)
+        // An agent shell has no terminal, so its editor refuses instead of waiting on one.
+        const editorEnv = agentEditorEnv(config.editor ?? AGENT_EDITOR_GUARD)
         const request: ShellExecRequest = {
           command: args.command,
           ...workdir !== undefined ? { workdir } : {},
           ...args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {},
+          ...Object.keys(editorEnv).length === 0 ? {} : { env: editorEnv },
           dshEnv,
           ...policy !== undefined ? { sandboxPolicy: policy } : {},
         }

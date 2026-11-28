@@ -74,8 +74,8 @@ Every other vendored file is byte-identical to the pinned revision.
 
 | `src/client-entry.tsx` | new: dshx client entry calling the native `apply`; provides the dshx `Browser` contract over the Host browser page and adds an **Open web page…** action to the Workbench New tab chooser while that page type exists |
 | `src/link-embed-port.ts` | new: a chat link whose page refuses embedding (X-Frame-Options, `frame-ancestors`) opens in a browser tab instead of the blank Browser tab, and a link already open in that tab reports the refusal in a toast whose action opens the tab. Chat asks `@dshfiles/preview`'s Host probe by registered identity, like the find bar reaches session-search; without preview nothing changes |
-| `src/chat-focus.ts` | new: the published `@dshfiles/chat/chat-focus` contract — a Turn/Step/tool-call focus, its opaque view-request encoding, and the cross-thread pending request (below) |
-| `src/chat-focus-reveal.ts` | new: takes a focus from the native `viewRequest` or the pending request, jumps with the rail's `navigateToTurn`, opens folded groups with `beforematch` and highlights the row |
+| `src/chat-focus.ts` | new: the published `@dshfiles/chat/chat-focus` contract — a Turn/Step/tool-call or message-sequence focus, its opaque view-request encoding, and the cross-thread pending request (below) |
+| `src/chat-focus-reveal.ts` | new: takes a focus from the native `viewRequest` or the pending request, jumps with the rail's `navigateToTurn`, opens folded groups with `beforematch` and highlights the row; a message focus goes through `find-reveal.ts` |
 | `src/native/chat/ChatView.tsx` (also) | reads the native `viewRequest`/`completeViewRequest`/`openView` Conversation View props, runs `useChatFocus`, and provides `openView` to the Turn-tail seats |
 | `src/native/chat/ChatNodeSeat.tsx` | tags each row with `data-chat-step`, so a Step focus can find it (a tool row already carries the native `data-chat-call-id`) |
 | `src/native/chat/TurnTailNodeView.tsx` | adds the thread's `openView` to every `conversation.chat.turnTail` entry's owner props (`ChatTurnTailExtras`) |
@@ -122,6 +122,27 @@ Every other vendored file is byte-identical to the pinned revision.
 | `src/native/chat/ChatView.module.css` (also), `TurnTailNodeView.module.css` (also) | unslop round five C2 (council round 4): the transcript ends 24px above the dock, and on a pointer device a reply's hover-only actions ride the trailing end of a tail row that marks itself `data-chat-tail-line` (the turn summary) instead of reserving a 48px row under it; touch keeps the visible row (`tests/transcript-rhythm.test.ts`) |
 | `src/native/chat/TurnNavigator.tsx` (also), `TurnNavigator.module.css` (also) | unslop council round 34 B2: the turn rail shows from three Turns (at two it read as a stray glyph; a filtered rail still shows) and its marks rest on a neutral track, 8% ink at a full radius, 6px of track outside the first and last mark's 10px seat (`RAIL_PAD_PX`), the ticks, band and read boundary centred on it; never the accent; a theme backdrop's own pill clears the fill (`--dshx-backdrop-rail-fill`) (`tests/turn-rail-rest.test.tsx`) |
 | `src/native/chat/ChatView.module.css` (also), `MessageIconActions.module.css` (also), `use-chat-viewport.ts` (also) | unslop round five C3 (one transcript column): the transcript's sides are the composer clearance (rich-composer gives the dock and the input card the column's edges), the scroll range ends 12px below the last row, the latest reply reveals its copy and `⋯` actions on hover or focus on a pointer device like every other reply (round five C1: pinned at rest they read as an orphan row), and an unread landing puts the Turn's "Worked for" row whole 12px below the top edge instead of a clipped sliver of it; when the range cannot reach that landing yet (the Turn's tail mounts after it), the landing is held and re-applied as the rows below mount, until it is reached or the reader scrolls (round five C1, council round 3) (`tests/transcript-column.test.ts`, `tests/unread-landing.test.ts`) |
+| `src/native/chat/ThreadFindBar.tsx` (also), `ThreadFindBar.module.css` (also), `thread-find-model.ts` (also), `find-reveal.ts` (also), `src/thread-find-port.ts` (also), `src/native/locale.ts` (also) | the find bar's **All / Agent / User / Tools** filter chips (below): `types` on session-search's `findInThread`, the same filter on the loaded-window fallback by `data-chat-flow-kind`, and a browser-side filter with a note when the Host predates `types` |
+
+### Find in thread
+
+⌘F in a thread (or **Find in thread** in its `⋯` menu on a phone) opens a find bar over the transcript. It asks
+`@dshfiles/session-search`'s `findInThread` for the newest 500 matches in the whole thread, counts them from the
+newest ("3 of 12", "500+" past the cap), steps with ↵ (older) and ⇧↵ (newer), pages an unloaded Turn in, opens the fold
+that hides a match and highlights it. Esc closes it from the field or any of its buttons.
+
+The chips under the field narrow the matches: **All** (default) searches every indexed event, **Agent** assistant
+replies, **User** prompts, **Tools** tool calls and results. Agent, User and Tools combine; selecting all three is the
+same as All. The filter runs in the index before the 500-match cap, so tool output no longer crowds out what the agent
+wrote.
+
+- Without session-search (or before a thread is indexed) the bar searches the loaded Turns, chips included, and says
+  so.
+- A session-search Host started before the filters existed refuses `types`. The bar then asks without them, filters the
+  newest 500 matches in the browser and says that older filtered matches may be missing: update
+  `@dshfiles/session-search` and restart DSH to filter the whole thread.
+
+The filter lives in the open bar only: closing it resets to All.
 
 ### Open an unread thread at its final answer
 
@@ -150,10 +171,11 @@ account switches and picker changes all show where they took effect, not where t
 only its tools is silent. The row sits at the request, at group-tree position `turn`, so a folded Turn still shows it.
 The first header of a loaded window has no predecessor there and gets no row until older history loads.
 
-### Focus a Turn, Step or tool call from another plugin
+### Focus a Turn, Step, tool call or message from another plugin
 
-`@dshfiles/chat/chat-focus` is how a plugin scrolls Chat to one Turn (`{ turn }`), Step (`{ turn, step }`) or tool call
-(`{ turn, step, toolCallId }`) and highlights it — the traces plugin's **Show in chat** uses it.
+`@dshfiles/chat/chat-focus` is how a plugin scrolls Chat to one Turn (`{ turn }`), Step (`{ turn, step }`), tool call
+(`{ turn, step, toolCallId }`) or message (`{ seq, type?, query? }`, a `user/message` or `assistant/message` event
+sequence) and highlights it — the traces plugin's **Show in chat** and the command palette's **Messages** tab use it.
 
 - Inside the thread, a `conversation.view` entry calls the native `openView(CHAT_VIEW_ID, encodeChatFocus(focus))` it
   is handed: the shell selects Chat, which consumes the `viewRequest`. A Turn-footer entry
@@ -167,6 +189,11 @@ Chat jumps through the turn rail's navigation (unloaded history pages in), opens
 never appears within 4 s lands on its Turn. A tool-call focus with `open: true` also opens the call's card, as a click
 on its row would, and scrolls the row to the top so its output reads below it: turn-summary's command list uses it, so a
 command under "Ran N commands" reaches its output after the Turn folds.
+
+A message focus waits up to 4 s for the rail to place its sequence in a Turn (a cold thread's outline arrives after
+Chat mounts), then lands the way find in thread does: it opens a finished Turn's **Worked for…** row, folded groups and
+a folded long prompt, highlights the words of `query` with the CSS Custom Highlight API, and outlines the row for 4 s.
+A row it cannot reach within 6 s is outlined on its Turn instead.
 
 The latest **Task stopped** or **Turn error** notice from a turn a restart cut
 off, or whose model request failed (upstream outage, rate limit, transport),

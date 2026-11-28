@@ -36,18 +36,25 @@ export const END = '# END DERIVED preset-standard'
 /**
  * Changes to the stock children, by child id. A child id the stock preset no
  * longer has fails generation: the override must be reviewed, never dropped.
- * `config` replaces a child's config (`null` removes it); `addConfig` sets keys
- * on the stock config and keeps the rest, so stock values are never restated.
+ * `config` replaces a child's whole config; `configPatch` sets single keys on
+ * the stock one, so a fork that adds a setting keeps the rest of the row as the
+ * pinned core ships it.
  */
 export const OVERRIDES = [
   {
     id: 'tool-subagent',
     name: '@dshfiles/tool-subagent',
-    addConfig: { childTurnGuard: { enabled: true, minToolCalls: 3, maxResumes: 2 } },
+    configPatch: { childTurnGuard: { enabled: true, minToolCalls: 3, maxResumes: 2 } },
     reason:
-      'owned fork: child model routes follow the Subagents setting in running threads (b:rmkm), and the child turn guard resumes a child that hands its task back (enabled: false is its off switch; a turn that edited files or committed is never resumed, and minToolCalls only resumes a turn that quit with no closing text; plugins/@dshfiles/tool-subagent/README.md#the-child-turn-guard)',
+      'owned fork: child model routes follow the Subagents setting in running threads (b:rmkm); its child turn guard resumes a child that hands the task back instead of implementing it (plugins/@dshfiles/tool-subagent/README.md#the-child-turn-guard)',
   },
   { id: 'tool-subagent-fork', name: '@dshfiles/tool-subagent', reason: 'the same owned fork for subagent_fork' },
+  {
+    id: 'tool-bash',
+    name: '@dshfiles/tool-bash',
+    reason:
+      'owned fork exports EDITOR/VISUAL/GIT_EDITOR/JJ_EDITOR, so a command that opens an interactive editor fails at once instead of daemonizing one (a re-parented editor server held 92 167 fds and crashed the Mac)',
+  },
   {
     id: 'tool-ask-user',
     name: '@dshfiles/tool-ask-user',
@@ -96,10 +103,11 @@ export const derive = ({ root = ROOT } = {}) => {
     if (override.name !== undefined) child.set('name', quoted(doc, override.name))
     if (override.config === null) child.delete('config')
     else if (override.config !== undefined) child.set('config', doc.createNode(override.config))
-    if (override.addConfig !== undefined) {
-      const config = child.get('config', true)
-      if (!YAML.isMap(config)) throw new Error(`stock child "${override.id}" has no config map to add ${Object.keys(override.addConfig).join(', ')} to`)
-      for (const [key, value] of Object.entries(override.addConfig)) config.set(key, doc.createNode(value))
+    else if (override.configPatch !== undefined) {
+      const config = child.get('config')
+      if (!YAML.isMap(config))
+        throw new Error(`stock preset-standard child "${override.id}" has no config map to patch; review its override in ${fileURLToPath(import.meta.url)}`)
+      for (const [key, value] of Object.entries(override.configPatch)) config.set(key, doc.createNode(value))
     }
   }
   const row = new YAML.Document(null, { customTags: [JS_TAG] })

@@ -17,12 +17,6 @@
       "local": "locale"
     }
   ],
-  "delta": [
-    "src/native/index.ts",
-    "src/native/list-models.ts",
-    "src/native/model-selection-state.ts"
-  ],
-  "added": [
-    "src/native/agent-selection.ts"
-  ]
+  "delta": ["src/native/index.ts", "src/native/list-models.ts", "src/native/model-selection-state.ts"],
+  "added": ["src/native/agent-selection.ts"]
 }

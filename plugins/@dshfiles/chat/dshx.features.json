@@ -191,17 +191,18 @@
     },
     {
       "id": "focus-from-plugin",
-      "title": "Scroll to a turn, step or tool call on request",
-      "summary": "Other features can scroll the thread to a turn, step or tool call and highlight it.",
-      "details": "Another plugin asks Chat to scroll to and highlight one turn, step or tool call: through the native Conversation View focus request inside the thread, or a pending request right after it opens the thread (@dshfiles/chat/chat-focus). Chat jumps through the turn rail, opens the folded process group with the beforematch event browser find uses, and outlines the row; Turn-footer entries get the thread's View opener.",
+      "title": "Scroll to a turn, step, tool call or message on request",
+      "summary": "Other features can scroll the thread to a turn, step, tool call or message and highlight it.",
+      "details": "Another plugin asks Chat to scroll to and highlight one turn, step, tool call or message (by event sequence): through the native Conversation View focus request inside the thread, or a pending request right after it opens the thread (@dshfiles/chat/chat-focus). Chat jumps through the turn rail, opens the folded process group with the beforematch event browser find uses, and outlines the row; a message focus goes through the find reveal, which also opens a finished turn's Worked-for row and a folded long prompt and highlights the searched words. Turn-footer entries get the thread's View opener.",
       "surfaces": ["client"],
       "surface": "infrastructure",
       "destination": "none",
       "currentSurface": "client: chat focus contract",
       "configuration": [],
-      "states": ["focus-requested", "turn-landed", "tool-call-revealed", "fallback-to-turn"],
+      "states": ["focus-requested", "turn-landed", "tool-call-revealed", "message-revealed", "fallback-to-turn"],
       "failureModes": [
         "A tool call or step that never appears within 4 s lands on its turn.",
+        "A message whose sequence the turn rail cannot place within 4 s is dropped; one the find reveal cannot reach within 6 s lands on its turn.",
         "A cross-thread request expires after 30 s when the thread never shows Chat."
       ],
       "externalDependencies": [],
@@ -226,6 +227,30 @@
           "id": "chat.focus-reveal",
           "file": "plugins/@dshfiles/chat/tests/chat-focus.test.ts",
           "testName": "opens a folded group with beforematch, then scrolls to and highlights the tool call it mounts"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.focus-message-contract",
+          "file": "plugins/@dshfiles/chat/tests/chat-focus.test.ts",
+          "testName": "round-trips a message-sequence focus and refuses invalid shapes"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.focus-message-prompt-fold",
+          "file": "plugins/@dshfiles/chat/tests/chat-focus.test.ts",
+          "testName": "opens the folded prompt bubble inside the row before landing on the matched message"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.focus-message-worked-for",
+          "file": "plugins/@dshfiles/chat/tests/chat-focus.test.ts",
+          "testName": "opens a finished Turn’s “Worked for” row to reach an agent message folded inside it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.focus-message-cold-thread",
+          "file": "plugins/@dshfiles/chat/tests/chat-focus.test.ts",
+          "testName": "waits for a cold thread’s rail to place the sequence, navigates once, and gives up without it"
         },
         {
           "kind": "gherkin",
@@ -433,17 +458,18 @@
     {
       "id": "find-in-thread",
       "title": "Find text anywhere in a long thread",
-      "summary": "Press Cmd+F in a thread to find text anywhere in it, even in turns not loaded yet.",
-      "details": "⌘F in a thread (or Find in thread in its ⋯ menu, the phone's way in) opens a find bar: it asks session-search's index for every match in the whole thread, shows \"n of N\" counted from the newest, steps with ↵ (older) and ⇧↵ (newer), pages an unloaded Turn in, opens the Worked for fold, folded prompt or closed tool row that hides the match and highlights it. A second ⌘F while its field has focus is the browser's find. Without the index (not installed, thread not indexed yet) it searches the loaded Turns and says so; a failed search shows the reason and Retry.",
+      "summary": "Press Cmd+F in a thread to find text anywhere in it, and narrow the matches to agent replies, prompts or tools.",
+      "details": "⌘F in a thread (or Find in thread in its ⋯ menu, the phone's way in) opens a find bar: it asks session-search's index for every match in the whole thread, shows \"n of N\" counted from the newest, steps with ↵ (older) and ⇧↵ (newer), pages an unloaded Turn in, opens the Worked for fold, folded prompt or closed tool row that hides the match and highlights it. All / Agent / User / Tools chips narrow the matches to assistant replies, prompts or tool calls and results before the 500-match cap. A second ⌘F while its field has focus is the browser's find. Without the index (not installed, thread not indexed yet) it searches the loaded Turns and says so; a session-search Host older than the filters gets them applied to the newest matches in the browser, with a note to update it; a failed search shows the reason and Retry.",
       "surfaces": ["client"],
       "surface": "transcriptCard",
       "destination": "transcript",
       "currentSurface": "transcript: find bar over the thread",
       "configuration": [],
-      "states": ["closed", "searching", "matches", "no-match", "loaded-only", "failed"],
+      "states": ["closed", "searching", "matches", "no-match", "loaded-only", "filtered-here", "failed"],
       "failureModes": [
         "A thread whose newest events have not reached the index yet (about half a second behind) finds them only after the index catches up.",
-        "A match inside a tool row's output that the row does not render lands on the row with an outline instead of a text highlight."
+        "A match inside a tool row's output that the row does not render lands on the row with an outline instead of a text highlight.",
+        "With a session-search Host older than the filters, a filter covers only the newest 500 matches until session-search is updated and DSH restarted."
       ],
       "externalDependencies": [],
       "reach": [
@@ -479,6 +505,42 @@
           "id": "chat.find-loaded-rows",
           "file": "plugins/@dshfiles/chat/tests/long-threads.test.ts",
           "testName": "counts loaded-window matches per innermost row, including rows inside folds"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.find-filters-map",
+          "file": "plugins/@dshfiles/chat/tests/long-threads.test.ts",
+          "testName": "toggles event-type filters and maps them to index types and DOM row kinds"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.find-filters-loaded-rows",
+          "file": "plugins/@dshfiles/chat/tests/long-threads.test.ts",
+          "testName": "filters loaded-window matches by chat flow kind when a filter is active"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.find-filters-index",
+          "file": "plugins/@dshfiles/chat/tests/thread-find-bar.test.tsx",
+          "testName": "passes selected event-type filters to ThreadFindPort and omits types for All"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.find-filters-old-host",
+          "file": "plugins/@dshfiles/chat/tests/thread-find-bar.test.tsx",
+          "testName": "filters the newest matches here and says so when the Host refuses event types"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.find-filters-pending",
+          "file": "plugins/@dshfiles/chat/tests/thread-find-bar.test.tsx",
+          "testName": "shows Searching instead of the previous filter matches while a new filter loads"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.find-filters-reveal",
+          "file": "plugins/@dshfiles/chat/tests/long-threads.test.ts",
+          "testName": "lands inside the rows the active filter keeps when it scans a Turn"
         },
         {
           "kind": "gherkin",
