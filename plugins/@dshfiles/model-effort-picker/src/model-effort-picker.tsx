@@ -136,6 +136,7 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
     // own (the options are reached through aria-activedescendant), so the viewport opts out.
     node?.closest('[data-slot="scroll-area-viewport"]')?.setAttribute('tabindex', '-1')
   }, [])
+  const detailsTitleId = useId()
   const detailsRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const listTitleRef = useRef<HTMLHeadingElement>(null)
@@ -706,6 +707,9 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                   several && 'dshx:@max-pane-compact:hidden',
                 )}
                 data-model-inspector
+                // Round 8 X4: the details' focus target is a group named by its title.
+                role="group"
+                aria-labelledby={several ? undefined : detailsTitleId}
                 onKeyDown={event => {
                   // Left returns to the list (C5), except where Left already means something: a radio group or a field.
                   if (event.key !== 'ArrowLeft' || !(event.target instanceof Element)) return
@@ -732,6 +736,7 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                 ) : (
                   <div className="dshx:flex dshx:min-h-0 dshx:flex-1 dshx:flex-col">
                     <ModelDetails
+                      titleId={detailsTitleId}
                       accountAccents={accountAccentMap}
                       busy={busy}
                       current={current}

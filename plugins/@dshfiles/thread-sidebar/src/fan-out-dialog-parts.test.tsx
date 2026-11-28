@@ -203,3 +203,12 @@ describe('the fan-out sheet matches the picker sheet on the phone (council picke
     expect(shell).toContain('<DialogTitle className="dshx:in-[html[data-shell-phone-nav]]:text-heading">')
   })
 })
+
+describe('closing the fan-out dialog returns focus to the model trigger (council picker round 8, X4)', () => {
+  const shell = readFileSync(new URL('./sidebar-shell.tsx', import.meta.url), 'utf8')
+
+  it('focuses the visible composer model trigger, visibly, instead of the gone tray button', () => {
+    expect(shell).toContain("[...document.querySelectorAll<HTMLElement>('[data-model-trigger]')].find(element => element.checkVisibility())")
+    expect(shell).toContain('trigger.focus({ focusVisible: true })')
+  })
+})

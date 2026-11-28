@@ -223,7 +223,9 @@ export const FallbackList = (props: {
                   // Round 6 V8: the key hint is a description, not part of each route's name.
                   aria-describedby={`${listId}-reorder`}
                   className={cn(
-                    'dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-2 dshx:rounded-md dshx:text-xs dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:pointer-coarse:h-11',
+                    // Round 8 X4: a route keeps a visible inset ring whenever it holds focus (after Alt+Arrow moves it too), as
+                    // the menu items do.
+                    'dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-2 dshx:rounded-md dshx:text-xs dshx:outline-none dshx:focus:outline-2 dshx:focus:-outline-offset-2 dshx:focus:outline-solid dshx:focus:outline-(--dsw-alias-state-business-primary) dshx:pointer-coarse:h-11',
                     row.serving && 'dshx:bg-selected-wash',
                     // Round 7 W1: the route whose Actions menu is open shows it, so the menu never reads as the next one's.
                     'dshx:has-[[data-model-fallback-actions][data-state=open]]:bg-accent/50',

@@ -2070,6 +2070,14 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
             event.preventDefault()
             fanOutPromptRef.current?.focus()
           }}
+          // Round 8 X4: Escape, Cancel or Close hand focus back to the composer's model trigger (visibly), where the
+          // fan-out began, so Enter reopens the picker; Radix would return it to the gone tray button.
+          onCloseAutoFocus={event => {
+            const trigger = [...document.querySelectorAll<HTMLElement>('[data-model-trigger]')].find(element => element.checkVisibility())
+            if (trigger === undefined) return
+            event.preventDefault()
+            trigger.focus({ focusVisible: true })
+          }}
         >
           {/* Round 5 U2: the picker sheet's pattern on the phone: a grab handle, its 16 px radius, a left-aligned title on
               one 56 px line with Close (the kit's corner Close, placed on the title's centre line). */}

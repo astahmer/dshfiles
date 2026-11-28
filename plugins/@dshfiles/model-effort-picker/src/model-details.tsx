@@ -57,6 +57,8 @@ export const UseButton = (props: { readonly name: string; readonly busy: boolean
 }
 
 export const ModelDetails = (props: {
+  /** Round 8 X4: the title's id, which names the details group. */
+  readonly titleId?: string
   readonly inspected: InspectedRoute | null
   readonly groups: readonly CatalogGroup[]
   readonly current: ModelSelection | null
@@ -149,7 +151,9 @@ export const ModelDetails = (props: {
           <ArrowLeftIcon aria-hidden="true" className="dshx:size-4" />
         </button>
         {name === undefined || group === undefined || model === undefined ? (
-          <p className="dshx:flex-1 dshx:text-sm dshx:font-medium dshx:text-muted-foreground">Pick a model</p>
+          <p className="dshx:flex-1 dshx:text-sm dshx:font-medium dshx:text-muted-foreground" id={props.titleId}>
+            Pick a model
+          </p>
         ) : (
           <>
             {/* Round 6 V5: on the phone the mark sits 16 px into Back's 44 pt box (taps pass through it to Back), so it
@@ -162,7 +166,11 @@ export const ModelDetails = (props: {
             {/* N1: the model on its own line (15 px (text-heading) / 600, up to two lines), the service and account below it. */}
             {/* Round 3 R13: on touch the title first line centres on the 44 pt Back and Close boxes beside it. */}
             <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-0.5 dshx:pointer-coarse:pt-[13.5px]">
-              <h2 className="dshx:line-clamp-2 dshx:text-heading dshx:leading-tight dshx:font-semibold dshx:break-words" data-model-picker-current>
+              <h2
+                className="dshx:line-clamp-2 dshx:text-heading dshx:leading-tight dshx:font-semibold dshx:break-words"
+                data-model-picker-current
+                id={props.titleId}
+              >
                 {name}
               </h2>
               {/* Round 8 X2: on the phone the status shares the account's line, so the sections below keep a row of room. */}
