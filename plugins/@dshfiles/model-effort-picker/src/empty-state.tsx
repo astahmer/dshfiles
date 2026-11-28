@@ -16,6 +16,8 @@ export const ListEmptyState = (props: {
       'dshx:flex dshx:min-h-0 dshx:flex-1 dshx:flex-col dshx:items-center dshx:justify-center dshx:gap-2 dshx:px-3 dshx:py-8 dshx:text-center',
       // Round 7 W7: on the phone the list section has no right inset; take the search row's 8 px, so this centres.
       props.kind !== 'no-models' && 'dshx:@max-pane-compact:mr-2',
+      // Closing Y9: with a mouse the no-match message sits under the field, not in the middle of the column.
+      props.kind === 'no-match' && 'dshx:pointer-fine:justify-start dshx:pointer-fine:pt-4.25',
     )}
     data-model-picker-empty={props.kind}
   >
