@@ -7,7 +7,14 @@
       "title": "bash tool",
       "summary": "The forked bash tool keeps upstream execution, sandboxing, approvals and background-job hand-off, and renders a result the model can act on: an exit code on every completed run, a timeout that names its wait and suggests a larger timeoutMs, and a truncated tail that counts whole lines.",
       "surfaces": ["host"],
-      "configuration": [],
+      "configuration": [
+        {
+          "key": "editor",
+          "defaultValue": "sh -c 'printf \"%s\\n\" \"no interactive editor in an agent shell: pass -m / --message\" >&2; exit 1' --",
+          "constraints": "Exported as EDITOR, VISUAL, GIT_EDITOR and JJ_EDITOR in every shell call, so a command that opens an interactive editor fails at once with its recovery path. false exports nothing and lets the Host's own environment decide.",
+          "coveredBy": ["tool-bash.editor-guard"]
+        }
+      ],
       "states": ["completed", "timed-out", "backgrounded"],
       "failureModes": ["A profile whose preset-standard row still names @deepseek-ai/dsh-tool-bash keeps the native tool."],
       "externalDependencies": [],
@@ -29,6 +36,12 @@
           "id": "tool-bash.truncated-tail",
           "file": "plugins/@dshfiles/tool-bash/src/render.test.ts",
           "testName": "drops the partial first line of a truncated tail so the line count is exact"
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-bash.editor-guard",
+          "file": "plugins/@dshfiles/tool-bash/src/agent-editor.test.ts",
+          "testName": "fails the editor command instead of hanging, and names the recovery path"
         },
         {
           "kind": "not-applicable",
