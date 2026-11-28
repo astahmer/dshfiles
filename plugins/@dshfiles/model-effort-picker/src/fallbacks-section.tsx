@@ -168,7 +168,7 @@ export const FallbackList = (props: {
             </Button>
           </div>
           <p className="dshx:hidden dshx:text-xs dshx:text-pretty dshx:text-muted-foreground dshx:pointer-coarse:block" data-model-fallbacks-help>
-            If this model fails, DSH tries these in order.
+            Add a backup to try if this model fails.
           </p>
         </>
       ) : (
