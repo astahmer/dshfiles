@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import type { ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
-import { ArrowLeftIcon, CheckIcon } from '@dshfiles/plugin-ui/icons'
+import { ArrowLeftIcon, CheckIcon, ZapIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import type { AccountAccent } from '@dshfiles/ai-accounts/account-color'
 import { AccountRows } from './account-rows.js'
@@ -59,6 +59,8 @@ export const UseButton = (props: { readonly name: string; readonly busy: boolean
 export const ModelDetails = (props: {
   /** Round 8 X4: the title's id, which names the details group. */
   readonly titleId?: string
+  /** Round 8 X9: Fast mode is on for this route: the bolt follows the title, as on the row and the trigger. */
+  readonly fastOn?: boolean
   readonly inspected: InspectedRoute | null
   readonly groups: readonly CatalogGroup[]
   readonly current: ModelSelection | null
@@ -166,13 +168,23 @@ export const ModelDetails = (props: {
             {/* N1: the model on its own line (15 px (text-heading) / 600, up to two lines), the service and account below it. */}
             {/* Round 3 R13: on touch the title first line centres on the 44 pt Back and Close boxes beside it. */}
             <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-0.5 dshx:pointer-coarse:pt-[13.5px]">
-              <h2
-                className="dshx:line-clamp-2 dshx:text-heading dshx:leading-tight dshx:font-semibold dshx:break-words"
-                data-model-picker-current
-                id={props.titleId}
-              >
-                {name}
-              </h2>
+              <span className="dshx:flex dshx:min-w-0 dshx:items-start dshx:gap-1">
+                <h2
+                  className="dshx:line-clamp-2 dshx:text-heading dshx:leading-tight dshx:font-semibold dshx:break-words"
+                  data-model-picker-current
+                  id={props.titleId}
+                >
+                  {name}
+                </h2>
+                {props.fastOn === true ? (
+                  <ZapIcon
+                    aria-label="Fast mode on"
+                    className="dshx:mt-0.5 dshx:size-3.5 dshx:shrink-0 dshx:text-foreground"
+                    data-model-details-fast-on
+                    role="img"
+                  />
+                ) : null}
+              </span>
               {/* Round 8 X2: on the phone the status shares the account's line, so the sections below keep a row of room. */}
               <span
                 className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-0.5 dshx:@max-pane-compact:flex-row dshx:@max-pane-compact:items-baseline dshx:@max-pane-compact:gap-2"

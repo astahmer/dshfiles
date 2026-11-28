@@ -737,6 +737,10 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                   <div className="dshx:flex dshx:min-h-0 dshx:flex-1 dshx:flex-col">
                     <ModelDetails
                       titleId={detailsTitleId}
+                      fastOn={
+                        inspectedRoute !== null &&
+                        knownFast.get(fastModeRouteKey({ sessionId: '', provider: inspectedRoute.provider, model: inspectedRoute.model })) === true
+                      }
                       accountAccents={accountAccentMap}
                       busy={busy}
                       current={current}
