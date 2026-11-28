@@ -307,6 +307,12 @@
         {
           "kind": "automatic",
           "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "host pressure read",
+          "file": "plugins/@dshfiles/tool-subagent/src/host-io-spans.test.ts",
+          "testName": "records one host pressure read span with the platform and whether a reading came back"
         }
       ],
       "surface": "agentToolOnly",
@@ -391,8 +397,16 @@
       ],
       "telemetry": [
         {
-          "kind": "not-applicable",
-          "reason": "Runs on one 30 s Host timer outside any agent turn and starts no span of its own; it logs through the Host logger and posts a Session message."
+          "kind": "custom",
+          "span": "host pressure read",
+          "file": "plugins/@dshfiles/tool-subagent/src/host-io-spans.test.ts",
+          "testName": "records one host pressure read span with the platform and whether a reading came back"
+        },
+        {
+          "kind": "custom",
+          "span": "file holders list",
+          "file": "plugins/@dshfiles/tool-subagent/src/host-io-spans.test.ts",
+          "testName": "records one file holders list span with the requested and reported counts"
         }
       ],
       "surface": "infrastructure",
