@@ -65,6 +65,21 @@ const FastModeIndicator = ({
   return null
 }
 
+/** Closing Y6: the room after the last row that makes the list's end a row start (its tops relative to the content). */
+export class ListEnd {
+  static extraRoom(input: {
+    readonly rowTops: readonly number[]
+    readonly contentHeight: number
+    readonly viewportHeight: number
+    readonly scrollPaddingTop: number
+  }): number {
+    const maxScroll = input.contentHeight - input.viewportHeight
+    if (maxScroll <= 0) return 0
+    const snaps = input.rowTops.map(top => top - input.scrollPaddingTop).filter(snap => snap >= maxScroll - 0.5)
+    return snaps.length === 0 ? 0 : Math.max(0, Math.round(Math.min(...snaps) - maxScroll))
+  }
+}
+
 /** Round 5 U12: the search's wordings, longest first. */
 export const SEARCH_PLACEHOLDERS = ['Search models or accounts…', 'Models or accounts…', 'Search…'] as const
 
@@ -136,6 +151,38 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
     // own (the options are reached through aria-activedescendant), so the viewport opts out.
     node?.closest('[data-slot="scroll-area-viewport"]')?.setAttribute('tabindex', '-1')
   }, [])
+  const [listScrolled, setListScrolled] = useState(false)
+  // Closing Y6: the list snaps to row starts; at its very end it would rest wherever the content ran out, a row cut at the
+  // top. Just enough room after the last row makes the end a row start too.
+  useEffect(() => {
+    const list = modelListRef.current
+    const viewport = list?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]')
+    if (list === null || list === undefined || viewport === null || viewport === undefined || typeof ResizeObserver === 'undefined') return
+    let extra = 0
+    const fit = (): void => {
+      const box = viewport.getBoundingClientRect()
+      const rowTops = [...list.querySelectorAll<HTMLElement>('[data-model-picker-row]')].map(
+        row => row.getBoundingClientRect().top - box.top + viewport.scrollTop,
+      )
+      const next = ListEnd.extraRoom({
+        rowTops,
+        contentHeight: viewport.scrollHeight - extra,
+        viewportHeight: viewport.clientHeight,
+        scrollPaddingTop: Number.parseFloat(getComputedStyle(viewport).scrollPaddingTop) || 0,
+      })
+      if (next === extra) return
+      extra = next
+      list.style.paddingBottom = next === 0 ? '' : `${String(4 + next)}px`
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(viewport)
+    observer.observe(list)
+    return () => {
+      observer.disconnect()
+      list.style.paddingBottom = ''
+    }
+  }, [open, several])
   const detailsTitleId = useId()
   const detailsRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -529,7 +576,11 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                   </h2>
                 </header>
                 <div
-                  className={cn('dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-1 dshx:@max-pane-compact:pr-2', catalogEmpty && 'dshx:hidden')}
+                  className={cn(
+                    'dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-1 dshx:border-b dshx:border-transparent dshx:data-[model-picker-list-scrolled]:border-border dshx:pb-1.5 dshx:-mb-1.5 dshx:@max-pane-compact:pr-2',
+                    catalogEmpty && 'dshx:hidden',
+                  )}
+                  data-model-picker-list-scrolled={listScrolled || undefined}
                   data-model-search-row
                 >
                   {/* Round 3 R18: one focus ring (the field edge does not also turn accent), a clear button inside the field,
@@ -613,9 +664,14 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                   )}
                 </div>
                 <ScrollArea
-                  className="dshx:min-h-0 dshx:flex-1 dshx:data-[empty]:hidden dshx:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] dshx:pointer-fine:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-16px),transparent)] dshx:pointer-coarse:[mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-12px),transparent)] dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:snap-y dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:snap-mandatory dshx:pointer-coarse:[&_[data-slot=scroll-area-viewport]]:scroll-pt-1 dshx:[&_[data-slot=scroll-area-viewport]>div]:block! dshx:[&_[data-slot=scroll-area-viewport]]:[overflow-x:clip]! dshx:pointer-coarse:[&_[data-slot=scroll-area-scrollbar]]:pointer-events-none"
+                  className="dshx:min-h-0 dshx:flex-1 dshx:data-[empty]:hidden dshx:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-8px),transparent)] dshx:pointer-fine:[mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-16px),transparent)] dshx:pointer-coarse:[mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-12px),transparent)] dshx:[&_[data-slot=scroll-area-viewport]]:snap-y dshx:[&_[data-slot=scroll-area-viewport]]:snap-mandatory dshx:[&_[data-slot=scroll-area-viewport]]:scroll-pt-1 dshx:pointer-fine:[&_[data-slot=scroll-area-viewport]]:scroll-pt-0 dshx:[&_[data-slot=scroll-area-viewport]>div]:block! dshx:[&_[data-slot=scroll-area-viewport]]:[overflow-x:clip]! dshx:pointer-coarse:[&_[data-slot=scroll-area-scrollbar]]:pointer-events-none"
                   data-empty={emptyState === null ? undefined : ''}
                   data-model-picker-scroll
+                  // Closing Y6: the search row draws a hairline while the list is scrolled under it.
+                  onScrollCapture={event => {
+                    if (event.target instanceof HTMLElement && event.target.matches('[data-slot="scroll-area-viewport"]'))
+                      setListScrolled(event.target.scrollTop > 0)
+                  }}
                 >
                   <div
                     aria-label="Models and accounts"
