@@ -1080,6 +1080,60 @@ describe('ThreadPalette Messages tab', () => {
     for (const option of options) expect(option.firstElementChild?.hasAttribute('data-leading-glyph')).toBe(true)
   })
 
+  it('gives a phone row\'s title the whole first line and says the role once, as text, on a tertiary second line (round 36 Z3)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    const searchMessages = vi.fn(async ({ query }: { readonly query: string; readonly role: 'all' | 'user' | 'assistant' }) => ({
+      kind: 'ready' as const,
+      hasMore: false,
+      hits: [
+        { sessionId: 'session-quartz', seq: 4, role: 'user' as const, time: 1_700_000_000_000, snippet: `User asked about ${query}` },
+        { sessionId: 'session-quartz', seq: 9, role: 'assistant' as const, time: 1_700_000_050_000, snippet: `Agent answered ${query}` },
+      ],
+    }))
+    render(
+      <ThreadPalette
+        mode="all"
+        threads={[thread]}
+        context={context}
+        additionalActions={[]}
+        recentLimit={6}
+        mac={false}
+        copy={copy}
+        searchContent={null}
+        searchMessages={searchMessages}
+        onAsk={vi.fn(async () => {})}
+        onBacklogCapture={vi.fn(() => true)}
+        onOpenThread={vi.fn()}
+        onSelectMessage={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const messagesTab = screen.getByRole('tab', { name: 'Messages' })
+    fireEvent.mouseDown(messagesTab, { button: 0 })
+    fireEvent.click(messagesTab)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'quartz' } })
+    await screen.findByText('Agent answered quartz')
+    const options = screen.getAllByRole('option').filter(option => option.hasAttribute('data-message-row'))
+    expect(options).toHaveLength(2)
+    for (const [index, option] of options.entries()) {
+      // The title is the first line on its own: nothing shares its row.
+      const title = option.querySelector('[data-message-title]')
+      expect(title?.textContent).toBe('Quartz rollout')
+      expect(title?.parentElement?.firstElementChild).toBe(title)
+      expect(option.querySelector('[data-leading-glyph]')).toBeNull()
+      expect(option.querySelector('[data-slot="badge"]')).toBeNull()
+      const meta = option.querySelector('[data-message-meta]')
+      // `text-2xs` is 12px at phone width (the density minimum), where `text-xs` reads 13px.
+      expect(meta?.className).toContain('dshx:text-2xs')
+      expect(meta?.className).toContain('dshx:text-faint-foreground')
+      const role = index === 0 ? 'User' : 'Agent'
+      expect(meta?.textContent?.startsWith(`${role} · dshfiles · `)).toBe(true)
+      // One role indicator per row (the snippet is the message's own text).
+      const snippet = index === 0 ? 'User asked about quartz' : 'Agent answered quartz'
+      expect(option.textContent?.replace(snippet, '').split(role).length).toBe(2)
+    }
+  })
+
   it('searches user and agent messages across threads, narrows by sender filter, and reports the selected message', async () => {
     const searchMessages = vi.fn(async ({ query, role }: { readonly query: string; readonly role: 'all' | 'user' | 'assistant' }) => {
       const allHits = [

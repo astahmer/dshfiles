@@ -243,6 +243,14 @@ const contentStatusLabel = (input: {
 const contentDate = (timestamp: number | undefined): string | undefined =>
   timestamp === undefined || !Number.isFinite(timestamp) ? undefined : new Date(timestamp).toISOString().slice(0, 10)
 
+/** A phone message row's short date ("Nov 28"), with the year only when it is not this year's. */
+const phoneDate = (timestamp: number | undefined, now = Date.now()): string | undefined => {
+  if (timestamp === undefined || !Number.isFinite(timestamp)) return undefined
+  const date = new Date(timestamp)
+  const sameYear = date.getFullYear() === new Date(now).getFullYear()
+  return date.toLocaleDateString(undefined, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
 const escapeLabelFor = (input: { readonly ask: boolean; readonly subview: boolean; readonly hasQuery: boolean; readonly copy: ThreadPaletteCopy }): string => {
   if (input.ask) return input.hasQuery ? input.copy.clear : input.copy.askExit
   if (input.subview) return input.copy.back
@@ -1084,6 +1092,31 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
                   const date = contentDate(hit.time)
                   const project = hit.thread.project.length === 0 ? props.copy.unassigned : projectLabel(hit.thread.project)
                   const roleLabel = hit.role === 'assistant' ? props.copy.messagesRoleAssistant : props.copy.messagesRoleUser
+                  // Round 36 Z3: a phone gives the title the whole first line; role, project and date follow on one
+                  // 12 px tertiary line, the role said once as text (no tile, no chip).
+                  if (phoneShell) {
+                    const meta = [roleLabel, project, phoneDate(hit.time)].filter(part => part !== undefined).join(' · ')
+                    return (
+                      <CommandItem
+                        key={`${hit.thread.id}:${String(hit.seq)}`}
+                        value={rowValue(row)}
+                        className={itemClass}
+                        data-message-row="phone"
+                        onSelect={() => void activate(row)}
+                      >
+                        <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-0.5">
+                          <span className="dshx:truncate dshx:text-sm dshx:font-medium" data-message-title="">
+                            {hit.thread.title}
+                          </span>
+                          <span className="dshx:truncate dshx:text-2xs dshx:text-faint-foreground" data-message-meta="">
+                            {meta}
+                          </span>
+                          {hit.snippet.length === 0 ? null : <span className="dshx:line-clamp-2 dshx:text-xs dshx:text-muted-foreground">{hit.snippet}</span>}
+                        </span>
+                        {shortcut(row)}
+                      </CommandItem>
+                    )
+                  }
                   return (
                     <CommandItem key={`${hit.thread.id}:${String(hit.seq)}`} value={rowValue(row)} className={itemClass} onSelect={() => void activate(row)}>
                       <span
