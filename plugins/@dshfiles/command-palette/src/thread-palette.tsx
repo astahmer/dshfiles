@@ -1083,6 +1083,7 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
                       <span
                         className="dshx:inline-flex dshx:size-7 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:bg-muted dshx:text-muted-foreground"
                         aria-hidden="true"
+                        {...LEADING_GLYPH_ATTRIBUTE}
                       >
                         {hit.role === 'assistant' ? <BotIcon className="dshx:size-4" /> : <UserIcon className="dshx:size-4" />}
                       </span>

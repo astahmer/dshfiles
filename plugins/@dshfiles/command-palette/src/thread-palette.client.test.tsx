@@ -1003,6 +1003,43 @@ describe('ThreadPalette Messages tab', () => {
     running: false,
   }
 
+  it('leads each message row with its marked role tile, so the selected row shows no pill beside it (council round 11 B3)', async () => {
+    const searchMessages = vi.fn(async ({ query }: { readonly query: string; readonly role: 'all' | 'user' | 'assistant' }) => ({
+      kind: 'ready' as const,
+      hasMore: false,
+      hits: [
+        { sessionId: 'session-quartz', seq: 4, role: 'user' as const, time: 1_700_000_000_000, snippet: `User asked about ${query}` },
+        { sessionId: 'session-quartz', seq: 9, role: 'assistant' as const, time: 1_700_000_050_000, snippet: `Agent answered ${query}` },
+      ],
+    }))
+    render(
+      <ThreadPalette
+        mode="all"
+        threads={[thread]}
+        context={context}
+        additionalActions={[]}
+        recentLimit={6}
+        mac
+        copy={copy}
+        searchContent={null}
+        searchMessages={searchMessages}
+        onAsk={vi.fn(async () => {})}
+        onBacklogCapture={vi.fn(() => true)}
+        onOpenThread={vi.fn()}
+        onSelectMessage={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const messagesTab = screen.getByRole('tab', { name: 'Messages' })
+    fireEvent.mouseDown(messagesTab, { button: 0 })
+    fireEvent.click(messagesTab)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'quartz' } })
+    await screen.findByText('Agent answered quartz')
+    const options = screen.getAllByRole('option')
+    expect(options).toHaveLength(2)
+    for (const option of options) expect(option.firstElementChild?.hasAttribute('data-leading-glyph')).toBe(true)
+  })
+
   it('searches user and agent messages across threads, narrows by sender filter, and reports the selected message', async () => {
     const searchMessages = vi.fn(async ({ query, role }: { readonly query: string; readonly role: 'all' | 'user' | 'assistant' }) => {
       const allHits = [
