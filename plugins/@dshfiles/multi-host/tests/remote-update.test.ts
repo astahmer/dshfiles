@@ -11,7 +11,7 @@ const readyFacts = (checkout: Partial<RemoteFacts['checkout']> = {}): RemoteFact
   fnm: { path: '/opt/homebrew/bin/fnm', nodes: [{ version: 'v22.23.3', path: nodePath }] },
   dsh: { path: '/Users/me/.local/share/pnpm/bin/dsh', version: '0.2.1-rc.2' },
   jj: { path: '/opt/homebrew/bin/jj', version: 'jj 0.45.1' },
-  pnpm: { path: '/Users/me/.local/share/pnpm/pnpm', version: '11.1.0' },
+  pnpm: { path: '/Users/me/.local/share/pnpm/pnpm', version: '11.1.0', globalVirtualStore: undefined },
   launch: { files: [], port: undefined, pid: undefined },
   profile: { path: '~/.dsh/profiles/web', exists: true, pluginLinks: 52, coreVersion: '0.2.1-rc.2' },
   checkout: {

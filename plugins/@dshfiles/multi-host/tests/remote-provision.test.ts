@@ -28,7 +28,7 @@ const factsOf = ({ overrides = {} }: { readonly overrides?: Partial<RemoteFacts>
   fnm: { path: '/opt/homebrew/bin/fnm', nodes: [] },
   dsh: { path: undefined, version: undefined },
   jj: { path: '/nix/store/jj/bin/jj', version: 'jj 0.45.1' },
-  pnpm: { path: '/nix/store/pnpm/bin/pnpm', version: '12.3.4' },
+  pnpm: { path: '/nix/store/pnpm/bin/pnpm', version: '12.3.4', globalVirtualStore: 'false' },
   launch: { files: [], port: undefined, pid: undefined },
   profile: { path: '~/.dsh/profiles/web', exists: false, pluginLinks: 0, coreVersion: undefined },
   checkout: {
@@ -164,6 +164,14 @@ describe('provision planning', () => {
     expect(profile?.state).toBe('pending')
     expect(profile?.commands[0]).toContain('profile-sync.ts --profile')
   })
+
+  test('the CLI install keeps pnpm globals out of the shared virtual store a global dsh cannot run from', () => {
+    const facts: RemoteFacts = { ...readyFacts(), dsh: { path: undefined, version: undefined } }
+    const cli = RemoteProvision.plan({ facts, options }).find(step => step.id === 'cli')
+    expect(cli?.state).toBe('pending')
+    expect(cli?.commands[0]).toContain('pnpm add -g --config.enableGlobalVirtualStore=false')
+    expect(cli?.commands[0]).toContain('@deepseek-ai/dsh@0.2.1-rc.2')
+  })
 })
 
 describe('provision runs', () => {
@@ -238,5 +246,15 @@ describe('provision runs over ssh', () => {
     delete process.env.FAKE_SSH_FORCE_STDOUT_BYTES
     expect(run.executed.map(result => [result.id, result.ok, result.state])).toEqual([['node', false, 'failed']])
     expect(run.executed[0]?.detail).toContain('output limit')
+  })
+
+  test('a failed CLI step carries the virtual-store recovery a person can run on that machine', async () => {
+    process.env.FAKE_SSH_FORCE_STDERR = 'ERR_PNPM_FETCH_404'
+    const facts: RemoteFacts = { ...readyFacts(), dsh: { path: '/Users/me/.local/share/pnpm/bin/dsh', version: '0.2.0-rc.2' } }
+    const run = await runEffect(RemoteProvision.run({ sshTarget: 'example', facts, options, steps: ['cli'], confirm: 'next', dryRun: false }))
+    delete process.env.FAKE_SSH_FORCE_STDERR
+    expect(run.executed.map(result => [result.id, result.ok, result.state])).toEqual([['cli', false, 'failed']])
+    expect(run.executed[0]?.hint).toContain('pnpm add -g --config.enableGlobalVirtualStore=false @deepseek-ai/dsh@0.2.1-rc.2')
+    expect(run.executed[0]?.hint).toContain("Cannot find package 'zod'")
   })
 })

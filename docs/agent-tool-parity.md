@@ -314,11 +314,15 @@ agent must not decide for the person the question or approval is waiting on.
 Remote administration has its own tools, each bound to one dshx method and one
 SSH-bounded verb: `multi_host_exec` (one command, exit code and both streams,
 120 s at most), `multi_host_doctor` (read-only facts plus the diagnostics worth
-acting on, such as the Nix Node build DSH cannot boot or a profile pinning a core
-version the runtime does not run), `multi_host_provision` (official Node through
+acting on, such as the Nix Node build DSH cannot boot, a profile pinning a core
+version the runtime does not run, or a pnpm that installs globals into a shared
+virtual store where a global dsh cannot resolve its own dependencies),
+`multi_host_provision` (official Node through
 fnm, checkout, install, build, CLI, profile and headless runtime; `dryRun` plans,
 `confirm: 'next'` runs one step per call and `confirm: 'all'` runs the named
-steps), `multi_host_runtime_status`, `multi_host_runtime_control` (start/stop; a
+steps; the CLI step installs with `--config.enableGlobalVirtualStore=false` and a
+failed install carries that recovery command), `multi_host_runtime_status`,
+`multi_host_runtime_control` (start/stop; a
 stop refuses a pid whose command is not that machine's DSH web),
 `multi_host_runtime_logs` and `multi_host_checkout_sync` (the Hosts page's Sync
 checkout; `apply: false` fetches and reports without changing files, and it never

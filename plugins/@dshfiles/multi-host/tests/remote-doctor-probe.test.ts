@@ -67,6 +67,12 @@ describe('remote probe', () => {
     expect(facts.launch).toEqual({ files: [join(dshHome, 'plugins', 'multi-host', 'launch.json')], port: 4100, pid: 42 })
   })
 
+  test('reads the pnpm global virtual store setting the probe asks for', async () => {
+    await writeExecutable({ path: join(home, 'bin/pnpm'), script: 'if [ "$1" = config ]; then echo true; fi' })
+    const facts = runProbe({ checkoutPath: undefined, extraPath: [join(home, 'bin')] })
+    expect(facts.pnpm.globalVirtualStore).toBe('true')
+  })
+
   test('resolves the requested revision to the commit the checkout sits on', async () => {
     const jjDirectory = dirname(execFileSync('sh', ['-c', 'command -v jj'], { encoding: 'utf8' }).trim())
     const checkout = join(home, 'dev', 'dshfiles')

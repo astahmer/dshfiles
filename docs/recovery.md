@@ -150,6 +150,14 @@ requirements before relying on them elsewhere.
   platform package resolution. A global virtual-store layout can prevent the
   addon loader from resolving its platform package. Repair only the verified
   installation, with an authorized rollback point.
+- **`typert-loader … Cannot find package 'zod'` at startup:** a global `dsh`
+  installed into pnpm 12's shared global virtual store cannot resolve its own
+  dependencies. Reinstall that one install with a local virtual store —
+  `pnpm add -g --config.enableGlobalVirtualStore=false @deepseek-ai/dsh@<version>`
+  (or `pnpm config set enableGlobalVirtualStore false`, then reinstall) — and do
+  not debug the profile first. `multi_host_doctor` reports the setting as
+  `pnpm-global-virtual-store`, and `multi_host_provision`'s `cli` step installs
+  with the flag already.
 
 ### Host recomposition can lose a Session provider
 
