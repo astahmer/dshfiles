@@ -304,7 +304,7 @@ export const FallbackList = (props: {
                           Move down
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem className={ACTION_ITEM} onSelect={() => removeAt(index)} variant="destructive">
+                      <DropdownMenuItem className={REMOVE_ITEM} onSelect={() => removeAt(index)} variant="destructive">
                         Remove
                       </DropdownMenuItem>
                       {/* Round 8 X6: the phone sheet ends in a Cancel row after an 8 pt gap, as an iOS action sheet does.
@@ -445,6 +445,11 @@ export class FallbackEdits {
 /** Round 7 W1: a keyboard-highlighted action draws the accent ring inside it (the kit's row highlight alone is faint). */
 const ACTION_ITEM =
   'dshx:focus-visible:outline-2 dshx:focus-visible:-outline-offset-2 dshx:focus-visible:outline-solid dshx:focus-visible:outline-(--dsw-alias-state-business-primary)'
+/**
+ * Round 8 X8: Remove's keyboard ring is in its own destructive colour (its text's), over its wash, not the accent blue.
+ * Important: the host's unlayered focus rule otherwise wins over a layered utility.
+ */
+const REMOVE_ITEM = 'dshx:focus-visible:outline-2 dshx:focus-visible:-outline-offset-2 dshx:focus-visible:outline-solid dshx:focus-visible:outline-current!'
 
 /** Which route's Actions button takes focus after a removal (round 6 V7): the one now at its rank, else the last. */
 export class FallbackFocus {
