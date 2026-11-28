@@ -6,7 +6,7 @@ Where every catalog feature lands in the unified shell of [the ADE plan](README.
 classification is the `surface`, `destination` and `currentSurface` fields of each feature in
 `plugins/@dshfiles/*/dshx.features.json`; `features:check` validates them. Fix a row there, then regenerate.
 
-591 features from 122 plugins.
+594 features from 122 plugins.
 
 ## Counts
 
@@ -23,7 +23,7 @@ classification is the `surface`, `destination` and `currentSurface` fields of ea
 | Thread panel |  |  |  |  |  |  |  |  |  |  |  |  | 32 |  | 32 |
 | Composer |  |  |  | 72 |  |  |  |  |  |  |  |  |  |  | 72 |
 | Transcript |  |  |  |  |  |  |  |  |  |  |  |  |  | 44 | 44 |
-| No place of its own | 29 |  | 22 |  |  |  | 1 | 139 |  |  |  | 10 |  |  | 201 |
+| No place of its own | 30 |  | 22 |  |  |  | 1 | 141 |  |  |  | 10 |  |  | 204 |
 
 ## By current left-nav entry
 
@@ -70,7 +70,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | Add workspace › setup step | 1 | Composer 1 |
 | agent tool | 27 | No place of its own 22, Inbox 2, Knowledge 1, Settings 1, Thread panel 1 |
 | agent tool notify_user; in-app toast and system notification | 1 | No place of its own 1 |
-| agent tools | 6 | No place of its own 6 |
+| agent tools | 7 | No place of its own 7 |
 | agent tools contributed by configured plugins | 1 | No place of its own 1 |
 | Agent tools theme_define / theme_set (customTheme) / theme_remove / theme_get; Settings › General › Appearance (Custom theme id, Dracula preset) | 1 | Settings 1 |
 | agent tools traces_store_space, traces_reclaim_space | 1 | No place of its own 1 |
@@ -93,7 +93,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | conversation.chat.assistant-actions | 1 | Work 1 |
 | dialog | 5 | Settings 3, No place of its own 1, Thread panel 1 |
 | empty thread view (first run); palette | 1 | Threads 1 |
-| host | 77 | No place of its own 77 |
+| host | 79 | No place of its own 79 |
 | host and client | 1 | No place of its own 1 |
 | Host contract | 1 | Inbox 1 |
 | Hosts › Add folder (directory-only picker) | 1 | Composer 1 |
@@ -607,7 +607,7 @@ cards inline in the active thread; 44 features.
 
 ### No place of its own
 
-palette commands, status items, agent tools, infrastructure; 201 features.
+palette commands, status items, agent tools, infrastructure; 204 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
@@ -636,6 +636,7 @@ palette commands, status items, agent tools, infrastructure; 201 features.
 | tool-bash/bash-tool: Shell commands for the agent | agentToolOnly | agent tool: bash |
 | tool-fs/file-tools: Read, write and edit files | agentToolOnly | agent tools: read, write, edit, read_image |
 | tool-subagent/live-model-selection-policy: Subagent models follow your setting | agentToolOnly | agent tools: subagent, subagent_fork, list_subagent_models |
+| tool-subagent/spawn-admission: Hold a delegation while the host is out of file descriptors or overloaded | agentToolOnly | agent tools: subagent, subagent_fork (host admission) |
 | tool-subagent/subagent-agent-argument: subagent starts a child as a configured agent | agentToolOnly | agent tools: subagent (agent argument), list_subagent_models (agent listing) |
 | tweet-context/public-post-context: Fetch public X post, photos, video samples, and thread posts | agentToolOnly | agent tool: tweet_context |
 | usage/usage-otel-export: Export usage as metrics | agentToolOnly | agent tool: usage_otel_metrics |
@@ -680,7 +681,7 @@ palette commands, status items, agent tools, infrastructure; 201 features.
 | backlog-jira/jira-provider: Sync backlog items with a Jira Cloud project | infrastructure | Backlog settings › Remote sync › Add Jira connection (rendered by @dshfiles/backlog) |
 | backlog-notion/notion-provider: Sync backlog items with a Notion data source | infrastructure | Backlog settings › Remote sync › Add Notion connection (rendered by @dshfiles/backlog) |
 | chat/code-fences: Render fenced code blocks from other plugins | infrastructure | client: code-fence registry |
-| chat/focus-from-plugin: Scroll to a turn, step or tool call on request | infrastructure | client: chat focus contract |
+| chat/focus-from-plugin: Scroll to a turn, step, tool call or message on request | infrastructure | client: chat focus contract |
 | chat/inline-references: Render inline references from other plugins | infrastructure | client: inline-reference registry |
 | command-palette/action-registry: Register and invoke typed palette actions | infrastructure | palette: action registry |
 | command-palette/frecency-ranking: Rank recently used actions and files | infrastructure | palette: ranking |
@@ -757,6 +758,7 @@ palette commands, status items, agent tools, infrastructure; 201 features.
 | session-log-window/bounded-session-log-window: Read part of a thread log without loading all of it | infrastructure | host: library |
 | session-persistence-jsonl/tool-catalog-dedupe: Store a thread's tool list once | infrastructure | host: no UI |
 | session-search/find-in-thread: Find every match in one thread | infrastructure | host: session-search findInThread API and session_find_in_thread tool |
+| session-search/message-search: Search user and assistant messages across threads | infrastructure | host: session-search searchMessages API (read by @dshfiles/command-palette) and session_search_messages tool |
 | session-search/prompt-history: Search the prompts sent across threads | infrastructure | host: session-search promptHistory API (read by @dshfiles/prompt-stash) |
 | session-search/worker-session-search: Search threads in the background | infrastructure | host: session search index |
 | session-source-port/session-source-registry: Threads that live on another host | infrastructure | host: library |
@@ -776,6 +778,7 @@ palette commands, status items, agent tools, infrastructure; 201 features.
 | tool-search/agent-tool-access: Tools per agent: enabled and pinned | infrastructure | host: agent tool tool_search_access; contract module @dshfiles/tool-search/access |
 | tool-search/progressive-tool-disclosure: Search and disclose tools per agent | infrastructure | host: tool search (not mounted) |
 | tool-subagent/child-turn-guard: Keep a delegated child working when its turn hands the task back | infrastructure | host: delegated child turns |
+| tool-subagent/fd-watchdog: Warn the user's threads when the host runs out of file descriptors | infrastructure | host: file-descriptor pressure |
 | traces/browser-interaction-traces: Browser interaction traces | infrastructure | host: browser interaction spans |
 | traces/event-loop-stalls: DSH stalls | infrastructure | host: probe; agent tool traces_stalls |
 | traces/otlp-receiver: Built-in trace receiver | infrastructure | host: OTLP receiver (read in left-nav: Traces: Explorer) |

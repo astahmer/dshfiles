@@ -28,7 +28,7 @@ Pack id `knowledge`. Back to [all packs](README.md).
 
 ## Features
 
-From the onboarding feature catalog: 21 features, the 6 curated ones first.
+From the onboarding feature catalog: 22 features, the 6 curated ones first.
 
 ### Curated
 
@@ -47,15 +47,16 @@ From the onboarding feature catalog: 21 features, the 6 curated ones first.
 4. **Search threads in the background** (`session-search`) — Thread search runs from a background index, so searching never slows DSH down.
 5. **Find every match in one thread** (`session-search`) — Find every match for your words in one thread, in order, with a short snippet.
 6. **Search the prompts sent across threads** (`session-search`) — Find the prompts you sent across threads, newest first, each one once.
-7. **Manage reusable prompt snippets** (`prompt-stash`, composer) — Save, edit and search prompt snippets that every browser shares, and insert one into the composer.
-8. **Insert prompt text without submitting** (`prompt-stash`, composer) — Inserting a prompt adds its text at the cursor, keeps your attachments and never sends.
-9. **Browse recent text-only user messages** (`prompt-stash`, composer) — Pick from the messages you recently sent in this thread.
-10. **Search every prompt sent across threads** (`prompt-stash`, composer) — Search every prompt you sent in any thread with Ctrl+R, and insert one without sending.
-11. **Keep draft attachments across thread navigation** (`prompt-stash`, composer) — Files and images in a draft stay with it when you switch threads and come back.
-12. **Faster grep and glob for agents** (`fff-search`) — The agent's grep and glob tools answer from a file index kept in memory.
-13. **Fetch pages as readable articles** (`web-fetch-readable`, settings) — Fetched web pages arrive as the readable article, safely across redirects.
-14. **Source chips under web_search and web_fetch results** (`web-fetch-readable`, transcript) — Web search and fetch results show a chip for each page they returned.
-15. **Typed packs on referenced resources** (`resource-packs`, knowledge) — Attach reusable sets of typed properties to resources without changing them.
+7. **Search user and assistant messages across threads** (`session-search`) — Search what you and your agents wrote across all threads, narrowed to your messages or the agent's.
+8. **Manage reusable prompt snippets** (`prompt-stash`, composer) — Save, edit and search prompt snippets that every browser shares, and insert one into the composer.
+9. **Insert prompt text without submitting** (`prompt-stash`, composer) — Inserting a prompt adds its text at the cursor, keeps your attachments and never sends.
+10. **Browse recent text-only user messages** (`prompt-stash`, composer) — Pick from the messages you recently sent in this thread.
+11. **Search every prompt sent across threads** (`prompt-stash`, composer) — Search every prompt you sent in any thread with Ctrl+R, and insert one without sending.
+12. **Keep draft attachments across thread navigation** (`prompt-stash`, composer) — Files and images in a draft stay with it when you switch threads and come back.
+13. **Faster grep and glob for agents** (`fff-search`) — The agent's grep and glob tools answer from a file index kept in memory.
+14. **Fetch pages as readable articles** (`web-fetch-readable`, settings) — Fetched web pages arrive as the readable article, safely across redirects.
+15. **Source chips under web_search and web_fetch results** (`web-fetch-readable`, transcript) — Web search and fetch results show a chip for each page they returned.
+16. **Typed packs on referenced resources** (`resource-packs`, knowledge) — Attach reusable sets of typed properties to resources without changing them.
 
 ## Enable it
 

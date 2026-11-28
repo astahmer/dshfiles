@@ -504,7 +504,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "session-search",
       "description": "Owns the sessionQuery search backend: an off-thread FTS5 index fed incrementally from session logs, so a content search is a pure read that never blocks the Host event loop.",
       "ui": false,
-      "features": 3
+      "features": 4
     },
     {
       "name": "session-source-port",
@@ -654,7 +654,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "tool-subagent",
       "description": "Owned fork of DSH's subagent delegation tool whose model-selection policy follows the saved setting in running Sessions",
       "ui": false,
-      "features": 3
+      "features": 5
     },
     {
       "name": "traces",
@@ -12299,8 +12299,8 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "key": "chat#focus-from-plugin",
       "plugin": "chat",
       "id": "focus-from-plugin",
-      "title": "Scroll to a turn, step or tool call on request",
-      "summary": "Other features can scroll the thread to a turn, step or tool call and highlight it.",
+      "title": "Scroll to a turn, step, tool call or message on request",
+      "summary": "Other features can scroll the thread to a turn, step, tool call or message and highlight it.",
       "destination": "none",
       "currentSurface": "client: chat focus contract",
       "reach": [
@@ -12454,7 +12454,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "chat",
       "id": "find-in-thread",
       "title": "Find text anywhere in a long thread",
-      "summary": "Press Cmd+F in a thread to find text anywhere in it, even in turns not loaded yet.",
+      "summary": "Press Cmd+F in a thread to find text anywhere in it, and narrow the matches to agent replies, prompts or tools.",
       "destination": "transcript",
       "currentSurface": "transcript: find bar over the thread",
       "reach": [
@@ -23362,6 +23362,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
+      "key": "session-search#message-search",
+      "plugin": "session-search",
+      "id": "message-search",
+      "title": "Search user and assistant messages across threads",
+      "summary": "Search what you and your agents wrote across all threads, narrowed to your messages or the agent's.",
+      "destination": "none",
+      "currentSurface": "host: session-search searchMessages API (read by @dshfiles/command-palette) and session_search_messages tool",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
       "key": "session-source-port#session-source-registry",
       "plugin": "session-source-port",
       "id": "session-source-registry",
@@ -28757,6 +28769,30 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "summary": "A subagent that hands its task back before doing real work is asked to keep working, a bounded number of times.",
       "destination": "none",
       "currentSurface": "host: delegated child turns",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "tool-subagent#spawn-admission",
+      "plugin": "tool-subagent",
+      "id": "spawn-admission",
+      "title": "Hold a delegation while the host is out of file descriptors or overloaded",
+      "summary": "A new subagent waits while the host is short of open files or overloaded, and starts once pressure drops.",
+      "destination": "none",
+      "currentSurface": "agent tools: subagent, subagent_fork (host admission)",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "tool-subagent#fd-watchdog",
+      "plugin": "tool-subagent",
+      "id": "fd-watchdog",
+      "title": "Warn the user's threads when the host runs out of file descriptors",
+      "summary": "Your threads get one notice when the host runs low on open files, naming the processes that hold the most.",
+      "destination": "none",
+      "currentSurface": "host: file-descriptor pressure",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null

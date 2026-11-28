@@ -182,12 +182,12 @@ From the onboarding feature catalog: 215 features, the 105 curated ones first.
 24. **Retry a turn that failed before any reply** (`chat`, transcript) — Retry a turn that failed before the model replied, such as a sign-in or usage limit failure.
 25. **Open a thread on its latest messages** (`chat`, transcript) — A thread opens on its latest messages and loads older ones as you scroll up.
 26. **Open image links in the gallery** (`chat`, transcript) — Image links in a thread open in the gallery, starting on the image you clicked.
-27. **Scroll to a turn, step or tool call on request** (`chat`) — Other features can scroll the thread to a turn, step or tool call and highlight it.
+27. **Scroll to a turn, step, tool call or message on request** (`chat`) — Other features can scroll the thread to a turn, step, tool call or message and highlight it.
 28. **Render inline references from other plugins** (`chat`) — References such as b:12 or jj:main in a reply become links.
 29. **Render fenced code blocks from other plugins** (`chat`) — Code blocks in some languages, such as diagrams, render as live views.
 30. **A finished turn folds its work under one Worked for row** (`chat`, transcript) — A finished turn folds its tool calls under one Worked for row, and failures stay visible.
 31. **Choose Summary, Normal or Verbose for tool work** (`chat`, settings) — Choose in Settings whether tool work is folded always, only once a turn ends, or never.
-32. **Find text anywhere in a long thread** (`chat`, transcript) — Press Cmd+F in a thread to find text anywhere in it, even in turns not loaded yet.
+32. **Find text anywhere in a long thread** (`chat`, transcript) — Press Cmd+F in a thread to find text anywhere in it, and narrow the matches to agent replies, prompts or tools.
 33. **Typed turn map with filters and Turn keys** (`chat`, transcript) — The turn rail marks questions, failures, edits and where you stopped reading, and steps between them with filters or keys.
 34. **Since you left: divider and recap above the first unseen Turn** (`chat`, transcript) — A card above the first turn you missed says what happened while you were away.
 35. **Runs of background jobs and subagents fold into one summary row** (`chat`, transcript) — Several background jobs or subagents in a row fold into one summary row that expands.
