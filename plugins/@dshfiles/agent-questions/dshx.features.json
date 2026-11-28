@@ -379,6 +379,12 @@
           "id": "agent-questions.inbox-native-answerability",
           "file": "plugins/@dshfiles/agent-questions/src/question-inbox.test.ts",
           "testName": "marks continued native forms answerable only for live root Sessions"
+        },
+        {
+          "kind": "unit-test",
+          "id": "agent-questions.open-form-answer",
+          "file": "plugins/@dshfiles/agent-questions/src/host.test.ts",
+          "testName": "answers a form still open on screen through one waterfall answerer that validates like the card"
         }
       ],
       "telemetry": [
@@ -519,8 +525,8 @@
         {
           "kind": "unit-test",
           "id": "agent-questions.native-inbox-open-form",
-          "file": "plugins/@dshfiles/agent-questions/src/open-question-requests.test.ts",
-          "testName": "lets the Host answer a form that is still open, and retracts the form the browser shows"
+          "file": "plugins/@dshfiles/agent-questions/src/native-question-attention.test.ts",
+          "testName": "answers a form still open from the Inbox through the same open-form answerer as answer_thread_question"
         },
         {
           "kind": "unit-test",

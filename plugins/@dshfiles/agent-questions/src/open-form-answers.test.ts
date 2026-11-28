@@ -91,6 +91,54 @@ describe('an open question form takes an Agent answer', () => {
     expect(outcome.cardStillWaits).toBe(true)
   })
 
+  it('holds an open form until it settles, and retracts the request the browser shows once an outside answer wins', async () => {
+    const outcome = await Effect.gen(function* () {
+      const answers = yield* OpenFormAnswers
+      const turn = new AbortController()
+      const held: AskUserQuestionRequest = { ...request('call-4'), signal: turn.signal }
+      const card = yield* Deferred.make<AskUserQuestionAnswer>()
+      const joined = yield* Effect.forkChild(answers.join({ request: held, forwarded: Deferred.await(card) }))
+      yield* Effect.yieldNow
+      const heldBefore = answers.holds({ sessionId: 'session-child', callId: 'call-4' })
+      const browserSignal = held.signal
+      const abortedBefore = browserSignal?.aborted
+      const first = yield* answers.answer({ sessionId: 'session-child', callId: 'call-4', answer: accepted })
+      const settled = yield* Fiber.join(joined)
+      return {
+        heldBefore,
+        heldAfter: answers.holds({ sessionId: 'session-child', callId: 'call-4' }),
+        abortedBefore,
+        abortedAfter: browserSignal?.aborted,
+        turnAborted: turn.signal.aborted,
+        first,
+        settled,
+      }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome).toEqual({
+      heldBefore: true,
+      heldAfter: false,
+      abortedBefore: false,
+      abortedAfter: true,
+      turnAborted: false,
+      first: { kind: 'answered' },
+      settled: accepted,
+    })
+  })
+
+  it('leaves the browser request alone when the card answers first', async () => {
+    const outcome = await Effect.gen(function* () {
+      const answers = yield* OpenFormAnswers
+      const held = request('call-5')
+      const card = yield* Deferred.make<AskUserQuestionAnswer>()
+      const joined = yield* Effect.forkChild(answers.join({ request: held, forwarded: Deferred.await(card) }))
+      yield* Effect.yieldNow
+      yield* Deferred.succeed(card, accepted)
+      const settled = yield* Fiber.join(joined)
+      return { settled, aborted: held.signal?.aborted }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome).toEqual({ settled: accepted, aborted: false })
+  })
+
   it('keeps the form open when the batch is refused, so a corrected answer still lands', async () => {
     const outcome = await Effect.gen(function* () {
       const { answers, joined } = yield* openForm('call-2')

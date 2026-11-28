@@ -1,7 +1,9 @@
 /**
  * Answers for a form that is still open on screen. The native answer API takes continued forms only, so the Host joins
- * the answerer waterfall the open tool call waits on instead, and wins that race when an Agent answers first: the card
- * stays answerable for the person until then, and the call settling closes it.
+ * the answerer waterfall the open tool call waits on instead, and wins that race when an Agent or the Inbox answers
+ * first: the card stays answerable for the person until then. Once that answer wins, the request the browser still
+ * shows is retracted through the request's own cancellation signal, the one a cancelled turn uses, so no card is left
+ * waiting for an answer nobody reads.
  */
 import type {} from '@deepseek-ai/dsh-user-questions'
 import type { AskUserQuestionAnswer, AskUserQuestionItem, AskUserQuestionRequest } from '@deepseek-ai/dsh-user-questions'
@@ -12,6 +14,21 @@ import { Context, Deferred, Effect, Layer } from 'effect'
 interface WaitingForm {
   readonly questions: readonly AskUserQuestionItem[]
   readonly accepted: Deferred.Deferred<AskUserQuestionAnswer>
+}
+
+/** Give the listeners after this one a signal that also aborts once an outside answer won; false when it cannot. */
+const attachRetraction = (request: AskUserQuestionRequest, retract: AbortController): boolean => {
+  try {
+    request.signal = request.signal === undefined ? retract.signal : AbortSignal.any([request.signal, retract.signal])
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Abort the retraction: the listeners after this one see their request cancelled, as a cancelled turn does. */
+const retractRequest = (retract: AbortController): void => {
+  retract.abort(new Error('ask_user_question was answered from outside its thread'))
 }
 
 /** What asking to answer an open form did: the answer is in, the batch is refused, or no form waits on that call. */
@@ -64,6 +81,8 @@ export class OpenFormAnswers extends Context.Service<
   OpenFormAnswers,
   {
     readonly answer: (input: { readonly sessionId: string; readonly callId: string; readonly answer: AskUserQuestionAnswer }) => Effect.Effect<OpenFormOutcome>
+    /** Whether a form of this tool call is open and waits on this Host, so `answer` can reach it. */
+    readonly holds: (input: { readonly sessionId: string; readonly callId: string }) => boolean
     /** Race one open request against an Agent answer; the request settles with whichever arrives first. */
     readonly join: (input: {
       readonly request: AskUserQuestionRequest
@@ -89,6 +108,7 @@ export class OpenFormAnswers extends Context.Service<
           yield* Deferred.succeed(form.accepted, input.answer)
           return { kind: 'answered' } satisfies OpenFormOutcome
         }),
+        holds: input => waiting.has(waitingKey(input)),
         join: Effect.fn('agent questions open form join')(function* (input) {
           const callId = input.request.wait?.callId
           const agent = input.request.agent
@@ -96,14 +116,19 @@ export class OpenFormAnswers extends Context.Service<
           const key = waitingKey({ sessionId: String(agent.id), callId: String(callId) })
           const accepted = yield* Deferred.make<AskUserQuestionAnswer>()
           const form: WaitingForm = { questions: input.request.questions, accepted }
+          const retract = new AbortController()
+          const retractable = attachRetraction(input.request, retract)
           waiting.set(key, form)
-          return yield* Effect.race(input.forwarded, Deferred.await(accepted)).pipe(
+          const settled = yield* Effect.race(input.forwarded, Deferred.await(accepted)).pipe(
             Effect.ensuring(
               Effect.sync(() => {
                 if (waiting.get(key) === form) waiting.delete(key)
               }),
             ),
           )
+          // The outside answer won: retract the browser's request, whose rejection has no reader left.
+          if (retractable && (yield* Deferred.isDone(accepted))) retractRequest(retract)
+          return settled
         }),
       })
     }),

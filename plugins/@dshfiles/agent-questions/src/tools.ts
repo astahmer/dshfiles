@@ -129,6 +129,7 @@ const listThreadQuestions = Tool.make({
   execute: Effect.fn('agent questions list')(function* (input, call) {
     const caller = yield* agentOf(call, 'list_thread_questions')
     const native = yield* NativeQuestions
+    const openForms = yield* OpenFormAnswers
     const liveRoots = native.liveRootIds()
     const callerIsRoot = native.isLiveRoot(caller)
     const observedAt = yield* Clock.currentTimeMillis
@@ -155,7 +156,7 @@ const listThreadQuestions = Tool.make({
           targetIsLiveRoot: read.target.targetIsLiveRoot,
           pending,
           observedAt,
-          openHeld: native.holdsOpen(read.target.sessionId, pending.callId),
+          openHeld: openForms.holds({ sessionId: read.target.sessionId, callId: pending.callId }),
         }
         return wait === undefined ? projectNativeQuestion(projectionInput) : projectNativeQuestion({ ...projectionInput, wait })
       })
@@ -213,8 +214,6 @@ const answerThreadQuestion = Tool.make({
     const status = native.answer({ sessionId: input.sessionId, callId: input.callId, answer })
     const identity = { sessionId: input.sessionId, callId: input.callId }
     if (status === 'queued') return JSON.stringify({ status, ...identity, note: 'The target Agent must admit the queued reply before it settles.' })
-    if (status === 'answered') return JSON.stringify({ status, ...identity, note: 'The open form took this batch as its tool result.' })
-    if (status === 'bad-answer') return JSON.stringify({ status, ...identity, note: 'Send one answer per question of the form, each id once.' })
     if (status === 'not-continued') {
       // A form still open on screen takes its answer through its own answerer; the Host joins that waterfall.
       const open = yield* OpenFormAnswers.use(answers => answers.answer({ sessionId: input.sessionId, callId: input.callId, answer }))
