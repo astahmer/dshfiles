@@ -71,7 +71,10 @@ const openThroughRail = async (page: Page, timeoutMs: number, target: { readonly
     await tab.click({ timeout: timeoutMs })
     await folded.waitFor({ state: 'detached', timeout: timeoutMs })
     // The opening column animates its width and moves between the frame's columns: a click before it settles is lost.
-    await page.locator('[data-animating]').waitFor({ state: 'detached', timeout: timeoutMs }).catch(() => undefined)
+    await page
+      .locator('[data-animating]')
+      .waitFor({ state: 'detached', timeout: timeoutMs })
+      .catch(() => undefined)
   }
   await page
     .getByRole('navigation', { name: `${target.destination} pages`, exact: true })
@@ -156,12 +159,14 @@ const chooseFakeProviderModel = async (input: { readonly page: Page; readonly ti
   await modelPicker.click({ timeout: Math.min(input.timeoutMs, 5_000) })
   const modelList = input.page.getByRole('listbox', { name: 'Models and accounts', exact: true })
   const hasModelEffortPicker = (await modelList.count()) > 0
-  // The native menu uses the full route id; the flat account list marks its model option explicitly.
+  // The native menu uses the full route id. The model picker marks each option with its model id (data-model-id); an
+  // older picker names the option "<model>, <account>". Neither depends on how the picker draws the name.
   const bareModelId = modelId.slice(modelId.indexOf('/') + 1)
-  const bareModelWord = new RegExp(`(?:^|[\\s/])${bareModelId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`)
+  const escapedModelId = bareModelId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const routeOption = input.page
     .getByRole('menuitemradio', { name: modelId, exact: true })
-    .or(modelList.locator('[data-model-picker-option]').filter({ has: input.page.locator('span').filter({ hasText: bareModelWord }) }))
+    .or(modelList.locator(`[data-model-picker-option][data-model-id=${JSON.stringify(bareModelId)}]`))
+    .or(modelList.getByRole('option', { name: new RegExp(`^${escapedModelId},\\s`, 'u') }))
   await routeOption.first().waitFor({ state: 'visible', timeout: input.timeoutMs })
   await routeOption.first().click({ timeout: input.timeoutMs })
 
@@ -618,9 +623,7 @@ const configureFakeProviderThread = async (input: {
   await keyDialog.getByRole('textbox', { name: 'API key value', exact: true }).fill(input.apiKey ?? 'dshx-dev-fake-key', { timeout: timeoutMs })
   await keyDialog.getByRole('button', { name: /^(?:Store key|Replace key)$/u }).click({ timeout: timeoutMs })
   await keyDialog.waitFor({ state: 'hidden', timeout: timeoutMs })
-  const enabled = page
-    .getByRole('region', { name: 'Selected account', exact: true })
-    .getByRole('switch', { name: 'Show this account', exact: true })
+  const enabled = page.getByRole('region', { name: 'Selected account', exact: true }).getByRole('switch', { name: 'Show this account', exact: true })
   if ((await enabled.getAttribute('aria-checked')) !== 'true') await enabled.click({ timeout: timeoutMs })
   await waitForFakeProviderAccount({ home: state.home, timeoutMs, expected: 'an enabled loopback model route', matches: account => account?.enabled === true })
   await page.keyboard.press('Escape')
@@ -1300,9 +1303,13 @@ const tracesReceiverEndpoint = async (input: {
   // The header names the receiver only when it fails; its state and endpoint ride on the store summary.
   const summary = page.getByTestId('traces-store-summary')
   await summary.waitFor({ state: 'visible', timeout: timeoutMs })
-  await page.waitForFunction(() => document.querySelector('[data-testid="traces-store-summary"]')?.getAttribute('data-receiver-state') !== 'starting', undefined, {
-    timeout: timeoutMs,
-  })
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="traces-store-summary"]')?.getAttribute('data-receiver-state') !== 'starting',
+    undefined,
+    {
+      timeout: timeoutMs,
+    },
+  )
   const state = await summary.getAttribute('data-receiver-state')
   const endpoint = state === 'listening' ? await summary.getAttribute('data-endpoint') : null
   if (endpoint === null) {

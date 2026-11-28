@@ -141,6 +141,8 @@ export const ModelRow = (props: {
         aria-selected={selectMode ? props.fanOutSelected : props.active}
         className={cn('dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-1.5 dshx:self-stretch dshx:pl-1.5', selectMode && 'dshx:pr-2')}
         data-model-picker-option
+        // Round 8 X10: the model id, for scripts that pick a route (the dshx scratch seed) without reading the visible name.
+        data-model-id={props.model.id}
         id={props.id}
         onClick={event => {
           if (press.current.fired) {
