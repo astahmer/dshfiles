@@ -208,6 +208,7 @@ function FindBar({ sessionId, focusRequest, onClose, list, anchors, rowFor, reve
           type="button"
           className={css.filter}
           data-thread-find-filter="all"
+          data-label={t('chat.find.filter.all')}
           data-active={filters.length === 0 ? '' : undefined}
           aria-pressed={filters.length === 0}
           onClick={() => setFilters([])}
@@ -222,6 +223,7 @@ function FindBar({ sessionId, focusRequest, onClose, list, anchors, rowFor, reve
               type="button"
               className={css.filter}
               data-thread-find-filter={option}
+              data-label={t(FILTER_LABEL[option])}
               data-active={active ? '' : undefined}
               aria-pressed={active}
               onClick={() => setFilters(currentFilters => ThreadFindModel.toggleFilter(currentFilters, option))}

@@ -143,15 +143,34 @@
   cursor: pointer;
 }
 
+/* The chip keeps its selected width: an invisible 600 copy of its label sizes it, so selecting moves nothing. */
+.filter[data-label] {
+  flex-direction: column;
+}
+
+.filter[data-label]::after {
+  content: attr(data-label);
+  content: attr(data-label) / '';
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+  pointer-events: none;
+  user-select: none;
+}
+
 .filter:hover {
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+/* Round 36 Z7: the selected filter is ink, like every on-state but Needs you and focus (and Ctrl+K's role chips):
+   the neutral fill, the quiet edge, the label at 600. */
 .filter[data-active] {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-primary);
-  background: var(--dshx-tone-accent-bg, var(--dsw-alias-interactive-bg-hover-solid));
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+  font-weight: 600;
 }
 
 .status {
