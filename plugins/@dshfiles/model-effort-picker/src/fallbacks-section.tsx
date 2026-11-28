@@ -5,7 +5,14 @@ import { aiAccountsApi } from '@dshfiles/ai-accounts/api'
 import { aiAccountsModelFallbackApi, FALLBACK_RETURN_POLICIES, type FallbackRoute, type ModelFallbackSnapshot } from '@dshfiles/ai-accounts/model-fallback-api'
 import { useApi, useApiQuery } from '@dshfiles/dshx/client'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
 import { ChevronRightIcon, EllipsisIcon, PlusIcon, Undo2Icon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
@@ -309,10 +316,14 @@ export const FallbackList = (props: {
                       </DropdownMenuItem>
                       {/* Round 8 X6: the phone sheet ends in a Cancel row after an 8 pt gap, as an iOS action sheet does.
                           Rendered only there, so desktop keyboard navigation never lands on a hidden item. */}
+                      {/* Closing Y3: left-aligned like the actions, under a 1 px line, named for what it does. */}
                       {FallbackSheet.isPhone() ? (
-                        <DropdownMenuItem className="dshx:mt-2 dshx:justify-center dshx:font-medium" data-model-fallback-actions-cancel>
-                          Cancel
-                        </DropdownMenuItem>
+                        <>
+                          <DropdownMenuSeparator className="dshx:mx-0 dshx:mt-2 dshx:mb-0" data-model-fallback-actions-line />
+                          <DropdownMenuItem aria-label="Cancel, close actions" data-model-fallback-actions-cancel>
+                            Cancel
+                          </DropdownMenuItem>
+                        </>
                       ) : null}
                     </DropdownMenuContent>
                   </DropdownMenu>

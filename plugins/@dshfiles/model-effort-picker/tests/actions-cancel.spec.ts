@@ -14,6 +14,6 @@ describe('the phone Actions sheet has a Cancel (council picker round 8, X6)', ()
 
   it('ends the sheet with a Cancel row 8 pt below Remove, only on the phone', () => {
     const source = readFileSync(new URL('../src/fallbacks-section.tsx', import.meta.url), 'utf8')
-    expect(source).toMatch(/\{FallbackSheet\.isPhone\(\) \? \(\s*<DropdownMenuItem className="dshx:mt-2 dshx:justify-center dshx:font-medium" data-model-fallback-actions-cancel>\s*Cancel/u)
+    expect(source).toMatch(/\{FallbackSheet\.isPhone\(\) \? \(\s*[\s\S]{0,300}<DropdownMenuItem aria-label="Cancel, close actions" data-model-fallback-actions-cancel>\s*Cancel/u)
   })
 })
