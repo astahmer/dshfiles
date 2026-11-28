@@ -43,6 +43,49 @@ const MAX_PROCESSES = 6
 /** Held tool calls wait for DSH, which may run a tool for hours. */
 const MCP_TOOL_TIMEOUT_MS = 24 * 60 * 60_000
 
+/**
+ * DSH's tools reach Claude Code only through MCP, so the CLI exposes them as `mcp__dsh__<name>` and rejects a bare
+ * name itself: "No such tool available". A model reading its own compacted summary called the bare names it saw there,
+ * and every one of those calls failed. The bridge cannot change the CLI's rejection, so it states the mapping wherever
+ * it controls the prompt (system prompt, replay of an older conversation) and corrects the next turn when the CLI
+ * reports one anyway.
+ */
+const toolNameRules = (tools: readonly Tool[]): string =>
+  [
+    '## Calling DSH tools',
+    `Every DSH tool is an MCP tool on the \`${MCP_SERVER_NAME}\` server: call it by its full name, \`${MCP_TOOL_PREFIX}<name>\`. A bare name such as bash is not a tool, and Claude Code rejects it with "No such tool available" instead of running anything.`,
+    `Available: ${tools.map(tool => `${MCP_TOOL_PREFIX}${tool.name}`).join(', ')}`,
+    'This holds for names copied from a conversation summary too: a summary that shows `bash` still means `mcp__dsh__bash`.',
+  ].join('\n')
+
+/** A tool result block as text or as content blocks, which are the two shapes the CLI writes. */
+const cliToolResultPartSchema = Schema.Struct({ type: Schema.String, text: Schema.optional(Schema.String) })
+
+/** A tool result the CLI produced itself, including the rejection of a tool name it does not expose. */
+const cliToolResultBlockSchema = Schema.Struct({
+  type: Schema.String,
+  is_error: Schema.optional(Schema.Boolean),
+  content: Schema.optional(Schema.Union([Schema.String, Schema.Array(cliToolResultPartSchema)])),
+})
+
+/** Bare tool names the CLI answered with "No such tool available", which it reports as an error tool result. */
+const rejectedToolNames = (blocks: readonly (typeof cliToolResultBlockSchema.Type)[]): readonly string[] =>
+  blocks.flatMap(block => {
+    if (block.type !== 'tool_result' || block.is_error !== true) return []
+    return [...toolResultText(block.content).matchAll(/No such tool available:?\s*([\w-]+)/gu)].flatMap(match => (match[1] === undefined ? [] : [match[1]]))
+  })
+
+type ToolResultContent = NonNullable<(typeof cliToolResultBlockSchema.Type)['content']>
+
+const isTextParts = (content: ToolResultContent): content is readonly (typeof cliToolResultPartSchema.Type)[] => Array.isArray(content)
+
+/** A tool result's text: one string, or content blocks carrying one. */
+const toolResultText = (content: ToolResultContent | undefined): string => {
+  if (content === undefined) return ''
+  if (isTextParts(content)) return content.flatMap(part => (part.text === undefined ? [] : [part.text])).join('\n')
+  return content
+}
+
 /** A tool_use block's streamed input: JSON text holding an object. */
 const toolInputSchema = Schema.Record(Schema.String, Schema.Json)
 
@@ -87,6 +130,11 @@ type StreamEvent = typeof streamEventSchema.Type
 
 const cliLineSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal('stream_event'), event: Schema.Unknown }),
+  // A turn of tool results the CLI wrote itself, which is where a rejected tool name is reported.
+  Schema.Struct({
+    type: Schema.Literal('user'),
+    message: Schema.Struct({ content: Schema.Array(cliToolResultBlockSchema) }),
+  }),
   Schema.Struct({
     type: Schema.Literal('result'),
     is_error: Schema.optional(Schema.Boolean),
@@ -127,6 +175,10 @@ interface Session {
   phase: SessionPhase
   /** Events emitted with no stream listening wait here. */
   readonly backlog: CliEvent[]
+  /** The DSH tools this process exposes, so a call made without the MCP prefix can be recognised as one of them. */
+  readonly toolNames: ReadonlySet<string>
+  /** Tool-name corrections the CLI's own rejections queued, sent with the next turn. */
+  readonly hints: string[]
   /** Tool calls Claude made through the bridge, by tool_use id, plus calls not yet matched to an id. */
   readonly held: Map<string, HeldCall>
   readonly unmatchedCalls: { readonly name: string; readonly argumentsJson: string; readonly bridgeId: string | number; readonly socket: Socket }[]
@@ -278,7 +330,9 @@ export class ClaudeCliSessions {
     const pending = conversation.slice(pendingStart).filter(message => message.role === 'user')
     const earlier = conversation.slice(0, pendingStart)
     const opening =
-      earlier.length === 0 ? [] : [{ type: 'text', text: `The conversation so far, which you are continuing:\n${CliBridge.renderTranscript(earlier)}` }]
+      earlier.length === 0
+        ? []
+        : [{ type: 'text', text: `The conversation so far, which you are continuing:\n${CliBridge.renderTranscript(earlier)}\n\n${toolNameRules(tools)}` }]
     const blocks =
       pending.length === 0
         ? [...opening, { type: 'text', text: 'Continue from where the conversation stopped.' }]
@@ -327,8 +381,16 @@ export class ClaudeCliSessions {
   }
 
   private send(session: Session, content: readonly unknown[]): void {
-    if (content.length === 0) return
-    session.child.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`)
+    const blocks = [...content, ...session.hints.splice(0).map(text => ({ type: 'text', text }))]
+    if (blocks.length === 0) return
+    session.child.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: blocks } })}\n`)
+  }
+
+  /** The CLI rejected a bare tool name: the next turn tells the model the prefix, so it can recover by itself. */
+  private static noteBareName(session: Session, name: string): void {
+    if (name.startsWith(MCP_TOOL_PREFIX) || !session.toolNames.has(name)) return
+    const hint = `Correction: ${name} is not a tool name in this conversation, so Claude Code answered "No such tool available: ${name}" without running it. Call ${MCP_TOOL_PREFIX}${name}.`
+    if (!session.hints.includes(hint)) session.hints.push(hint)
   }
 
   private answer(session: Session, toolUseId: string, result: { readonly content: readonly unknown[]; readonly isError: boolean }): void {
@@ -383,7 +445,7 @@ export class ClaudeCliSessions {
     const socketPath =
       process.platform === 'win32' ? `\\\\.\\pipe\\${basename(directory)}-${randomBytes(12).toString('hex')}-bridge` : join(directory, 'bridge.sock')
     writeFileSync(join(directory, 'tools.json'), JSON.stringify(input.tools.map(CliBridge.toMcpTool)))
-    writeFileSync(join(directory, 'system.md'), `${input.system}\n\nDSH tools are MCP tools: invoke their full names with the mcp__dsh__ prefix, for example mcp__dsh__bash, not bash. This also applies to short tool names in conversation summaries.`)
+    writeFileSync(join(directory, 'system.md'), `${input.system}\n\n${toolNameRules(input.tools)}`)
     writeFileSync(
       join(directory, 'mcp.json'),
       JSON.stringify({
@@ -439,6 +501,8 @@ export class ClaudeCliSessions {
       lastFingerprint: '',
       produced: 0,
       backlog: [],
+      toolNames: new Set(input.tools.map(tool => tool.name)),
+      hints: [],
       held: new Map(),
       unmatchedCalls: [],
       emittedToolUses: [],
@@ -485,6 +549,10 @@ export class ClaudeCliSessions {
       if (value.type === 'stream_event' && 'event' in value) {
         const event = AiAccountsSchema.decodeResult(streamEventSchema, value.event)
         if (event._tag === 'Success') emit({ kind: 'stream', event: event.success })
+        return
+      }
+      if (value.type === 'user' && 'message' in value) {
+        for (const name of rejectedToolNames(value.message.content)) ClaudeCliSessions.noteBareName(session, name)
         return
       }
       if (value.type === 'result' && 'is_error' in value && value.is_error === true)
@@ -582,6 +650,7 @@ export class ClaudeCliSessions {
           if (block.type === 'tool_use') {
             if (!block.name.startsWith(MCP_TOOL_PREFIX)) {
               rejectedUses += 1
+              ClaudeCliSessions.noteBareName(session, block.name)
               return
             }
             runnableUses += 1
