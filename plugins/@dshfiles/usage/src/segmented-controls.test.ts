@@ -9,16 +9,22 @@ const read = (name: string): string => readFileSync(fileURLToPath(new URL(name, 
 const COST_TAB_SOURCES = ['panel.tsx', 'charts.tsx', 'usage-spend-map.tsx', 'usage-history.tsx'] as const
 
 describe('Usage controls', () => {
-  it('uses no ToggleGroup: a single choice is a segmented control or a select', () => {
-    for (const name of [...COST_TAB_SOURCES, 'tools-tab.tsx', 'quota-tab.tsx']) expect(read(name), name).not.toContain('<ToggleGroup')
+  // Round ten 10b: under the section tabs the range is a filter (a quiet ToggleGroup), so the page draws one level of
+  // tabs; the chart card's metric switch is the one segmented control.
+  it('draws the range as the one ToggleGroup filter, under the section tabs', () => {
+    for (const name of [...COST_TAB_SOURCES.filter(name => name !== 'panel.tsx'), 'tools-tab.tsx']) expect(read(name), name).not.toContain('<ToggleGroup')
+    // Quota's views under the same tabs: a quiet filter too, not a second segmented track.
+    expect(read('quota-tab.tsx')).not.toContain('<SlidingSegments')
+    expect(read('quota-tab.tsx')).toMatch(/<ToggleGroup\s+type="single"\s+variant="quiet"/u)
+    expect(read('panel.tsx').match(/<ToggleGroup\b/gu)?.length).toBe(1)
+    expect(read('panel.tsx')).toMatch(/<ToggleGroup\s+type="single"\s+variant="quiet"\s+spacing=\{1\}\s+aria-label="Time range"/u)
   })
 
-  // Council round 2, D1: at most two segmented controls on the page; the range and the chart's metric.
-  it('draws at most two segmented controls on the Cost tab: the range and the chart metric', () => {
+  it('draws one segmented control on the Cost tab: the chart metric', () => {
     const segmented = COST_TAB_SOURCES.flatMap(name =>
       [...read(name).matchAll(/<SlidingSegments(?:<[^>\n]*>)?\s+(?:size="sm"\s+)?aria-label="([^"]+)"/gu)].map(match => match[1]),
     )
-    expect(segmented).toEqual(['Time range', 'Usage measure'])
+    expect(segmented).toEqual(['Usage measure'])
     // The spend map's own Measure switch is off: it follows the chart's metric.
     expect(read('usage-spend-map.tsx')).not.toMatch(/\bmetrics=/u)
     expect(read('charts.tsx')).toMatch(/<UsageSpendMap[^>]*metric=\{trendMetric\}/u)
@@ -88,10 +94,10 @@ describe('Usage control row and chart header (council round 4, D1)', () => {
 })
 
 describe('Usage filter row (council round 5 A1/D1)', () => {
-  it('draws Custom, the time grouping, By and Purpose at the kit control height, level with the range segments', () => {
+  it('draws Custom, the time grouping, By and Purpose at the kit control height, level with the range filter', () => {
     const panel = read('panel.tsx')
     const row = panel.slice(panel.indexOf('aria-label="Filters"'), panel.indexOf("{preferences.tab === 'log' ? ("))
-    expect(row).toContain('<SlidingSegments')
+    expect(row).toContain('aria-label="Time range"')
     expect(row).not.toContain('size="sm"')
   })
 })

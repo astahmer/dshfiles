@@ -1,7 +1,7 @@
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { Alert, AlertDescription } from '@dshfiles/plugin-ui/components/ui/alert'
-import { SlidingSegments, type SlidingSegmentOption } from '@dshfiles/plugin-ui/components/motion/sliding-segments'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { Page } from '@dshfiles/plugin-ui/components/page'
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
@@ -36,8 +36,8 @@ import { panelState, PRESETS, USAGE_TABS, type Preferences } from './panel-state
 
 export { UsageTabs } from './panel-state.js'
 
-/** Four preset segments; Custom opens its own date popover, so range, granularity, grouping and purpose fit one row. */
-const PRESET_OPTIONS: readonly SlidingSegmentOption<Exclude<(typeof PRESETS)[number], 'custom'>>[] = [
+/** Four range presets; Custom opens its own date popover, so range, granularity, grouping and purpose fit one row. */
+const PRESET_OPTIONS: readonly { readonly value: Exclude<(typeof PRESETS)[number], 'custom'>; readonly label: string }[] = [
   { value: 'today', label: 'Today' },
   { value: '7d', label: '7 d' },
   { value: '30d', label: '30 d' },
@@ -217,20 +217,29 @@ export const UsagePanel = (props: { readonly openThread: OpenThread; readonly pa
                 {/* On a narrow pane the range fits its line: Custom becomes its calendar glyph (its name stays for screen
                     readers) instead of pushing the segments into a sideways scroller. */}
                 <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2" data-usage-filter-group="range">
-                  <SlidingSegments<(typeof PRESETS)[number]>
+                  {/* The range filters one page under the section tabs: a quiet ToggleGroup, so the page draws one level of
+                      tabs, not underline tabs over a segmented track (round ten 10b). A custom range presses no preset. */}
+                  <ToggleGroup
+                    type="single"
+                    variant="quiet"
+                    spacing={1}
                     aria-label="Time range"
-                    // A custom range checks no preset: remount without the pill instead of leaving it on the last preset.
-                    key={preferences.preset === 'custom' ? 'custom' : 'preset'}
-                    className={preferences.preset === 'custom' ? 'dshx:[&>span[aria-hidden]]:hidden' : undefined}
-                    options={PRESET_OPTIONS}
-                    value={preferences.preset}
-                    onValueChange={preset =>
+                    value={preferences.preset === 'custom' ? '' : preferences.preset}
+                    onValueChange={value => {
+                      const preset = PRESET_OPTIONS.find(option => option.value === value)?.value
+                      if (preset === undefined) return
                       update({
                         preset,
                         bucket: preset === 'today' ? 'hour' : preferences.bucket === 'hour' && preferences.preset === 'today' ? 'day' : preferences.bucket,
                       })
-                    }
-                  />
+                    }}
+                  >
+                    {PRESET_OPTIONS.map(option => (
+                      <ToggleGroupItem key={option.value} value={option.value}>
+                        {option.label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
                   {/* A trigger that shows a value (the range) takes the field look of the selects beside it; the range
                     replacing "Custom" is the pressed cue (council round 7, D3 / A4). It ends with the chevron the triggers
                     beside it end with, so it reads as one of them, not as an outlined action (council round 14, D1). */}
