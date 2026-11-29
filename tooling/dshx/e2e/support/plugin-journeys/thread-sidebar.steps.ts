@@ -2501,7 +2501,7 @@ When('a nonblank Host thread is opened in the side panel from its context menu',
   const targetRow = threadRow(page, threadId)
   await expect(targetRow).toHaveCount(1)
   await openThreadRowMenu(targetRow)
-  await page.getByRole('menuitem', { name: 'Open in side panel', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Show in thread panel', exact: true }).click()
 })
 
 Then("the side panel hosts that thread's scrollable conversation and composer", async ({ page }: { page: Page }) => {
@@ -2554,7 +2554,7 @@ Then('the thread row offers the side-panel hover action', async ({ page }: { pag
   if (asideThreadId === null) throw new Error('No thread was opened aside.')
   const row = threadRow(page, asideThreadId)
   await row.hover()
-  const button = row.getByRole('button', { name: 'Open in side panel', exact: true })
+  const button = row.getByRole('button', { name: 'Show in thread panel', exact: true })
   await recordAssertion(page, 'thread-sidebar-aside-hover-action-shows', async () => {
     await expect(rowActionContainer(row)).toHaveCount(1)
     await expect.poll(() => rowActionContainer(row).evaluate(element => getComputedStyle(element).pointerEvents)).toBe('auto')
@@ -2588,7 +2588,7 @@ When('the side-panel hover action is switched on in Customize sidebar', async ({
   await ThreadListFilter.openSidebarSettings(page)
   const customize = customizeSidebar(page)
   await expect(customize).toBeVisible()
-  const checkbox = customize.getByRole('checkbox', { name: 'Open in side panel', exact: true })
+  const checkbox = customize.getByRole('checkbox', { name: 'Show in thread panel', exact: true })
   // Hidden by default: a row hovers one verb and its menu until a person asks for more.
   await expect(checkbox).not.toBeChecked()
   await checkbox.click()
@@ -2599,7 +2599,7 @@ When('the side-panel hover action is switched off in Customize sidebar', async (
   await ThreadListFilter.openSidebarSettings(page)
   const customize = customizeSidebar(page)
   await expect(customize).toBeVisible()
-  await customize.getByRole('checkbox', { name: 'Open in side panel', exact: true }).click()
+  await customize.getByRole('checkbox', { name: 'Show in thread panel', exact: true }).click()
   await customize.getByRole('button', { name: 'Done', exact: true }).click()
 })
 
@@ -2608,11 +2608,11 @@ Then('the thread row keeps the context-menu action but drops the hover one', asy
   const row = threadRow(page, asideThreadId)
   await recordAssertion(page, 'thread-sidebar-aside-hover-action-hidden-by-setting', async () => {
     await row.hover()
-    await expect(row.getByRole('button', { name: 'Open in side panel', exact: true })).toHaveCount(0)
+    await expect(row.getByRole('button', { name: 'Show in thread panel', exact: true })).toHaveCount(0)
   })
   await recordAssertion(page, 'thread-sidebar-aside-context-menu-action-stays', async () => {
     await openThreadRowMenu(row)
-    await expect(page.getByRole('menuitem', { name: 'Open in side panel', exact: true })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Show in thread panel', exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
   })
 })
