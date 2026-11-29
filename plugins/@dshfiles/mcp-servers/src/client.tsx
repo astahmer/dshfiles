@@ -16,30 +16,13 @@ import { mcpServersApi } from './api.js'
 import { McpMentionModel, createMcpMentionSource } from './mcp-mentions.js'
 import { createQuickPanelContribution, SessionQuickPanels, type QuickPanelState } from './quick-panel.js'
 import { McpQuickPanel } from './mcp-quick-panel.js'
+import { mcpServersGlyph as icon } from './servers-glyph.js'
 
 /** The MCP servers manager loads when it first opens, not at page boot. */
 const ManagerView = lazyView(() => import('./manager-view.js').then(module => module.ManagerView), { label: 'MCP servers' })
 
 const PANEL_ID = 'mcp-servers'
 
-const icon = (size = 18): JSX.Element => (
-  <svg
-    aria-hidden
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M8 7h8M8 12h8M8 17h8" />
-    <circle cx="5" cy="7" r="1" />
-    <circle cx="5" cy="12" r="1" />
-    <circle cx="5" cy="17" r="1" />
-  </svg>
-)
 
 export default defineClientPlugin({
   id: 'dshfiles-mcp-servers',

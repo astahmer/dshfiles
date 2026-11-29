@@ -37,6 +37,10 @@ describe('MCP servers page', () => {
     expect(PreferencesFormModel.clientName('  DSH  ')).toBe('DSH')
     expect(PreferencesFormModel.clientName('   ')).toBeUndefined()
   })
+  it('carries the rail glyph before its title, as every destination page does (round ten 10b)', () => {
+    expect(source('manager-view.tsx')).toMatch(/mark=\{mcpServersGlyph\(\)\}\s+markTone="settings"/u)
+    expect(source('client.tsx')).toContain("import { mcpServersGlyph as icon } from './servers-glyph.js'")
+  })
   it('offers Add server from the empty list instead of a dead end (round ten)', () => {
     expect(source('manager-view.tsx')).toMatch(/<EmptyState\s+action=\{\{ label: t\('addServer'\)/u)
   })

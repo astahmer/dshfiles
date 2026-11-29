@@ -1,3 +1,4 @@
+import { mcpServersGlyph } from './servers-glyph.js'
 import { GlobeIcon, LibraryIcon, PlusIcon, RefreshCwIcon, SquareTerminalIcon, Trash2Icon } from '@dshfiles/plugin-ui/icons'
 import { Alert, AlertDescription } from '@dshfiles/plugin-ui/components/ui/alert'
 import {
@@ -108,6 +109,9 @@ export const ManagerView = ({ t }: { readonly t: McpServersTranslate }): JSX.Ele
     <Page
       scroll
       heading={t('title')}
+      // The title glyph every destination page carries: the rail row's own, in the Settings tone.
+      mark={mcpServersGlyph()}
+      markTone="settings"
       description={t('subtitle')}
       // The list is the page; adding a server is a verb, so its form opens from the one primary action.
       primaryAction={{
