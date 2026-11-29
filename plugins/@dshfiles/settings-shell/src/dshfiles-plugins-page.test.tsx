@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bundleCategoryOf } from './bundle-categories.js'
-import { bundleDisplayTitle, DshfilesPluginsView, settingsEntryIdForBundle } from './dshfiles-plugins-page.js'
+import { bundleDisplayTitle, DshfilesPluginsView, pluginCounts, settingsEntryIdForBundle } from './dshfiles-plugins-page.js'
 import { shellMessages, type ShellTranslate } from './native/locales.js'
 import { SettingsGroups } from './settings-groups.js'
 import type { PluginBundle, PluginBundleChange } from './shell-api.js'
@@ -279,3 +279,49 @@ describe('Plugins by category copy (DESIGN.md copy rules)', () => {
     expect(english('pluginsPage.launcherSummary')).toBe('The same plugins by area, each with its switch.')
   })
 })
+
+describe('one plugin count, plain names (round ten R14)', () => {
+  const view = (layout: 'page' | 'section') => (
+    <DshfilesPluginsView
+      bundles={sampleBundles}
+      error={undefined}
+      groups={groups}
+      layout={layout}
+      loading={false}
+      onOpenPluginManager={() => {}}
+      onOpenSettings={() => {}}
+      onRefresh={() => {}}
+      onToggle={async name => ({ name, changed: false, enabled: true, application: 'applied', restartReason: null, error: null, warnings: [] })}
+      refreshing={false}
+      resolveLocaleText={resolveText}
+      t={t}
+    />
+  )
+
+  it('counts every installed plugin once, whichever source the list is narrowed to', async () => {
+    expect(pluginCounts(sampleBundles)).toEqual({ enabled: 3, total: 4 })
+    await act(async () => root.render(view('section')))
+    // The list opens on dshfiles plugins (2), but the count is the same 3 of 4 the hub and Plugins show.
+    expect(container.querySelector('[data-plugins-count]')?.textContent).toContain('pluginsPage.countLine {"enabled":3,"total":4}')
+    expect(container.querySelector('[data-plugins-scope="all"]')?.textContent).toContain('4')
+  })
+
+  it('names rows in words and keeps package ids and versions behind Details', async () => {
+    await act(async () => root.render(view('section')))
+    const row = container.querySelector('[data-dshfiles-bundle="@dshfiles/main-tabs"]')
+    expect(row?.textContent).toContain('Main tabs')
+    expect(row?.textContent).not.toContain('@dshfiles/main-tabs')
+    expect(row?.textContent).not.toContain('0.1.0')
+    expect(row?.querySelector('[data-plugin-details]')?.getAttribute('aria-label')).toBe('pluginsPage.details {"plugin":"Main tabs"}')
+  })
+
+  it('draws the stage page on the kit Page template: one h1 with the count line, actions in the header, no summary card', async () => {
+    await act(async () => root.render(view('page')))
+    const header = container.querySelector('[data-slot="page-header"]')
+    expect(header?.querySelector('h1')?.textContent).toBe('pluginsPage.nav')
+    expect(header?.textContent).toContain('pluginsPage.countLine')
+    expect(container.querySelector('[data-page-action="refresh"]')).not.toBeNull()
+    expect(container.querySelector('[data-plugins-summary]')).toBeNull()
+  })
+})
+

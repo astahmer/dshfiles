@@ -1085,11 +1085,15 @@ export default defineClient({
       )
     }
     // A second view of the installed plugins, beside DSH core's Plugins manager: a Settings section and a stage panel.
-    const PluginsByCategory = (props: { readonly onOpenSettings?: ((sectionId: string) => void) | undefined }): JSX.Element => {
+    const PluginsByCategory = (props: {
+      readonly onOpenSettings?: ((sectionId: string) => void) | undefined
+      readonly layout?: 'page' | 'section'
+    }): JSX.Element => {
       const grouped = useObservable(groups)
       return (
         <DshfilesPluginsPage
           groups={grouped}
+          layout={props.layout ?? 'section'}
           onOpenPluginManager={() => openPanel('plugins')}
           onOpenSettings={props.onOpenSettings ?? openSettings}
           resolveLocaleText={text => ctx.locale.resolveText(text)}
@@ -1119,13 +1123,10 @@ export default defineClient({
       ctx.slots.register(
         { name: 'main', key: PLUGIN_LIST_PANEL_ID },
         decorate(() => (
-          <section
-            aria-label={t('pluginsPage.nav')}
-            className="dshx-root dshx:flex dshx:h-full dshx:min-h-0 dshx:flex-col dshx:gap-3 dshx:overflow-y-auto dshx:p-4"
-          >
-            <h2 className="dshx:m-0 dshx:text-base dshx:font-semibold dshx:text-foreground">{t('pluginsPage.nav')}</h2>
-            <PluginsByCategory />
-          </section>
+          // The kit Page template (round ten R14): its h1, the count line and the header actions, on the lane frame.
+          <div className="dshx-root dshx:h-full dshx:min-h-0">
+            <PluginsByCategory layout="page" />
+          </div>
         )),
       ),
     )
