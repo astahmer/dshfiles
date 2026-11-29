@@ -263,13 +263,52 @@ describe('machine values', () => {
 
   it('formats a number field in the interface language, not the browser one (0.8, never 0,8)', async () => {
     await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshot)} namespace="example" t={t} />))
+    // Chromium ignores `lang` on `type="number"` and draws the browser locale's comma: the field is text with a decimal keypad.
+    expect(numberField('streamIdleTimeoutMs')?.type).toBe('text')
+    expect(numberField('streamIdleTimeoutMs')?.inputMode).toBe('decimal')
     expect(numberField('streamIdleTimeoutMs')?.getAttribute('lang')).toBe('form.numberLocale')
+  })
+
+  it('reads a decimal comma as a point, and refuses a word', async () => {
+    const mutate = vi.fn<ConfigForm<unknown>['mutate']>(async () => true)
+    await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshot, mutate)} namespace="example" t={t} />))
+    const timeout = numberField('streamIdleTimeoutMs')
+    if (timeout === null) throw new Error('number field missing')
+    await typeAndLeave(timeout, '2,5')
+    await typeAndLeave(timeout, 'soon')
+    expect(mutate.mock.calls.map(([ops]) => ops)).toEqual([[{ op: 'set', path: ['streamIdleTimeoutMs'], value: 2500 }]])
+    expect(row('streamIdleTimeoutMs')?.querySelector('[role="alert"]')).not.toBeNull()
   })
 
   it('says nothing about the source of a value whose schema declares no default', async () => {
     await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshot)} namespace="example" t={t} />))
     expect(row('baseURL')?.querySelector('[data-setting-source]')).toBeNull()
     expect(row('baseURL')?.textContent).not.toContain('source.unknown')
+  })
+})
+
+describe('segmented choices', () => {
+  const schema = wire(
+    Schemastery.object({
+      diffLayout: Schemastery.union([
+        Schemastery.const('auto').description('Auto (unified in the side panel, split on a wide main page)'),
+        Schemastery.const('unified').description('Unified'),
+        Schemastery.const('split').description('Split'),
+      ]).default('auto'),
+    }),
+  )
+  const fields = SettingsSchemaModel.settingFields({ schema, secrets: [], text })
+  const snapshot: ConfigFormSnapshot<unknown> = { status: 'ready', value: {}, base: {}, user: {}, revision: 1, writable: true }
+
+  it('marks the chosen segment even when it carries a tooltip, whose trigger overwrites data-state (review 2026-11-29)', async () => {
+    await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshot)} namespace="example" t={t} />))
+    const segments = [...(row('diffLayout')?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])]
+    expect(segments.map(segment => segment.textContent)).toEqual(['Auto', 'Unified', 'Split'])
+    const [auto] = segments
+    expect(auto?.getAttribute('aria-checked')).toBe('true')
+    // The tooltip trigger's own state replaces the item's "on", so the kit's data-[state=on] wash cannot draw it.
+    expect(auto?.getAttribute('data-state')).not.toBe('on')
+    expect(auto?.className).toContain('dshx:aria-checked:bg-selected-wash')
   })
 })
 

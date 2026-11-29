@@ -143,11 +143,24 @@ const storedNumber = (control: NumberControl, shown: number): number => {
   return control.factor === undefined ? shown : Math.round(shown * control.factor)
 }
 
+/** What was typed, with a lone decimal comma read as a point (0,8 → 0.8), as a person on a comma locale types it. */
+const typedNumber = (text: string): string => {
+  const trimmed = text.trim()
+  return /^-?\d*,\d+$/.test(trimmed) ? trimmed.replace(',', '.') : trimmed
+}
+
 const formatNumber = (control: NumberControl, value: JsonValue | undefined): string => {
   const parsed = Option.getOrUndefined(Schema.decodeUnknownOption(numberSchema)(value))
   if (parsed === undefined || value === undefined || value === null) return ''
   return String(shownNumber(control, parsed))
 }
+
+/**
+ * A segment's selected look keys on `aria-checked` as well as the kit's `data-state`: a choice with a detail sits inside
+ * `TooltipTrigger asChild`, which writes its own `data-state` ("closed") over the item's "on", so Open mode, Diff
+ * layout, Editor placement and their kin showed no selected segment (review 2026-11-29, as the Switch's track in the kit).
+ */
+export const SEGMENT_ITEM_CLASS = 'dshx:px-3 dshx:aria-checked:bg-selected-wash dshx:aria-checked:text-foreground'
 
 const ChoiceInput = (props: {
   readonly label: string
@@ -166,13 +179,13 @@ const ChoiceInput = (props: {
       <ToggleGroup aria-label={props.label} disabled={props.disabled} onValueChange={pick} size="sm" type="single" value={selected} variant="outline">
         {props.options.map(option =>
           option.detail === '' ? (
-            <ToggleGroupItem className="dshx:px-3" key={choiceKey(option.value)} value={choiceKey(option.value)}>
+            <ToggleGroupItem className={SEGMENT_ITEM_CLASS} key={choiceKey(option.value)} value={choiceKey(option.value)}>
               {option.label}
             </ToggleGroupItem>
           ) : (
             <Tooltip key={choiceKey(option.value)}>
               <TooltipTrigger asChild>
-                <ToggleGroupItem className="dshx:px-3" value={choiceKey(option.value)}>
+                <ToggleGroupItem className={SEGMENT_ITEM_CLASS} value={choiceKey(option.value)}>
                   {option.label}
                 </ToggleGroupItem>
               </TooltipTrigger>
@@ -216,7 +229,7 @@ const NumberInput = (props: {
   const { control } = props
   const shownBound = (bound: number | undefined): number | undefined => (bound === undefined ? undefined : shownNumber(control, bound))
   const draft = useDraft(formatNumber(control, props.value), text => {
-    const parsed = Option.getOrUndefined(Schema.decodeUnknownOption(numberSchema)(text))
+    const parsed = Option.getOrUndefined(Schema.decodeUnknownOption(numberSchema)(typedNumber(text)))
     const value = parsed !== undefined ? storedNumber(control, parsed) : Number.NaN
     const outOfRange = (control.min !== undefined && value < control.min) || (control.max !== undefined && value > control.max)
     setInvalid(parsed === undefined || text.trim() === '' || outOfRange)
@@ -231,19 +244,16 @@ const NumberInput = (props: {
           className="dshx:text-right dshx:font-mono! dshx:tabular-nums"
           disabled={props.disabled}
           inputMode="decimal"
-          // Chromium draws a number field's decimals in the field's language: without one it follows the browser (0,8 in
-          // an English interface on a French system).
+          // A text field, not `type="number"`: Chromium draws a number field's decimals in the browser's locale and ignores
+          // `lang`, so an English interface on a French system showed 0,8 (review 2026-11-29, checked in Chromium fr-FR).
+          // Bounds are checked on commit below; the phone still gets the decimal keypad.
           lang={props.t('form.numberLocale')}
-          max={shownBound(control.max)}
-          min={shownBound(control.min)}
           onBlur={draft.onCommit}
           onChange={event => draft.onChange(event.currentTarget.value)}
           onKeyDown={event => {
             if (event.key === 'Enter') draft.onCommit()
           }}
-          // A scaled unit takes fractions (1.5 s); its step in stored units would be a sliver of the shown one.
-          step={control.factor === undefined ? shownBound(control.step) : 'any'}
-          type="number"
+          type="text"
           value={draft.value}
         />
         {control.unit !== undefined && (
