@@ -65,7 +65,8 @@ describe('settings view: page header (council round 3 B3)', () => {
     const heading = header?.querySelector('h1')
     expect(heading).not.toBeNull()
     expect(heading?.className).toContain('dshx:text-title')
-    expect(header?.textContent).toContain('description')
+    // A category page carries its own line or none, never the generic one every page used to repeat (round ten).
+    expect(header?.textContent).not.toContain('description')
     // The section label is printed once, as the entry heading, not as a second page title.
     expect(view.host.querySelectorAll('h1')).toHaveLength(1)
     const toolbar = view.host.querySelector('[data-settings-toolbar]')
@@ -734,3 +735,42 @@ describe('settings view: origin filter', () => {
     view.unmount()
   })
 })
+
+describe('settings view: each category in its own words (round ten)', () => {
+  const shortcutsPage = {
+    pageId: 'plugin:dshfiles-shortcuts',
+    ns: 'dshfiles-shortcuts',
+    title: 'Keyboard shortcuts',
+    description: 'Single keys and the shortcut sheet.',
+    group: 'plugins' as const,
+    origin: 'plugin' as const,
+    bundleName: '@dshfiles/shortcuts',
+    fields: [],
+    modifiedPaths: [],
+  }
+  const groups = SettingsGroups.group({ sections: rows, pages: [shortcutsPage], panels: new Set() })
+
+  it('puts the description of a whole-entry page under the title, and the generic line only on search results', () => {
+    const view = mount({ groups, activeId: 'plugin:dshfiles-shortcuts', pluginPages: [shortcutsPage] })
+    expect(view.host.querySelector('[data-settings-page-header]')?.textContent).toContain('Single keys and the shortcut sheet.')
+    expect(view.host.querySelector('[data-settings-page-header]')?.textContent).not.toContain('description')
+    view.unmount()
+    const searching = mount({ groups, query: 'zzz', pluginPages: [shortcutsPage] })
+    expect(searching.host.querySelector('[data-settings-page-header]')?.textContent).toContain('description')
+    searching.unmount()
+  })
+
+  it('lists every key binding on Keyboard shortcuts, with a way to edit them', () => {
+    const onSelect = vi.fn()
+    const view = mount({ groups, activeId: 'plugin:dshfiles-shortcuts', pluginPages: [shortcutsPage], onSelect })
+    const list = view.host.querySelector('[data-settings-shortcut-list]')
+    expect(list?.querySelector('[data-settings-shortcut="settings.open"]')?.textContent).toContain('Open Settings')
+    act(() => [...(list?.querySelectorAll('button') ?? [])].find(button => button.textContent === 'search.editShortcuts')?.click())
+    expect(onSelect).toHaveBeenCalledWith('general')
+    view.unmount()
+    const other = mount({ groups, activeId: 'appearance' })
+    expect(other.host.querySelector('[data-settings-shortcut-list]')).toBeNull()
+    other.unmount()
+  })
+})
+

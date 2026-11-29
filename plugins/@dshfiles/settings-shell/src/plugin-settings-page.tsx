@@ -109,7 +109,8 @@ export const PluginSettingsPageView = (props: {
           {props.page.title}
         </h2>
       )}
-      {props.page.description !== '' && <p className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">{props.page.description}</p>}
+      {/* A page that is the whole entry gives its description to the page header (SettingsGroups.headerDescription). */}
+      {props.page.description !== '' && props.heading !== 'named' && <p className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">{props.page.description}</p>}
       <div className="dshx:mt-3" hidden={view !== 'form'}>
         <SettingsForm
           advancedOf={props.page.title}

@@ -213,6 +213,31 @@ const sectionOwnerWithTarget = (props: SettingsViewProps): SettingsSectionOwnerP
 
 const matchesText = (t: ShellTranslate, count: number): string => (count === 1 ? t('search.matchesOne') : t('search.matches', { count }))
 
+/** Key bindings as rows: the command's name and its keys. Search results and Settings › Keyboard shortcuts share it. */
+const ShortcutList = (props: { readonly shortcuts: readonly ShortcutRow[]; readonly query?: string | undefined }): JSX.Element => (
+  <ul className="dshx:m-0 dshx:flex dshx:list-none dshx:flex-col dshx:p-0">
+    {props.shortcuts.map(shortcut => (
+      <li
+        className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-3 dshx:px-2 dshx:py-1.5 dshx:text-base"
+        data-settings-shortcut={shortcut.id}
+        key={shortcut.id}
+      >
+        <span className="dshx:min-w-0 dshx:truncate">
+          <Highlight query={props.query} text={shortcut.label} />
+        </span>
+        <span className="dshx:flex dshx:shrink-0 dshx:gap-1">
+          {shortcut.keys.map(key => (
+            <Kbd key={key}>{key}</Kbd>
+          ))}
+        </span>
+      </li>
+    ))}
+  </ul>
+)
+
+/** The Keyboard shortcuts entry: its settings, then every key binding DSH has (round ten: the page held none). */
+export const KEYBOARD_SHORTCUTS_ENTRY_ID = 'plugin:dshfiles-shortcuts'
+
 /** VS Code's results view: a flat list of matching settings grouped by the page that holds them. */
 const SearchResults = (props: SettingsViewProps & { readonly result: SettingsSearchResult }): JSX.Element => {
   const { result, t } = props
@@ -284,24 +309,7 @@ const SearchResults = (props: SettingsViewProps & { readonly result: SettingsSea
             <h3 className="dshx:m-0 dshx:text-base dshx:font-semibold dshx:text-foreground dshx:hover:underline">{t('search.shortcuts')}</h3>
             <span className="dshx:text-xs dshx:text-muted-foreground">{t('search.editShortcuts')}</span>
           </button>
-          <ul className="dshx:m-0 dshx:flex dshx:list-none dshx:flex-col dshx:p-0">
-            {result.shortcuts.map(shortcut => (
-              <li
-                className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-3 dshx:px-2 dshx:py-1.5 dshx:text-base"
-                data-settings-shortcut={shortcut.id}
-                key={shortcut.id}
-              >
-                <span className="dshx:min-w-0 dshx:truncate">
-                  <Highlight query={props.query} text={shortcut.label} />
-                </span>
-                <span className="dshx:flex dshx:shrink-0 dshx:gap-1">
-                  {shortcut.keys.map(key => (
-                    <Kbd key={key}>{key}</Kbd>
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <ShortcutList query={props.query} shortcuts={result.shortcuts} />
         </section>
       )}
       {result.pages.map(hit => {
@@ -419,6 +427,18 @@ const EntryView = (props: SettingsViewProps & { readonly entry: SettingsEntry; r
         </div>
       )}
       {entry.sectionLabel === undefined && pages}
+      {entry.id === KEYBOARD_SHORTCUTS_ENTRY_ID && props.shortcuts.length > 0 && (
+        <section aria-label={t('shortcuts.all')} className="dshx:flex dshx:flex-col dshx:gap-1" data-settings-shortcut-list="">
+          <h3 className={SECTION_TITLE_CLASS}>{t('shortcuts.all')}</h3>
+          <p className="dshx:m-0 dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-x-2 dshx:text-sm dshx:text-muted-foreground">
+            {t('shortcuts.allHint')}
+            <Button onClick={() => props.onSelect('general')} size="xs" variant="link">
+              {t('search.editShortcuts')}
+            </Button>
+          </p>
+          <ShortcutList shortcuts={props.shortcuts} />
+        </section>
+      )}
       {jevHere.length > 0 && (
         <p className="dshx:m-0 dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:text-sm dshx:text-muted-foreground" role="note">
           {t('entry.jevMoved', { page: entry.label })}
@@ -556,6 +576,9 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
   // category list, which a wide pane shows as its first category.
   const settingsTitle = props.renderSlot('settings.header', {})
   const category = searching ? undefined : active?.label
+  // Each category page says what it holds in its own words, or nothing (round ten): the one generic line stays for the
+  // search results and the phone's list, which span every category.
+  const entryDescription = active === undefined ? undefined : SettingsGroups.headerDescription(active)
   const title =
     category === undefined ? (
       settingsTitle
@@ -590,7 +613,7 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
             ) : (
               <PageHeader
                 heading={<span id={props.titleId}>{title}</span>}
-                description={t('description')}
+                {...(atRoot && props.onBack !== undefined ? { description: t('description') } : entryDescription === undefined ? {} : { description: entryDescription })}
                 mark={<SettingsEntryGlyph group={active.group} label={active.label} className="dshx:size-[18px]" />}
               >
                 {/* Who ships the category: stock DSH or a plugin (its package stays in Plugin details and in search). */}

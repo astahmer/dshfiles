@@ -396,6 +396,16 @@ export interface SettingsEntry {
   readonly keywords: string
 }
 
+/**
+ * The line under a category page's title: the description of the one plugin page that is the whole entry (that page
+ * then draws none of its own), else nothing. Sections and linked pages say what they hold where they draw it.
+ */
+const headerDescription = (entry: SettingsEntry): string | undefined => {
+  const [only, ...rest] = entry.pages
+  if (only === undefined || rest.length > 0 || entry.sectionId !== undefined || entry.link !== undefined || only.pageId !== entry.id) return undefined
+  return only.description === '' ? undefined : only.description
+}
+
 export interface GroupedEntries {
   readonly group: SettingsGroup
   readonly entries: readonly SettingsEntry[]
@@ -770,6 +780,7 @@ const originCounts = (groups: readonly GroupedEntries[]): SettingsOriginCounts =
 }
 
 export class SettingsGroups {
+  static readonly headerDescription = headerDescription
   static readonly group = groupEntries
   static readonly groupOfNamespace = groupOfNamespace
   static readonly groupOfSection = groupOfSection
