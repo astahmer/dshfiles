@@ -6,8 +6,11 @@
 /** The Home-relative marker every scratch folder is under: `~/.dsh/no-folder` and one dated child per thread. */
 const PATH_MARKER = '/.dsh/no-folder'
 
-/** The title a scratch workspace carries until it is turned into a project. */
-const WORKSPACE_TITLE = 'No folder'
+/** The title a scratch workspace carries until it is turned into a project ("No project", glossary R6). */
+const WORKSPACE_TITLE = 'No project'
+
+/** The title scratch workspaces registered before round ten still carry: still a scratch thread, never renamed. */
+const LEGACY_WORKSPACE_TITLE = 'No folder'
 
 const asPosix = (candidate: string): string => candidate.replaceAll('\\', '/').replace(/\/+$/u, '')
 
@@ -20,7 +23,7 @@ const isPath = (candidate: string | undefined): boolean => {
 
 /** Whether a registered workspace is still a scratch thread: in a scratch folder and still under the scratch title. */
 const isScratchWorkspace = (workspace: { readonly path: string; readonly title: string }): boolean =>
-  isPath(workspace.path) && workspace.title === WORKSPACE_TITLE
+  isPath(workspace.path) && (workspace.title === WORKSPACE_TITLE || workspace.title === LEGACY_WORKSPACE_TITLE)
 
 /**
  * The scratch folder a new No folder thread takes over instead of adding another one: a registered, still present
@@ -40,6 +43,7 @@ const reusablePath = (input: {
 export class NoFolderWorkspace {
   static readonly pathMarker = PATH_MARKER
   static readonly workspaceTitle = WORKSPACE_TITLE
+  static readonly legacyWorkspaceTitle = LEGACY_WORKSPACE_TITLE
   static readonly isPath = isPath
   static readonly isScratchWorkspace = isScratchWorkspace
   static readonly reusablePath = reusablePath

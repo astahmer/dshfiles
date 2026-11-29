@@ -12,6 +12,13 @@ const english = (): ReadonlyMap<string, string> => {
 }
 
 describe('jj-integration copy', () => {
+  it('calls a thread without a project "No project", never a folder (round ten R6 glossary)', () => {
+    expect(english().get('noFolder')).toBe('No project')
+    const picker = readFileSync(fileURLToPath(new URL('./hero-workspace-picker.tsx', import.meta.url)), 'utf8')
+    expect(picker).toContain("label: 'Add project…'")
+    expect(picker).not.toContain("'Add folder…'")
+  })
+
   it('never writes a plural as "(s)"', () => {
     const offenders = [...english()].filter(([, text]) => text.includes('(s)')).map(([key]) => key)
     expect(offenders).toEqual([])

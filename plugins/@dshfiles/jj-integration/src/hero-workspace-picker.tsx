@@ -42,7 +42,7 @@ const pinnedWorkspaceIds = [NO_FOLDER_ID]
 
 /**
  * Replaces the native New-thread project picker: registered projects first, the per-thread workspaces on their own
- * tab, a "No folder" entry, and folder browsing to add a project. A chosen project goes through jj-integration so the
+ * tab, a "No project" entry, and folder browsing to add a project. A chosen project goes through jj-integration so the
  * isolate-by-default setting applies here too.
  */
 export const HeroWorkspacePicker = (
@@ -200,7 +200,7 @@ export const HeroWorkspacePicker = (
   const bar = <DestinationBar workspaceId={props.selectedId} services={props.services} toggle={props.toggle} t={props.t} />
   if (!props.open) return bar
 
-  // The Host lists projects by last use; its own "No folder" registration is the entry offered first here. Thread
+  // The Host lists projects by last use; its own "No project" registration is the entry offered first here. Thread
   // workspaces are not projects: the run row's Workspace segment offers them as "Share a thread's workspace".
   const hostProjects = (projects.data?.projects ?? []).filter(project => !NoFolderWorkspace.isScratchWorkspace(project))
   const registered: RegisteredProject[] = [
@@ -254,7 +254,7 @@ export const HeroWorkspacePicker = (
   // Buttons in a wide picker, one Add menu in a phone sheet (the picker decides by its own width).
   const addActions: PickerAddAction[] = [
     ...(pickerCapabilities.data?.nativePicker === true
-      ? [{ id: 'add-folder', label: 'Add folder…', icon: <FolderOpenIcon aria-hidden />, onSelect: pickExistingFolder }]
+      ? [{ id: 'add-folder', label: 'Add project…', icon: <FolderOpenIcon aria-hidden />, onSelect: pickExistingFolder }]
       : []),
     { id: 'create', label: 'Create project…', icon: <FolderPlusIcon aria-hidden />, disabled: projectTools.data?.jj !== true, onSelect: () => setAddDialog('create') },
     { id: 'clone', label: 'Clone repository…', icon: <GitBranchIcon aria-hidden />, disabled: projectTools.data?.git !== true, onSelect: () => setAddDialog('clone') },
