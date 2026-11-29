@@ -83,6 +83,8 @@
     "src/native/input/machine.test.ts",
     "src/native/input/retained-send.test.ts",
     "src/native/input/retained-send.ts",
+    "src/native/input/sent-annotations.test.ts",
+    "src/native/input/sent-annotations.ts",
     "src/native/skeleton/AnnotationsPill.tsx",
     "src/native/skeleton/annotations-pill-done.test.tsx"
   ]
