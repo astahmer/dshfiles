@@ -2,6 +2,7 @@ import type { ISessions, SessionSummary } from '@deepseek-ai/dsh-api-session-con
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PaletteActions, type PaletteActionContext } from '@dshfiles/command-palette/palette-contract'
 import { EmptyState, Page } from '@dshfiles/plugin-ui/components/page'
+import { PanelGlyph } from './panel-glyph.js'
 import type {} from './prompted-turn-count-types.js'
 import { EntityList } from '@dshfiles/plugin-ui/components/entity-row'
 import { StatusGlyph } from '@dshfiles/plugin-ui/components/work-status'
@@ -1109,6 +1110,9 @@ export const ThreadWorkspacesPanel = (props: {
         // A data page (lead's kit follow-up): the wide frame, not the default 880 lane.
         width="wide"
         heading={t('title')}
+        // The title glyph every destination page carries: the rail row's own, in the Land tone.
+        mark={<PanelGlyph />}
+        markTone="land"
         description={t('subtitle', { bookmark: panelBookmark })}
         {...(headerCount === undefined ? {} : { count: headerCount })}
         actions={[

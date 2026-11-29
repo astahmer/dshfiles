@@ -14,6 +14,7 @@ import type {} from '@deepseek-ai/dsh-session-log-export/client'
 import { Changes, createApiClient, defineClient, subscribeApiEvent, useSettings } from '@dshfiles/dshx/client'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
+import { PanelGlyph } from './panel-glyph.js'
 import { ArchiveIcon, CircleCheckIcon, ClockIcon, GitMergeIcon, Undo2Icon } from '@dshfiles/plugin-ui/icons'
 import { errorMessage, PluginQueryProvider, pluginQueryClient, useIsMutating, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
@@ -84,13 +85,6 @@ const SESSION_LOG_SHADOW_PRIORITY = -1
 const contractRejectionSchema = Schema.StructWithRest(Schema.Struct({ kind: Schema.Literal('contract') }), [Schema.Record(Schema.String, Schema.Unknown)])
 const isContractRejection = (error: unknown): boolean => Schema.is(contractRejectionSchema)(error)
 
-const PanelGlyph = (props: { readonly size?: number | undefined }): JSX.Element => (
-  <svg aria-hidden width={props.size ?? 18} height={props.size ?? 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-    <path d="M6 4v16M18 4v16M6 9h7a4 4 0 0 1 4 4v3" />
-    <circle cx="6" cy="4" r="1.6" />
-    <circle cx="18" cy="20" r="1.6" />
-  </svg>
-)
 
 const useBookmark = (): string => useSettings(jjIntegrationSettings).value?.bookmark ?? 'main'
 

@@ -35,6 +35,14 @@ describe('jj-integration copy', () => {
     }
   })
 
+  it('says thread panel, never side panel, and titles Workspaces with its rail glyph (round ten 10b)', () => {
+    expect(english().get('openSidePanel')).toBe('Show thread workspaces in thread panel')
+    expect([...english().values()].filter(text => /side panel/iu.test(text))).toEqual([])
+    const panel = readFileSync(fileURLToPath(new URL('./panel.tsx', import.meta.url)), 'utf8')
+    expect(panel).toContain('mark={<PanelGlyph />}')
+    expect(panel).toContain('markTone="land"')
+  })
+
   it('never writes a plural as "(s)"', () => {
     const offenders = [...english()].filter(([, text]) => text.includes('(s)')).map(([key]) => key)
     expect(offenders).toEqual([])
