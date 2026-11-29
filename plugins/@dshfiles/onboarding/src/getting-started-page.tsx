@@ -23,6 +23,7 @@ import { TryItDialog, type TryItDialogProps, type TryItTarget } from './try-it-d
 import { WhatsNewSection, type WhatsNewSectionProps } from './whats-new-section.js'
 import { WhatsNewStore } from './whats-new-store.js'
 import { destinationLabel } from './destination-labels.js'
+import { CompassIcon } from '@dshfiles/plugin-ui/icons'
 
 export { destinationLabel } from './destination-labels.js'
 
@@ -283,6 +284,8 @@ export const GettingStartedPage = (props: GettingStartedProps): ReactNode => {
   return (
     <main aria-label="Getting started" className="dshx-root dshx:@container dshx:h-full">
       <Page
+        mark={<CompassIcon />}
+        markTone="knowledge"
         bodyClassName="dshx:gap-6 dshx:@max-pane-narrow:gap-5"
         description="What this setup can do and what it still needs."
         heading="Getting started"
