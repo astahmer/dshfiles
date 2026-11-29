@@ -25,7 +25,7 @@ export const tracesSettings = defineSettings({
     externalViewerUrl: Schema.string()
       .default('')
       .description('The external viewer’s web page (e.g. http://127.0.0.1:8000 for otel-desktop-viewer), linked from the panel in external and both modes.'),
-    redactGenAiContent: Schema.boolean()
+    redactGenAiContent: Schema.boolean().extra('title', 'Redact AI content')
       .default(true)
       .description(
         'Store GenAI messages, prompts and tool payloads as their size only.',

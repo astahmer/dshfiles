@@ -22,7 +22,7 @@ export const onboardingSettings = defineSettings({
       .description('Tick the GitHub item by running `gh auth status` on this host, at most once a minute.'),
     packs: Schema.boolean().default(true).description('Show plugin packs on Getting started with each plugin enabled, disabled or not installed.'),
     curatedOnly: Schema.boolean().default(true).description('List only the curated major features on Getting started until you search.'),
-    whatsNew: Schema.boolean()
+    whatsNew: Schema.boolean().extra('title', 'What’s new')
       .default(true)
       .description(
         'Show What\'s new on Getting started, read from the dshfiles checkout’s history.',
