@@ -27,7 +27,28 @@ it('records one delivery timeline github read span and only bounded read command
       const real = yield* ChildProcessSpawner.ChildProcessSpawner
       return ChildProcessSpawner.make(command => {
         if (command._tag === 'StandardCommand') commands.push(command.args.join(' '))
-        const data = count++ === 0 ? [] : { total_count: 0, workflow_runs: [] }
+        const data =
+          count++ === 0
+            ? []
+            : {
+                total_count: 1,
+                workflow_runs: [
+                  {
+                    id: 3,
+                    workflow_id: 2,
+                    run_attempt: 4,
+                    name: 'CI',
+                    html_url: 'https://github.com/acme/app/actions/runs/3',
+                    head_sha: 'head',
+                    status: 'completed',
+                    conclusion: 'success',
+                    created_at: '2026-11-01T10:00:00Z',
+                    updated_at: '2026-11-03T11:00:00Z',
+                    run_started_at: '2026-11-03T10:00:00Z',
+                    pull_requests: [],
+                  },
+                ],
+              }
         return real.spawn(ChildProcess.make(process.execPath, ['-e', `process.stdout.write(${JSON.stringify(JSON.stringify(data))})`]))
       })
     }),
@@ -37,5 +58,25 @@ it('records one delivery timeline github read span and only bounded read command
   expect(commands).toHaveLength(2)
   expect(commands.join(' ')).toContain('GET')
   expect(commands.join(' ')).toContain('per_page=100')
+  expect(commands.every(command => command.includes('--jq'))).toBe(true)
+  for (const field of ['total_count', 'workflow_id', 'run_attempt', 'run_started_at', 'updated_at', 'pull_requests']) expect(commands[1]).toContain(field)
+  expect(result.runs.workflow_runs[0]).toMatchObject({ run_attempt: 4, run_started_at: '2026-11-03T10:00:00Z', updated_at: '2026-11-03T11:00:00Z' })
   expect(recorder.spans.map(span => span.name)).toEqual(['delivery timeline github read'])
+})
+
+it.each([
+  ['invalid', "process.stdout.write('{invalid')"],
+  ['oversized', "process.stdout.write(' '.repeat(2_000_001) + '[]')"],
+])('refuses %s projected data with recovery rather than exposing the payload', async (_name, script) => {
+  const fake = Layer.effect(
+    ChildProcessSpawner.ChildProcessSpawner,
+    Effect.gen(function* () {
+      const real = yield* ChildProcessSpawner.ChildProcessSpawner
+      return ChildProcessSpawner.make(() => real.spawn(ChildProcess.make(process.execPath, ['-e', script])))
+    }),
+  ).pipe(Layer.provide(NodeServices.layer))
+  await expect(Effect.runPromise(readGitHub('acme/app').pipe(Effect.provide(fake)))).rejects.toMatchObject({
+    _tag: 'TimelineReadFailed',
+    message: 'GitHub PR data is invalid or oversized. Check repository access and retry.',
+  })
 })

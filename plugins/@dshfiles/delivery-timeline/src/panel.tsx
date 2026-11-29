@@ -115,7 +115,8 @@ export function TimelinePanel({ api, openThread }: { readonly api: ApiClient<typ
                       <p className="dshx:text-xs dshx:text-muted-foreground">
                         {new Date(check.startedAt).toLocaleString()} →{' '}
                         {check.status === 'completed' ? new Date(check.updatedAt).toLocaleString() : 'in progress'} · {check.sha.slice(0, 8)}
-                        {check.sha !== row.sha ? ' · older head' : ''}
+                        {check.sha !== row.sha ? ' · different SHA' : ''}
+                        {check.attempt > 1 ? ` · attempt ${check.attempt}` : ''}
                       </p>
                     </li>
                   ))}

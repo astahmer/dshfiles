@@ -30,6 +30,7 @@ Given('the isolated delivery timeline profile has fixture GitHub data', async ({
       const run = {
         id: 8,
         workflow_id: 9,
+        run_attempt: 1,
         name: 'Fixture CI',
         html_url: 'https://github.com/acme/app/actions/runs/8',
         head_sha: pr.head.sha,

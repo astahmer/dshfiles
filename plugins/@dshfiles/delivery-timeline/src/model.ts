@@ -18,6 +18,7 @@ export const runsSchema = Schema.Struct({
     Schema.Struct({
       id: Schema.Number,
       workflow_id: Schema.Number,
+      run_attempt: Schema.Number,
       name: Schema.NullOr(Schema.String),
       html_url: Schema.String,
       head_sha: Schema.String,
@@ -62,7 +63,14 @@ export const assembleTimeline = (input: {
   rows: input.pulls.map(pr => {
     const checks = input.runs.workflow_runs
       .filter(run => run.head_sha === pr.head.sha || run.pull_requests.some(p => p.number === pr.number))
-      .toSorted((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+      .toSorted(
+        (a, b) =>
+          (a.id === b.id ? b.run_attempt - a.run_attempt : 0) ||
+          Date.parse(b.updated_at) - Date.parse(a.updated_at) ||
+          Date.parse(b.run_started_at ?? b.created_at) - Date.parse(a.run_started_at ?? a.created_at) ||
+          Date.parse(b.created_at) - Date.parse(a.created_at) ||
+          b.id - a.id,
+      )
     const latest = new Map<number, Runs['workflow_runs'][number]>()
     for (const run of checks) if (run.head_sha === pr.head.sha && !latest.has(run.workflow_id)) latest.set(run.workflow_id, run)
     const failed = [...latest.values()].some(run => ['failure', 'timed_out', 'action_required', 'startup_failure'].includes(run.conclusion ?? ''))
@@ -87,6 +95,7 @@ export const assembleTimeline = (input: {
       threads,
       checks: checks.map(run => ({
         id: run.id,
+        attempt: run.run_attempt,
         name: run.name ?? 'GitHub Actions',
         url: run.html_url,
         sha: run.head_sha,

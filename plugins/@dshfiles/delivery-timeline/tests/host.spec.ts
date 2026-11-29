@@ -14,6 +14,7 @@ const pr = {
 const run = {
   id: 1,
   workflow_id: 1,
+  run_attempt: 1,
   name: 'CI',
   html_url: 'https://github.com/acme/app/actions/runs/1',
   head_sha: 'new',
@@ -67,6 +68,23 @@ describe('delivery timeline ownership and attention', () => {
     expect(
       make({ runs: { total_count: 2, workflow_runs: [run, { ...run, id: 2, created_at: '2026-11-02T10:00:00Z', conclusion: 'success' }] } }).rows[0]?.attention,
     ).toBe('none')
+  })
+  it('keeps a failed rerun of an older run visible after a newer run succeeded on the same SHA', () => {
+    const rerun = { ...run, run_attempt: 2, run_started_at: '2026-11-03T10:00:00Z', updated_at: '2026-11-03T11:00:00Z' }
+    const newer = {
+      ...run,
+      id: 2,
+      created_at: '2026-11-02T10:00:00Z',
+      run_started_at: '2026-11-02T10:00:00Z',
+      updated_at: '2026-11-02T11:00:00Z',
+      conclusion: 'success',
+    }
+    expect(make({ runs: { total_count: 2, workflow_runs: [newer, rerun] } }).rows[0]?.attention).toBe('unattended-failure')
+  })
+  it('clears attention when a successful rerun of an older run follows a newer failed run on the same SHA', () => {
+    const rerun = { ...run, run_attempt: 2, conclusion: 'success', run_started_at: '2026-11-03T10:00:00Z', updated_at: '2026-11-03T11:00:00Z' }
+    const newer = { ...run, id: 2, created_at: '2026-11-02T10:00:00Z', run_started_at: '2026-11-02T10:00:00Z', updated_at: '2026-11-02T11:00:00Z' }
+    expect(make({ runs: { total_count: 2, workflow_runs: [newer, rerun] } }).rows[0]?.attention).toBe('none')
   })
   it('does not treat drafts or cancelled runs as unattended failures', () => {
     expect(make({ pulls: [{ ...pr, draft: true }] }).rows[0]?.attention).toBe('none')

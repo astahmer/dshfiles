@@ -13,7 +13,8 @@ commit is deployed.
 
 Install the `@dshfiles/delivery-timeline` Cordis bundle in a chosen profile. It
 is not enabled in the shared web profile by this change. Open **Delivery
-timeline** from the view chooser/sidebar; enter `owner/repository` and choose
+timeline** from the view chooser/sidebar or **Open Delivery timeline** in the
+command palette; enter `owner/repository` and choose
 **Read repository**. Install and authenticate `gh` on the Host with repository
 read access (`gh auth status`). The plugin uses that existing CLI authentication;
 it stores no token and creates no tunnel or webhook.
@@ -23,8 +24,15 @@ The coverage notice is deliberate: missing runs never mean checks passed.
 Non-Actions status/check providers, GitLab and enterprise GitHub are outside
 this first capability. Historical runs are matched by explicit PR number in the
 repository-scoped response or exact head SHA, never by branch-name guesses.
-Each workflow's newest current-head run determines its failure signal; older
-head failures remain historical rows only.
+Each workflow's freshest current-head attempt determines its failure signal:
+`run_attempt` orders attempts of the same run, then `updated_at` and attempt
+start time order observed activity, before creation/id tie-breakers. A rerun
+keeps its original run id and creation time, so neither alone establishes
+freshness. Different-SHA runs remain history only; a different SHA can be a
+test-merge ref, not necessarily an older head. Test-merge identity support is
+unverified; the view does not infer current-head success or failure from it.
+GitHub CLI projects only the modeled fields with fixed `--jq` expressions before
+Host collection; the 2 MB output bound and command timeouts still apply.
 
 **No explicitly linked DSH thread running** means exactly that, not “no agent
 anywhere is fixing it.” Link threads through the existing Pull requests plugin.

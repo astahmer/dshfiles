@@ -10,12 +10,15 @@ import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { workbenchPanels } from '@dshfiles/workbench/registry'
 import { deliveryTimelineApi } from './api.js'
 import { TimelinePanel } from './panel.js'
+import { registerTimelineCommand } from './open-command.js'
 
 const PANEL = 'dshfiles-delivery-timeline'
 export default defineClient({
   name: '@dshfiles/delivery-timeline',
   inject: ['slots', 'uiWorkspace'],
-  setup(ctx, decorate) {
+  setup(ctx, decorate, metadata) {
+    const plugin = metadata?.plugin
+    if (plugin !== undefined) registerTimelineCommand(plugin, () => plugin.layout.openPanel(PANEL))
     const api = createApiClient(ctx, deliveryTimelineApi)
     const Panel = decorate(() => (
       <PluginQueryProvider>

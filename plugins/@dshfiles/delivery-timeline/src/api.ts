@@ -4,6 +4,7 @@ import { Schema } from 'effect'
 export const repositorySchema = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u), Schema.isMaxLength(200))
 export const checkSchema = Schema.Struct({
   id: Schema.Number,
+  attempt: Schema.Number,
   name: Schema.String,
   url: Schema.String,
   sha: Schema.String,
