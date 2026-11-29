@@ -15,7 +15,7 @@ describe('Memory with no notes', () => {
     expect(MemoryCopy.emptyLayout({ loaded: false, hasNotes: false })).toBe('list')
     expect(MemoryCopy.emptyLayout({ loaded: true, hasNotes: true })).toBe('list')
     expect(notesTab).toContain("{layout === 'empty' ? null : selected === undefined ? (")
-    expect(notesTab).toContain("layout === 'empty' ? 'dshx:flex-none'")
+    expect(notesTab).toContain("layout === 'empty' ? 'dshx:w-full dshx:flex-none'")
   })
 
   it('puts the detail hint at the top of its pane, beside the first row, not at mid-height', () => {

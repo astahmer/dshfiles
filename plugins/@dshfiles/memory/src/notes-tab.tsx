@@ -666,7 +666,8 @@ export const NotesTab = (props: {
         <section
           className={cn(
             'dshx:flex dshx:min-w-0 dshx:flex-col dshx:overflow-hidden dshx:rounded-xl dshx:border dshx:border-border dshx:bg-card/40',
-            layout === 'empty' ? 'dshx:flex-none' : 'dshx:min-h-0 dshx:flex-1 dshx:@max-[64rem]:h-[28rem] dshx:@max-[64rem]:flex-none',
+            // Empty: as tall as its sentence and as wide as the header, so it ends where Add memory does (10b).
+            layout === 'empty' ? 'dshx:w-full dshx:flex-none' : 'dshx:min-h-0 dshx:flex-1 dshx:@max-[64rem]:h-[28rem] dshx:@max-[64rem]:flex-none',
           )}
         >
           {/* Search, filters and counters have nothing to act on until a note exists. */}
