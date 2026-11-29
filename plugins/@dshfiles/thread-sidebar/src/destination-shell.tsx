@@ -13,6 +13,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@dshfiles/plugin-ui/comp
 import { createStoredValue } from '@dshfiles/plugin-ui/hooks/stored-value'
 import {
   ActivityIcon,
+  ArrowUpRightIcon,
   BotIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -505,8 +506,12 @@ const SectionButton = (props: {
    * selected row's glyph sits on a 14% tile of it; at rest a destination row's glyph stays in the secondary ink.
    */
   readonly place?: { readonly tone: PlaceTone } | { readonly color: string } | undefined
+  /** The destination the row's page opens in when picking it leaves the current one: a trailing ↗ and its name. */
+  readonly opensIn?: string | undefined
 }): JSX.Element => {
   const descriptionId = useId()
+  const opensInId = useId()
+  const describedBy = [props.description === undefined ? undefined : descriptionId, props.opensIn === undefined ? undefined : opensInId].filter(id => id !== undefined)
   const [dropping, setDropping] = useState(false)
   const { drag, panelId } = props
   return (
@@ -535,7 +540,7 @@ const SectionButton = (props: {
         data-section={props.panelId}
         aria-label={props.label}
         aria-current={props.selected ? 'page' : undefined}
-        aria-describedby={props.description === undefined ? undefined : descriptionId}
+        aria-describedby={describedBy.length === 0 ? undefined : describedBy.join(' ')}
         onClick={props.onSelect}
         className={cn(
           'dshx:relative dshx:flex dshx:w-full dshx:min-w-0 dshx:items-start dshx:gap-2 dshx:rounded-md dshx:px-2.5 dshx:py-1.5 dshx:text-left dshx:outline-none dshx:transition-colors',
@@ -614,6 +619,16 @@ const SectionButton = (props: {
         {props.count === undefined || props.count === 0 ? null : (
           <span className="dshx:self-center dshx:rounded-full dshx:bg-secondary dshx:px-1.5 dshx:text-2xs dshx:leading-4 dshx:text-muted-foreground dshx:tabular-nums">
             {props.count}
+          </span>
+        )}
+        {props.opensIn === undefined ? null : (
+          // A row that leaves the current destination (Settings › Agent definitions opens Agents): a muted ↗ at its end,
+          // and its destination for a screen reader, so picking it is not a surprise (review 2026-11-29).
+          <span className="dshx:mt-0.5 dshx:inline-flex dshx:shrink-0 dshx:text-muted-foreground" data-section-opens-in={props.opensIn}>
+            <ArrowUpRightIcon aria-hidden="true" className="dshx:size-3.5" />
+            <span className="dshx:sr-only" id={opensInId}>
+              Opens in {props.opensIn}
+            </span>
           </span>
         )}
       </button>
@@ -730,13 +745,27 @@ const SettingsColumnList = (props: {
   readonly folderUi: SidebarFolderUi | undefined
   readonly rows: (entries: readonly ResolvedEntry[], toneGroup?: 'pages' | 'developer') => JSX.Element
   readonly addPanel: ReactNode
+  /** Every destination: a row whose page belongs to another one says where it opens. */
+  readonly destinations: readonly ResolvedDestination[]
 }): JSX.Element => {
   const { navigation, folder, folderUi } = props
   // The Settings page's All / DSH / Plugins filter (upstream #290) heads the list it narrows.
   const OriginFilter = navigation.OriginFilter
   const state: SettingsNavigationState = useSyncExternalStore(navigation.state.subscribe, navigation.state.get, navigation.state.get)
   useEffect(() => navigation.attach(), [navigation])
-  const { groups, rest } = useMemo(() => SettingsColumn.merge({ state, entries: props.entries }), [state, props.entries])
+  const { destinations } = props
+  const { groups, rest } = useMemo(
+    () =>
+      SettingsColumn.merge({
+        state,
+        entries: props.entries,
+        ownerOf: panelId => {
+          const owner = Destinations.owning(destinations, panelId)
+          return owner === undefined || owner.id === folder.id ? undefined : owner.label
+        },
+      }),
+    [state, props.entries, destinations, folder.id],
+  )
   // The current row comes into view at its nearest edge, with the label of a group the top edge cuts (council round 18
   // B2.4), whenever the current place changes; a frame later, once a category's nested row has laid out.
   const column = useRef<HTMLElement>(null)
@@ -783,6 +812,7 @@ const SettingsColumnList = (props: {
                   selected={here}
                   onSelect={() => open(row)}
                   count={state.searching ? row.count : undefined}
+                  opensIn={row.opensIn}
                   panelId={entry?.viewId}
                   menu={folderUi === undefined || entry === undefined ? undefined : <EntryMenu entry={entry} folderId={folder.id} ui={folderUi} />}
                   drag={
@@ -828,6 +858,8 @@ const FolderIndex = (props: {
   /** Settings' categories, listed with the Settings pages (council round 4 B1). */
   readonly settingsNavigation?: SettingsNavigationService | undefined
   readonly selectPanel: (panelId: string) => void
+  /** Every destination, so a Settings row that opens another one can say so. */
+  readonly destinations: readonly ResolvedDestination[]
 }): JSX.Element => {
   const { folder, folderUi } = props
   const [renaming, setRenaming] = useState(false)
@@ -916,6 +948,7 @@ const FolderIndex = (props: {
             folderUi={folderUi}
             rows={rows}
             addPanel={folderUi === undefined || resolved === undefined ? null : <AddPanelButton folder={resolved} ui={folderUi} />}
+            destinations={props.destinations}
           />
         ) : empty && folderUi === undefined ? (
           missingPage === undefined ? <EmptyState>No page here yet. Plugins add their pages to this list.</EmptyState> : null
@@ -989,7 +1022,12 @@ const ThreadsHeaderExtras = (props: {
   return null
 }
 
-type ListPaneProps = DestinationShellProps & { readonly folder: RailFolder; readonly openEntry: (entry: ResolvedEntry) => void; readonly phone?: boolean }
+type ListPaneProps = DestinationShellProps & {
+  readonly folder: RailFolder
+  readonly openEntry: (entry: ResolvedEntry) => void
+  readonly phone?: boolean
+  readonly destinations: readonly ResolvedDestination[]
+}
 
 const ThreadsPane = (props: ListPaneProps): JSX.Element => {
   // The phone's one toolbar row (council round 10 B1): the list draws its scope button into this seat after the search.
@@ -1059,6 +1097,7 @@ const ListPane = (props: ListPaneProps): JSX.Element =>
       openPlugins={() => props.selectPanel('plugins')}
       settingsNavigation={props.settingsNavigation}
       selectPanel={props.selectPanel}
+      destinations={props.destinations}
     />
   )
 
@@ -1305,7 +1344,7 @@ export const DestinationShell = (props: DestinationShellProps): JSX.Element => {
       {props.collapsed ? null : (
         // Every navigation column sits on the nav surface (round five B5, kit A4); the page beside it is on stage.
         <div id={listId} role="tabpanel" aria-label={folder.label} className="dshx:flex dshx:min-h-0 dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:surface-nav">
-          <ListPane {...props} folder={folder} openEntry={openEntryIn(folder)} />
+          <ListPane {...props} folder={folder} openEntry={openEntryIn(folder)} destinations={destinations} />
           {folderUi === undefined ? null : <FolderNotice notice={folderUi.notice} dismiss={folderUi.dismissNotice} />}
         </div>
       )}

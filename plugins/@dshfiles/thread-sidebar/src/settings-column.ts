@@ -20,6 +20,11 @@ export interface SettingsColumnRow {
   readonly category?: string | undefined
   /** While searching: the category's matches. */
   readonly count?: number | undefined
+  /**
+   * The destination the row's page belongs to when it is not Settings (Agent definitions → Agents, Hosts → Observe):
+   * picking the row leaves Settings, so the row says so before it is picked (review 2026-11-29).
+   */
+  readonly opensIn?: string | undefined
 }
 
 export interface SettingsColumnGroup {
@@ -42,6 +47,8 @@ const merge = (input: {
   readonly state: SettingsNavigationState
   /** The destination's mapped pages (not Other pages, not Developer). */
   readonly entries: readonly ResolvedEntry[]
+  /** The label of the destination that owns a page, when one does. */
+  readonly ownerOf?: ((panelId: string) => string | undefined) | undefined
 }): SettingsColumnLayout => {
   const pages = input.entries.filter(entry => entry.kind === 'page')
   const pageOf = (id: string): ResolvedEntry | undefined => pages.find(entry => entry.viewId === id)
@@ -61,6 +68,8 @@ const merge = (input: {
         if (page !== undefined && claimed.has(page)) return []
         if (page !== undefined) claimed.add(page)
         const entry = page === undefined ? undefined : pageOf(page)
+        // A page that is not one of Settings' own opens in the destination that owns it.
+        const opensIn = page === undefined || entry !== undefined ? undefined : input.ownerOf?.(page)
         return [
           {
             id: item.id,
@@ -71,6 +80,7 @@ const merge = (input: {
             entry,
             category: page !== undefined && item.opens === undefined && item.linkOnly !== true ? item.id : undefined,
             count: item.count,
+            opensIn,
           },
         ]
       })

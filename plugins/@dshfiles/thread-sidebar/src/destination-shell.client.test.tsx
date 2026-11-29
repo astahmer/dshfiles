@@ -305,6 +305,23 @@ describe('DestinationShell', () => {
     expect(general.className).not.toContain('selected-edge')
   })
 
+  it('marks a Settings row that opens another destination with a trailing arrow and that destination (review 2026-11-29)', () => {
+    setPhone(false)
+    DestinationSelection.set('settings')
+    const linking: SettingsNavigationState = {
+      ...settingsState,
+      groups: [...settingsState.groups, { id: 'about', label: 'About', items: [{ id: 'link:traces', label: 'Traces', page: 'traces', linkOnly: true }] }],
+    }
+    renderShell({ activePanelId: 'dshfiles-settings', settingsNavigation: navigationOf(linking) })
+    const column = screen.getByRole('navigation', { name: 'Settings pages' })
+    const traces = within(column).getByRole('button', { name: 'Traces' })
+    expect(traces.querySelector('[data-section-opens-in]')?.getAttribute('data-section-opens-in')).toBe('Observe')
+    const described = (traces.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent)
+    expect(described).toContain('Opens in Observe')
+    // A category drawn in the Settings page stays unmarked.
+    expect(within(column).getByRole('button', { name: 'Appearance' }).querySelector('[data-section-opens-in]')).toBeNull()
+  })
+
   it('heads the Settings column with the source filter the Settings page lends it (upstream #290, merged)', () => {
     setPhone(false)
     DestinationSelection.set('settings')

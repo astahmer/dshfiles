@@ -91,4 +91,25 @@ describe('SettingsColumn (council round 4 B1: one Settings navigation)', () => {
     expect(SettingsColumn.isCurrent(accounts, { state, activePanelId: 'dshfiles-settings' })).toBe(false)
     expect(SettingsColumn.isCurrent(accounts, { state, activePanelId: 'ai-accounts' })).toBe(true)
   })
+
+  it('says where a row opens when its page belongs to another destination, and only then (review 2026-11-29)', () => {
+    const linking: SettingsNavigationState = {
+      ...state,
+      groups: [
+        ...state.groups,
+        { id: 'agents', label: 'Agents', items: [{ id: 'link:dshfiles-agents', label: 'Agent definitions', page: 'dshfiles-agents', linkOnly: true }] },
+        { id: 'hosts', label: 'Hosts & network', items: [{ id: 'plugin:dshfiles-multi-host', label: 'Hosts', page: 'dshfiles-multi-host-hosts' }] },
+      ],
+    }
+    const owners = new Map([
+      ['dshfiles-agents', 'Agents'],
+      ['dshfiles-multi-host-hosts', 'Observe'],
+    ])
+    const rows = SettingsColumn.merge({ state: linking, entries, ownerOf: panelId => owners.get(panelId) }).groups.flatMap(group => group.rows)
+    expect(rows.find(row => row.label === 'Agent definitions')?.opensIn).toBe('Agents')
+    expect(rows.find(row => row.label === 'Hosts')?.opensIn).toBe('Observe')
+    // A Settings page of its own (AI accounts) and a category drawn in the Settings page say nothing.
+    expect(rows.find(row => row.label === 'AI accounts')?.opensIn).toBeUndefined()
+    expect(rows.find(row => row.label === 'General')?.opensIn).toBeUndefined()
+  })
 })
