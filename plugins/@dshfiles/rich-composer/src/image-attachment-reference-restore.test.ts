@@ -2,6 +2,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { UNDO_COMMAND, REDO_COMMAND } from 'lexical'
 import { imageAttachmentReferences } from './native/image-attachment-references.ts'
 import { SessionInputShell } from './native/input/facade.ts'
 import type { DraftAttachmentId, InputTriggerController } from './native/contract/input.ts'
@@ -44,6 +45,30 @@ const shellWithRoot = () => {
 }
 
 describe('restoring a queued image token', () => {
+  it('never resurrects deleted image mentions through undo and redo', async () => {
+    const { shell, root } = shellWithRoot()
+    shell.setDraft('keep this text')
+    shell.addFiles(imageAttachmentReferences([{ id: 'removed' }], 0), ['removed' as DraftAttachmentId])
+    shell.removeAttachment('removed' as DraftAttachmentId)
+    shell.editor.dispatchCommand(UNDO_COMMAND, undefined)
+    await Promise.resolve()
+    expect(shell.snapshot.attachmentIds).toEqual([])
+    expect(root.querySelectorAll('[data-composer-chip="image-attachment"]')).toHaveLength(0)
+    shell.editor.dispatchCommand(REDO_COMMAND, undefined)
+    await Promise.resolve()
+    expect(root.querySelectorAll('[data-composer-chip="image-attachment"]')).toHaveLength(0)
+    shell.paste('new text')
+    expect(shell.snapshot.draft).toContain('new text')
+    shell.editor.dispatchCommand(UNDO_COMMAND, undefined)
+    await Promise.resolve()
+    expect(shell.snapshot.draft).not.toContain('new text')
+    expect(shell.snapshot.draft).toContain('keep this text')
+    shell.editor.dispatchCommand(REDO_COMMAND, undefined)
+    await Promise.resolve()
+    expect(shell.snapshot.draft).toContain('new text')
+    expect(root.querySelectorAll('[data-composer-chip="image-attachment"]')).toHaveLength(0)
+  })
+
   it('does not keep a removed image reference when a replacement image is pasted', () => {
     const { shell, root } = shellWithRoot()
     shell.addFiles(imageAttachmentReferences([{ id: 'old-image' }], 0), ['old-image' as DraftAttachmentId])

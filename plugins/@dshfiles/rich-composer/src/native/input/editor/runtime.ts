@@ -6,7 +6,7 @@ import {
   $addUpdateTag, $createParagraphNode, $createTextNode, $getAdjacentNode, $isTextNode,
   $getRoot, $getSelection, $getNodeByKey, $isRangeSelection, $nodesOfType,
   BLUR_COMMAND, CLEAR_HISTORY_COMMAND, COMMAND_PRIORITY_BEFORE_CRITICAL, COMMAND_PRIORITY_CRITICAL, createEditor,
-  HISTORY_MERGE_TAG, PASTE_TAG,
+  HISTORY_MERGE_TAG, HISTORIC_TAG, PASTE_TAG,
   RootNode, SELECTION_CHANGE_COMMAND, SKIP_DOM_SELECTION_TAG, KEY_BACKSPACE_COMMAND, KEY_DELETE_COMMAND, HISTORY_PUSH_TAG,
 } from 'lexical'
 import { registerPlainText } from '@lexical/plain-text'
@@ -79,6 +79,8 @@ export class DraftEditorRuntime {
   /** Stable occurrence ids per chip NodeKey (undo restores keys, so ids survive it too). */
   private readonly occurrenceIds = new Map<NodeKey, number>()
   private occurrenceSeq = 0
+  /** Attachment deletion releases its bytes outside editor history; old snapshots must not revive its mentions. */
+  private readonly removedImages = new Set<string>()
   /** Counts commits that dirtied the document; unchanged by a selection-only commit. */
   private contentRevision = 0
   /** Last full walk, reusable while no commit dirtied the document since it was taken. */
@@ -129,7 +131,19 @@ export class DraftEditorRuntime {
       registerReferenceActivation(this.editor, (source, reference) =>
         this.deps.openReference(source, reference)),
       registerHistory(this.editor, createEmptyHistoryState(), HISTORY_MERGE_DELAY_MS),
-      this.editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
+      this.editor.registerUpdateListener(({ dirtyElements, dirtyLeaves, editorState, tags }) => {
+        // History swaps immutable snapshots without running node transforms. Never publish mentions of released bytes.
+        if (tags.has(HISTORIC_TAG) && this.removedImages.size > 0) {
+          const removed = editorState.read(() => $nodesOfType(ReferenceChipNode)
+            .filter(node => node.getSource() === 'image-attachment' && this.removedImages.has(node.getReference()))
+            .map(node => node.getKey()))
+          if (removed.length > 0) {
+            this.editor.update(() => {
+              for (const key of removed) $getNodeByKey(key)?.remove()
+            }, { discrete: true, tag: HISTORIC_TAG })
+            return
+          }
+        }
         // A selection-only commit dirties no node; that is what lets the projection reuse its walk.
         if (dirtyLeaves.size > 0 || dirtyElements.size > 0) this.contentRevision += 1
         this.deps.onUpdate()
@@ -371,6 +385,7 @@ export class DraftEditorRuntime {
 
   /** Remove mentions of a deleted attachment by identity, leaving other reference sources untouched. */
   removeImageReferences(id: string): void {
+    this.removedImages.add(id)
     this.applyEdit(() => {
       for (const node of $nodesOfType(ReferenceChipNode)) {
         if (node.getSource() === 'image-attachment' && node.getReference() === id) node.remove()
@@ -519,5 +534,6 @@ export class DraftEditorRuntime {
   /** Cut the editor's undo history after a committed clear or restoration. */
   clearHistory(): void {
     this.editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined)
+    this.removedImages.clear()
   }
 }
