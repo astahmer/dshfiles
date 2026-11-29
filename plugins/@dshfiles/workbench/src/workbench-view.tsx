@@ -659,8 +659,8 @@ export const WorkbenchView = (props: WorkbenchViewProps): JSX.Element => {
                   onPointerDown={event => event.stopPropagation()}
                 />
               </DropdownMenuTrigger>
-              {/* Groups: panels, split, layouts, then Reset layout alone and last: it discards the arrangement. Kept
-                  clear of the window edge, since the trigger sits at the far right. */}
+              {/* Groups: panels, then arrangement (split, Manage layouts…), then Reset layout alone and last: it discards the
+                  arrangement. Kept clear of the window edge, since the trigger sits at the far right. */}
               <DropdownMenuContent align="end" collisionPadding={8}>
                 {current.props.headerActions?.({ api: current.api, openIds: current.openIds, menu: true })}
                 {/* The panels group can render nothing (no move, thread panel already open): a leading rule hides. */}
@@ -674,13 +674,10 @@ export const WorkbenchView = (props: WorkbenchViewProps): JSX.Element => {
                   {t('splitDown')}
                 </DropdownMenuItem>
                 {current.props.onManageLayouts !== undefined && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={current.props.onManageLayouts}>
-                      <LayoutTemplateIcon aria-hidden />
-                      {t('manageLayouts')}
-                    </DropdownMenuItem>
-                  </>
+                  <DropdownMenuItem onSelect={current.props.onManageLayouts}>
+                    <LayoutTemplateIcon aria-hidden />
+                    {t('manageLayouts')}
+                  </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

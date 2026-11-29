@@ -985,7 +985,7 @@ describe('WorkbenchView', () => {
     expect(within(actions[0] as HTMLElement).getByRole('button', { name: 'Close pane' })).toBeDefined()
   })
 
-  it('groups Pane options as panels, split, layouts, then Reset layout alone, last and destructive, every item with an icon', () => {
+  it('groups Pane options as panels, arrangement (split and layouts), then Reset layout alone, last and destructive, every item with an icon', () => {
     const manage = vi.fn()
     const registry = registryWith('a')
     render(
@@ -1007,7 +1007,7 @@ describe('WorkbenchView', () => {
     const rows = Array.from(menu.children).map(row =>
       row.getAttribute('role') === 'separator' ? '|' : `${row.textContent}${row.querySelector('svg') === null ? ' (no icon)' : ''}`,
     )
-    expect(rows).toEqual(['Show bottom panel', '|', 'splitRight', 'splitDown', '|', 'manageLayouts', '|', 'resetLayout'])
+    expect(rows).toEqual(['Show bottom panel', '|', 'splitRight', 'splitDown', 'manageLayouts', '|', 'resetLayout'])
     expect(screen.getByRole('menuitem', { name: 'resetLayout' }).getAttribute('data-variant')).toBe('destructive')
     fireEvent.click(screen.getByRole('menuitem', { name: 'manageLayouts' }))
     expect(manage).toHaveBeenCalledOnce()
