@@ -11,7 +11,7 @@ const en = {
   cacheWaiting: 'Waiting for the first answer…',
   failed: 'Side chat failed. Ask again. {reason}',
   dismiss: 'Dismiss',
-  paletteAsk: 'Ask a side question (btw)',
+  paletteAsk: 'Ask a side question',
   askTitle: 'Ask a side question',
   askDescription: 'About “{thread}”. The answer opens in a side panel. The thread stays untouched.',
   askLabel: 'Side question',
@@ -19,7 +19,7 @@ const en = {
   askSubmit: 'Ask',
   forking: 'Forking…',
   cancel: 'Cancel',
-  composerChip: 'Ask a side question (btw)',
+  composerChip: 'Ask a side question',
 } as const
 
 const zh = {
@@ -31,7 +31,7 @@ const zh = {
   cacheWaiting: '等待首个回答…',
   failed: '旁支对话失败。请重新提问。{reason}',
   dismiss: '关闭',
-  paletteAsk: '提一个旁支问题（btw）',
+  paletteAsk: '提一个旁支问题',
   askTitle: '提一个旁支问题',
   askDescription: '关于“{thread}”。回答在侧边面板中打开，主对话保持不变。',
   askLabel: '旁支问题',
@@ -39,7 +39,7 @@ const zh = {
   askSubmit: '提问',
   forking: '分叉中…',
   cancel: '取消',
-  composerChip: '提一个旁支问题（btw）',
+  composerChip: '提一个旁支问题',
 } as const
 
 export type BtwKey = keyof typeof en

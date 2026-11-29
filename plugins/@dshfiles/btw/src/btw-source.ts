@@ -10,6 +10,8 @@ import type { CommandClaim, InputTriggerSource } from '@dshfiles/input-trigger/c
 export const createBtwSource = (input: { readonly description: string; readonly claimFor: (sessionId: SessionId) => CommandClaim }): InputTriggerSource => ({
   trigger: '/',
   name: 'btw',
+  // The row already reads "btw"; a group heading "btw" over it said the same word twice (unslop round ten).
+  showGroupTitle: false,
   async candidates(_session, request) {
     return request.position === 'leading' && 'btw'.startsWith(request.query.toLowerCase()) ? [{ name: 'btw', description: input.description }] : []
   },

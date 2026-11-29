@@ -1,0 +1,39 @@
+/**
+ * The menu's own presentation of a source's rows (unslop round ten, `/` menu). The Host command source
+ * (`dsh-client-ui-commands`, native) sections its rows as "Add" (File, Goal, Plan, Feedback) and "Commands"; only File
+ * adds anything, so the menu shows them as one Commands group, File first. Its Compact glyph is a ring that reads as a
+ * loading spinner in a menu that also draws loading states; the menu draws Compact with a fold glyph instead. The rows'
+ * words stay the Host's (native, not changed here).
+ */
+import { FoldVerticalIcon } from '@dshfiles/plugin-ui/icons'
+import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives'
+import { createElement, type ReactElement } from 'react'
+import type { InputTriggerCandidate } from '../types.js'
+
+/** Compact: older history folded into a summary. */
+const CompactIcon = (props: IconProps): ReactElement =>
+  createElement(FoldVerticalIcon, { size: props.size ?? 14, strokeWidth: 1.5, ...(props.className === undefined ? {} : { className: props.className }) })
+
+/** The native Host command source's name. */
+const HOST_COMMANDS = 'command'
+
+/** The rows the native source puts under its "Add" section (`SECTION_ROWS.add` in dsh-client-ui-commands). */
+const ADD_SECTION_ROWS: ReadonlySet<string> = new Set(['file', 'goal', 'plan', 'feedback'])
+
+export const MenuPresentation = {
+  /**
+   * @param source - the source the rows came from.
+   * @param items - the rows as the source answered.
+   * @returns the rows the menu draws.
+   */
+  present: (source: string, items: readonly InputTriggerCandidate[]): readonly InputTriggerCandidate[] => {
+    if (source !== HOST_COMMANDS) return items
+    const commandsSection = items.find(item => item.section !== undefined && !ADD_SECTION_ROWS.has(item.name))?.section
+    return items.map(item => {
+      let row = item
+      if (commandsSection !== undefined && row.section !== undefined && row.section !== commandsSection) row = { ...row, section: commandsSection }
+      if (row.name === 'compact') row = { ...row, icon: CompactIcon }
+      return row
+    })
+  },
+}

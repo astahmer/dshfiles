@@ -19,6 +19,11 @@ const source = createBtwSource({
 })
 
 describe('btw composer command', () => {
+  // Unslop round ten: the / menu drew a heading "btw" over the one row also named "btw".
+  it('draws its row without a group heading', () => {
+    expect(source.showGroupTitle).toBe(false)
+  })
+
   it('offers btw while the leading query prefixes its name', async () => {
     expect(await source.candidates(session, request('bt', 'leading'))).toEqual([
       { name: 'btw', description: 'Ask a side question about this thread without touching it' },
