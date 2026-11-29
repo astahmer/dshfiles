@@ -117,7 +117,8 @@ const CheatSheetDialog = (props: CheatSheetProps): JSX.Element => {
                     >
                       <span className="dshx:min-w-0 dshx:truncate dshx:text-sm">{row.label}</span>
                       {row.presented === true ? (
-                        <KbdGroup>
+                        // One Host chord: drawn like a KeyHint chord (keys together), never joined by "or"/"then".
+                        <KbdGroup className="dshx:gap-0.5">
                           {row.keys.map(cap => (
                             <Kbd key={cap}>{cap}</Kbd>
                           ))}

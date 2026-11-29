@@ -13,6 +13,7 @@ import type { ArbitrateKey, ArbitrateOutcome, CommandClaim, PickOutcome, Referen
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { detectTrigger } from '../core/detect.js'
 import { InputTriggerMenuModel, MENU_CLOSED } from '../core/menu.js'
+import { MenuPresentation } from './menu-presentation.js'
 import type { MenuEvent, MenuState, TriggerHit } from '../core/contract.js'
 import type {
   ClientSessionContext,
@@ -25,6 +26,13 @@ import type {
   TriggerChar,
   TriggerGuard,
 } from '../types.js'
+
+/**
+ * How long a source may take before its group says it did not load. A source can wait on something that never comes:
+ * the Host command catalog waits for a Host Session, which an unsent new thread does not have yet. The fetch keeps
+ * running, so a late answer for the same menu still fills the group.
+ */
+export const SETTLE_DEADLINE_MS = 4_000
 
 /** Roster access the controller borrows from the root service (registration order preserved). */
 export interface SourceRoster {
@@ -84,6 +92,9 @@ export class InputTriggerController {
   /** The authoritative hit: single truth for span CAS material (menu snapshot never carries it alone). */
   private hit: TriggerHit | null = null
   private fetch: AbortController | null = null
+  private deadline: ReturnType<typeof setTimeout> | null = null
+  /** The source names a launcher-opened menu shows; null for a typed menu, which shows the trigger's roster. */
+  private launched: ReadonlySet<string> | null = null
   private disposed = false
   /** Per-source lexicon unsubscribers (sources without the hook never enter). */
   private readonly lexiconOffs = new Map<InputTriggerSource, () => void>()
@@ -223,21 +234,44 @@ export class InputTriggerController {
    */
   toggleSource(source: string, hit: TriggerHit): void {
     if (this.disposed) return
-    if (this.menu.getSnapshot().launcher === source && this.menu.getSnapshot().open) {
+    const match = this.deps.roster.sources(hit.trigger).filter(item => item.name === source)
+    this.launch(source, hit, match)
+  }
+
+  /**
+   * Toggle the menu a typed trigger opens, from a button: every source registered under `hit.trigger`, the same rows
+   * typing the trigger shows. The launcher records the trigger char.
+   * @param hit - synthetic hit carrying position and pick-time draft CAS.
+   * @param options - `exclude`: sources the caller knows cannot answer here (an unsent thread's Host commands).
+   */
+  toggleTrigger(hit: TriggerHit, options: { readonly exclude?: readonly string[] } = {}): void {
+    if (this.disposed) return
+    const exclude = new Set(options.exclude ?? [])
+    this.launch(
+      hit.trigger,
+      hit,
+      this.deps.roster.sources(hit.trigger).filter(item => !exclude.has(item.name)),
+    )
+  }
+
+  private launch(launcher: string, hit: TriggerHit, roster: readonly InputTriggerSource[]): void {
+    if (this.menu.getSnapshot().launcher === launcher && this.menu.getSnapshot().open) {
       this.dismiss()
       return
     }
-    const match = this.deps.roster.sources(hit.trigger).find(item => item.name === source)
-    if (match === undefined) {
+    if (roster.length === 0) {
       this.dismiss()
       return
     }
+    // Opening the menu is the reader's intent to use these sources, as typing is.
+    this.warmOnce()
     this.stopFetch()
     this.hit = hit
-    this.menu.set(InputTriggerMenuModel.seedGroups(this.menu.getSnapshot(), [match]))
-    this.reduce({ type: 'hit', hit, launcher: source })
-    this.refreshHeaders(hit, [match])
-    this.fetchCandidates(hit, [match])
+    this.menu.set(InputTriggerMenuModel.seedGroups(this.menu.getSnapshot(), roster))
+    this.reduce({ type: 'hit', hit, launcher })
+    this.launched = new Set(roster.map(source => source.name))
+    this.refreshHeaders(hit, roster)
+    this.fetchCandidates(hit, roster)
   }
 
   /**
@@ -490,8 +524,8 @@ export class InputTriggerController {
   /** Re-fetch the currently open menu without changing its hit or visible rows. */
   refreshOpenMenu(): void {
     if (this.disposed || !this.menu.getSnapshot().open || this.hit === null) return
-    const launched = this.menu.getSnapshot().launcher
-    const roster = this.deps.roster.sources(this.hit.trigger).filter(source => launched === null || source.name === launched)
+    const launched = this.menu.getSnapshot().launcher === null ? null : this.launched
+    const roster = this.deps.roster.sources(this.hit.trigger).filter(source => launched === null || launched.has(source.name))
     if (roster.length === 0) return
     this.fetchCandidates(this.hit, roster)
   }
@@ -588,7 +622,7 @@ export class InputTriggerController {
         .then(
           items => {
             if (controller.signal.aborted) return
-            this.reduce({ type: 'source-settled', generation, source: source.name, items })
+            this.reduce({ type: 'source-settled', generation, source: source.name, items: MenuPresentation.present(source.name, items) })
           },
           (error: unknown) => {
             if (controller.signal.aborted) return
@@ -597,11 +631,21 @@ export class InputTriggerController {
           },
         )
     }
+    // Never pending forever: a group still waiting at the deadline says it did not load (see SETTLE_DEADLINE_MS).
+    this.deadline = setTimeout(() => {
+      this.deadline = null
+      if (controller.signal.aborted) return
+      for (const group of this.menu.getSnapshot().groups) {
+        if (group.status === 'pending') this.reduce({ type: 'source-timeout', generation, source: group.source })
+      }
+    }, SETTLE_DEADLINE_MS)
   }
 
   private stopFetch(): void {
     this.fetch?.abort()
     this.fetch = null
+    if (this.deadline !== null) clearTimeout(this.deadline)
+    this.deadline = null
   }
 
   /**

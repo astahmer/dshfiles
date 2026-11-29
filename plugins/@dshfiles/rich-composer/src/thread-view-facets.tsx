@@ -13,6 +13,22 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { useSyncExternalStore, type ComponentType, type ReactNode } from 'react'
 import { ThreadViewsModel, type ThreadView } from './thread-views.js'
+import type { ThreadViewDetail } from './thread-view-details.ts'
+
+/** The live list of {@link ThreadViewDetail} rows (the registry the client entry reads). */
+interface DetailsSource {
+  get(): readonly ThreadViewDetail[]
+  subscribe(listener: () => void): () => void
+}
+
+/** The bound registry list; the facets re-sync when it or its rows change. */
+let detailsSource: DetailsSource | undefined
+let offDetailsSource: (() => void) | undefined
+const detailListeners = new Set<() => void>()
+const notifyDetails = (): void => {
+  for (const listener of detailListeners) listener()
+}
+const detailOf = (viewId: string): ThreadViewDetail | undefined => detailsSource?.get().find(detail => detail.viewId === viewId)
 
 /** Renders one view of one thread; absent while the conversation shell has not mounted its declarer yet. */
 export type ThreadViewPanel = ComponentType<{ readonly sessionId: SessionId; readonly viewId: string }>
@@ -27,6 +43,24 @@ const ViewGlyph = (props: { readonly size?: number | undefined }): JSX.Element =
 const FACET_ORDER = 70
 
 export class ThreadViewFacets {
+  /**
+   * Bind the thread-view details registry (thread-view-details.ts); the client entry calls this once.
+   * @returns the unbind, which leaves every view on the generic glyph again.
+   */
+  static bindDetails(source: DetailsSource): () => void {
+    offDetailsSource?.()
+    detailsSource = source
+    offDetailsSource = source.subscribe(notifyDetails)
+    notifyDetails()
+    return () => {
+      if (detailsSource !== source) return
+      offDetailsSource?.()
+      offDetailsSource = undefined
+      detailsSource = undefined
+      notifyDetails()
+    }
+  }
+
   /**
    * Keep one right-pane page type per secondary view, in step with the view ledger, and answer open requests from
    * {@link ThreadViewsModel.open} (the header `⋯`, a turn's Trace button) by opening that page for the thread on screen.
@@ -49,7 +83,7 @@ export class ThreadViewFacets {
         </div>
       )
     }
-    const registered = new Map<string, { readonly label: string; readonly dispose: () => void }>()
+    const registered = new Map<string, { readonly label: string; readonly detail: ThreadViewDetail | undefined; readonly dispose: () => void }>()
     let disposeOpen: (() => void) | undefined
     ctx.inject(['sidebarRightTabs', 'sidebarRight'], scope => {
       const tabs = scope.get('sidebarRightTabs')
@@ -60,23 +94,26 @@ export class ThreadViewFacets {
         const wanted = new Set(current.map(view => view.id))
         for (const [viewId, entry] of registered) {
           const view = current.find(candidate => candidate.id === viewId)
-          if (view !== undefined && view.label === entry.label) continue
+          if (view !== undefined && view.label === entry.label && detailOf(viewId) === entry.detail) continue
           entry.dispose()
           registered.delete(viewId)
         }
         current.forEach((view, index) => {
           if (registered.has(view.id) || !wanted.has(view.id)) return
           const kind = ThreadViewsModel.facetKind(view.id)
+          const detail = detailOf(view.id)
+          const guideEntry = { id: `thread-view-${view.id}`, order: FACET_ORDER + index, title: () => view.label, icon: detail?.icon ?? ViewGlyph }
           const disposeType = tabs.register({
             id: kind,
             kind,
             title: () => view.label,
-            guide: [{ id: `thread-view-${view.id}`, order: FACET_ORDER + index, title: () => view.label, icon: ViewGlyph }],
+            guide: [detail === undefined ? guideEntry : { ...guideEntry, description: detail.description }],
           })
           const Body = (props: PropsRuntime<'sidebar.right.pane.tab'>): ReactNode => <FacetBody sessionId={props.sessionId} viewId={view.id} />
           const disposeBody = ctx.slots.register({ name: 'sidebar.right.pane.tab', key: kind }, Body)
           registered.set(view.id, {
             label: view.label,
+            detail,
             dispose: () => {
               disposeBody()
               disposeType()
@@ -85,6 +122,7 @@ export class ThreadViewFacets {
         })
       }
       const offViews = views.subscribe(sync)
+      detailListeners.add(sync)
       sync()
       const releaseHost = ThreadViewsModel.host()
       let pending: (() => void) | undefined
@@ -123,6 +161,7 @@ export class ThreadViewFacets {
           releaseHost()
           pending?.()
           offViews()
+          detailListeners.delete(sync)
           disposeOpen?.()
           disposeOpen = undefined
           for (const entry of registered.values()) entry.dispose()

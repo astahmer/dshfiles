@@ -8,8 +8,9 @@
  * Session projections (`plan`, `permissions`) and writes each through its own supported command (`/plan`, `/plan off`,
  * `/permission <preset>`), the same commands the native controls and the slash menu run. The process permission
  * catalog comes from the same Remote the native picker reads (`permissionPresets.catalog`, re-read on
- * `permission-presets/catalog-changed`). A new thread with defaults needs no change here: the chip only shows what
- * the Host already applied.
+ * `permission-presets/catalog-changed`). On a new thread before its first message there is no Host Session to run
+ * `/permission` in: a choice is staged on the draft (staged-access.ts) and applied once the Session exists, before the
+ * first message is sent (unslop round ten R2).
  */
 import { useEffect, useState, useSyncExternalStore, type JSX } from 'react'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -28,6 +29,7 @@ import {
 import { ChevronDownIcon, EyeIcon, ListChecksIcon, PencilLineIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { ModeChipCatalog, ModeChipModel, type ModeChipHost } from './mode-chip-model.ts'
+import { StagedAccess, type StagedAccessStore } from './staged-access.ts'
 
 const accessIcon = (value: string): JSX.Element => {
   const className = 'dshx:size-3.5 dshx:shrink-0'
@@ -44,8 +46,16 @@ export interface ModeChipProps {
   readonly useProjection: UseProjection
 }
 
-export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; readonly catalog: ModeChipCatalog }): JSX.Element | null => {
+export const ModeChip = (
+  props: ModeChipProps & { readonly host: ModeChipHost; readonly catalog: ModeChipCatalog; readonly staged?: StagedAccessStore },
+): JSX.Element | null => {
+  const stagedStore = props.staged ?? StagedAccess
   const selection = props.useProjection('permissions')
+  const staged = useSyncExternalStore(
+    stagedStore.subscribe,
+    () => stagedStore.get(props.sessionId),
+    () => stagedStore.get(props.sessionId),
+  )
   const plan = props.useProjection('plan', value => (value === undefined ? undefined : value.pending ? !value.active : value.active))
   const catalog = useSyncExternalStore(props.catalog.subscribe, props.catalog.get, props.catalog.get)
   const [open, setOpen] = useState(false)
@@ -64,14 +74,22 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
     if (open) void props.catalog.refresh()
   }, [open, props.catalog])
   // A new thread has no `permissions` projection until its Host session exists, yet the Host already knows what it will
-  // apply: the catalog's default. The chip shows it, so the new-thread bar and the thread say the same thing (b:gyk7);
-  // it can be changed once the thread has started.
+  // apply: the catalog's default. The chip shows it, so the new-thread bar and the thread say the same thing (b:gyk7).
+  // A different choice before the first message is staged and shown in its place.
   const draftDefault = selection === undefined ? catalog?.defaultPreset : undefined
   const beforeStart = selection === undefined && draftDefault !== undefined
+  const started = selection !== undefined
+  // The Host Session exists now (the draft got its first content): apply what was staged before it did.
+  useEffect(() => {
+    if (!started || staged === undefined) return
+    void stagedStore.apply(props.sessionId).then(failure => {
+      if (failure !== null) setError(failure)
+    })
+  }, [started, staged, stagedStore, props.sessionId])
   // Neither setting composed on this Host: nothing to show. Plan mode alone still gets the chip, so it can be left.
   if (selection === undefined && draftDefault === undefined && plan === undefined) return null
 
-  const current = selection === undefined ? draftDefault : (pending ?? selection.currentValue)
+  const current = selection === undefined ? (staged ?? draftDefault) : (pending ?? staged ?? selection.currentValue)
   const option = current === undefined ? undefined : catalog?.options.find(entry => entry.value === current)
   const planOn = plan === true
   const label =
@@ -85,14 +103,25 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
       .finally(() => setPending(null))
   }
+  const stage = (value: string): void => {
+    setError(null)
+    if (!stagedStore.stage(props.sessionId, value === draftDefault ? undefined : value)) setError('this browser did not keep the choice')
+  }
+  // A choice staged before the Session existed whose command failed is still what the next send applies first, so a new
+  // choice replaces that stage (applied by the effect above and again by the send) instead of running beside it.
+  const staging = beforeStart || (started && staged !== undefined)
+  const commit = (value: string): void => {
+    if (staging) stage(value)
+    else run(`/permission ${value}`, value)
+  }
   const chooseAccess = (value: string): void => {
-    if (value === selection?.currentValue) return
+    if (value === (staging ? current : selection?.currentValue)) return
     if (ModeChipModel.isRisky(value)) {
       setAcknowledged(false)
       setConfirm(value)
       return
     }
-    run(`/permission ${value}`, value)
+    commit(value)
   }
   const confirmation = confirm === 'auto' ? 'Auto review' : 'Full access'
 
@@ -103,13 +132,15 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
           <Button
             aria-label={`Access mode, current: ${label}`}
             className={cn(
-              'dshx-root dshx:h-7 dshx:min-w-0 dshx:max-w-56 dshx:shrink dshx:gap-1.5 dshx:px-2 dshx:text-xs dshx:font-medium dshx:text-muted-foreground dshx:hover:text-foreground dshx:data-[state=open]:bg-accent dshx:data-[state=open]:text-foreground',
-              current === 'danger-full-access' && 'dshx:text-foreground',
+              // Council round 10 C3: the value in ink at 500 like every chip in the bar, its glyphs in the secondary ink.
+              'dshx-root dshx:h-7 dshx:min-w-0 dshx:max-w-56 dshx:shrink dshx:gap-1.5 dshx:px-2 dshx:text-xs dshx:font-medium dshx:text-foreground dshx:[&>svg]:text-muted-foreground dshx:data-[state=open]:bg-accent',
+              // Compact bar: the chip keeps its words and stops shrinking, so the model name truncates first.
+              'dshx:in-data-model-compact:shrink-0 dshx:in-data-model-icon:shrink',
             )}
             data-composer-mode-chip=""
             data-plan-mode={planOn ? 'on' : 'off'}
             data-access={current ?? 'none'}
-            // Before the first message the seat is locked, but the menu only shows what the thread will start with.
+            // Before the first message the seat is locked, but the menu stages the access the thread will start with.
             disabled={(props.locked && !beforeStart) || pending !== null}
             onMouseDown={event => event.preventDefault()}
             size="sm"
@@ -117,11 +148,13 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
             variant="ghost"
           >
             {planOn || current === undefined ? <ListChecksIcon aria-hidden className="dshx:size-3.5 dshx:shrink-0" /> : accessIcon(current)}
-            {/* Collapse order (plugin-ui): this label leaves before the model name truncates; the accessible name stays. */}
-            <span className="dshx:min-w-0 dshx:truncate dshx:in-data-model-compact:hidden" data-composer-mode-label="">
+            {/* Collapse order (DESIGN.md, unslop phone 6): the model name truncates before this label goes, because it says
+                whether the agent may edit; the icon step of a very narrow pane and a phone bar too tight for it (the mark
+                step's data-model-mark-tight, round five C1) drop it, and the accessible name stays. */}
+            <span className="dshx:min-w-0 dshx:truncate dshx:in-data-model-icon:hidden dshx:in-data-model-mark-tight:hidden" data-composer-mode-label="">
               {label}
             </span>
-            <ChevronDownIcon aria-hidden className="dshx:size-3 dshx:shrink-0 dshx:opacity-60 dshx:in-data-model-compact:hidden" />
+            <ChevronDownIcon aria-hidden className="dshx:size-3 dshx:shrink-0 dshx:in-data-model-compact:hidden" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -139,7 +172,7 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
                   <ModeRow label="Standard" detail="Works on the task directly." />
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="plan" data-composer-mode-option="plan">
-                  <ModeRow label="Plan" detail="Writes a plan first; nothing changes until you approve it." />
+                  <ModeRow label="Plan" detail="Writes a plan first. Nothing changes until you approve it." />
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
               {current === undefined ? null : <DropdownMenuSeparator />}
@@ -151,7 +184,7 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
           ) : (
             <DropdownMenuRadioGroup value={current} onValueChange={chooseAccess}>
               {catalog.options.map(entry => (
-                <DropdownMenuRadioItem key={entry.value} value={entry.value} data-composer-access-option={entry.value} disabled={beforeStart}>
+                <DropdownMenuRadioItem key={entry.value} value={entry.value} data-composer-access-option={entry.value}>
                   <ModeRow label={ModeChipModel.accessLabel(entry.value, entry.name)} detail={ModeChipModel.accessDetail(entry)} />
                 </DropdownMenuRadioItem>
               ))}
@@ -159,7 +192,7 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
           )}
           {beforeStart ? (
             <p className="dshx:px-2 dshx:py-1.5 dshx:text-xs dshx:text-muted-foreground" data-composer-access-note="">
-              This thread starts with this access. Change it here once you have sent the first message.
+              Applies when you send the first message.
             </p>
           ) : null}
           {error === null ? null : (
@@ -183,12 +216,12 @@ export const ModeChip = (props: ModeChipProps & { readonly host: ModeChipHost; r
           closeLabel="Close"
           confirmLabel={`Turn on ${confirmation}`}
           acknowledged={acknowledged}
-          disabled={props.locked}
+          disabled={props.locked && !beforeStart}
           onAcknowledgedChange={setAcknowledged}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             setConfirm(null)
-            run(`/permission ${confirm}`, confirm)
+            commit(confirm)
           }}
         />
       )}

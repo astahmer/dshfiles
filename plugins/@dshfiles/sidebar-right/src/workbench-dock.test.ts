@@ -1,11 +1,19 @@
 import { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ShortcutCommand, Shortcuts } from '@deepseek-ai/dsh-client-shortcuts/client'
+import type { ShortcutBinding, ShortcutCommand, Shortcuts } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { DockPaneActions } from '@dshfiles/frame-layout/regions'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSidebarRightController, SidebarRightUnavailableError, type SidebarRightHost } from './native/client/service.ts'
-import { registerSidebarShortcuts } from './native/client/shortcuts.ts'
+import { registerSidebarShortcuts, SIDEBAR_TOGGLE_ID, THREAD_PANEL_TOGGLE_ID, toggleShortcutId, type WorkbenchModeSource } from './native/client/shortcuts.ts'
+import { en } from './native/client/locales.ts'
+import {
+  LEGACY_TOGGLE_ID,
+  migrateLegacyToggleBinding,
+  threadPanelCommand,
+  THREAD_PANEL_TOGGLE_DEFAULTS,
+  THREAD_PANEL_TOGGLE_ID as WORKBENCH_TOGGLE_ID,
+} from '../../workbench/src/thread-panel-command'
 import { createSidebarRightStore } from './native/client/stores.ts'
 import { SidebarRightTabRegistry } from './native/client/tab-registry.ts'
 
@@ -71,6 +79,111 @@ function toggleCommand(controller: ReturnType<typeof sidebar>['controller']): Sh
 }
 
 const keyContext = { target: null, region: 'page', modal: null } as const
+
+/** The English copy a user reads; other namespaces echo their key. */
+const englishMessages = new Map<string, string>(Object.entries(en))
+const english = (key: string): string => englishMessages.get(key) ?? key
+
+function modeSource(initial: boolean): WorkbenchModeSource & { set(next: boolean): void } {
+  const state = createSnapshotStore(initial)
+  return { getSnapshot: state.getSnapshot, subscribe: state.subscribe, set: next => state.set(next) }
+}
+
+function registry() {
+  const commands: ShortcutCommand[] = []
+  const shortcuts: Pick<Shortcuts, 'register' | 'runtime' | 'platform'> = {
+    runtime: 'web',
+    platform: 'macos',
+    register: command => {
+      commands.push(command)
+      return () => {
+        const index = commands.indexOf(command)
+        if (index !== -1) commands.splice(index, 1)
+      }
+    },
+  }
+  return { commands, shortcuts }
+}
+
+it('lists exactly one "Toggle thread panel" while Workbench owns the panel, with the original chord (R6)', () => {
+  const dock = dockPane()
+  const owner = sidebar({ workbench: () => true, dock: () => dock })
+  const { commands, shortcuts } = registry()
+  const mode = modeSource(true)
+  releases.push(registerSidebarShortcuts(shortcuts, owner.controller, english, vi.fn(), mode))
+  // SAFETY: the literal is the id Workbench registers (its client guards the same literal).
+  releases.push(
+    shortcuts.register(
+      threadPanelCommand({ id: WORKBENCH_TOGGLE_ID as ShortcutCommand['id'], label: () => 'Toggle thread panel', toggle: () => dock.toggle() }),
+    ),
+  )
+  const toggles = commands.filter(command => command.label() === 'Toggle thread panel')
+  expect(toggles.map(command => command.id)).toEqual([THREAD_PANEL_TOGGLE_ID])
+  expect(toggles[0]?.defaults).toEqual(THREAD_PANEL_TOGGLE_DEFAULTS)
+  expect(commands.some(command => command.id === SIDEBAR_TOGGLE_ID)).toBe(false)
+  // Both packages name the same commands.
+  expect(WORKBENCH_TOGGLE_ID).toBe(THREAD_PANEL_TOGGLE_ID)
+  expect(LEGACY_TOGGLE_ID).toBe(SIDEBAR_TOGGLE_ID)
+  expect(toggleShortcutId(true)).toBe(THREAD_PANEL_TOGGLE_ID)
+})
+
+it('registers its own toggle again when Workbench stops owning the panel, and drops it when Workbench returns', () => {
+  const owner = sidebar()
+  const { commands, shortcuts } = registry()
+  const mode = modeSource(true)
+  releases.push(registerSidebarShortcuts(shortcuts, owner.controller, english, vi.fn(), mode))
+  expect(commands.some(command => command.id === SIDEBAR_TOGGLE_ID)).toBe(false)
+  mode.set(false)
+  expect(commands.filter(command => command.id === SIDEBAR_TOGGLE_ID)).toHaveLength(1)
+  expect(commands.find(command => command.id === SIDEBAR_TOGGLE_ID)?.label()).toBe('Toggle thread panel')
+  mode.set(true)
+  expect(commands.some(command => command.id === SIDEBAR_TOGGLE_ID)).toBe(false)
+})
+
+describe('carrying a stored binding over to the thread panel toggle', () => {
+  const custom = { code: 'KeyP', modifiers: ['primary', 'shift'] } as const
+  const config = (overrides: Readonly<Record<string, ShortcutBinding | null>> | undefined, status: 'loading' | 'ready' = 'ready') => {
+    const state = createSnapshotStore({
+      revision: 'r1',
+      sequence: 1,
+      document: { schemaVersion: 2, profiles: overrides === undefined ? {} : { 'web:macos': overrides } },
+      status,
+      error: null,
+      usingDefaults: overrides === undefined,
+    })
+    return state
+  }
+  // SAFETY: test doubles for the native configuration snapshot; only the fields the migration reads are meaningful.
+  const shortcutsWith = (state: ReturnType<typeof config>, edit = vi.fn(async () => ({ status: 'saved' }))) =>
+    ({ runtime: 'web', platform: 'macos', config: state, edit }) as unknown as Parameters<typeof migrateLegacyToggleBinding>[0]
+  // SAFETY: the brand marks a registered command id, and this is the literal Workbench registers its toggle under.
+  const id = WORKBENCH_TOGGLE_ID as ShortcutCommand['id']
+
+  it('copies the binding a user stored for the old toggle, once', async () => {
+    const state = config({ [SIDEBAR_TOGGLE_ID]: custom })
+    const shortcuts = shortcutsWith(state)
+    releases.push(migrateLegacyToggleBinding(shortcuts, id))
+    await Promise.resolve()
+    expect(shortcuts.edit).toHaveBeenCalledExactlyOnceWith({ type: 'set', id, binding: custom }, 'r1')
+  })
+
+  it('waits for the configuration to load, and keeps an explicit unbinding', () => {
+    const state = config({ [SIDEBAR_TOGGLE_ID]: null }, 'loading')
+    const shortcuts = shortcutsWith(state)
+    releases.push(migrateLegacyToggleBinding(shortcuts, id))
+    expect(shortcuts.edit).not.toHaveBeenCalled()
+    state.set({ ...state.getSnapshot(), status: 'ready' })
+    expect(shortcuts.edit).toHaveBeenCalledExactlyOnceWith({ type: 'set', id, binding: null }, 'r1')
+  })
+
+  it('leaves a user with no old binding, or with a new one already, alone', () => {
+    for (const overrides of [undefined, { [SIDEBAR_TOGGLE_ID]: custom, [WORKBENCH_TOGGLE_ID]: null }]) {
+      const shortcuts = shortcutsWith(config(overrides))
+      releases.push(migrateLegacyToggleBinding(shortcuts, id))
+      expect(shortcuts.edit).not.toHaveBeenCalled()
+    }
+  })
+})
 
 it('reads and toggles the global Workbench dock without any selected Session', () => {
   const dock = dockPane()

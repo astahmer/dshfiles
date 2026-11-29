@@ -54,13 +54,35 @@ const manager = (source: string | undefined): PackManagerSurface<string> => ({
   listBundles: async () => (source === undefined ? [{ name: '@dshfiles/onboarding' }] : [{ name: '@dshfiles/onboarding', source }]),
 })
 
-const read = (input: { readonly source: string | undefined; readonly request?: WhatsNewInput; readonly times?: number }): Promise<readonly WhatsNew[]> =>
+const feature = (plugin: string, id: string, title: string, surfaced = true) => ({
+  key: `${plugin}#${id}`,
+  plugin,
+  id,
+  title,
+  summary: `${title}, in one sentence.`,
+  destination: 'work',
+  currentSurface: surfaced ? `rail: ${title}` : null,
+  reach: [],
+  reachNarrow: null,
+  onboarding: null,
+})
+
+const read = (input: {
+  readonly source: string | undefined
+  readonly request?: WhatsNewInput
+  readonly times?: number
+  readonly features?: readonly ReturnType<typeof feature>[]
+}): Promise<readonly WhatsNew[]> =>
   Effect.runPromise(
     WhatsNewHistory.use(history => Effect.forEach(Array.from({ length: input.times ?? 1 }), () => history.read(input.request ?? {}))).pipe(
       Effect.provide(
-        WhatsNewHistory.layerFrom({ manager: () => manager(input.source), plugins, jjExecutable: jj.file, gitExecutable: git.file }).pipe(
-          Layer.provide(NodeServices.layer),
-        ),
+        WhatsNewHistory.layerFrom({
+          manager: () => manager(input.source),
+          plugins,
+          features: input.features ?? [],
+          jjExecutable: jj.file,
+          gitExecutable: git.file,
+        }).pipe(Layer.provide(NodeServices.layer)),
       ),
       Effect.provide(DshxEffect.tracerLayer),
     ),
@@ -99,6 +121,52 @@ const gitCheckout = (name: string): string => {
 }
 
 describe('What’s new history on the Host', () => {
+  it('names the catalog features a feature commit added, in the catalog words, never its commit subject (10b)', async () => {
+    const root = checkout('git-features')
+    const catalogFile = join(root, 'plugins', '@dshfiles', 'backlog', 'dshx.features.json')
+    mkdirSync(join(root, 'plugins', '@dshfiles', 'backlog'), { recursive: true })
+    const write = (ids: readonly [string, string][]) =>
+      writeFileSync(catalogFile, JSON.stringify({ schemaVersion: 1, features: ids.map(([id, title]) => ({ id, title, summary: '' })) }))
+    gitRun(root, ['init', '--quiet', '--initial-branch', 'main'])
+    write([
+      ['board', 'Board'],
+      ['capture', 'Capture an item'],
+    ])
+    gitRun(root, ['add', '.'])
+    gitRun(root, ['commit', '--quiet', '-m', 'chore(backlog): seed'], '2026-11-07T09:00:00Z')
+    write([
+      ['board', 'Board'],
+      ['capture', 'Capture an item'],
+      ['snap', 'Snap columns on a phone'],
+      ['plumbing', 'Host queue'],
+    ])
+    gitRun(root, ['add', '.'])
+    gitRun(root, ['commit', '--quiet', '-m', 'feat(backlog): publish the column module'], '2026-11-08T09:00:00Z')
+    write([
+      ['board', 'Board'],
+      ['capture', 'Capture or paste an item'],
+      ['snap', 'Snap columns on a phone'],
+      ['plumbing', 'Host queue'],
+    ])
+    gitRun(root, ['add', '.'])
+    gitRun(root, ['commit', '--quiet', '-m', 'feat(backlog): paste into capture'], '2026-11-09T09:00:00Z')
+    const [value] = await read({
+      source: linkOf(root),
+      features: [
+        feature('backlog', 'board', 'Board'),
+        feature('backlog', 'capture', 'Capture or paste an item'),
+        feature('backlog', 'snap', 'Snap columns on a phone'),
+        feature('backlog', 'plumbing', 'Host queue', false),
+      ],
+    })
+    if (value?.state !== 'ready') throw new Error('not ready')
+    expect(value.features?.map(entry => [entry.key, entry.change, entry.summary, entry.date])).toEqual([
+      ['backlog#capture', 'renamed', 'Capture or paste an item, in one sentence.', '2026-11-09T09:00:00.000Z'],
+      ['backlog#snap', 'added', 'Snap columns on a phone, in one sentence.', '2026-11-09T09:00:00.000Z'],
+    ])
+    expect(JSON.stringify(value.features)).not.toContain('publish the column module')
+  })
+
   it('reads a git checkout, names the upstream changes main lacks, and opens one onboarding history read span', async () => {
     const root = gitCheckout('git-span')
     git.reset()

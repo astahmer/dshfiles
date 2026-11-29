@@ -206,7 +206,9 @@ export default defineClient({
         const allThreads = [...threads, ...remoteThreads.filter(remote => !threads.some(local => local.sessionId === remote.sessionId))]
         const ownCwd = listed[session.sessionId]?.cwd
         const withLocation = crumbsFor(query, quoted, request.drilled) === undefined
+        // A plain heading; the scope prefixes go on the hint line under it (unslop round ten).
         const section = t(`scope.${query.scope}`)
+        const sectionHint = t(`hint.${query.scope}`)
 
         const fileRows = new Map<FileEntry, InputTriggerCandidate>()
         files.forEach((candidate, hostRank) => {
@@ -221,6 +223,7 @@ export default defineClient({
             name: `${name}${directory ? '/' : ''}`,
             icon: directory ? 'folder' : 'file',
             section,
+            sectionHint,
             value: keep(value),
             drill: directory,
           }
@@ -251,6 +254,7 @@ export default defineClient({
               description: [child ? t('subagent') : undefined, location, ageText].filter(part => part !== undefined).join(' · '),
               icon: 'session',
               section,
+              sectionHint,
               value: keep(value),
             },
           )

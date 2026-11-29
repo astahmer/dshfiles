@@ -5,7 +5,8 @@
     {
       "id": "gitea-provider",
       "title": "Sync backlog items with a Gitea or Forgejo repository",
-      "summary": "Serves the backlog's backlog-provider Host API as the gitea kind: a connection (Instance URL, access token reference) names the account (or notes a token without read:user) and discovers the repositories with issues it can see through repository search; a binding to an owner/repo pulls issues changed since an updated_at checkpoint with the inclusive since= filter, every page of 50, skipping pull requests, and maps the title, the markdown body, open/closed (open stands for inbox, todo and doing; closed for done and dropped), labels as tags (missing labels created unless the binding says no) and issue dependencies as depends-on/blocks both ways; comments flow both ways; deleting a linked item closes its issue. 429 and 503 wait for Retry-After up to three times.",
+      "summary": "Sync backlog items with the issues of a Gitea or Forgejo repository.",
+      "details": "Serves the backlog's backlog-provider Host API as the gitea kind: a connection (Instance URL, access token reference) names the account (or notes a token without read:user) and discovers the repositories with issues it can see through repository search; a binding to an owner/repo pulls issues changed since an updated_at checkpoint with the inclusive since= filter, every page of 50, skipping pull requests, and maps the title, the markdown body, open/closed (open stands for inbox, todo and doing; closed for done and dropped), labels as tags (missing labels created unless the binding says no) and issue dependencies as depends-on/blocks both ways; comments flow both ways; deleting a linked item closes its issue. 429 and 503 wait for Retry-After up to three times.",
       "surfaces": ["host", "integration"],
       "surface": "infrastructure",
       "destination": "none",

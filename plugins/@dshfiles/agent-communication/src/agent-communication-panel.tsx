@@ -3,6 +3,7 @@ import { AgentRoster, type RosterAgent } from '@dshfiles/plugin-ui/components/mo
 import { Badge } from '@dshfiles/plugin-ui/components/ui/badge'
 import { EmptyState, Page } from '@dshfiles/plugin-ui/components/page'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@dshfiles/plugin-ui/components/ui/card'
 import { SearchInput } from '@dshfiles/plugin-ui/components/ui/search-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
@@ -10,7 +11,8 @@ import { Separator } from '@dshfiles/plugin-ui/components/ui/separator'
 import { Spinner } from '@dshfiles/plugin-ui/components/ui/spinner'
 import { Textarea } from '@dshfiles/plugin-ui/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { MessageSquareIcon, RefreshCwIcon, SendIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronLeftIcon, MessageSquareIcon, RefreshCwIcon, SendIcon } from '@dshfiles/plugin-ui/icons'
+import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useDebouncedValue } from '@dshfiles/plugin-ui/hooks/debounced-value'
 import { EntityLabels } from '@dshfiles/plugin-ui/hooks/entity-labels'
 import { useLoadMore } from '@dshfiles/plugin-ui/hooks/use-load-more'
@@ -23,9 +25,11 @@ import type { CommunicationDiagnosticAgent, CommunicationDiagnostics, Communicat
 import { useLayoutEffect, useRef, useState } from 'react'
 import { agentCommunicationApi, type AgentCommunicationBrowseInput, type AgentCommunicationPostInput } from './api.js'
 import { MessagePages } from './message-pages.js'
+import { narrowPaneClasses, type NarrowPane } from './narrow-panes.js'
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import type { AgentCommunicationTranslate } from './locales.js'
 import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
+import { PanelGlyph } from './panel-glyph.js'
 
 const diagnosticsKey = ['agent-communication', 'diagnostics'] as const
 const browseKey = ['agent-communication', 'browse'] as const
@@ -137,7 +141,9 @@ const MessageRow = (props: {
           {props.message.intent === 'request' ? props.t('request') : props.t('notice')}
         </Badge>
         <Badge variant="outline">{props.message.priority === 'urgent' ? props.t('urgent') : props.t('normal')}</Badge>
-        <Badge variant="secondary">{props.t('recipientCount', { count: props.message.recipients.length })}</Badge>
+        <Badge variant="secondary">
+          {props.message.recipients.length === 1 ? props.t('recipientCountOne') : props.t('recipientCount', { count: props.message.recipients.length })}
+        </Badge>
       </div>
     </div>
     <div className="dshx:mt-3 dshx:rounded-md dshx:bg-muted/60 dshx:p-3">
@@ -247,6 +253,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   const api = useApi(agentCommunicationApi)
   const queryClient = useQueryClient()
   const [selection, setSelection] = useState<ConversationSelection>({ kind: 'all' })
+  const [narrowPane, setNarrowPane] = useState<NarrowPane>('list')
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
   const [draftIntent, setDraftIntent] = useState<'notice' | 'request'>('notice')
@@ -304,6 +311,8 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
     .reverse()
     .flatMap(page => page.items)
   const historyPageCount = messagesQuery.data?.pages.length ?? 0
+  // The count beside the conversation title is the rows its list shows (DESIGN.md › Layout, counts).
+  const shownMessageCount = messages.length
   const messageQueryIdentity = JSON.stringify(browseQueryKey)
   const messagesScroll = useRef<HTMLDivElement>(null)
   const captureOlderAnchor = usePrependScrollAnchor({ root: messagesScroll, pageCount: historyPageCount, scope: messageQueryIdentity })
@@ -327,6 +336,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
     container.scrollTop = container.scrollHeight
   }, [historyPageCount, messageQueryIdentity, messages.length])
   const selectedMessage = messages.find(message => message.id === selectedMessageId) ?? null
+  const panes = narrowPaneClasses(narrowPane, selectedMessage !== null)
   const recipientQuery = useQuery({
     queryKey: [...messageRecipientsKey, selectedMessageId],
     enabled: selectedMessageId !== null,
@@ -348,7 +358,6 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   })
   const t = props.t
   const [tab, setTab] = useState<'messages' | 'diagnostics'>('messages')
-  const connected = diagnostics !== undefined && diagnosticsQuery.error === null
   const currentDirectAgent = selection.kind === 'direct' ? selection.agentId : null
   const currentTitle = currentDirectAgent === null ? t('allConversations') : t('directThread', { agent: sessionLabel(currentDirectAgent) })
   const legacyHost = diagnostics?.unnotifiedRecipientCount !== undefined
@@ -359,6 +368,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   }
   const changeSelection = (next: ConversationSelection): void => {
     setSelection(next)
+    setNarrowPane('conversation')
     setSelectedMessageId(null)
     setDraft('')
     setDraftIntent('notice')
@@ -381,9 +391,14 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   return (
     <TooltipProvider>
       <Page
+        // Master–detail: the three panes take the pane's full width, not the 880px list lane (round ten 10b).
+        width="full"
+        mark={<PanelGlyph />}
+        markTone="agents"
         heading={t('messages')}
         description={t('noTurnGuarantee')}
-        meta={<Badge variant={connected ? 'secondary' : 'destructive'}>{connected ? t('connected') : t('unavailable')}</Badge>}
+        // A healthy page draws no connection chip (the failure has its own alert below); Diagnostics is a tool, so it
+        // sits under the overflow menu, and its view offers the way back to the messages.
         actions={[
           {
             id: 'refresh',
@@ -392,20 +407,12 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
             onSelect: () => void diagnosticsQuery.refetch(),
             pending: diagnosticsQuery.isFetching,
           },
+          ...(diagnostics === undefined
+            ? []
+            : tab === 'messages'
+              ? [{ id: 'diagnostics', label: t('diagnostics'), placement: 'overflow', onSelect: () => setTab('diagnostics') } as const]
+              : [{ id: 'messages', label: t('messages'), onSelect: () => setTab('messages') } as const]),
         ]}
-        {...(diagnostics === undefined
-          ? {}
-          : {
-              tabs: {
-                label: t('messages'),
-                value: tab,
-                onValueChange: (value: string) => setTab(value === 'diagnostics' ? 'diagnostics' : 'messages'),
-                items: [
-                  { value: 'messages', label: t('messages') },
-                  { value: 'diagnostics', label: t('diagnostics') },
-                ],
-              },
-            })}
       >
         {diagnosticsQuery.isPending ? <Spinner className="dshx:mx-auto dshx:my-6" /> : null}
         {diagnosticsQuery.error !== null ? (
@@ -421,245 +428,248 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
               </Alert>
             ) : null}
             {tab === 'messages' ? (
-              <div className="dshx:grid dshx:items-start dshx:gap-3 dshx:@min-[60rem]:grid-cols-[15rem_minmax(0,1fr)_18rem]">
-                <Card className="dshx:min-w-0">
-                  <CardHeader className="dshx:pb-3">
-                    <CardTitle className="dshx:flex dshx:items-center dshx:gap-2">
-                      <MessageSquareIcon aria-hidden /> {t('directMessages')}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="dshx:flex dshx:max-h-[60vh] dshx:flex-col dshx:gap-4 dshx:overflow-y-auto dshx:p-3 dshx:pt-0">
-                    <Button
-                      variant={selection.kind === 'all' ? 'secondary' : 'ghost'}
-                      disabled={sendMutation.isPending}
-                      className="dshx:justify-start"
-                      onClick={() => changeSelection({ kind: 'all' })}
-                    >
-                      <MessageSquareIcon aria-hidden /> {t('allConversations')}
-                    </Button>
-                    <div className="dshx:flex dshx:flex-col dshx:gap-1">
-                      <p className="dshx:px-2 dshx:text-xs dshx:font-medium dshx:text-muted-foreground">{t('directMessages')}</p>
-                      <Select
-                        disabled={pickableAgents.length === 0 || sendMutation.isPending}
-                        onValueChange={agentId => changeSelection({ kind: 'direct', agentId })}
-                        value={selection.kind === 'direct' ? selection.agentId : ''}
-                      >
-                        <SelectTrigger aria-label={t('chooseAgent')} className="dshx:mx-1 dshx:w-[calc(100%-0.5rem)]" size="sm">
-                          <SelectValue placeholder={t('chooseAgent')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {pickableAgents.map(agent => (
-                            <SelectItem key={agent.id} value={agent.id}>
-                              {sessionLabel(agent.id)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {directThreads.length === 0 ? <EmptyState className="dshx:py-3">{t('noDirectThreads')}</EmptyState> : null}
-                      {directThreads.map(([agentId, agent]) => (
-                        <Button
-                          key={agentId}
-                          variant={selection.kind === 'direct' && selection.agentId === agentId ? 'secondary' : 'ghost'}
-                          disabled={sendMutation.isPending}
-                          className="dshx:min-w-0 dshx:justify-start"
-                          onClick={() => changeSelection({ kind: 'direct', agentId })}
-                        >
-                          <MessageSquareIcon aria-hidden />
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-left">{sessionLabel(agentId)}</span>
-                            </TooltipTrigger>
-                            <TooltipContent>{agentId}</TooltipContent>
-                          </Tooltip>
-                          {/* A dot, not a badge: the 15rem column needs its width for the thread title. */}
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <StatusDot
-                                aria-label={agent === undefined ? t('offlineUnknown') : agent.status === 'running' ? t('running') : t('idle')}
-                                className={agent === undefined ? 'dshx:border dshx:border-muted-foreground' : undefined}
-                                tone={agent === undefined ? undefined : agent.status === 'running' ? 'success' : 'muted'}
-                              />
-                            </TooltipTrigger>
-                            <TooltipContent>{agent === undefined ? t('offlineUnknown') : agent.status === 'running' ? t('running') : t('idle')}</TooltipContent>
-                          </Tooltip>
-                        </Button>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="dshx:min-w-0">
-                  <CardHeader className="dshx:flex-row dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-3">
-                    <div className="dshx:min-w-0">
-                      <CardTitle className="dshx:truncate">{currentTitle}</CardTitle>
-                      <CardDescription>{t('messageCount', { count: messagePages[0]?.totalMatching ?? 0 })}</CardDescription>
-                    </div>
-                    <SearchInput
-                      className="dshx:w-full dshx:max-w-xs dshx:@max-pane-narrow:max-w-none"
-                      aria-label={t('search')}
-                      placeholder={t('searchPlaceholder')}
-                      value={search}
-                      onChange={event => setSearch(event.currentTarget.value)}
-                    />
-                  </CardHeader>
-                  <CardContent className="dshx:flex dshx:flex-col dshx:gap-3 dshx:p-3 dshx:pt-0">
-                    {messagesQuery.isPending ? <Spinner className="dshx:mx-auto dshx:my-3" /> : null}
-                    {messagesQuery.error !== null ? (
-                      <Alert variant="destructive">
-                        <AlertDescription>
-                          {errorMessage(messagesQuery.error, t('browseUnavailable'))} {t('hostRestartHint')}
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
-                    {messagesQuery.data !== undefined && messages.length === 0 ? (
-                      <EmptyState>{debouncedSearch.length > 0 ? t('noSearchResults') : t('noMessages')}</EmptyState>
-                    ) : null}
-                    <div ref={messagesScroll} className="dshx:flex dshx:max-h-[65vh] dshx:flex-col dshx:gap-3 dshx:overflow-y-auto dshx:p-1">
-                      <div key="messages-older-sentinel" ref={olderSentinel} aria-hidden="true" style={{ flex: '0 0 1px', height: 1 }} />
-                      {messages.map(renderMessage)}
-                    </div>
-                    {messagesQuery.isFetchingNextPage ? (
-                      <p className="dshx:p-1 dshx:text-xs dshx:text-muted-foreground" role="status">
-                        {t('loadingOlder')}
-                      </p>
-                    ) : null}
-                    {messagesQuery.isFetchNextPageError ? (
-                      <Button variant="outline" onClick={loadOlderMessages}>
-                        {t('loadOlder')}
-                      </Button>
-                    ) : null}
-                    <form
-                      className="dshx:flex dshx:flex-col dshx:gap-2 dshx:border-t dshx:border-border dshx:pt-3"
-                      onSubmit={event => {
-                        event.preventDefault()
-                        submitMessage()
-                      }}
-                    >
-                      <Textarea
-                        aria-label={t('composePlaceholder')}
-                        placeholder={t('composePlaceholder')}
-                        value={draft}
-                        maxLength={12_000}
+              // Its own container: the panes switch layout by the width they really have, not the page's.
+              <div className="dshx:@container dshx:min-w-0">
+                <div className="dshx:grid dshx:items-start dshx:gap-3 dshx:@min-[60rem]:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+                  <Card className={cn('dshx:min-w-0', panes.list)} data-narrow-pane="list">
+                    <CardHeader className="dshx:pb-3">
+                      <CardTitle className="dshx:flex dshx:items-center dshx:gap-2">
+                        <MessageSquareIcon aria-hidden /> {t('conversations')}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="dshx:flex dshx:max-h-[60vh] dshx:flex-col dshx:gap-4 dshx:overflow-y-auto dshx:p-3 dshx:pt-0 dshx:@max-[60rem]:max-h-none">
+                      <Button
+                        variant={selection.kind === 'all' ? 'secondary' : 'ghost'}
                         disabled={sendMutation.isPending}
-                        onChange={event => setDraft(event.currentTarget.value)}
-                        onKeyDown={event => {
-                          if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') submitMessage()
-                        }}
-                        className="dshx:min-h-24 dshx:resize-y"
+                        className="dshx:justify-start"
+                        onClick={() => changeSelection({ kind: 'all' })}
+                      >
+                        <MessageSquareIcon aria-hidden /> {t('allConversations')}
+                      </Button>
+                      <div className="dshx:flex dshx:flex-col dshx:gap-1">
+                        <p className="dshx:px-2 dshx:text-xs dshx:font-medium dshx:text-muted-foreground">{t('directMessages')}</p>
+                        <Select
+                          disabled={pickableAgents.length === 0 || sendMutation.isPending}
+                          onValueChange={agentId => changeSelection({ kind: 'direct', agentId })}
+                          value={selection.kind === 'direct' ? selection.agentId : ''}
+                        >
+                          <SelectTrigger aria-label={t('chooseAgent')} className="dshx:mx-1 dshx:w-[calc(100%-0.5rem)]" size="sm">
+                            <SelectValue placeholder={t('chooseAgent')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {pickableAgents.map(agent => (
+                              <SelectItem key={agent.id} value={agent.id}>
+                                {sessionLabel(agent.id)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {directThreads.length === 0 ? <EmptyState className="dshx:py-3">{t('noDirectThreads')}</EmptyState> : null}
+                        {directThreads.map(([agentId, agent]) => (
+                          <Button
+                            key={agentId}
+                            variant={selection.kind === 'direct' && selection.agentId === agentId ? 'secondary' : 'ghost'}
+                            disabled={sendMutation.isPending}
+                            className="dshx:min-w-0 dshx:justify-start"
+                            onClick={() => changeSelection({ kind: 'direct', agentId })}
+                          >
+                            <MessageSquareIcon aria-hidden />
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-left">{sessionLabel(agentId)}</span>
+                              </TooltipTrigger>
+                              <TooltipContent>{agentId}</TooltipContent>
+                            </Tooltip>
+                            {/* A dot, not a badge: the 15rem column needs its width for the thread title. */}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <StatusDot
+                                  aria-label={agent === undefined ? t('offlineUnknown') : agent.status === 'running' ? t('running') : t('idle')}
+                                  className={agent === undefined ? 'dshx:border dshx:border-muted-foreground' : undefined}
+                                  tone={agent === undefined ? undefined : agent.status === 'running' ? 'success' : 'muted'}
+                                />
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {agent === undefined ? t('offlineUnknown') : agent.status === 'running' ? t('running') : t('idle')}
+                              </TooltipContent>
+                            </Tooltip>
+                          </Button>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className={cn('dshx:min-w-0', panes.conversation)} data-narrow-pane="conversation">
+                    <CardHeader className="dshx:flex dshx:flex-row dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-3">
+                      <div className="dshx:hidden dshx:w-full dshx:@max-[60rem]:block">
+                        <Button variant="ghost" size="sm" className="dshx:-ml-2" onClick={() => setNarrowPane('list')}>
+                          <ChevronLeftIcon aria-hidden /> {t('back')}
+                        </Button>
+                      </div>
+                      <div className="dshx:min-w-0">
+                        <CardTitle className="dshx:truncate">{currentTitle}</CardTitle>
+                        <CardDescription>
+                          {shownMessageCount === 0 ? null : shownMessageCount === 1 ? t('messageCountOne') : t('messageCount', { count: shownMessageCount })}
+                        </CardDescription>
+                      </div>
+                      <SearchInput
+                        className="dshx:min-w-0 dshx:flex-1 dshx:basis-56 dshx:max-w-xs dshx:@max-pane-narrow:max-w-none"
+                        aria-label={t('search')}
+                        placeholder={t('searchPlaceholder')}
+                        value={search}
+                        onChange={event => setSearch(event.currentTarget.value)}
                       />
-                      <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
-                        <span className="dshx:text-xs dshx:text-muted-foreground">{t('intent')}</span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={draftIntent === 'notice' ? 'secondary' : 'outline'}
-                          aria-pressed={draftIntent === 'notice'}
-                          disabled={sendMutation.isPending}
-                          onClick={() => setDraftIntent('notice')}
-                        >
-                          {t('notice')}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={draftIntent === 'request' ? 'secondary' : 'outline'}
-                          aria-pressed={draftIntent === 'request'}
-                          disabled={sendMutation.isPending}
-                          onClick={() => setDraftIntent('request')}
-                        >
-                          {t('request')}
-                        </Button>
-                      </div>
-                      <p className="dshx:text-xs dshx:text-muted-foreground">{t('intentHint')}</p>
-                      <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-2">
-                        <p className="dshx:text-xs dshx:text-muted-foreground">
-                          {selection.kind === 'direct' ? t('sendToAgent', { agent: sessionLabel(selection.agentId) }) : t('chooseAgent')}
-                        </p>
-                        <Button type="submit" size="sm" disabled={draft.trim().length === 0 || sendMutation.isPending || selection.kind !== 'direct'}>
-                          <SendIcon aria-hidden /> {sendMutation.isPending ? t('sending') : t('send')}
-                        </Button>
-                      </div>
-                      {sendMutation.error !== null ? (
+                    </CardHeader>
+                    <CardContent className="dshx:flex dshx:flex-col dshx:gap-3 dshx:p-3 dshx:pt-0">
+                      {messagesQuery.isPending ? <Spinner className="dshx:mx-auto dshx:my-3" /> : null}
+                      {messagesQuery.error !== null ? (
                         <Alert variant="destructive">
-                          <AlertDescription>{errorMessage(sendMutation.error, t('sendFailed'))}</AlertDescription>
+                          <AlertDescription>
+                            {errorMessage(messagesQuery.error, t('browseUnavailable'))} {t('hostRestartHint')}
+                          </AlertDescription>
                         </Alert>
                       ) : null}
-                      {receiptCount === null ? null : (
-                        <p role="status" className="dshx:text-xs dshx:text-muted-foreground">
-                          {t('sendReceipt', { count: receiptCount })}
+                      {messagesQuery.data !== undefined && messages.length === 0 ? (
+                        <EmptyState>{debouncedSearch.length > 0 ? t('noSearchResults') : t('noMessages')}</EmptyState>
+                      ) : null}
+                      <div ref={messagesScroll} className="dshx:flex dshx:max-h-[65vh] dshx:flex-col dshx:gap-3 dshx:overflow-y-auto dshx:p-1">
+                        <div key="messages-older-sentinel" ref={olderSentinel} aria-hidden="true" style={{ flex: '0 0 1px', height: 1 }} />
+                        {messages.map(renderMessage)}
+                      </div>
+                      {messagesQuery.isFetchingNextPage ? (
+                        <p className="dshx:p-1 dshx:text-xs dshx:text-muted-foreground" role="status">
+                          {t('loadingOlder')}
                         </p>
-                      )}
-                    </form>
-                  </CardContent>
-                </Card>
-
-                <Card className="dshx:min-w-0">
-                  <CardHeader>
-                    <CardTitle>{t('messageContext')}</CardTitle>
-                    <CardDescription>{selectedMessage === null ? currentTitle : formatTime(selectedMessage.createdAt)}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="dshx:flex dshx:flex-col dshx:gap-3">
-                    {selectedMessage === null ? (
-                      <EmptyState className="dshx:py-4">{t('selectConversation')}</EmptyState>
-                    ) : (
-                      <>
-                        <div>
-                          <p className="dshx:text-xs dshx:text-muted-foreground">{t('sender')}</p>
-                          <p className="dshx:break-all dshx:text-sm dshx:font-medium">{principalLabel(selectedMessage.sender, labels, t)}</p>
+                      ) : null}
+                      {messagesQuery.isFetchNextPageError ? (
+                        <Button variant="outline" onClick={loadOlderMessages}>
+                          {t('loadOlder')}
+                        </Button>
+                      ) : null}
+                      <form
+                        className="dshx:flex dshx:flex-col dshx:gap-2 dshx:border-t dshx:border-border dshx:pt-3"
+                        onSubmit={event => {
+                          event.preventDefault()
+                          submitMessage()
+                        }}
+                      >
+                        <Textarea
+                          aria-label={t('composePlaceholder')}
+                          placeholder={t('composePlaceholder')}
+                          value={draft}
+                          maxLength={12_000}
+                          disabled={sendMutation.isPending}
+                          onChange={event => setDraft(event.currentTarget.value)}
+                          onKeyDown={event => {
+                            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') submitMessage()
+                          }}
+                          className="dshx:min-h-24 dshx:resize-y"
+                        />
+                        <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
+                          <span className="dshx:text-xs dshx:text-muted-foreground">{t('intent')}</span>
+                          <ToggleGroup
+                            type="single"
+                            size="sm"
+                            aria-label={t('intent')}
+                            disabled={sendMutation.isPending}
+                            value={draftIntent}
+                            onValueChange={next => (next === 'notice' || next === 'request' ? setDraftIntent(next) : undefined)}
+                          >
+                            <ToggleGroupItem value="notice">{t('notice')}</ToggleGroupItem>
+                            <ToggleGroupItem value="request">{t('request')}</ToggleGroupItem>
+                          </ToggleGroup>
                         </div>
-                        <div>
-                          <p className="dshx:text-xs dshx:text-muted-foreground">{t('intent')}</p>
-                          <Badge variant={selectedMessage.intent === 'request' ? 'default' : 'outline'}>
-                            {selectedMessage.intent === 'request' ? t('request') : t('notice')}
-                          </Badge>
+                        <p className="dshx:text-xs dshx:text-muted-foreground">{t('intentHint')}</p>
+                        <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-2">
+                          <p className="dshx:text-xs dshx:text-muted-foreground">
+                            {selection.kind === 'direct' ? t('sendToAgent', { agent: sessionLabel(selection.agentId) }) : t('chooseAgent')}
+                          </p>
+                          <Button type="submit" size="sm" disabled={draft.trim().length === 0 || sendMutation.isPending || selection.kind !== 'direct'}>
+                            <SendIcon aria-hidden /> {sendMutation.isPending ? t('sending') : t('send')}
+                          </Button>
                         </div>
-                        <div>
-                          <p className="dshx:text-xs dshx:text-muted-foreground">{t('priority')}</p>
-                          <Badge variant={selectedMessage.priority === 'urgent' ? 'destructive' : 'outline'}>
-                            {selectedMessage.priority === 'urgent' ? t('urgent') : t('normal')}
-                          </Badge>
-                        </div>
-                        <Separator />
-                        <p className="dshx:text-sm dshx:font-medium">{t('recipientDetails')}</p>
-                        {recipientQuery.isPending ? <Spinner className="dshx:mx-auto" /> : null}
-                        {recipientQuery.error !== null ? (
+                        {sendMutation.error !== null ? (
                           <Alert variant="destructive">
-                            <AlertDescription>{errorMessage(recipientQuery.error, t('loadFailed'))}</AlertDescription>
+                            <AlertDescription>{errorMessage(sendMutation.error, t('sendFailed'))}</AlertDescription>
                           </Alert>
                         ) : null}
-                        {recipientQuery.data?.recipients.map(recipient => (
-                          <div
-                            key={`${recipient.principal.kind}:${recipient.principal.id}`}
-                            className="dshx:flex dshx:flex-col dshx:gap-1 dshx:border-t dshx:border-border dshx:pt-2"
-                          >
-                            <span className="dshx:break-all dshx:text-sm">
-                              {recipient.principal.kind === 'agent' ? sessionLabel(recipient.principal.id) : recipient.principal.id}
-                            </span>
-                            <span className="dshx:text-xs dshx:text-muted-foreground">
-                              {recipient.readAt === null ? t('notRead') : t('readAt', { time: formatTime(recipient.readAt) })}
-                            </span>
-                            <Badge className="dshx:w-fit" variant={recipient.acknowledgedAt === null ? 'outline' : 'secondary'}>
-                              {recipient.acknowledgedAt === null ? t('pending') : t('acknowledged')}
+                        {receiptCount === null ? null : (
+                          <p role="status" className="dshx:text-xs dshx:text-muted-foreground">
+                            {receiptCount === 1 ? t('sendReceiptOne') : t('sendReceipt', { count: receiptCount })}
+                          </p>
+                        )}
+                      </form>
+                    </CardContent>
+                  </Card>
+
+                  <Card className={cn('dshx:min-w-0', panes.context)} data-narrow-pane="context">
+                    <CardHeader>
+                      <CardTitle>{t('messageContext')}</CardTitle>
+                      <CardDescription>{selectedMessage === null ? currentTitle : formatTime(selectedMessage.createdAt)}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="dshx:flex dshx:flex-col dshx:gap-3">
+                      {selectedMessage === null ? (
+                        <EmptyState className="dshx:py-4">{t('selectConversation')}</EmptyState>
+                      ) : (
+                        <>
+                          <div>
+                            <p className="dshx:text-xs dshx:text-muted-foreground">{t('sender')}</p>
+                            <p className="dshx:break-all dshx:text-sm dshx:font-medium">{principalLabel(selectedMessage.sender, labels, t)}</p>
+                          </div>
+                          <div>
+                            <p className="dshx:text-xs dshx:text-muted-foreground">{t('intent')}</p>
+                            <Badge variant={selectedMessage.intent === 'request' ? 'default' : 'outline'}>
+                              {selectedMessage.intent === 'request' ? t('request') : t('notice')}
                             </Badge>
                           </div>
-                        ))}
-                        {recipientQuery.data?.recipients.length === 0 ? (
-                          <p className="dshx:text-xs dshx:text-muted-foreground">{t('noRecipientDetails')}</p>
-                        ) : null}
-                        {selectedMessage.sender.kind === 'agent' ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={sendMutation.isPending}
-                            onClick={() => changeSelection({ kind: 'direct', agentId: selectedMessage.sender.id })}
-                          >
-                            <MessageSquareIcon aria-hidden /> {t('directMessages')}
-                          </Button>
-                        ) : null}
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
+                          <div>
+                            <p className="dshx:text-xs dshx:text-muted-foreground">{t('priority')}</p>
+                            <Badge variant={selectedMessage.priority === 'urgent' ? 'destructive' : 'outline'}>
+                              {selectedMessage.priority === 'urgent' ? t('urgent') : t('normal')}
+                            </Badge>
+                          </div>
+                          <Separator />
+                          <p className="dshx:text-sm dshx:font-medium">{t('recipientDetails')}</p>
+                          {recipientQuery.isPending ? <Spinner className="dshx:mx-auto" /> : null}
+                          {recipientQuery.error !== null ? (
+                            <Alert variant="destructive">
+                              <AlertDescription>{errorMessage(recipientQuery.error, t('loadFailed'))}</AlertDescription>
+                            </Alert>
+                          ) : null}
+                          {recipientQuery.data?.recipients.map(recipient => (
+                            <div
+                              key={`${recipient.principal.kind}:${recipient.principal.id}`}
+                              className="dshx:flex dshx:flex-col dshx:gap-1 dshx:border-t dshx:border-border dshx:pt-2"
+                            >
+                              <span className="dshx:break-all dshx:text-sm">
+                                {recipient.principal.kind === 'agent' ? sessionLabel(recipient.principal.id) : recipient.principal.id}
+                              </span>
+                              <span className="dshx:text-xs dshx:text-muted-foreground">
+                                {recipient.readAt === null ? t('notRead') : t('readAt', { time: formatTime(recipient.readAt) })}
+                              </span>
+                              <Badge className="dshx:w-fit" variant={recipient.acknowledgedAt === null ? 'outline' : 'secondary'}>
+                                {recipient.acknowledgedAt === null ? t('pending') : t('acknowledged')}
+                              </Badge>
+                            </div>
+                          ))}
+                          {recipientQuery.data?.recipients.length === 0 ? (
+                            <p className="dshx:text-xs dshx:text-muted-foreground">{t('noRecipientDetails')}</p>
+                          ) : null}
+                          {selectedMessage.sender.kind === 'agent' ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={sendMutation.isPending}
+                              onClick={() => changeSelection({ kind: 'direct', agentId: selectedMessage.sender.id })}
+                            >
+                              <MessageSquareIcon aria-hidden /> {t('directMessages')}
+                            </Button>
+                          ) : null}
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
             ) : (
               <DiagnosticPanel data={diagnostics} labels={labels} t={t} />

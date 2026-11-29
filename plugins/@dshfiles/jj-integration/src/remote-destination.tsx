@@ -4,7 +4,9 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Spinner } from '@dshfiles/plugin-ui/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { CheckIcon, FolderIcon, GitBranchIcon } from '@dshfiles/plugin-ui/icons'
+import { FolderIcon, GitBranchIcon } from '@dshfiles/plugin-ui/icons'
+import { cn } from '@dshfiles/plugin-ui/lib/utils'
+import { MENU_CHECK_INDICATOR_CLASS, MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 import { useQuery } from '@dshfiles/plugin-ui/query'
 import { ProjectFolderPicker, type RegisteredProject } from '@dshfiles/workspace-folder-picker/picker'
 import {
@@ -165,6 +167,7 @@ export const RemoteDestinationChips = (props: {
                   <CommandEmpty>{t('noBookmarks')}</CommandEmpty>
                   {remote.bookmarks.map(name => (
                     <CommandItem
+                      aria-current={name === bookmark ? 'true' : undefined}
                       key={name}
                       value={name}
                       onSelect={() => {
@@ -173,7 +176,7 @@ export const RemoteDestinationChips = (props: {
                       }}
                     >
                       <span className="dshx:flex-1 dshx:truncate">{name}</span>
-                      {name === bookmark ? <CheckIcon className="dshx:size-3.5" /> : null}
+                      <span className={cn(MENU_CHECK_INDICATOR_CLASS, 'dshx:shrink-0 dshx:self-center')}>{name === bookmark ? <MenuCheckGlyph /> : null}</span>
                     </CommandItem>
                   ))}
                 </CommandList>
@@ -222,10 +225,11 @@ export const prepareRemoteFolder = async (api: MultiHostClient, destination: Run
     method: 'provision',
     input: { workspaceId: opened.workspaceId, isolate: destination.isolate ?? true, ...(destination.base !== undefined && { base: destination.base }) },
   })
-  if (!provisioned.ok) throw new Error(`${provisioned.message} (${provisioned.code})`)
+  // The code stays with the error for diagnostics; the person reads the Host's sentence.
+  if (!provisioned.ok) throw new Error(provisioned.message, { cause: provisioned.code })
   const workspaceId = Schema.decodeUnknownSync(provisionedSchema)(provisioned.value).workspaceId
   const status = await api.runtimeStatus({ runtimeId: destination.runtimeId })
   const path = status.ok ? status.workspaces.find(workspace => workspace.workspaceId === workspaceId)?.path : undefined
-  if (path === undefined) throw new Error('The host created the thread workspace but did not report its folder.')
+  if (path === undefined) throw new Error('The host created the workspace but did not report its folder. Send again.')
   return path
 }

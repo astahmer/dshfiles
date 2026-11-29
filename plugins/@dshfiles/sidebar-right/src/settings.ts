@@ -9,8 +9,6 @@ export const sidebarRightSettings = defineSettings({
       .max(50)
       .step(1)
       .default(4)
-      .description(
-        'Threads besides the one on screen whose side-panel tabs stay loaded: kept-mounted bodies (editor, Workbench), resource pins and their live Session. Older threads reload them when shown again. 0 keeps every visited thread loaded.',
-      ),
+      .description('How many other threads keep their side-panel tabs loaded (0 keeps every visited thread).'),
   }),
 })

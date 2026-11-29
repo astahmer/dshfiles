@@ -71,7 +71,8 @@ const invalidationSources = (client: ApiClient, methodTags: readonly string[], c
       subscribe: handlers =>
         ApiClientEventsModel.subscribe(client, name, {
           onEvent: () => handlers.onInvalidate(),
-          onStatus: status => handlers.onLive(status === 'live'),
+          // One call per status, through the handler every v1 page store has, whichever bundle created it.
+          onStatus: status => (status === 'unavailable' ? handlers.onLive(false, 'unavailable') : handlers.onLive(status === 'live')),
         }),
     }))
 }

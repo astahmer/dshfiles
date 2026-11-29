@@ -66,15 +66,17 @@ const make = Effect.gen(function* () {
         ok: false,
         detail: `No thread started: ${project.path} is not a jj or git repository DSH can read, so the thread cannot get a workspace of its own${from}. Enable Jujutsu (jj-integration) or git-worktrees for the project, or edit the automation to run in the project checkout, then use Run now.`,
       } satisfies Placed
-    return yield* provider.value.client.provision(base === undefined ? { workspaceId: project.projectId, isolate: true } : { workspaceId: project.projectId, isolate: true, base }).pipe(
-      Effect.map((provisioned): Placed => ({ ok: true, workspaceId: provisioned.workspaceId })),
-      Effect.catch(error =>
-        Effect.succeed<Placed>({
-          ok: false,
-          detail: `No thread started: its workspace${from} could not be created: ${clip(error.message, 300)} Edit the automation to start from another bookmark or in the project checkout, then use Run now.`,
-        }),
-      ),
-    )
+    return yield* provider.value.client
+      .provision(base === undefined ? { workspaceId: project.projectId, isolate: true } : { workspaceId: project.projectId, isolate: true, base })
+      .pipe(
+        Effect.map((provisioned): Placed => ({ ok: true, workspaceId: provisioned.workspaceId })),
+        Effect.catch(error =>
+          Effect.succeed<Placed>({
+            ok: false,
+            detail: `No thread started: its workspace${from} could not be created: ${clip(error.message, 300)} Edit the automation to start from another bookmark or in the project checkout, then use Run now.`,
+          }),
+        ),
+      )
   })
 
   /**

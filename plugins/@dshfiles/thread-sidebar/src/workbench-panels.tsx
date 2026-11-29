@@ -212,7 +212,10 @@ export const registerSidebarWorkbenchPanels = (
         if (registeredTitle === title) return
         // oxlint-disable-next-line antislop/no-passthrough-variable -- Snapshot the old disposer before publishing its replacement; only the old registration may be released below.
         const previous = dispose
-        const registration: WorkbenchPanelDefinition = { id: definition.id, title, component: Panel }
+        // Each assembly is a piece of the sidebar, not a page: Navigation is an icon row, Sidebar empties the left
+        // column, the footer panes are a chip or nothing, Threads repeats the list. Saved layouts and Reset layout still
+        // place them; the New tab chooser and the palette list only reusable views (AGENTS.md "Plugin UI and state").
+        const registration: WorkbenchPanelDefinition = { id: definition.id, title, component: Panel, hiddenFromAdd: true }
         dispose = registry.register(definition.beforeClose === undefined ? registration : { ...registration, beforeClose: definition.beforeClose })
         registeredTitle = title
         previous()

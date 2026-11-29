@@ -83,7 +83,7 @@ export const BookmarkConflictAction = (props: {
         }
       }}
     >
-      <Button variant="outline" size="sm" className="dshx:h-11 dshx:sm:h-7" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         {t('chooseBookmarkRevision', { bookmark })}
       </Button>
       <AlertDialogContent className="dshx:max-w-[calc(100vw-2rem)] dshx:sm:max-w-lg">
@@ -114,11 +114,8 @@ export const BookmarkConflictAction = (props: {
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel className="dshx:h-11 dshx:sm:h-9" disabled={resolve.isPending}>
-            {t('cancel')}
-          </AlertDialogCancel>
+          <AlertDialogCancel disabled={resolve.isPending}>{t('cancel')}</AlertDialogCancel>
           <Button
-            className="dshx:h-11 dshx:sm:h-9"
             disabled={chosen === null || resolve.isPending}
             onClick={() => {
               if (chosen !== null) resolve.mutate({ bookmark, commitId: chosen })

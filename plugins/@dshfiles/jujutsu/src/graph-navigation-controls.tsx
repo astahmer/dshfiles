@@ -3,7 +3,7 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { CheckIcon, ChevronDownIcon, LocateFixedIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronDownIcon, LocateFixedIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { errorMessage } from '@dshfiles/plugin-ui/query'
 import { useState } from 'react'
 import type { Revision } from './api.js'
@@ -11,6 +11,8 @@ import { RevisionGraphModel } from './graph.js'
 import { GraphNavigationModel } from './graph-navigation.js'
 import type { useGraphNavigation } from './use-graph-navigation.js'
 import { TOUCH_HIT_AREA } from './touch-hit-area.js'
+import { NO_DESCRIPTION, RevisionWords } from './revision-words.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 type Navigation = ReturnType<typeof useGraphNavigation>
 
@@ -52,7 +54,7 @@ export const LandmarkControls = ({ navigation, onLocate }: LandmarkControlsProps
     })}
     {navigation.landmarksQuery.error !== null && (
       <span className="dshx:text-xs dshx:text-destructive" role="status">
-        {errorMessage(navigation.landmarksQuery.error, 'Landmark reads require the updated Host.')}
+        {errorMessage(navigation.landmarksQuery.error, 'Landmarks need an updated DSH. Update DSH and restart it.')}
       </span>
     )}
   </div>
@@ -77,7 +79,7 @@ const RevisionTargetCombobox = ({ revisions, selectedId, search, onSelect, onSea
   const [open, setOpen] = useState(false)
   const candidates = revisions.filter(revision => RevisionGraphModel.matchesRevisionSearch(revision, search)).slice(0, 50)
   const selectedRevision = revisions.find(revision => revision.commitId === selectedId)
-  const selectedDescription = selectedRevision?.description.split('\n')[0] || '(empty)'
+  const selectedDescription = selectedRevision === undefined ? NO_DESCRIPTION : RevisionWords.titleText(selectedRevision)
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
@@ -119,9 +121,9 @@ const RevisionTargetCombobox = ({ revisions, selectedId, search, onSelect, onSea
               >
                 <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-2">
                   <span className="dshx:shrink-0 dshx:font-mono">{revision.shortestChangeId}</span>
-                  <span className="dshx:min-w-0 dshx:truncate">{revision.description.split('\n')[0] || '(empty)'}</span>
+                  <span className="dshx:min-w-0 dshx:truncate">{RevisionWords.titleText(revision)}</span>
                 </span>
-                {revision.commitId === selectedId ? <CheckIcon aria-hidden className="dshx:size-3.5" /> : null}
+                <span className="dshx:flex dshx:size-4 dshx:shrink-0">{revision.commitId === selectedId ? <MenuCheckGlyph /> : null}</span>
               </CommandItem>
             ))}
           </CommandList>
@@ -199,7 +201,7 @@ export const RelationshipInspector = ({ navigation, selected, revisions, onLocat
       )}
       {navigation.relationshipQuery.error !== null && (
         <p className="dshx:text-destructive" role="status">
-          {errorMessage(navigation.relationshipQuery.error, 'Comparison unavailable. Updated Host required.')}
+          {errorMessage(navigation.relationshipQuery.error, 'Comparison needs an updated DSH. Update DSH and restart it.')}
         </p>
       )}
       {unavailableLandmark && navigation.relationshipQuery.error === null && (

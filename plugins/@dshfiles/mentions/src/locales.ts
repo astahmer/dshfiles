@@ -3,9 +3,12 @@ import { defineLocale } from '@dshfiles/dshx/client'
 export const MENTIONS_LOCALE_NAMESPACE = 'dshfiles.mentions'
 
 const en = {
-  'scope.all': 'Threads & files · @t: threads · @f: files · @agent: · @skill: · @mcp: · @b: backlog',
-  'scope.thread': 'Threads · @f: files',
-  'scope.file': 'Files · @t: threads',
+  'scope.all': 'Threads and files',
+  'scope.thread': 'Threads',
+  'scope.file': 'Files',
+  'hint.all': 'Narrow it: @t: threads, @f: files, @agent: agents, @skill: skills, @mcp: MCP servers, @b: backlog items',
+  'hint.thread': 'Threads only. Type @f: for files instead',
+  'hint.file': 'Files only. Type @t: for threads instead',
   subagent: 'subagent',
   noCwd: '(no cwd)',
   crumbRoot: 'Workspace',
@@ -18,9 +21,12 @@ const en = {
 } as const
 
 const zh = {
-  'scope.all': '对话与文件 · @t: 对话 · @f: 文件 · @agent: · @skill: · @mcp: · @b: 待办',
-  'scope.thread': '对话 · @f: 文件',
-  'scope.file': '文件 · @t: 对话',
+  'scope.all': '对话与文件',
+  'scope.thread': '对话',
+  'scope.file': '文件',
+  'hint.all': '缩小范围：@t: 对话，@f: 文件，@agent: 智能体，@skill: 技能，@mcp: MCP 服务器，@b: 待办',
+  'hint.thread': '仅对话。输入 @f: 改为搜索文件',
+  'hint.file': '仅文件。输入 @t: 改为搜索对话',
   subagent: '子智能体',
   noCwd: '（无工作目录）',
   crumbRoot: '工作区',

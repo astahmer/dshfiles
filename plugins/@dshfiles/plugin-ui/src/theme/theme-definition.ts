@@ -8,7 +8,9 @@
  * the Shiki tokens it gives. A scheme the definition leaves out keeps the generated palette.
  */
 import type * as Schema from 'effect/Schema'
-import { PaletteMath, type PaletteInput, type Scheme } from './palette.ts'
+import { IdentityDerivation } from './identity-derivation.ts'
+import { COOL_ORDER, IDENTITY_SLOT_COUNT } from './identity-palette.ts'
+import { PaletteMath, type Oklch, type PaletteInput, type Scheme } from './palette.ts'
 import { ReadabilityModel, type Rgb, type VeilInput } from './readability.ts'
 import { SCENE_IDS, SceneCatalog, type SceneGlass } from './scene-catalog.ts'
 
@@ -67,10 +69,27 @@ export interface Backdrop {
   readonly glass?: SceneGlass
 }
 
+/** Six values, one per identity slot (0–5). */
+export type IdentityTuple = readonly [string, string, string, string, string, string]
+
+/**
+ * What the identity palette is, for the agent tool description and the docs (owner decision of 2026-11-26): the six
+ * colours a user picks for a project, a Backlog tag or an agent. A choice stores the slot, so a theme recolours it.
+ */
+export const PALETTE_GUIDE = {
+  palette:
+    'six #rrggbb identity colours (slots 0–5) users pick for projects, Backlog tags and agents; each must read as text (4.5:1) on bg, panel and raised and should stay clear of the success, warning and danger hues. Left out, six are derived from the theme’s syntax and accent colours.',
+  paletteNames: 'six short names for the palette slots, in the same order (the swatch names a screen reader and the picker show); needs palette.',
+} as const
+
 export interface SchemeTheme {
   readonly colours: Readonly<Record<ColourRole, string>>
   readonly syntax?: Readonly<Partial<Record<SyntaxRole, string>>>
   readonly backdrop?: Backdrop
+  /** The identity palette (`PALETTE_GUIDE.palette`); derived from the theme's own colours when left out. */
+  readonly palette?: IdentityTuple
+  /** A name per palette slot (`PALETTE_GUIDE.paletteNames`). */
+  readonly paletteNames?: IdentityTuple
 }
 
 export interface ThemeDefinition {
@@ -88,6 +107,7 @@ export const MAX_BACKDROP_LAYERS = 3
 const MAX_BACKDROP_ITEMS = 4
 const MAX_LAYER_LENGTH = 8_000
 const MAX_KEYFRAMES_LENGTH = 4_000
+const MAX_PALETTE_NAME_LENGTH = 24
 const HEX = /^#[0-9a-f]{6}$/iu
 const ID = /^[a-z0-9][a-z0-9-]{0,47}$/u
 const FORBIDDEN = /url\s*\(|@import|expression\s*\(|javascript:|<\/?style/iu
@@ -121,6 +141,59 @@ function checkKeyframes(text: string, errors: string[], where: string): void {
     index += 1
   }
   if (depth !== 0) errors.push(`${where}: keyframes have unbalanced braces`)
+}
+
+/** A palette entry: a #rrggbb colour, lower-cased, or undefined. */
+function parseHexEntry(entry: unknown): string | undefined {
+  return typeof entry === 'string' && HEX.test(entry) ? entry.toLowerCase() : undefined
+}
+
+/** A palette slot name: 1 to `MAX_PALETTE_NAME_LENGTH` characters once trimmed, or undefined. */
+function parseNameEntry(entry: unknown): string | undefined {
+  const name = typeof entry === 'string' ? entry.trim() : ''
+  return name === '' || name.length > MAX_PALETTE_NAME_LENGTH ? undefined : name
+}
+
+/** Six entries, or undefined when the list is not six of them (its error is recorded). */
+function parseSix(
+  value: unknown,
+  where: string,
+  errors: string[],
+  parseEntry: typeof parseHexEntry,
+  what: { readonly list: string; readonly entry: string },
+): IdentityTuple | undefined {
+  if (!Array.isArray(value) || value.length !== IDENTITY_SLOT_COUNT) {
+    errors.push(`${where}: exactly ${IDENTITY_SLOT_COUNT} ${what.list}, one per slot`)
+    return undefined
+  }
+  const entries: string[] = []
+  value.forEach((entry, index) => {
+    const parsed = parseEntry(entry)
+    if (parsed === undefined) errors.push(`${where}[${index}]: ${what.entry} is required`)
+    else entries.push(parsed)
+  })
+  const [a, b, c, d, e, f] = entries
+  return a === undefined || b === undefined || c === undefined || d === undefined || e === undefined || f === undefined ? undefined : [a, b, c, d, e, f]
+}
+
+/** The identity palette and its names, checked; names need a palette (a derived one has no order to name). */
+function checkPalette(value: UntrustedObject, where: string, errors: string[]): Pick<SchemeTheme, 'palette' | 'paletteNames'> {
+  const palette =
+    value.palette === undefined
+      ? undefined
+      : parseSix(value.palette, `${where}.palette`, errors, parseHexEntry, { list: '#rrggbb colours', entry: 'a #rrggbb colour' })
+  const paletteNames =
+    value.paletteNames === undefined
+      ? undefined
+      : parseSix(value.paletteNames, `${where}.paletteNames`, errors, parseNameEntry, {
+          list: 'names',
+          entry: `a name of 1 to ${MAX_PALETTE_NAME_LENGTH} characters`,
+        })
+  if (value.paletteNames !== undefined && value.palette === undefined) errors.push(`${where}.paletteNames: give palette too (names follow its order)`)
+  let out: Pick<SchemeTheme, 'palette' | 'paletteNames'> = {}
+  if (palette !== undefined) out = { ...out, palette }
+  if (paletteNames !== undefined) out = { ...out, paletteNames }
+  return out
 }
 
 function checkScheme(value: unknown, where: string, errors: string[]): SchemeTheme | undefined {
@@ -178,11 +251,14 @@ function checkScheme(value: unknown, where: string, errors: string[]): SchemeThe
       backdrop = parsed
     }
   }
+  const identity = checkPalette(value, where, errors)
   const full = completeColours(colours)
   if (full === undefined) return undefined
   let scheme: SchemeTheme = { colours: full }
   if (Object.keys(syntax).length > 0) scheme = { ...scheme, syntax }
   if (backdrop !== undefined) scheme = { ...scheme, backdrop }
+  if (identity.palette !== undefined) scheme = { ...scheme, palette: identity.palette }
+  if (identity.paletteNames !== undefined) scheme = { ...scheme, paletteNames: identity.paletteNames }
   return scheme
 }
 
@@ -272,6 +348,7 @@ function contrastWarnings(definition: ThemeDefinition): string[] {
     for (const role of ['accent', 'success', 'warning', 'danger', 'info'] as const) check(role, c[role], 4.5)
     const onAccent = ratio(c.onAccent, c.accent)
     if (onAccent < 4.5) warnings.push(`${scheme}: onAccent on accent is ${onAccent.toFixed(2)}:1 (needs 4.5:1)`)
+    theme.palette?.forEach((colour, slot) => check(`palette[${slot}]`, colour, 4.5))
     for (const [role, colour] of Object.entries(theme.syntax ?? {})) {
       if (role === 'comment') continue
       const value = ratio(colour, c.panel)
@@ -281,9 +358,13 @@ function contrastWarnings(definition: ThemeDefinition): string[] {
   return warnings
 }
 
-/** The generator input a definition starts from: the hue and tint of its background, the hue of its accent. */
-function baseInput(definition: ThemeDefinition): Omit<PaletteInput, 'scheme'> {
-  const theme = definition.dark ?? definition.light
+/**
+ * The generator input a definition starts from: the hue and tint of its background, the hue of its accent. With a
+ * scheme, that scheme's own colours: a light scheme painted warm under a cool dark one (Halftone, Plotter Tide) must not
+ * take its generated field edges, chips and primary fill from the dark hue.
+ */
+function baseInput(definition: ThemeDefinition, scheme?: Scheme): Omit<PaletteInput, 'scheme'> {
+  const theme = (scheme === undefined ? undefined : definition[scheme]) ?? definition.dark ?? definition.light
   // parseDefinition guarantees at least one scheme; a hand-built definition without one gets the default hues.
   if (theme === undefined) return { hue: 65, chroma: 0.007, accentHue: 270, contrast: 1 }
   const bg = PaletteMath.hexToOklch(theme.colours.bg)
@@ -297,10 +378,41 @@ const rgba = (hex: string, alpha: number): string => {
   return `rgb(${(value >> 16) & 255} ${(value >> 8) & 255} ${value & 255} / ${alpha})`
 }
 
-function pins(theme: SchemeTheme): string[] {
+/**
+ * The user's prompt bubble in a theme's own colours: the generated bubble is a fixed cool slate (hue 230) placed for the
+ * warm stone page, so on Dracula it sat darker than the page in another hue. This keeps the generated bubble's step off
+ * the page (lighter in dark, darker in light) and a little more tint than the page, in the page's own hue, then steps
+ * back toward the page, never past it, until ink, secondary text and links hold 4.5:1 on it and faint text reads within
+ * 0.1 of how it reads on the page (Dracula's faint comment colour sits under 4.5:1 on its own page).
+ */
+function promptFillOf(colours: SchemeTheme['colours']): Oklch {
+  const bg = PaletteMath.hexToOklch(colours.bg)
+  const dark = bg.l < 0.5
+  const readers = [colours.text, colours.muted, colours.accent].map(PaletteMath.hexToOklch)
+  const faint = PaletteMath.hexToOklch(colours.faint)
+  const faintFloor = Math.min(4.5, PaletteMath.contrastRatio(faint, bg))
+  const reads = (fill: Oklch): boolean =>
+    readers.every(reader => PaletteMath.contrastRatio(reader, fill) >= 4.5) && PaletteMath.contrastRatio(faint, fill) >= faintFloor - 0.1
+  const chroma = Number(Math.min(0.03, bg.c + (dark ? 0.011 : 0.008)).toFixed(4))
+  const step = dark ? -0.005 : 0.005
+  let fill: Oklch = { l: Number((bg.l + (dark ? 0.07 : -0.027)).toFixed(4)), c: chroma, h: Number(bg.h.toFixed(1)) }
+  while (!reads(fill) && (dark ? fill.l + step > bg.l : fill.l + step < bg.l)) fill = { ...fill, l: Number((fill.l + step).toFixed(4)) }
+  return fill
+}
+
+function pins(theme: SchemeTheme, generatedWash: Oklch): string[] {
   const out: string[] = []
   const push = (name: string, value: string) => out.push(`  ${name}: ${value};`)
   NEUTRAL_ROLES.forEach((role, step) => push(`--dshx-tone-${step}`, theme.colours[role]))
+  // The selected-row wash keeps the generated lightness its edge and text are fitted to, in the theme's own selected
+  // hue: the generated wash is a fixed warm grey that read brown on a navy or teal theme.
+  const selected = PaletteMath.hexToOklch(theme.colours.selected)
+  push('--dshx-selected-wash', PaletteMath.toCss({ l: generatedWash.l, c: Math.min(selected.c, 0.03), h: selected.h }))
+  push('--dshx-prompt-fill', PaletteMath.toCss(promptFillOf(theme.colours)))
+  // The nav column is the theme's own panel colour (council round 6 A4 lifts only the generated dark palette).
+  push('--dshx-tone-nav', theme.colours.panel)
+  // Its Ready dot is its own success colour (council round 6 A6 lightens only the generated light palette's).
+  push('--dshx-ready-mark', theme.colours.success)
   push('--dshx-tone-accent', theme.colours.accent)
   push('--dshx-tone-accent-bg', rgba(theme.colours.accent, 0.14))
   push('--dshx-tone-accent-border', rgba(theme.colours.accent, 0.35))
@@ -315,6 +427,17 @@ function pins(theme: SchemeTheme): string[] {
     if (role === 'string') push('--shiki-token-string-expression', colour)
   }
   return out
+}
+
+/**
+ * The identity slots a scheme writes over styles.css (round eight): `--dshx-project-balanced-<n>` is slot n, and
+ * `--dshx-project-cool-<n>` the same six in the cool order, so every `project-tone-*` class, `ProjectMark` and swatch
+ * follows the theme.
+ */
+function identityPins(palette: IdentityTuple): string[] {
+  const balanced = palette.map((colour, slot) => `  --dshx-project-balanced-${slot}: ${colour};`)
+  const cool = COOL_ORDER.map((slot, n) => `  --dshx-project-cool-${n}: ${palette[slot]};`)
+  return [...balanced, ...cool]
 }
 
 /** The main workbench: the conversation and its tabs, never the sidebars, dialogs or the composer. */
@@ -634,6 +757,8 @@ function backdropCss(scope: string, theme: SchemeTheme, backdrop: Backdrop, scen
     // The turn rail: previous, its ticks and next on a slim, centred pill of that surface with a soft hairline, the
     // arrows always shown; the filter on its own round chip above it.
     '  --dshx-backdrop-rail-pad: 2px;',
+    // The pill is the track here: chat's resting 8% ink fill under the ticks steps aside (council round 34 B2).
+    '  --dshx-backdrop-rail-fill: transparent;',
     '  --dshx-backdrop-rail-gap: 4px;',
     '  --dshx-backdrop-rail-inset: 4px;',
     '  --dshx-backdrop-rail-align: center;',
@@ -732,7 +857,14 @@ function definitionCss(
     const theme = definition[scheme]
     if (theme === undefined) continue
     const selector = selectors[scheme]
-    parts.push([`${selector} {`, ...pins(theme), '}'].join('\n'))
+    const generatedWash = PaletteMath.palette({ ...baseInput(definition, scheme), scheme }).selectedWash
+    parts.push([`${selector} {`, ...pins(theme, generatedWash), '}'].join('\n'))
+    // The light block is guarded: these slots have no generated dark value to out-rank a light one in dark.
+    parts.push(
+      [`${scheme === 'light' ? `${selector}:not([data-ds-dark-theme])` : selector} {`, ...identityPins(IdentityDerivation.paletteOf(theme, scheme)), '}'].join(
+        '\n',
+      ),
+    )
     if (theme.backdrop !== undefined)
       parts.push(backdropCss(scheme === 'light' ? `${selector}:not([data-ds-dark-theme])` : selector, theme, theme.backdrop, scenes, reading))
   }
@@ -750,6 +882,7 @@ export class ThemeDefinitionModel {
   static readonly parse = parseDefinition
   static readonly contrastWarnings = contrastWarnings
   static readonly baseInput = baseInput
+  static readonly promptFillOf = promptFillOf
   static readonly css = definitionCss
   static readonly scenesOf = scenesOf
   static readonly veilMaterial = veilMaterial

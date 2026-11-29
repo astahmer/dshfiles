@@ -86,29 +86,27 @@ afterEach(() => {
 })
 
 describe('Network access preferences', () => {
-  it('offers only a LAN switch and keeps localhost enabled across LAN changes', async () => {
+  it('saves each change at once, as the rest of Settings does: no Save button', async () => {
     const base = initialSnapshot()
     const snapshot = { ...base, saved: { ...base.saved, bindAddress: '192.168.1.94' } }
     const { save } = mount(snapshot)
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
     expect(screen.queryByRole('switch', { name: 'Localhost access' })).toBeNull()
     expect(screen.getAllByRole('switch')).toHaveLength(1)
     fireEvent.click(screen.getByRole('switch', { name: 'LAN access' }))
-    expect(screen.getByRole('combobox', { name: 'LAN address' }).textContent).toContain('en0 · 192.168.1.94')
-    expect(screen.queryByRole('switch', { name: 'Localhost access' })).toBeNull()
-    expect(screen.getAllByRole('switch')).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(save.calls).toContainEqual({ lanEnabled: true, bindAddress: '192.168.1.94', localhostEnabled: true, port: 0, expectedRevision: 4 }),
     )
+    expect(screen.getByRole('combobox', { name: 'LAN address' }).textContent).toContain('en0 · 192.168.1.94')
+    await waitFor(() => expect(screen.getByText(networkEnglish.saved)).toBeTruthy())
     fireEvent.click(screen.getByRole('switch', { name: 'LAN access' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(save.calls.at(-1)).toEqual({ lanEnabled: false, bindAddress: '192.168.1.94', localhostEnabled: true, port: 0, expectedRevision: 5 }),
     )
   })
 
-  it('can save against an older Host without restoring its localhost opt-out', async () => {
+  it('folds the port under the kit Advanced control, not a native disclosure, and saves it when the field is left', async () => {
     const original = initialSnapshot()
     const snapshot = decodeNetworkSnapshot({
       ...original,
@@ -116,36 +114,39 @@ describe('Network access preferences', () => {
       active: { ...original.active, localhostEnabled: false },
     })
     const { save } = mount(snapshot)
-    expect(snapshot.active.localhostEnabled).toBe(false)
-    expect(screen.queryByRole('switch', { name: 'Localhost access' })).toBeNull()
-    fireEvent.change(screen.getByLabelText('Port'), { target: { value: '4321' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(document.querySelector('details')).toBeNull()
+    expect(screen.queryByLabelText('Port')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+    const port = screen.getByLabelText('Port')
+    fireEvent.change(port, { target: { value: '4321' } })
+    expect(save.calls).toEqual([])
+    fireEvent.blur(port)
     await waitFor(() =>
       expect(save.calls).toContainEqual({ lanEnabled: true, bindAddress: '192.168.1.94', localhostEnabled: true, port: 4321, expectedRevision: 4 }),
     )
   })
 
-  it('requires an explicit interface choice instead of exposing the first available network', async () => {
+  it('waits for an explicit interface choice instead of exposing the first available network', () => {
     const { save } = mount()
     fireEvent.click(screen.getByRole('switch', { name: 'LAN access' }))
     expect(screen.getByRole('combobox', { name: 'LAN address' }).textContent).toContain(networkEnglish.chooseAddress)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(screen.getByText(networkEnglish.addressRequired)).toBeTruthy())
+    expect(screen.queryByText(networkEnglish.addressRequired)).toBeNull()
     expect(save.calls).toEqual([])
   })
 
   it('retains a dirty draft and its revision when actual status refreshes', async () => {
     const snapshot = initialSnapshot()
     const { save, refresh } = mount(snapshot)
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
     fireEvent.change(screen.getByLabelText('Port'), { target: { value: '4321' } })
     refresh({ ...snapshot, revision: 9, saved: { ...snapshot.saved, port: 7777 }, active: { ...snapshot.active, port: 3200, urls: ['http://127.0.0.1:3200'] } })
     expect(screen.getByLabelText<HTMLInputElement>('Port').value).toBe('4321')
     expect(screen.getByText('http://127.0.0.1:3200')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.keyDown(screen.getByLabelText('Port'), { key: 'Enter' })
     await waitFor(() => expect(save.calls).toContainEqual({ ...snapshot.saved, port: 4321, expectedRevision: 4 }))
   })
 
-  it('shows an unavailable saved address and never silently chooses an available replacement', async () => {
+  it('shows an unavailable saved address and never silently chooses an available replacement', () => {
     const base = initialSnapshot()
     const snapshot = { ...base, saved: { ...base.saved, lanEnabled: true, bindAddress: '192.168.2.20' } }
     const { save } = mount(snapshot)
@@ -153,15 +154,14 @@ describe('Network access preferences', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'LAN access' }))
     fireEvent.click(screen.getByRole('switch', { name: 'LAN access' }))
     expect(screen.getByRole('combobox').textContent).toContain('192.168.2.20')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(screen.getByText('Choose an available LAN address before saving.')).toBeTruthy())
-    expect(save.calls).toEqual([])
+    expect(save.calls.every(call => !call.lanEnabled)).toBe(true)
   })
 
   it('rejects out-of-range port drafts without a Host write', async () => {
     const { save } = mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
     fireEvent.change(screen.getByLabelText('Port'), { target: { value: '65536' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.blur(screen.getByLabelText('Port'))
     await waitFor(() => expect(screen.getByText('Enter a whole number from 0 to 65535.')).toBeTruthy())
     expect(save.calls).toEqual([])
   })
@@ -169,7 +169,6 @@ describe('Network access preferences', () => {
   it('disables writes for unsupported launchers and shows actual status and CLI overrides', () => {
     const snapshot = initialSnapshot()
     mount({ ...snapshot, integration: 'unsupported', pendingRestart: true, cliOverrides: { host: '192.168.1.94', port: 3198 } })
-    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('switch', { name: 'LAN access' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByText(networkEnglish.cliOverride)).toBeTruthy()
     expect(screen.getByText(networkEnglish.pendingRestart)).toBeTruthy()
@@ -178,26 +177,28 @@ describe('Network access preferences', () => {
 
   it('keeps custom startup configurations read-only until offline wiring is updated', () => {
     mount({ ...initialSnapshot(), integration: 'needs-setup', writable: false })
-    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('switch', { name: 'LAN access' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByText(networkEnglish.setup)).toBeTruthy()
   })
 
   it('advances the form baseline only after a successful save', async () => {
     const { save } = mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
     fireEvent.change(screen.getByLabelText('Port'), { target: { value: '4321' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.blur(screen.getByLabelText('Port'))
     await waitFor(() => expect(screen.getByText(networkEnglish.saved)).toBeTruthy())
     expect(screen.getByLabelText<HTMLInputElement>('Port').value).toBe('4321')
     fireEvent.change(screen.getByLabelText('Port'), { target: { value: '4322' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.blur(screen.getByLabelText('Port'))
     await waitFor(() => expect(save.calls.at(-1)).toEqual({ lanEnabled: false, bindAddress: null, localhostEnabled: true, port: 4322, expectedRevision: 5 }))
   })
 
   it('keeps a failed save draft and displays the mutation failure', async () => {
     const { save } = mount()
     save.failNext(new Error('Network preferences changed; read them again.'))
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
     fireEvent.change(screen.getByLabelText('Port'), { target: { value: '4321' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.blur(screen.getByLabelText('Port'))
     await waitFor(() => expect(screen.getByText('Network preferences changed; read them again.')).toBeTruthy())
     expect(screen.getByLabelText<HTMLInputElement>('Port').value).toBe('4321')
     expect(screen.queryByText(networkEnglish.saved)).toBeNull()
@@ -212,13 +213,12 @@ describe('Network access preferences', () => {
     )
     await waitFor(() => expect(screen.getByText(networkEnglish.unavailable)).toBeTruthy())
     expect(screen.queryByRole('switch')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   })
 
   it('disables an existing form if a later Host query becomes unavailable', () => {
     const snapshot = initialSnapshot()
     const { refresh } = mount(snapshot)
     refresh(snapshot, true)
-    expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('switch', { name: 'LAN access' }).hasAttribute('disabled')).toBe(true)
   })
 })

@@ -86,6 +86,13 @@ const testFilesOf = directory => {
  * Whether the test imports its own package by name (which resolves to dist). A bare mention — a `packageId`, a
  * fixture label, a snapshot — does not need a build.
  */
+/**
+ * Whether a test names a build output path it may load: `./dist/…`, `${root}/dist/…`, `plugins/x/dist/…`. A literal that
+ * starts with `/` (`/Users/someone/…/dist/cli/bin.js`, `/pkg/dist/index.js`) is a machine-independent fixture string: a
+ * checked-in test cannot load an absolute path, so it neither needs a build nor makes a dependent test run.
+ */
+const namesDistPath = content => /['"`](?!\/)[^'"`\n]*\/dist\//u.test(content)
+
 const importsBuiltName = (content, name) =>
   new RegExp(`(?:from\\s*['"]|import\\(\\s*['"])${name.replace(/[.\\/]/gu, '\\$&')}(?:/[^'"]*)?['"]`, 'u').test(content)
 
@@ -98,8 +105,7 @@ const buildRequiredFor = ({ packages, sharedChecks }) => {
   for (const packageInfo of packages) {
     for (const testFile of testFilesOf(join(repositoryRoot, packageInfo.directory))) {
       const content = readFileSync(testFile, 'utf8')
-      if (/['"`][^'"`\n]*\/dist\//.test(content))
-        return { required: true, reason: `${packageInfo.name} test loads dist: ${relative(repositoryRoot, testFile)}` }
+      if (namesDistPath(content)) return { required: true, reason: `${packageInfo.name} test loads dist: ${relative(repositoryRoot, testFile)}` }
       if (importsBuiltName(content, packageInfo.name))
         return { required: true, reason: `${packageInfo.name} test imports its built package name: ${relative(repositoryRoot, testFile)}` }
     }
@@ -163,7 +169,7 @@ const reachesChangedPackage = (startFile, changedPackages) => {
 const bootsBuiltBundle = path => {
   const content = readFileSync(path, 'utf8')
   return (
-    /['"`][^'"`\n]*\/dist\//.test(content) ||
+    namesDistPath(content) ||
     /(spawnSync|spawn|execFileSync)\(\s*['"](dsh|node)['"]/.test(content) ||
     /(spawnSync|spawn|execFileSync)\(\s*process\.execPath/.test(content)
   )

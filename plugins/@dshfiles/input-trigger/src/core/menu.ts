@@ -151,6 +151,14 @@ const menuReduce: MenuReduce = (state, ev) => {
       const highlight = validHighlight(state.highlight, groups) ?? firstHighlight(groups)
       return { ...state, groups, highlight }
     }
+    case 'source-timeout': {
+      // Only a group still waiting without rows turns unavailable: a refinement keeps its previous rows on screen.
+      if (!state.open || ev.generation !== state.generation) return state
+      const idx = state.groups.findIndex(g => g.source === ev.source && g.status === 'pending' && g.items.length === 0)
+      if (idx < 0) return state
+      const groups = state.groups.map((g, i) => (i === idx ? { ...g, status: 'unavailable' as const, items: [] } : g))
+      return { ...state, groups }
+    }
     case 'source-failed': {
       if (!state.open || ev.generation !== state.generation) return state
       if (!state.groups.some(g => g.source === ev.source)) return state

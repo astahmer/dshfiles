@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ShellRenderSlot } from './native/slots.js'
 import { useObservable } from './native/use-observable.js'
 import type { PluginSettingsPage } from './plugin-settings.js'
-import type { GroupedEntries } from './settings-groups.js'
+import type { GroupedEntries, SettingsOriginFilter } from './settings-groups.js'
 import { SettingsTab, type SectionRow, type SettingsViewProps } from './settings-view.js'
 import type { FieldTarget } from './shell-machine.js'
 
@@ -29,6 +29,8 @@ export interface SettingsOpenRequest {
 interface SettingsHubRegistration {
   readonly visible: () => boolean
   readonly open: (request: SettingsOpenRequest) => void
+  /** A phone's Back: the hub forgets its category and shows its list again, as its own Back row does. */
+  readonly back: () => void
 }
 
 /**
@@ -62,6 +64,16 @@ export const createSettingsHubRouter = () => {
       hub.open(request)
       return true
     },
+    /**
+     * A phone top bar's Back (the navigation contract's `back()`): the visible hub returns to its list. False when no
+     * hub is visible, so the caller sends Back to the shell's own page instead.
+     */
+    back: (): boolean => {
+      const hub = [...hubs].find(candidate => candidate.visible())
+      if (hub === undefined) return false
+      hub.back()
+      return true
+    },
     /** The hub just became the Settings surface: hand it the request that could not be delivered earlier. */
     activate: (hub: SettingsHubRegistration): void => {
       if (!hubs.has(hub)) return
@@ -70,6 +82,29 @@ export const createSettingsHubRouter = () => {
     },
   }
 }
+
+/**
+ * The navigation contract's Back (a phone top bar's): a shown docked hub owns its category, so it goes there; with
+ * none shown, or none that takes it, the shell's own page forgets its category.
+ */
+export const settingsBack = (input: {
+  readonly hubShown: boolean
+  readonly router: Pick<ReturnType<typeof createSettingsHubRouter>, 'back'>
+  readonly pageBack: () => void
+}): void => {
+  if (input.hubShown && input.router.back()) return
+  input.pageBack()
+}
+
+/** What a shown Settings pane displays: its category, its search and its All / DSH / Plugins filter. */
+export interface SettingsHubShown {
+  readonly activeId: string | undefined
+  readonly query: string
+  readonly originFilter: SettingsOriginFilter
+}
+
+const NO_COLUMNS: ObservableSnapshot<number> = { getSnapshot: () => 0, subscribe: () => () => undefined }
+const NO_ORIGIN_FILTER: ObservableSnapshot<SettingsOriginFilter> = { getSnapshot: () => 'all', subscribe: () => () => undefined }
 
 /**
  * The Settings page as a free-docking pane, with navigation and search owned by this pane rather than the shell actor.
@@ -81,6 +116,14 @@ export const createSettingsWorkbenchHub = (sources: {
   readonly initial?: () => SettingsOpenRequest
   readonly view: (input: SettingsWorkbenchHubInput) => Omit<SettingsViewProps, 'onClose'>
   readonly closeSettings: () => void
+  /** How many side columns draw the category list now (council round 4 B1): above 0 the pane drops its own. */
+  readonly columns?: ObservableSnapshot<number> | undefined
+  /** How many phone top bars name the category and carry Back now: above 0 the pane drops its own Back row. */
+  readonly phoneBars?: ObservableSnapshot<number> | undefined
+  /** The shown pane's category and query, so the column marks and counts what this pane shows; undefined once hidden. */
+  readonly report?: ((shown: SettingsHubShown | undefined) => void) | undefined
+  /** The shell's source filter, which the side column also sets; absent, the pane keeps its own. */
+  readonly originFilter?: { readonly observable: ObservableSnapshot<SettingsOriginFilter>; readonly set: (next: SettingsOriginFilter) => void } | undefined
 }): WorkbenchPanelDefinition['component'] =>
   function SettingsWorkbenchHub(props) {
     const groups = useObservable(sources.groups)
@@ -89,9 +132,19 @@ export const createSettingsWorkbenchHub = (sources: {
     const [field, setField] = useState(initial?.field)
     const [target, setTarget] = useState(initial?.target)
     const [query, setQuery] = useState(initial?.query ?? '')
+    // The shell's source filter when it lends one (the side column sets it too), else the pane's own.
+    const [ownOriginFilter, setOwnOriginFilter] = useState<SettingsOriginFilter>('all')
+    const sharedOriginFilter = useObservable(sources.originFilter?.observable ?? NO_ORIGIN_FILTER)
+    const originFilter = sources.originFilter === undefined ? ownOriginFilter : sharedOriginFilter
+    const setOriginFilter = sources.originFilter?.set ?? setOwnOriginFilter
     const visible = useRef(props.visible !== false)
     visible.current = props.visible !== false
     const [host, setHost] = useState<HTMLDivElement | null>(null)
+    const back = (): void => {
+      setActiveId(undefined)
+      setField(undefined)
+      setTarget(undefined)
+    }
     const select = (id: string): void => {
       setActiveId(id)
       setField(undefined)
@@ -100,6 +153,7 @@ export const createSettingsWorkbenchHub = (sources: {
     }
     const [hub] = useState<SettingsHubRegistration>(() => ({
       visible: () => visible.current,
+      back,
       open: request => {
         if (request.field !== undefined) setActiveId(request.field.sectionId)
         else if (request.sectionId !== undefined) setActiveId(request.sectionId)
@@ -114,6 +168,14 @@ export const createSettingsWorkbenchHub = (sources: {
       if (shown) sources.router.activate(hub)
     }, [shown, hub])
     const close = props.onClose ?? sources.closeSettings
+    const columnNavigation = useObservable(sources.columns ?? NO_COLUMNS) > 0
+    const phoneBar = useObservable(sources.phoneBars ?? NO_COLUMNS) > 0
+    const report = sources.report
+    useEffect(() => {
+      if (!shown || report === undefined) return
+      report({ activeId, query, originFilter })
+      return () => report(undefined)
+    }, [shown, activeId, query, originFilter, report])
     const view = sources.view({ groups, activeId, field, query })
     const owner: SettingsSectionOwnerProps & {
       readonly openSection: (sectionId: string) => void
@@ -137,16 +199,24 @@ export const createSettingsWorkbenchHub = (sources: {
         {host !== null && (
           <SettingsTab
             {...view}
+            columnNavigation={columnNavigation}
             host={host}
+            phoneBar={phoneBar}
             sectionOwner={owner}
             sectionTarget={target}
             onReveal={entry => {
               select(entry.sectionId)
               setTarget(entry.target)
             }}
-            onClose={close}
+            // A docked hub always sits in a pane whose tab closes it (and a phone shows Back above it): a header × would
+            // be a second control for the same thing. Sections still get `close` through their owner.
+            onClose={undefined}
             onSelect={select}
+            // A phone's Back returns this pane to its category list (round five B6).
+            onBack={back}
             onSearch={setQuery}
+            onOriginFilter={setOriginFilter}
+            originFilter={originFilter}
           />
         )}
       </div>

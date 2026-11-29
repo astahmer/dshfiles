@@ -1,6 +1,7 @@
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomainPlugin from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
+import type { AskUserQuestionAnswer, AskUserQuestionRequest } from '@deepseek-ai/dsh-user-questions'
 import { createTestHost } from '@dshfiles/dshx/testing'
 import { describe, expect, it } from '@effect/vitest'
 import { Effect, Fiber, Schedule, Schema } from 'effect'
@@ -77,7 +78,7 @@ const mountedQuestions = Effect.gen(function* () {
     await host.ctx.plugin(StorageDomainPlugin, { backend: 'json' })
   })
   yield* Effect.promise(() => host.mount(plugin, { packageId: '@dshfiles/agent-questions' }))
-  return { root, child, parentNotices }
+  return { root, child, parentNotices, host }
 })
 
 const resultText = (result: unknown): string => (typeof result === 'string' ? result : JSON.stringify(result))
@@ -104,6 +105,38 @@ describe('agent-questions Host tools', () => {
       'timeoutMs',
     ])
   })
+
+  it.live('answers a form still open on screen through one waterfall answerer that validates like the card', () =>
+    Effect.gen(function* () {
+      const { root, host } = yield* mountedQuestions
+      let answerCard: (answer: AskUserQuestionAnswer) => void = () => undefined
+      const card = new Promise<AskUserQuestionAnswer>(resolve => {
+        answerCard = resolve
+      })
+      // SAFETY: a test request: the answerer reads only its questions, the timed call identity and the owning agent id.
+      const request = {
+        questions: [{ id: 'layout', question: 'Which layout?', options: [{ label: 'Grouped' }, { label: 'Flat' }] }],
+        wait: { callId: 'call-open' },
+        agent: { id: root.id },
+      } as unknown as AskUserQuestionRequest
+      const asked = host.ctx.waterfall('user-questions/request', request, () => card)
+      const answer = (selected: string) =>
+        runTool({
+          name: 'answer_thread_question',
+          callId: `answer-${selected}`,
+          agent: root,
+          args: { sessionId: root.id, callId: 'call-open', answers: [{ id: 'layout', selected: [selected] }] },
+        }).pipe(Effect.map(resultText))
+      yield* Effect.yieldNow
+
+      expect(yield* answer('Diagonal')).toContain('"status":"refused"')
+      expect(yield* answer('Flat')).toContain('"status":"answered-open-form"')
+      expect(yield* Effect.promise(() => asked)).toEqual({ answers: [{ id: 'layout', selected: ['Flat'] }] })
+      expect(request.signal?.aborted).toBe(true)
+      expect(yield* answer('Flat')).toContain('"status":"not-continued"')
+      answerCard({ answers: [] })
+    }),
+  )
 
   it.live('lets a child ask, the parent list and answer, and the child read the answer', () =>
     Effect.gen(function* () {

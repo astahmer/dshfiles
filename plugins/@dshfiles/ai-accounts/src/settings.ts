@@ -74,8 +74,8 @@ export const aiAccountsSettings = defineSettings({
     showQuotaRetryChoice: Schema.boolean().default(true),
     vibe: Schema.object({
       acpApprovalPolicy: Schema.union([
-        Schema.const('session').description('Follow the calling session: reads and full access run, other writes ask'),
-        Schema.const('ask').description('Ask the calling DSH session before every Vibe builtin, reads included'),
+        Schema.const('session').description('Follow the calling thread: reads and full access run, other writes ask'),
+        Schema.const('ask').description('Ask the calling DSH thread before every Vibe builtin, reads included'),
       ])
         .default('session')
         .description('Vibe builtin approvals'),
@@ -102,7 +102,7 @@ export const aiAccountsSettings = defineSettings({
     /** Warn in the composer before a message re-sends a long idle thread's whole prompt past its provider's cache lifetime. */
     idleCacheWarning: Schema.boolean().default(false),
     /** Prompt tokens below which the idle-cache warning stays quiet. */
-    idleCacheMinTokens: Schema.natural().max(10_000_000).default(50_000),
+    idleCacheMinTokens: Schema.natural().extra('title', 'Idle cache minimum tokens').max(10_000_000).default(50_000),
     /** `provider/model` or `provider/*` → prompt-cache lifetime in minutes, e.g. 60 for a provider whose profile sets `cacheRetention: long`. */
     promptCacheMinutes: Schema.dict(Schema.natural().min(1).max(10_080)).default({}),
     /** `provider/model` or `provider/*` → pi-ai prompt-cache retention. Unset preserves the provider default. */

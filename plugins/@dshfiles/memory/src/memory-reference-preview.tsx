@@ -178,16 +178,10 @@ const NotePreview = (props: {
   const versions = history.data ?? []
   return (
     <Tabs value={tab} onValueChange={setTab} className="dshx:flex dshx:flex-col dshx:gap-3">
-      <TabsList aria-label="Memory preview views" className="dshx:h-7 dshx:w-fit dshx:bg-muted/60">
-        <TabsTrigger value="details" className="dshx:text-2xs">
-          Details
-        </TabsTrigger>
-        <TabsTrigger value="related" className="dshx:text-2xs">
-          Related{relatedNotes.length === 0 ? '' : ` (${String(relatedNotes.length)})`}
-        </TabsTrigger>
-        <TabsTrigger value="history" className="dshx:text-2xs">
-          History{versions.length <= 1 ? '' : ` (${String(versions.length)})`}
-        </TabsTrigger>
+      <TabsList aria-label="Memory preview views" className="dshx:w-fit">
+        <TabsTrigger value="details">Details</TabsTrigger>
+        <TabsTrigger value="related">Related{relatedNotes.length === 0 ? '' : ` (${String(relatedNotes.length)})`}</TabsTrigger>
+        <TabsTrigger value="history">History{versions.length <= 1 ? '' : ` (${String(versions.length)})`}</TabsTrigger>
       </TabsList>
       <TabsContent value="details">
         <NoteCard note={props.note} onOpenThread={props.onOpenThread} />
@@ -427,7 +421,7 @@ export const MemoryReferencePreview = (props: {
         ) : null}
         {preview.isError ? (
           <p role="alert" className="dshx:text-xs dshx:text-destructive">
-            {errorMessage(preview.error, 'This memory is unavailable; it may have been forgotten. Search Memory for it instead.')}
+            {errorMessage(preview.error, 'This memory is gone, perhaps forgotten. Search Memory for it instead.')}
           </p>
         ) : null}
         {card?.kind === 'note' ? (

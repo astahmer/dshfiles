@@ -16,7 +16,7 @@ import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type {} from '@deepseek-ai/dsh-token-meter/client'
 import type {} from '@dshfiles/session-controller/draft-client'
 import { Service } from '@deepseek-ai/cordis'
-import { createRegisteredApiClient } from '@dshfiles/dshx/client'
+import { appDialogs, createRegisteredApiClient } from '@dshfiles/dshx/client'
 import { Option } from 'effect'
 import * as Schema from 'effect/Schema'
 import type { Context } from '@deepseek-ai/cordis'
@@ -25,7 +25,7 @@ import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/typ
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values'
 import { ModelCatalogDirectory } from './catalog.ts'
-import { ModelDirectory } from './directory.ts'
+import { ModelDirectory, type HandoffChoice, type HandoffQuestion } from './directory.ts'
 
 /** Live mutable state in one holder (service methods run behind the caller-ctx tracker). */
 interface LiveState {
@@ -56,6 +56,27 @@ const isConnected = (ctx: Context): boolean => {
   const connection = Schema.decodeUnknownOption(connectionGenerationSchema)(ctx.get('connection'))
   if (Option.isNone(connection)) return true
   return connection.value.interactions === 'none' || connection.value.generation.getSnapshot() !== undefined
+}
+
+const tokens = (count: number): string =>
+  count >= 1_000_000 ? `${String(Number((count / 1_000_000).toFixed(1)))}M` : `${String(Math.round(count / 1_000))}k`
+
+/** Asks in the app's dialog; Escape and an outside click cancel, so a stray dismissal never compacts. */
+const askHandoff = async (question: HandoffQuestion): Promise<HandoffChoice> => {
+  const overflows = question.projectedTokens > question.targetContextWindow
+  const answer = await appDialogs.decide({
+    title: `Compact before switching to ${question.targetName}?`,
+    description: [
+      `This thread holds about ${tokens(question.projectedTokens)} tokens; ${question.targetName} fits ${tokens(question.targetContextWindow)}.`,
+      `Compacting now lets ${question.currentName} summarize the older turns. It can't be undone.`,
+      overflows
+        ? `Switch only leaves that to ${question.targetName}, which can't read the whole thread.`
+        : 'Switch only leaves it to the next message.',
+    ].join(' '),
+    confirm: 'Compact and switch',
+    alternative: 'Switch only',
+  })
+  return answer === 'confirm' ? 'compact' : answer === 'alternative' ? 'switch' : 'cancel'
 }
 
 /** The `ctx.modelDirectories` session model-selection service. */
@@ -130,6 +151,7 @@ export class ModelDirectoryResolver extends Service {
         if (result.value.result.kind === 'error') throw new Error(result.value.result.text ?? 'Compaction failed.')
         return true
       },
+      askHandoff,
       (name, attributes) => this.ctx.get('productAnalytics')?.track(name, attributes),
       this.ctx.sessionDrafts,
     )

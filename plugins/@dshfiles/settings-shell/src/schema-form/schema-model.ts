@@ -33,7 +33,7 @@ const choiceText = (description: string, value: JsonPrimitive): ChoiceText => {
   const separator = description.indexOf(': ')
   if (separator > 0 && separator <= MAX_CHOICE_LABEL) return { label: description.slice(0, separator), detail: description.slice(separator + 2) }
   if (description !== '' && description.length <= MAX_CHOICE_LABEL) return { label: description, detail: '' }
-  return { label: String(value), detail: description }
+  return { label: humanizeChoice(value), detail: description }
 }
 
 /** Controls a list item or a record value can use: one value per row. */
@@ -44,20 +44,49 @@ export interface NumberControl {
   min?: number
   max?: number
   step?: number
+  /** The unit the control shows beside the number. */
   unit?: string
+  /**
+   * How many stored units one shown unit holds (stored = shown × factor), when the control shows a larger unit than
+   * the key stores: `streamIdleTimeoutMs` 300000 shows as 300 s. `min`, `max` and `step` stay in stored units.
+   */
+  factor?: number
 }
+
+/**
+ * A text field whose value names something in the model catalog: `role('model-provider')` a provider id,
+ * `role('model', { provider: 'triageProvider' })` a model id, of the provider its sibling field names when given.
+ */
+export type CatalogRole = { readonly kind: 'provider' } | { readonly kind: 'model'; readonly providerKey?: string }
 
 export type ScalarControl =
   | { readonly kind: 'boolean' }
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
   | NumberControl
-  | { readonly kind: 'text'; readonly multiline: boolean; readonly secretReference?: true }
+  | { readonly kind: 'text'; readonly multiline: boolean; readonly secretReference?: true; readonly catalog?: CatalogRole }
+
+/** One labelled field of an item in a list of objects (a Policies rule's Name, Tool, Match). */
+export interface ItemField {
+  readonly key: string
+  readonly title: string
+  readonly description: string
+  readonly control: ScalarControl
+  readonly defaultValue: JsonValue | undefined
+}
 
 export type SettingControl =
   | ScalarControl
   | { readonly kind: 'list'; readonly item: ScalarControl }
   | { readonly kind: 'record'; readonly value: ScalarControl }
-  | { readonly kind: 'json' }
+  /** A list of flat objects: each item a card of labelled fields, added and removed one at a time. */
+  | { readonly kind: 'objects'; readonly fields: readonly ItemField[] }
+  | { readonly kind: 'json'; readonly shape?: JsonShape }
+
+/** What the schema says a JSON-edited value is at its top level: a list in `[ ]` or an object in `{ }`. */
+export type JsonShape = 'list' | 'object'
+
+/** A JSON draft as typed: the value to save, or why it cannot be saved. */
+export type JsonDraft = { readonly ok: true; readonly value: JsonValue } | { readonly ok: false; readonly reason: 'syntax' | JsonShape }
 
 export interface SettingField {
   readonly key: string
@@ -70,6 +99,11 @@ export interface SettingField {
   readonly groups: readonly string[]
   /** The schema default, when it declares one. */
   readonly defaultValue: JsonValue | undefined
+  /**
+   * The schema folds this setting away (`.collapse()` on the field or on an object that holds it): a developer or
+   * diagnostic knob. The form draws it under "Advanced", closed, so it does not sit level with everyday settings.
+   */
+  readonly advanced: boolean
 }
 
 /** Picks the reader's language out of a schemastery description (a string, or `{ en, zh, … }`). */
@@ -92,6 +126,7 @@ const nodeSchema = Schema.Struct({
 type SchemaNode = typeof nodeSchema.Type & { readonly meta: Readonly<Record<string, JsonValue>> }
 const envelopeSchema = Schema.Struct({ uid: Schema.Number.check(Schema.isInt()), refs: Schema.Record(Schema.String, jsonValueSchema) })
 const primitiveSchema = Schema.Union([Schema.String, Schema.Number, Schema.Boolean, Schema.Null])
+const roleExtraSchema = Schema.Struct({ provider: Schema.optionalKey(Schema.String) })
 const numberMeta = Schema.Struct({ min: Schema.optionalKey(Schema.Number), max: Schema.optionalKey(Schema.Number), step: Schema.optionalKey(Schema.Number) })
 
 interface Walk {
@@ -115,14 +150,41 @@ const resolve = (walk: Walk, reference: JsonValue | undefined): SchemaNode | und
   return node === undefined ? undefined : { ...node, meta: node.meta ?? {} }
 }
 
-/** `maxTabs` → "Max tabs", `archive-undo` → "Archive undo". */
-const humanizeKey = (key: string): string => {
+/** Words a sentence-cased label keeps in their own case. */
+const ACRONYMS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    api: 'API',
+    cdp: 'CDP',
+    cpu: 'CPU',
+    dsh: 'DSH',
+    github: 'GitHub',
+    http: 'HTTP',
+    id: 'ID',
+    json: 'JSON',
+    mcp: 'MCP',
+    ram: 'RAM',
+    ui: 'UI',
+    url: 'URL',
+  }),
+)
+
+/** `maxTabs` → "Max tabs", `archive-undo` → "Archive undo", `baseURL` → "Base URL". */
+function humanizeKey(key: string): string {
   const words = key
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/[-_.]+/g, ' ')
     .trim()
     .toLowerCase()
+    .split(' ')
+    .map(word => ACRONYMS.get(word) ?? word)
+    .join(' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** A choice the schema did not label: its value in words (`api-key` → "API key"), "None" for no value. */
+function humanizeChoice(value: JsonPrimitive): string {
+  if (value === null || value === '') return 'None'
+  return typeof value === 'string' ? humanizeKey(value) || value : String(value)
 }
 
 const UNIT_SUFFIXES: readonly (readonly [RegExp, string])[] = [
@@ -138,8 +200,61 @@ const UNIT_SUFFIXES: readonly (readonly [RegExp, string])[] = [
   [/(Percent|Pct)$/, '%'],
 ]
 
+/** A size named inside the key rather than at its end (`imageOffloadByteQuantum`). */
+const BYTES_WORD = /Bytes?(?=[A-Z])/
+
 /** The unit a numeric key spells out (`idleMinutes` → "min"), or undefined. */
-const unitOfKey = (key: string): string | undefined => UNIT_SUFFIXES.find(([pattern]) => pattern.test(key))?.[1]
+const unitOfKey = (key: string): string | undefined => UNIT_SUFFIXES.find(([pattern]) => pattern.test(key))?.[1] ?? (BYTES_WORD.test(key) ? 'bytes' : undefined)
+
+/** The key without the unit its control shows (`streamIdleTimeoutMs` → `streamIdleTimeout`); a key that is only a unit stays. */
+const withoutUnitSuffix = (key: string): string => {
+  const suffix = UNIT_SUFFIXES.find(([pattern]) => pattern.test(key))?.[0]
+  const rest = suffix === undefined ? key : key.replace(suffix, '')
+  return rest === '' ? key : rest
+}
+
+/** A number of four or more digits is hard to judge: it climbs to the next unit. */
+const READABLE_BELOW = 1000
+const TIME_LADDER: readonly (readonly [unit: string, perPrevious: number])[] = [
+  ['ms', 1],
+  ['s', 1000],
+  ['min', 60],
+  ['h', 60],
+  ['days', 24],
+]
+const SIZE_UNITS = ['bytes', 'KB', 'MB', 'GB'] as const
+
+interface ReadableUnit {
+  readonly unit: string
+  readonly factor: number
+}
+
+/**
+ * The unit a duration or size reads well in, chosen from the schema default so it never changes while a value is
+ * edited: 300000 ms shows as 300 s, 134217728 bytes as 128 MB, 5000000 bytes as 5 MB. A default that does not divide
+ * evenly (800 ms, 1600 bytes) or is zero keeps the unit of its key. Sizes divide by 1024 when the default is a
+ * multiple of it, by 1000 otherwise, which is what the default's author meant by "MB".
+ */
+const readableUnit = (unit: string, defaultValue: JsonValue | undefined): ReadableUnit => {
+  const sizeAt = SIZE_UNITS.findIndex(candidate => candidate === unit)
+  const timeAt = TIME_LADDER.findIndex(([candidate]) => candidate === unit)
+  if (typeof defaultValue !== 'number' || !Number.isInteger(defaultValue) || defaultValue <= 0 || (sizeAt === -1 && timeAt === -1)) return { unit, factor: 1 }
+  const sizeStep = defaultValue % 1024 === 0 ? 1024 : 1000
+  const next = (index: number): readonly [string, number] | undefined => {
+    if (sizeAt === -1) return TIME_LADDER[index + 1]
+    const larger = SIZE_UNITS[index + 1]
+    return larger === undefined ? undefined : [larger, sizeStep]
+  }
+  let index = sizeAt === -1 ? timeAt : sizeAt
+  let shown = defaultValue
+  let readable: ReadableUnit = { unit, factor: 1 }
+  for (let step = next(index); step !== undefined && shown >= READABLE_BELOW && shown % step[1] === 0; step = next(index)) {
+    shown /= step[1]
+    index += 1
+    readable = { unit: step[0], factor: readable.factor * step[1] }
+  }
+  return readable
+}
 
 const choiceOptions = (walk: Walk, node: SchemaNode): readonly ChoiceOption[] | undefined => {
   if (node.type === 'const') {
@@ -161,21 +276,53 @@ const scalarControl = (walk: Walk, node: SchemaNode, key: string): ScalarControl
   if (node.type === 'boolean') return { kind: 'boolean' }
   if (node.type === 'string') {
     if (node.meta.role === 'secret-ref') return { kind: 'text', multiline: false, secretReference: true }
+    if (node.meta.role === 'model-provider') return { kind: 'text', multiline: false, catalog: { kind: 'provider' } }
+    if (node.meta.role === 'model') {
+      const providerKey = decoded(roleExtraSchema, node.meta.extra)?.provider
+      return { kind: 'text', multiline: false, catalog: providerKey === undefined ? { kind: 'model' } : { kind: 'model', providerKey } }
+    }
     return { kind: 'text', multiline: node.meta.role === 'textarea' }
   }
   if (node.type === 'number' || node.type === 'natural' || node.type === 'percent') {
     const bounds = decoded(numberMeta, node.meta) ?? {}
     const percent = node.type === 'percent' || (node.meta.role === 'slider' && bounds.min === 0 && bounds.max === 1)
-    const unit = percent ? '%' : unitOfKey(key)
+    const keyUnit = percent ? '%' : unitOfKey(key)
+    const readable = keyUnit === undefined ? undefined : readableUnit(keyUnit, node.meta.default)
     const control: NumberControl = { kind: 'number', percent }
     if (bounds.min !== undefined) control.min = bounds.min
     if (bounds.max !== undefined) control.max = bounds.max
     if (bounds.step !== undefined) control.step = bounds.step
-    if (unit !== undefined) control.unit = unit
+    if (readable !== undefined) control.unit = readable.unit
+    if (readable !== undefined && readable.factor !== 1) control.factor = readable.factor
     return control
   }
   const options = choiceOptions(walk, node)
   return options === undefined ? undefined : { kind: 'choice', options }
+}
+
+/** The label a schema node carries itself (`.extra('title', …)`, or `label`), else its key in words. */
+const authoredTitleOf = (walk: Walk, node: SchemaNode): string => walk.text(node.meta.title) || walk.text(node.meta.label)
+
+/** The fields of a flat object an item editor can draw, or undefined when one of them needs more than one control. */
+const itemFields = (walk: Walk, node: SchemaNode): readonly ItemField[] | undefined => {
+  if (node.type !== 'object' || node.dict === undefined) return undefined
+  const fields: ItemField[] = []
+  for (const [key, reference] of Object.entries(node.dict)) {
+    const child = resolve(walk, reference)
+    if (child === undefined) return undefined
+    if (child.meta.hidden === true) continue
+    const control = scalarControl(walk, child, key)
+    if (control === undefined || child.meta.role === 'secret') return undefined
+    const showsUnit = control.kind === 'number' && control.unit !== undefined
+    fields.push({
+      key,
+      title: authoredTitleOf(walk, child) || humanizeKey(showsUnit ? withoutUnitSuffix(key) : key),
+      description: walk.text(child.meta.description),
+      control,
+      defaultValue: child.meta.default,
+    })
+  }
+  return fields.length === 0 ? undefined : fields
 }
 
 const controlOf = (walk: Walk, node: SchemaNode, key: string): SettingControl => {
@@ -185,7 +332,11 @@ const controlOf = (walk: Walk, node: SchemaNode, key: string): SettingControl =>
     const inner = node.inner === undefined ? undefined : resolve(walk, node.inner)
     const item = inner === undefined ? undefined : scalarControl(walk, inner, key)
     if (item !== undefined && !(item.kind === 'text' && item.multiline)) return node.type === 'array' ? { kind: 'list', item } : { kind: 'record', value: item }
+    const fields = node.type === 'array' && inner !== undefined ? itemFields(walk, inner) : undefined
+    if (fields !== undefined) return { kind: 'objects', fields }
   }
+  if (node.type === 'array' || node.type === 'tuple') return { kind: 'json', shape: 'list' }
+  if (node.type === 'dict' || node.type === 'object') return { kind: 'json', shape: 'object' }
   return { kind: 'json' }
 }
 
@@ -195,23 +346,29 @@ const isSecret = (walk: Walk, path: readonly string[]): boolean =>
     return shared > 0 && secret.slice(0, shared).every((segment, index) => path[index] === segment)
   })
 
-const collect = (walk: Walk, node: SchemaNode, path: readonly string[], groups: readonly string[], depth: number): SettingField[] => {
+const collect = (walk: Walk, node: SchemaNode, path: readonly string[], groups: readonly string[], depth: number, folded = false): SettingField[] => {
   if (depth > MAX_DEPTH || node.dict === undefined) return []
   return Object.entries(node.dict).flatMap(([key, reference]) => {
     const child = resolve(walk, reference)
     const fieldPath = [...path, key]
     if (child === undefined || child.meta.hidden === true || child.meta.role === 'secret' || isSecret(walk, fieldPath)) return []
-    const title = walk.text(child.meta.label) || walk.text(child.meta.title) || humanizeKey(key)
-    if (child.type === 'object' && child.dict !== undefined) return collect(walk, child, fieldPath, [...groups, title], depth + 1)
+    const authoredTitle = authoredTitleOf(walk, child)
+    if (child.type === 'object' && child.dict !== undefined) {
+      return collect(walk, child, fieldPath, [...groups, authoredTitle || humanizeKey(key)], depth + 1, folded || child.meta.collapse === true)
+    }
+    const control = controlOf(walk, child, key)
+    // The control shows the unit once; "Stream idle timeout ms … 300 s" would say it twice, and wrongly.
+    const showsUnit = control.kind === 'number' && control.unit !== undefined
     return [
       {
         key,
         path: fieldPath,
-        title,
+        title: authoredTitle || humanizeKey(showsUnit ? withoutUnitSuffix(key) : key),
         description: walk.text(child.meta.description),
-        control: controlOf(walk, child, key),
+        control,
         groups,
         defaultValue: child.meta.default,
+        advanced: folded || child.meta.collapse === true,
       },
     ]
   })
@@ -288,6 +445,19 @@ const parseJsonDraft = (text: string): JsonValue | undefined => {
   }
 }
 
+/** Checks a JSON draft against the shape its schema declares, so a list never saves as an object or a bare word. */
+const checkJsonDraft = (text: string, shape: JsonShape | undefined): JsonDraft => {
+  const value = parseJsonDraft(text)
+  if (value === undefined) return { ok: false, reason: 'syntax' }
+  if (shape === 'list' && !Array.isArray(value)) return { ok: false, reason: 'list' }
+  if (shape === 'object' && (typeof value !== 'object' || value === null || Array.isArray(value))) return { ok: false, reason: 'object' }
+  return { ok: true, value }
+}
+
+/** A new item of a list of objects: every field at its schema default, else its blank value. */
+const blankItem = (fields: readonly ItemField[]): JsonValue =>
+  Object.fromEntries(fields.map(field => [field.key, field.defaultValue === undefined ? blankValue(field.control) : field.defaultValue]))
+
 /** The value a new list item or record entry starts with. */
 const blankValue = (control: ScalarControl): JsonValue => {
   switch (control.kind) {
@@ -311,5 +481,7 @@ export class SettingsSchemaModel {
   static readonly valueAt = valueAt
   static readonly hasValueAt = hasValueAt
   static readonly parseJsonDraft = parseJsonDraft
+  static readonly checkJsonDraft = checkJsonDraft
   static readonly blankValue = blankValue
+  static readonly blankItem = blankItem
 }

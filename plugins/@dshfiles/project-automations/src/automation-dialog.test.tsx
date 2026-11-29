@@ -160,7 +160,9 @@ describe('automation form model', () => {
       base: 'feature',
     })
     // A thread posting into an existing one has no workspace of its own to choose.
-    expect(AutomationFormModel.toDraft({ ...base, checkout: 'own:feature', destinationKind: 'existing-thread', sessionId: 's' }, undefined).destination).toEqual({
+    expect(
+      AutomationFormModel.toDraft({ ...base, checkout: 'own:feature', destinationKind: 'existing-thread', sessionId: 's' }, undefined).destination,
+    ).toEqual({
       kind: 'existing-thread',
       sessionId: 's',
     })

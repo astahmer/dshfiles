@@ -71,7 +71,9 @@ const registryLayer = AgentsRegistry.layer.pipe(Layer.provide(Layer.merge(Storag
 export default DshxPlugin.make({
   name: '@dshfiles/agents',
   inject: ['storageDomain', 'workspaceRegistry'],
-  layer: Layer.mergeAll(delegationGuard, ToolAccessProviderLayer, SubagentAgentsProviderLayer, AgentPresets.layer, ToolCatalog.layer).pipe(Layer.provideMerge(registryLayer)),
+  layer: Layer.mergeAll(delegationGuard, ToolAccessProviderLayer, SubagentAgentsProviderLayer, AgentPresets.layer, ToolCatalog.layer).pipe(
+    Layer.provideMerge(registryLayer),
+  ),
   apis: [
     Api.bind(agentsApi, {
       list: () => AgentsRegistry.use(registry => registry.snapshot),

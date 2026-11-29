@@ -76,3 +76,22 @@ describe('ThreadTools.choices', () => {
     expect(ThreadTools.choices(agents, 'reviewer').map(row => row.handle)).toEqual(['reviewer', 'dsh', 'luna'])
   })
 })
+
+describe('ThreadTools.summary (round ten: plain words)', () => {
+  it('says who the thread runs as, why, and which tools it has, with no "Thread agent" or "now … tools" jargon', () => {
+    const own = ThreadTools.summary(ThreadTools.state(view({ handle: 'dsh', resolution: 'default' })))
+    expect(own).toEqual({ agent: 'Runs as @dsh, the default agent.', tools: "Has @dsh's tools." })
+    const preview = ThreadTools.summary(ThreadTools.state(view({ recorded: false })))
+    expect(preview.agent).toBe("Runs as @reviewer, the project's default agent (set at its next request).")
+  })
+
+  it('draws a kit icon on every choice and no agent emoji', async () => {
+    const { readFileSync } = await import('node:fs')
+    const control = readFileSync(new URL('thread-tools-control.tsx', import.meta.url), 'utf8')
+    expect(control).not.toContain('agent.glyph')
+    expect(control).not.toContain('Use the tools of')
+    expect(control).not.toContain('Thread agent')
+    expect(control).toContain('<BotIcon aria-hidden />')
+    expect(control).toContain('<LayersIcon aria-hidden />')
+  })
+})

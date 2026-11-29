@@ -28,9 +28,17 @@
       "types": "./src/thread-views.ts",
       "default": "./dist/thread-views.js"
     },
+    "./thread-view-details": {
+      "types": "./src/thread-view-details.ts",
+      "default": "./dist/thread-view-details.js"
+    },
     "./composer-send": {
       "types": "./src/composer-send.ts",
       "default": "./dist/composer-send.js"
+    },
+    "./agent-mention-tones": {
+      "types": "./src/agent-mention-tones.ts",
+      "default": "./dist/agent-mention-tones.js"
     },
     "./composer-more": {
       "types": "./src/composer-more.ts",

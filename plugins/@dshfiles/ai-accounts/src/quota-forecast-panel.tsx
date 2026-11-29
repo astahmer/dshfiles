@@ -91,7 +91,8 @@ export const QuotaForecastPanel = (props: { readonly onBack: () => void; readonl
         onValueChange: value => setView(value === 'pace' || value === 'table' || value === 'coverage' || value === 'handoff' ? value : 'forecast'),
         items: views,
       }}
-      bodyClassName="dshx:mx-auto dshx:w-full dshx:max-w-[1500px]"
+      // A data page: the kit's wide frame, not a private 1500px cap.
+      width="wide"
     >
       <UsageRefreshNotice failure={failure ?? UsageOverviewModel.staleSummary(usage)} onRetry={() => void refresh()} refreshing={refreshing} />
       {usage === null ? null : <UsageUpdatedAt readAt={UsageOverviewModel.oldestReadAt(usage)} />}

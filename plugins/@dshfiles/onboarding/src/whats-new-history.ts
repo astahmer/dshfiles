@@ -1,18 +1,20 @@
 import { Context, Duration, Effect, FileSystem, Layer, Path, Stream } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
-import type { CatalogPlugin } from './catalog-model.js'
+import type { CatalogFeature, CatalogPlugin } from './catalog-model.js'
 import { DshfilesCheckout } from './dshfiles-checkout.js'
 import { isMissingExecutable } from './github-auth.js'
 import { TtlCell } from './ttl-cell.js'
 import type { PackManagerSurface } from './plugin-manager-promise.js'
 import {
   COMMITS_URL,
+  DEFAULT_LIMIT as DEFAULT_WINDOW,
   FIELD,
   WhatsNewModel,
   type Upstream,
   type UpstreamTarget,
   type WhatsNew,
   type WhatsNewEntry,
+  type WhatsNewFeature,
   type WhatsNewInput,
 } from './whats-new-model.js'
 
@@ -20,6 +22,8 @@ const COMMAND_TIMEOUT = Duration.seconds(5)
 const LOCAL_SCAN = 400
 const UPSTREAM_SCAN = 100
 const UPSTREAM_KEEP = 50
+/** Plugins whose catalog baseline is read per refresh: one `file show` each, four at a time. */
+const BASELINE_PLUGINS = 12
 const READY_TTL = Duration.seconds(60)
 const FAILED_TTL = Duration.seconds(5)
 
@@ -40,6 +44,7 @@ type HistoryRead =
       readonly vcs: 'jj' | 'git'
       readonly bookmark: string | null
       readonly entries: readonly WhatsNewEntry[]
+      readonly features: readonly WhatsNewFeature[]
       readonly upstream: readonly Upstream[]
     }
   | { readonly state: 'unreadable'; readonly reason: string }
@@ -55,6 +60,8 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
   static readonly layerFrom = <Id extends string>(input: {
     readonly manager: () => PackManagerSurface<Id> | undefined
     readonly plugins: readonly CatalogPlugin[]
+    /** The generated catalog's features: what What's new names, in the catalog's words, instead of commit subjects. */
+    readonly features: readonly CatalogFeature[]
     readonly jjExecutable: string
     readonly gitExecutable: string
   }) =>
@@ -114,6 +121,33 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
           ]
         }
 
+        /**
+         * The features new in the window: each plugin with a feature commit is compared with its own
+         * `dshx.features.json` just before the oldest of those commits. A baseline that cannot be read skips its plugin.
+         */
+        const featuresSince = (input2: {
+          readonly entries: readonly WhatsNewEntry[]
+          readonly show: (commit: string, file: string) => Effect.Effect<CommandResult>
+        }) =>
+          Effect.gen(function* () {
+            const window = [...WhatsNewModel.featureWindow(input2.entries).entries()].slice(0, BASELINE_PLUGINS)
+            const reads = yield* Effect.forEach(
+              window,
+              ([plugin, span]) =>
+                input2.show(span.oldest, `plugins/@dshfiles/${plugin}/dshx.features.json`).pipe(Effect.map(result => [plugin, span, result] as const)),
+              { concurrency: 4 },
+            )
+            const baselines = new Map<string, ReadonlyMap<string, string>>()
+            const dates = new Map<string, string>()
+            for (const [plugin, span, result] of reads) {
+              const titles = result.kind === 'ok' ? WhatsNewModel.baselineTitles(result.stdout) : null
+              if (titles === null) continue
+              baselines.set(plugin, titles)
+              dates.set(plugin, span.newest)
+            }
+            return WhatsNewModel.featureChanges({ catalog: input.features, baselines, dates })
+          })
+
         const readJj = Effect.fnUntraced(function* (root: string) {
           const jj = (args: readonly string[]) => run({ executable: input.jjExecutable, args: [...JJ_FLAGS, ...args], cwd: root })
           const refs = yield* jj(['bookmark', 'list', '--all-remotes', '-T', JJ_REF_TEMPLATE])
@@ -130,13 +164,19 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
             { concurrency: 'unbounded' },
           )
           if (local.kind !== 'ok') return local
+          const entries = WhatsNewModel.parseLog({ output: local.stdout, owned })
+          const features = yield* featuresSince({
+            entries: entries.slice(0, DEFAULT_WINDOW),
+            show: (commit, file) => jj(['file', 'show', '-r', `first_parent(${commit})`, `root-file:"${file}"`]),
+          })
           return {
             kind: 'read',
             value: {
               state: 'ready',
               vcs: 'jj',
               bookmark,
-              entries: WhatsNewModel.parseLog({ output: local.stdout, owned }),
+              entries,
+              features,
               upstream: targets.flatMap((target, index) =>
                 upstreamOf({ target, result: remote[index] ?? { kind: 'missing' }, fetchCommand: `jj git fetch --remote ${target.remote}` }),
               ),
@@ -170,13 +210,16 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
             { concurrency: 'unbounded' },
           )
           if (local.kind !== 'ok') return local
+          const entries = WhatsNewModel.parseLog({ output: local.stdout, owned })
+          const features = yield* featuresSince({ entries: entries.slice(0, DEFAULT_WINDOW), show: (commit, file) => git(['show', `${commit}^:${file}`]) })
           return {
             kind: 'read',
             value: {
               state: 'ready',
               vcs: 'git',
               bookmark,
-              entries: WhatsNewModel.parseLog({ output: local.stdout, owned }),
+              entries,
+              features,
               upstream: targets.flatMap((target, index) =>
                 upstreamOf({ target, result: remote[index] ?? { kind: 'missing' }, fetchCommand: `git fetch ${target.remote}` }),
               ),
@@ -225,7 +268,7 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
         const plugins = (entries: readonly WhatsNewEntry[]) =>
           [...new Set(entries.map(entry => entry.plugin))].flatMap(name => {
             const plugin = pluginInfo.get(name)
-            return plugin === undefined ? [] : [{ name, description: plugin.description, features: plugin.features }]
+            return plugin === undefined ? [] : [{ name, description: plugin.description, features: plugin.features, ui: plugin.ui }]
           })
 
         const read = (request: WhatsNewInput): Effect.Effect<WhatsNew> =>
@@ -249,6 +292,7 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
               entries: slice.entries,
               more: slice.more,
               upstream,
+              features: request.plugin === undefined ? value.features : value.features.filter(feature => feature.plugin === request.plugin),
               plugins: plugins([...slice.entries, ...upstream.flatMap(target => target.entries)]),
               commitsUrl: COMMITS_URL,
             } as const

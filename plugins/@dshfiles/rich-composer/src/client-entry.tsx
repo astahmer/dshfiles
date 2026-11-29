@@ -2,6 +2,8 @@ import { Command, Composer, createApiClient, defineClient } from '@dshfiles/dshx
 import type { SettingsValue } from '@dshfiles/dshx/settings'
 import { ConversationScope } from '@dshfiles/workbench/conversation-header'
 import { PhoneMenuScope } from './phone-menu-scope.tsx'
+import { AgentChipTone } from './agent-chip-tone.ts'
+import { AgentMentionTones } from './agent-mention-tones.ts'
 import { agentWarmupApi } from './agent-warmup-api.ts'
 import type {} from './agent-warmup.ts'
 import { AgentPresetVisibility } from './agent-preset-visibility.ts'
@@ -20,11 +22,24 @@ import { ComposerSendPreparers } from './composer-send.ts'
 import { ComposerSendPipeline } from './composer-send-pipeline.ts'
 import { ComposerMoreMenu } from './composer-more-menu.tsx'
 import { ModeChip } from './mode-chip.tsx'
-import { ModeChipCatalog, type ModeChipHost } from './mode-chip-model.ts'
+import { ModeChipCatalog, ModeChipModel, type ModeChipHost } from './mode-chip-model.ts'
+import { RpcFailure } from './rpc-failure.ts'
+import { StagedAccess } from './staged-access.ts'
+import { threadHeaderMenuOf } from './thread-header-menu.ts'
+import { ThreadViewsModel } from './thread-views.ts'
+import { ThreadViewFacets } from './thread-view-facets.tsx'
+import { ThreadViewDetails } from './thread-view-details.ts'
+import { TRAJECTORY_VIEW_ID } from './native/view-selection.ts'
+import { FootprintsIcon } from '@dshfiles/plugin-ui/icons'
 
 type ComposerControls = SettingsValue<typeof composerControlsSettings.schema>
 
 const HiddenPermissionSelector = (): null => null
+
+/** Trajectory's guide glyph: the agent's steps. */
+const TrajectoryGlyph = (props: { readonly size?: number | undefined; readonly className?: string | undefined }) => (
+  <FootprintsIcon aria-hidden size={props.size ?? 18} strokeWidth={1.7} {...(props.className === undefined ? {} : { className: props.className })} />
+)
 const HiddenPlanChip = (): null => null
 
 export default defineClient({
@@ -32,11 +47,34 @@ export default defineClient({
   inject: [...inject, 'sessionDrafts'],
   setup(ctx, _decorate, metadata) {
     metadata?.plugin?.provide(PhoneThreadMenu, createPhoneThreadMenu())
+    // What each thread view says in the New tab chooser and "Choose a view" (thread-view-details.ts); Trajectory is the
+    // native view this composer fork hosts, so it describes it here.
+    const viewDetails = metadata?.plugin?.list(ThreadViewDetails)
+    if (viewDetails !== undefined) ctx.effect(() => ThreadViewFacets.bindDetails(viewDetails), 'rich-composer: thread view details')
+    metadata?.plugin?.add(ThreadViewDetails, {
+      viewId: TRAJECTORY_VIEW_ID,
+      description: () => "Every step this thread's agent took, as a timeline.",
+      icon: TrajectoryGlyph,
+    })
     metadata?.plugin?.provide(ConversationScope, { Scope: PhoneMenuScope })
     apply(ctx)
     const preparers = metadata?.plugin?.list(ComposerSendPreparers)
     if (preparers !== undefined) ctx.effect(() => ComposerSendPipeline.bind(() => preparers.get()), 'rich-composer: new-thread send preparers')
     metadata?.plugin?.provide(Composer, createComposerService(ctx))
+    // Agent mentions in a draft wear the colour the agent chose: one shared read from the first source an agent
+    // registry adds (agent-mention-tones.ts), the hashed slot without one.
+    const toneSources = metadata?.plugin?.list(AgentMentionTones)
+    if (toneSources !== undefined)
+      ctx.effect(() => AgentChipTone.install(async () => (await toneSources.get()[0]?.load()) ?? null), 'rich-composer: agent mention colours')
+    // The header's More actions as plain rows, for the thread menu that lists them (thread-views.ts): one `⋯` per header.
+    ctx.effect(
+      () =>
+        ThreadViewsModel.provideHeaderMenu(sessionId => {
+          const menus = ctx.get('contextMenus')
+          return menus === undefined ? undefined : threadHeaderMenuOf(menus.resolve({ kind: 'sessionHeader', value: { sessionId: SessionId(sessionId) } }))
+        }),
+      'rich-composer: thread header menu',
+    )
     // The composer's own keymap runs these chords (it knows the draft, the uploads and the IME); these rows only list
     // them in the ? sheet, so their run declines and the key goes on to the editor.
     for (const command of [
@@ -104,14 +142,16 @@ export default defineClient({
         onCatalogChanged: listener => remote.$on('permission-presets/catalog-changed', listener),
         run: async (sessionId, line) => {
           const result = await remote.commands.execute(SessionId(sessionId), line, [])
-          if (!result.ok) return `${result.error.message} (${result.error.code})`
-          return result.value === undefined ? `this Host has no ${line.split(' ')[0] ?? line} command` : null
+          if (!result.ok) return RpcFailure.sentence({ subject: 'Plan mode and file access', error: result.error })
+          return ModeChipModel.commandFailure(line, result.value)
         },
       }
       const catalog = new ModeChipCatalog(host)
       const Seat = (props: { readonly sessionId: string; readonly locked: boolean; readonly useProjection: UseProjection }) => (
         <ModeChip catalog={catalog} host={host} locked={props.locked} sessionId={props.sessionId} useProjection={props.useProjection} />
       )
+      // File access chosen on an unsent thread runs through the same command once its Host Session exists.
+      scope.effect(() => StagedAccess.bind(host.run), 'rich-composer: staged file access')
       scope.effect(() => {
         const disposeSeat = ctx.slots.register({ name: 'conversation.input.permission', priority: -1 }, Seat)
         // The native plan seat is a "Plan ×" exit button; the chip's Mode section replaces it. agent-plan still draws

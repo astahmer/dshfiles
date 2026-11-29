@@ -650,11 +650,18 @@ export const makeSubscriptionNoticeTracker = (input: {
 
     /**
      * Announce every question that stayed unanswered past its grace. One notice per question call, however long the
-     * thread then waits: a blocking form never ends its turn, so the turn end alone could not report it.
+     * thread then waits: a blocking form never ends its turn, so the turn end alone could not report it. The sweep runs
+     * every few seconds, so only a pass with a question due records a span.
      */
     const announceParkedQuestions = Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis
       const due = [...(yield* Ref.get(parked)).values()].filter(question => !question.announced && now - question.askedAt >= graceMs)
+      if (due.length === 0) return
+      yield* announceDue(now, due)
+    })
+
+    const announceDue = Effect.fn('thread subscription question sweep')(function* (now: number, due: ReadonlyArray<ParkedQuestion>) {
+      yield* Effect.annotateCurrentSpan({ 'thread_sidebar.questions.due': due.length })
       for (const question of due) {
         yield* Ref.update(parked, current => {
           const key = parkedKey(question.sessionId, question.callId)
@@ -670,7 +677,7 @@ export const makeSubscriptionNoticeTracker = (input: {
           woke,
         })
       }
-    }).pipe(Effect.withSpan('thread subscription question sweep'))
+    })
 
     /** Everything held for one subscriber leaves as one notice, minus pairs unsubscribed meanwhile. */
     const flush = (subscriberSessionId: string, mode: DeliveryMode) =>

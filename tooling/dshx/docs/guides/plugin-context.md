@@ -188,6 +188,10 @@ api.add(Exporter, { id: 'gist', title: 'Gist', run: upload })
 const exporters = api.list(Exporter) // Subscribable; useRegistry(Exporter) in React
 ```
 
+Each `add` and each withdrawal publishes the registry's whole list to its readers. A list you replace as a whole
+(a plugin's command palette rows) goes in as one batch: `api.addAll(Exporter, items)` publishes once, and its returned
+function (or the scope's end) withdraws every item with one more publish.
+
 ## Share an API: `defineContract`, `provide`, `use`
 
 ```ts
@@ -244,7 +248,7 @@ is no longer current.
 
 | Service                 | What                                                                                                                                                                                                                                                                               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api.dialogs`           | `confirm`, `alert`, `prompt`, `select` in the app's dialogs (`Dialogs` contract); plain browser dialogs while no provider runs                                                                                                                                                     |
+| `api.dialogs`           | `confirm`, `decide`, `alert`, `prompt`, `select` in the app's dialogs (`Dialogs` contract); plain browser dialogs while no provider runs; `appDialogs` outside a plugin context                                                                                                                                                   |
 | `api.toast.show(input)` | a toast through the `Toasts` contract; logged while no provider runs                                                                                                                                                                                                               |
 | `api.commands.run(id)`  | run a contributed `Command`, else a Host command; false when none can run; `api.commands.keys` is the live map of each command's effective keys                                                                                                                                    |
 | `api.layout`            | `panel` (selected main panel), `openPanel(id)`, `toggleSidebar()`; `side` is the right region of the session on screen (its native right pane, or the Workbench dock): live `expanded`, `open()`, `hide()`, `toggle()`, each false without a side region or a session on screen    |

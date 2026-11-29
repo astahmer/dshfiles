@@ -5,21 +5,10 @@
     {
       "id": "public-access-tunnel",
       "title": "Publish plugin routes through Cloudflare, Tailscale or a manual URL",
-      "summary": "One loopback router serves only the path prefixes Host plugins expose with a renewed lease (MCP events publishes /hooks) and a probe path; every other path is 404, so the DSH UI is never published. The provider the user picks in Settings › Public access publishes that router: a supervised cloudflared quick tunnel (URL read from its output), a cloudflared named tunnel (token from a secret reference, passed through the environment), tailscale funnel or serve --bg on 443/8443/10000 (removed again on stop), or a manual URL. Each URL is probed for the router's nonce; the status says ready, unverified or failed with the step that fixes it, and crashed tunnels restart with backoff.",
-      "reach": [
-        "click button \"Account menu\"",
-        "click menuitem \"Settings*\"",
-        "click button \"Public access\"",
-        "expect region \"Public access status\""
-      ],
-      "surfaces": [
-        "client",
-        "host",
-        "settings",
-        "integration",
-        "api",
-        "tool"
-      ],
+      "summary": "Publish the routes plugins expose, such as MCP event webhooks, through Cloudflare, Tailscale or your own URL.",
+      "details": "One loopback router serves only the path prefixes Host plugins expose with a renewed lease (MCP events publishes /hooks) and a probe path; every other path is 404, so the DSH UI is never published. The provider the user picks in Settings › Public access publishes that router: a supervised cloudflared quick tunnel (URL read from its output), a cloudflared named tunnel (token from a secret reference, passed through the environment), tailscale funnel or serve --bg on 443/8443/10000 (removed again on stop), or a manual URL. Each URL is probed for the router's nonce; the status says ready, unverified or failed with the step that fixes it, and crashed tunnels restart with backoff.",
+      "reach": ["click button \"Account menu\"", "click menuitem \"Settings*\"", "click button \"Public access\"", "expect region \"Public access status\""],
+      "surfaces": ["client", "host", "settings", "integration", "api", "tool"],
       "surface": "settingsSection",
       "destination": "settings",
       "currentSurface": "settings: Public access; tools public_access_status, public_access_restart",
@@ -28,27 +17,16 @@
           "key": "provider",
           "defaultValue": "\"off\"",
           "constraints": "off, cloudflare-quick, cloudflare-named, tailscale-funnel, tailscale-serve or manual.",
-          "coveredBy": [
-            "public-access.quick-tunnel",
-            "public-access.setup-hints"
-          ]
+          "coveredBy": ["public-access.quick-tunnel", "public-access.setup-hints"]
         },
         {
           "key": "port",
           "defaultValue": "8796",
           "constraints": "Loopback router port every provider forwards to; 0 picks a free port.",
-          "coveredBy": [
-            "public-access.router"
-          ]
+          "coveredBy": ["public-access.router"]
         }
       ],
-      "states": [
-        "off",
-        "starting",
-        "ready",
-        "unverified",
-        "failed"
-      ],
+      "states": ["off", "starting", "ready", "unverified", "failed"],
       "failureModes": [
         "A missing cloudflared or tailscale names the Nix package and the path setting to fix.",
         "Tailscale errors map to their fix: allow Funnel in the tailnet policy, set the operator, enable HTTPS, or run tailscale up.",

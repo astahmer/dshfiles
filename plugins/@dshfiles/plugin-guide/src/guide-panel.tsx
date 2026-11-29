@@ -13,6 +13,8 @@ import { useQuery } from '@dshfiles/plugin-ui/query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { pluginGuideApi } from './api.js'
 import { GUIDE_KINDS, KIND_LABEL, PluginGuide, RISK_LABEL, type GuideCatalog, type GuideEntry, type GuideKind } from './catalog-model.js'
+import { InlineCode } from './inline-code.js'
+import { BookOpenIcon } from '@dshfiles/plugin-ui/icons'
 
 const RISK_VARIANT = { additive: 'success', 'id-reuse-replaces': 'warning', replaces: 'warning', 'shell-owned': 'destructive' } as const
 
@@ -135,6 +137,10 @@ export const PluginGuidePanel = (props: PluginGuidePanelProps): ReactNode => {
   return (
     <main aria-label="Plugin guide" className="dshx-root dshx:h-full">
       <Page
+        // A catalog of every surface kind: the wide data frame keeps its kind filter on one row (round ten 10b).
+        width="wide"
+        mark={<BookOpenIcon />}
+        markTone="settings"
         scroll
         heading="Plugin guide"
         description="Where a DSH plugin can extend the app, what each surface adds or replaces, and where its contract is declared."
@@ -145,8 +151,8 @@ export const PluginGuidePanel = (props: PluginGuidePanelProps): ReactNode => {
             <AlertTitle>The guide catalog could not be read</AlertTitle>
             <AlertDescription>
               {isApiOwnerMissing(guide.error)
-                ? 'The Plugin Guide Host half is not running. Restart DSH after adding @dshfiles/plugin-guide to the profile.'
-                : 'Reload the page; if it keeps failing, rebuild @dshfiles/plugin-guide and restart DSH.'}
+                ? 'The plugin guide is not running. Enable it in Plugins, then restart DSH.'
+                : 'Reload the page. If it keeps failing, restart DSH.'}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -157,7 +163,9 @@ export const PluginGuidePanel = (props: PluginGuidePanelProps): ReactNode => {
             <AlertDescription>
               <ul className="dshx:flex dshx:flex-col dshx:gap-1">
                 {freshness.reasons.map(reason => (
-                  <li key={reason}>{reason}</li>
+                  <li key={reason}>
+                    <InlineCode text={reason} />
+                  </li>
                 ))}
               </ul>
             </AlertDescription>

@@ -1,9 +1,12 @@
 import { useApi } from '@dshfiles/dshx/client'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@dshfiles/plugin-ui/components/ui/collapsible'
 import { Combobox, type ComboboxOption } from '@dshfiles/plugin-ui/components/ui/combobox'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { Switch } from '@dshfiles/plugin-ui/components/ui/switch'
 import { fieldErrorMessages, revalidateLogic, useAppForm } from '@dshfiles/plugin-ui/form'
+import { ChevronRightIcon } from '@dshfiles/plugin-ui/icons'
+import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import * as Schema from 'effect/Schema'
 import { useId, useRef, useState, type ReactNode } from 'react'
@@ -21,19 +24,25 @@ const networkDraft = (preferences: NetworkForm) => ({
   port: String(preferences.port),
 })
 
+/** One setting in the Settings row grammar every section uses: its label and line on the left, the control on the right. */
 const Row = (props: { readonly label: string; readonly hint: string; readonly htmlFor: string; readonly children: ReactNode }): JSX.Element => (
-  <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-between dshx:gap-4 dshx:py-3">
-    <div className="dshx:min-w-0 dshx:flex-1">
-      <label className="dshx:text-sm dshx:font-medium" htmlFor={props.htmlFor}>
+  <div className="dshx:flex dshx:min-w-0 dshx:items-start dshx:justify-between dshx:gap-6 dshx:py-3.5 dshx:settings-row dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:gap-2">
+    <div className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-1">
+      <label className="dshx:settings-label" htmlFor={props.htmlFor}>
         {props.label}
       </label>
-      <p className="dshx:m-0 dshx:mt-1 dshx:text-xs dshx:text-muted-foreground">{props.hint}</p>
+      <p className="dshx:m-0 dshx:settings-description">{props.hint}</p>
     </div>
     {props.children}
   </div>
 )
 
-/** Status refreshes never replace this mounted form's draft or its optimistic-concurrency baseline. */
+/**
+ * Network access saves each change as it is made, as every other Settings section does: the switch, the address and the
+ * port (on Enter or when the field is left). Turning LAN access on waits for an address when none is chosen. A save is
+ * staged for the next launch; the current connection never changes. Status refreshes never replace this mounted form's
+ * draft or its optimistic-concurrency baseline.
+ */
 export const NetworkPreferences = (props: {
   readonly snapshot: NetworkSnapshot
   readonly t: NetworkTranslate
@@ -44,24 +53,24 @@ export const NetworkPreferences = (props: {
   const id = useId()
   const revision = useRef(snapshot.revision)
   const [initial, setInitial] = useState(() => networkDraft(snapshot.saved))
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const save = useMutation({ mutationFn: (input: NetworkSaveInput) => props.save(input) })
   const readOnly = !snapshot.writable || snapshot.integration !== 'managed' || props.unavailable === true
   const disabled = readOnly || save.isPending
+  const available = (address: string | null): boolean => snapshot.addresses.some(item => item.address === address)
   const draftSchema = Schema.Struct({
     lanEnabled: networkFormSchema.fields.lanEnabled,
     bindAddress: networkFormSchema.fields.bindAddress,
     port: Schema.String.check(Schema.makeFilter((value: string) => (/^\d+$/u.test(value) && Number(value) <= 65_535 ? undefined : t('invalidPort')))),
   }).check(
     Schema.makeFilter((value: { readonly lanEnabled: boolean; readonly bindAddress: string | null }) =>
-      value.lanEnabled && !snapshot.addresses.some(item => item.address === value.bindAddress)
-        ? { path: ['bindAddress'], issue: t('addressRequired') }
-        : undefined,
+      value.lanEnabled && !available(value.bindAddress) ? { path: ['bindAddress'], issue: t('addressRequired') } : undefined,
     ),
   )
   const draftValidator = Schema.toStandardSchemaV1(draftSchema)
   const form = useAppForm({
     defaultValues: initial,
-    validationLogic: revalidateLogic({ mode: 'blur', modeAfterSubmission: 'change' }),
+    validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     validators: { onDynamic: draftValidator },
     onSubmit: async ({ value, formApi }) => {
       try {
@@ -81,6 +90,9 @@ export const NetworkPreferences = (props: {
       }
     },
   })
+  const commit = (): void => {
+    if (!disabled) void form.handleSubmit()
+  }
   const options: ComboboxOption[] = Array.from(
     new Map(
       snapshot.addresses.map(item => [
@@ -123,13 +135,14 @@ export const NetworkPreferences = (props: {
         </div>
       ) : null}
       <form
+        aria-busy={save.isPending ? true : undefined}
         noValidate
         onSubmit={event => {
           event.preventDefault()
-          if (!disabled) void form.handleSubmit()
+          commit()
         }}
       >
-        <fieldset disabled={disabled} className="dshx:m-0 dshx:min-w-0 dshx:rounded-xl dshx:border dshx:border-border dshx:bg-card dshx:px-4 dshx:pb-4">
+        <fieldset disabled={readOnly} className="dshx:m-0 dshx:flex dshx:min-w-0 dshx:flex-col dshx:border-0 dshx:p-0">
           <form.Field name="lanEnabled">
             {field => (
               <Row htmlFor={`${id}-lan`} label={t('lanEnabled')} hint={t('lanHint')}>
@@ -141,6 +154,8 @@ export const NetworkPreferences = (props: {
                   onCheckedChange={enabled => {
                     field.handleChange(enabled)
                     save.reset()
+                    // On with no usable address waits for one; the address picker below saves both.
+                    if (!enabled || available(form.getFieldValue('bindAddress'))) commit()
                   }}
                 />
               </Row>
@@ -157,8 +172,8 @@ export const NetworkPreferences = (props: {
                         : [{ value: field.state.value, label: `${t('missingAddress')} · ${field.state.value}`, disabled: true }, ...options]
                     const errors = fieldErrorMessages(field.state.meta.errors)
                     return (
-                      <div className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-2 dshx:pb-3">
-                        <span className="dshx:text-sm dshx:font-medium">{t('bindAddress')}</span>
+                      <div className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-2 dshx:py-3.5 dshx:settings-row">
+                        <span className="dshx:settings-label">{t('bindAddress')}</span>
                         <Combobox
                           label={t('bindAddress')}
                           value={field.state.value ?? ''}
@@ -172,6 +187,65 @@ export const NetworkPreferences = (props: {
                           onValueChange={value => {
                             field.handleChange(value)
                             save.reset()
+                            commit()
+                          }}
+                        />
+                        {errors.length > 0 ? (
+                          <p role="alert" className="dshx:m-0 dshx:text-xs dshx:text-destructive">
+                            {errors.join(' ')}
+                          </p>
+                        ) : (
+                          <p className="dshx:m-0 dshx:settings-description">{t('addressHint')}</p>
+                        )}
+                      </div>
+                    )
+                  }}
+                </form.Field>
+              ) : null
+            }
+          </form.Subscribe>
+          {/* The kit's Advanced fold, as every Settings section draws it (no native disclosure triangle). */}
+          <Collapsible className="dshx:flex dshx:flex-col" onOpenChange={setAdvancedOpen} open={advancedOpen}>
+            <CollapsibleTrigger asChild>
+              <Button
+                className="dshx:-ml-2 dshx:mt-1 dshx:self-start dshx:text-muted-foreground"
+                data-settings-advanced=""
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                <ChevronRightIcon className={cn('dshx:transition-transform', advancedOpen && 'dshx:rotate-90')} />
+                {t('advanced')}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="dshx:flex dshx:flex-col">
+              <form.Field name="port">
+                {field => {
+                  const errors = fieldErrorMessages(field.state.meta.errors)
+                  return (
+                    <Row htmlFor={`${id}-port`} label={t('port')} hint={t('portHint')}>
+                      <div className="dshx:flex dshx:flex-col dshx:items-end dshx:gap-1 dshx:@max-pane-narrow:items-start">
+                        <Input
+                          id={`${id}-port`}
+                          aria-label={t('port')}
+                          aria-invalid={errors.length > 0}
+                          className="dshx:w-28 dshx:max-w-full dshx:text-right dshx:font-mono! dshx:tabular-nums"
+                          inputMode="numeric"
+                          value={field.state.value}
+                          disabled={disabled}
+                          onBlur={() => {
+                            field.handleBlur()
+                            if (field.state.value !== initial.port) commit()
+                          }}
+                          onChange={event => {
+                            field.handleChange(event.currentTarget.value)
+                            save.reset()
+                          }}
+                          onKeyDown={event => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault()
+                              commit()
+                            }
                           }}
                         />
                         {errors.length > 0 ? (
@@ -180,76 +254,32 @@ export const NetworkPreferences = (props: {
                           </p>
                         ) : null}
                       </div>
-                    )
-                  }}
-                </form.Field>
-              ) : null
-            }
-          </form.Subscribe>
-          <details className="dshx:border-t dshx:border-border dshx:py-3">
-            <summary className="dshx:cursor-pointer dshx:text-sm dshx:font-medium">{t('advanced')}</summary>
-            <form.Field name="port">
-              {field => {
-                const errors = fieldErrorMessages(field.state.meta.errors)
-                return (
-                  <div className="dshx:mt-3 dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-2">
-                    <label htmlFor={`${id}-port`} className="dshx:text-sm">
-                      {t('port')}
-                    </label>
-                    <Input
-                      id={`${id}-port`}
-                      aria-label={t('port')}
-                      aria-describedby={`${id}-port-help`}
-                      aria-invalid={errors.length > 0}
-                      className="dshx:w-32 dshx:max-w-full"
-                      type="number"
-                      min={0}
-                      max={65535}
-                      step={1}
-                      inputMode="numeric"
-                      value={field.state.value}
-                      disabled={disabled}
-                      onBlur={field.handleBlur}
-                      onChange={event => {
-                        field.handleChange(event.currentTarget.value)
-                        save.reset()
-                      }}
-                    />
-                    <p id={`${id}-port-help`} className="dshx:m-0 dshx:text-xs dshx:text-muted-foreground">
-                      {t('portHint')}
-                    </p>
-                    {errors.length > 0 ? (
-                      <p role="alert" className="dshx:m-0 dshx:text-xs dshx:text-destructive">
-                        {errors.join(' ')}
-                      </p>
-                    ) : null}
-                  </div>
-                )
-              }}
-            </form.Field>
-          </details>
-          <form.Subscribe selector={state => state.isSubmitting}>
-            {submitting => (
-              <Button type="submit" size="sm" disabled={disabled || submitting}>
-                {t(submitting ? 'saving' : 'save')}
-              </Button>
-            )}
-          </form.Subscribe>
+                    </Row>
+                  )
+                }}
+              </form.Field>
+            </CollapsibleContent>
+          </Collapsible>
+          {save.isPending ? (
+            <p role="status" className="dshx:m-0 dshx:mt-2 dshx:text-xs dshx:text-muted-foreground">
+              {t('saving')}
+            </p>
+          ) : null}
           {save.isError ? (
-            <p role="alert" className="dshx:m-0 dshx:mt-3 dshx:text-sm dshx:text-destructive">
+            <p role="alert" className="dshx:m-0 dshx:mt-2 dshx:text-sm dshx:text-destructive">
               {errorMessage(save.error, t('saveFailed'))}
             </p>
           ) : null}
           {save.isSuccess ? (
-            <p role="status" className="dshx:m-0 dshx:mt-3 dshx:text-xs dshx:text-muted-foreground">
+            <p role="status" className="dshx:m-0 dshx:mt-2 dshx:text-xs dshx:text-muted-foreground">
               {t('saved')}
             </p>
           ) : null}
         </fieldset>
       </form>
-      <section aria-label={t('currentUrls')} className="dshx:min-w-0 dshx:rounded-xl dshx:border dshx:border-border dshx:p-4">
+      <section aria-label={t('currentUrls')} className="dshx:min-w-0 dshx:rounded-lg dshx:border dshx:border-border dshx:p-4">
         <h3 className="dshx:m-0 dshx:text-sm dshx:font-medium">{t('currentUrls')}</h3>
-        <p className="dshx:m-0 dshx:mt-1 dshx:break-all dshx:text-xs dshx:text-muted-foreground">
+        <p className="dshx:m-0 dshx:mt-1 dshx:break-words dshx:text-xs dshx:text-muted-foreground">
           {t('currentListener')}: {snapshot.active.host} · {snapshot.active.port}
         </p>
         <ul className="dshx:m-0 dshx:mt-2 dshx:flex dshx:list-none dshx:flex-col dshx:gap-1 dshx:p-0">
@@ -276,7 +306,7 @@ export const NetworkSection = (props: { readonly t: NetworkTranslate }): JSX.Ele
     queryFn: async ({ signal }) => decodeNetworkSnapshot(await api.network(undefined, { signal })),
   })
   return (
-    <section className="dshx-root dshx:@container dshx:flex dshx:min-w-0 dshx:max-w-2xl dshx:flex-col dshx:gap-4">
+    <section className="dshx-root dshx:@container dshx:flex dshx:w-full dshx:min-w-0 dshx:flex-col dshx:gap-4">
       <header>
         <h2 className="dshx:m-0 dshx:text-lg dshx:font-semibold">{props.t('networkAccess')}</h2>
         <p className="dshx:m-0 dshx:mt-1 dshx:text-sm dshx:text-muted-foreground">{props.t('description')}</p>

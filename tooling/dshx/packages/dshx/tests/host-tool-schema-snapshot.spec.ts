@@ -12,7 +12,7 @@ import { resolveDshxConfig } from '../src/config/resolve.js'
 import { decodeJson, jsonValueSchema, type JsonObject, type JsonValue } from '../src/json.js'
 import { createTestHost } from '../src/testing/index.js'
 
-const expectedCounts = { hostBundles: 91, apiMethods: 711, apiToolBindings: 505, apiToolSchemas: 504, definedTools: 26, tools: 530 }
+const expectedCounts = { hostBundles: 95, apiMethods: 740, apiToolBindings: 517, apiToolSchemas: 516, definedTools: 27, tools: 543 }
 const fixturePath = new URL('../../../e2e/fixtures/tool-schemas.json', import.meta.url)
 
 const isObjectRecord = (value: JsonValue): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value)

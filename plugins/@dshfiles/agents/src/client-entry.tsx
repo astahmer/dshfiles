@@ -20,10 +20,15 @@ import { AgentMentions } from './agent-mentions.js'
 import { AgentReference } from './agent-reference.js'
 import { agentUserTextRule } from './agent-user-text.js'
 import { AgentReferenceDecorations, AgentReferencePreview } from './agent-reference-preview.jsx'
-import { AgentsPanel, type AgentsPanelProps } from './agents-panel.js'
+import type { AgentsPanelProps } from './agents-panel.js'
+import { lazyView } from '@dshfiles/plugin-ui/components/lazy-view'
 import { registerComposerAgent } from './composer-wiring.js'
 import { agentsApi } from './api.js'
 import { AgentDispatch, type AgentDispatchRequest, type AgentModelSelection, type AgentThreadCreation } from './dispatch.js'
+import { PanelGlyph } from './panel-glyph.js'
+
+/** The Agents page and its editor load when the page first opens, not at page boot. */
+const AgentsPanel = lazyView(() => import('./agents-panel.js').then(module => module.AgentsPanel), { label: 'Agents' })
 
 const PANEL_ID = 'dshfiles-agents'
 
@@ -58,7 +63,7 @@ export default defineClient({
       try {
         sessionId = await ctx.sessions.create(creation)
       } catch (cause) {
-        return { ok: false, reason: `The thread could not be created: ${cause instanceof Error ? cause.message : String(cause)}` }
+        return { ok: false, reason: `The thread was not created. Retry. ${cause instanceof Error ? cause.message : String(cause)}` }
       }
       const title = AgentDispatch.title(request)
       // Recorded before the opening message, so the thread's first request already has this agent's tools.
@@ -160,21 +165,3 @@ export default defineClient({
     ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, decorate(PanelView)))
   },
 })
-
-const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
-  <svg
-    aria-hidden
-    width={props.size ?? 18}
-    height={props.size ?? 18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.6"
-    strokeLinecap="round"
-  >
-    <circle cx="9" cy="8" r="3" />
-    <path d="M3.5 19c0-2.8 2.5-5 5.5-5s5.5 2.2 5.5 5" />
-    <circle cx="17" cy="9.5" r="2.2" />
-    <path d="M15.5 14.6c2.6-.4 5 1.5 5 4.4" />
-  </svg>
-)

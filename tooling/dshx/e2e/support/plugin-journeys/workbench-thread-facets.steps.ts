@@ -21,7 +21,7 @@ When('the {string} pane opens the {string} thread facet from its view chooser', 
   const target = pane(page, region)
   if (region === 'right' && !(await target.isVisible())) {
     await pane(page, 'main').getByRole('button', { name: 'Pane options', exact: true }).filter({ visible: true }).first().click()
-    await page.getByRole('menuitem', { name: 'Open right pane', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Open thread panel', exact: true }).click()
     await expect(target).toBeVisible()
   }
   let chooser = target.getByRole('region', { name: 'Choose a view', exact: true }).filter({ visible: true })
@@ -30,7 +30,7 @@ When('the {string} pane opens the {string} thread facet from its view chooser', 
     chooser = target.getByRole('region', { name: 'Choose a view', exact: true }).filter({ visible: true })
   }
   await expect(chooser).toHaveCount(1)
-  const facets = chooser.getByRole('group', { name: 'Thread panels', exact: true })
+  const facets = chooser.getByRole('group', { name: 'This thread', exact: true })
   const row = facets.getByRole('button', { name: new RegExp(`^${facet}`, 'u') })
   const assertion = { Cost: 'thread-facets-chooser-lists-cost', Jobs: 'thread-facets-chooser-lists-jobs', Context: 'thread-facets-chooser-lists-context' }[
     facet

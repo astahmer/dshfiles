@@ -10,13 +10,13 @@ Feature: Ranked @ mentions and thread links
     When a Command Code account backed by a local fake provider is added
     And threads named "deploy" and "fix the deploy script" are started
     And a new thread composer types "@deploy"
-    Then the first mention row is the thread "deploy" under the heading "Threads & files · @t: threads · @f: files · @agent: · @skill: · @mcp: · @b: backlog"
+    Then the first mention row is the thread "deploy" under the heading "Narrow it: @t: threads, @f: files, @agent: agents, @skill: skills, @mcp: MCP servers, @b: backlog items"
     When a new thread composer types "@\"fix the"
     Then a mention row includes the thread "fix the deploy script"
     When a new thread composer types "@t:"
-    Then only thread rows are listed under the heading "Threads · @f: files"
+    Then only thread rows are listed under the heading "Threads only. Type @f: for files instead"
     When a new thread composer types "@f:"
-    Then no thread row is listed under the heading "Files · @t: threads"
+    Then no thread row is listed under the heading "Files only. Type @t: for threads instead"
     When the highlighted mention row is picked with the keyboard
     Then the composer holds a native reference chip
 
@@ -27,7 +27,7 @@ Feature: Ranked @ mentions and thread links
     And threads named "Mention target" and "Second thread" are started
     And a new thread mentions "Mention target" and is sent
     Then the sent message links to "Mention target"
-    When the "Referenced session" link is clicked
+    When the "Referenced thread" link is clicked
     Then the thread "Mention target" is shown
     When the sending thread is shown again and its thread chip is Cmd-clicked
     Then the thread "Mention target" is shown in a tab of its own

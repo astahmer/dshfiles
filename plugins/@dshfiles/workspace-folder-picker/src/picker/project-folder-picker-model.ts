@@ -20,6 +20,8 @@ type DirectoryPathListing = {
 
 /** How the Host spells paths: drive, UNC and `~\` syntax names a folder only on a Windows Host, and is search text elsewhere. */
 export type PathStyle = 'posix' | 'windows'
+/** Which edge of the breadcrumb strip hides crumbs: it fades there (round 36 Z5). */
+export type CrumbClip = 'start' | 'end' | 'both'
 
 const isWindowsPath = (path: string, style: PathStyle): boolean =>
   style === 'windows' && (/^[a-z]:[\\/]/i.test(path) || /^[\\/]{2}[^\\/]+[\\/][^\\/]+(?:[\\/]|$)/.test(path))
@@ -38,6 +40,15 @@ const comparisonPath = (path: string, style: PathStyle): string => {
 const childPrefix = (path: string): string => (path.endsWith('/') ? path : `${path}/`)
 
 export class ProjectFolderPickerModel {
+  /** The strip's clipped edges from its scroll offset, content width and visible width; `undefined` when it all shows. */
+  static readonly crumbClip = (scrollLeft: number, scrollWidth: number, clientWidth: number): CrumbClip | undefined => {
+    const start = scrollLeft > 0.5
+    const end = scrollLeft + clientWidth < scrollWidth - 0.5
+    if (start && end) return 'both'
+    if (start) return 'start'
+    return end ? 'end' : undefined
+  }
+
   /** The style of a path the Host produced; a Windows Host reports drive or UNC paths, never a bare `/`. */
   static readonly pathStyleOf = (hostPath: string): PathStyle => (/^[a-z]:[\\/]/i.test(hostPath) || hostPath.startsWith('\\\\') ? 'windows' : 'posix')
 
@@ -107,6 +118,17 @@ export class ProjectFolderPickerModel {
     if (normalizedPath === normalizedParentPath) return true
     const prefix = childPrefix(normalizedParentPath)
     return normalizedPath.startsWith(prefix)
+  }
+
+  /** Whether `path` sits directly in `parentPath` (one level down), so a row in that folder's listing needs no path. */
+  static readonly isDirectChild = (path: string, parentPath: string | undefined): boolean => {
+    if (parentPath === undefined) return false
+    const style = ProjectFolderPickerModel.pathStyleOf(parentPath)
+    const prefix = childPrefix(comparisonPath(parentPath, style))
+    const normalizedPath = comparisonPath(path, style)
+    if (!normalizedPath.startsWith(prefix)) return false
+    const rest = normalizedPath.slice(prefix.length)
+    return rest.length > 0 && !rest.includes('/')
   }
 
   static readonly initialBrowseTarget = (mode: 'projects' | 'directories' | undefined): { readonly path: undefined } | null =>

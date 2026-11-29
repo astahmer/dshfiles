@@ -24,8 +24,10 @@ describe('no-folder paths', () => {
 })
 
 describe('scratch workspaces', () => {
-  it('counts a scratch folder that still carries the scratch title', () => {
+  it('counts a scratch folder that still carries the scratch title, old or new', () => {
+    expect(NoFolderWorkspace.workspaceTitle).toBe('No project')
     expect(isScratchWorkspace({ path: '/Users/astahmer/.dsh/no-folder/2026-11-07-1a2b3c', title: NoFolderWorkspace.workspaceTitle })).toBe(true)
+    expect(isScratchWorkspace({ path: '/Users/astahmer/.dsh/no-folder/2026-11-07-1a2b3c', title: 'No folder' })).toBe(true)
   })
 
   it('stops counting a scratch folder once it was turned into a project', () => {

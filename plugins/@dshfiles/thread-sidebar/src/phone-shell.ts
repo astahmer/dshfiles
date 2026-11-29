@@ -5,6 +5,8 @@ import { Destinations, type DestinationId, type ResolvedDestination } from './de
 export type PhoneBackTarget =
   | { readonly to: DestinationId | 'more'; readonly label: string }
   | { readonly to: 'page'; readonly panelId: string; readonly label: string }
+  /** From a Settings category the phone page drilled into, back to Settings' category list (settings-shell's `back`). */
+  | { readonly to: 'settings-list'; readonly label: string }
 
 /** The page on the stage just before a thread replaced it (an Inbox item's Open): the thread's Back returns there. */
 export interface PhoneStageOrigin {
@@ -30,6 +32,11 @@ export interface PhoneStackInput {
   /** The title of a thread picked in the list that the stage has not opened yet ({@link PendingPick}). */
   readonly pendingTitle?: string | undefined
   readonly origin?: PhoneStageOrigin | undefined
+  /**
+   * The Settings category the phone page drilled into, when the bar carries Settings' Back (settings-shell's
+   * `attachPhoneBar`): the bar names it, and Back returns to the category list. Round ten R4: one header, not two.
+   */
+  readonly settingsCategory?: string | undefined
 }
 
 /**
@@ -58,8 +65,8 @@ const VIEWPORT_JITTER = 1
 /** `@dshfiles/settings-shell`'s one Settings page (destination-shell opens it the same way). */
 export const SETTINGS_PANEL_ID = 'dshfiles-settings'
 
-/** The tab bar's roots: their list has no Back, it is the bottom of the stack. */
-const ROOTS: ReadonlySet<DestinationId> = new Set(['threads', 'inbox'])
+/** The tab bar's roots (destination-shell PHONE_TABS): their list has no Back, it is the bottom of the stack. */
+const ROOTS: ReadonlySet<DestinationId> = new Set(['threads', 'inbox', 'land'])
 
 /**
  * The phone stack (docs/ade-ux §8 phase 6, prior-art §3.2 rule 1): tab root → list → stage. The top bar names the
@@ -90,6 +97,12 @@ export const PhoneTopBarModel = {
     // The Inbox page is the Inbox tab's root: it is named after the tab, not its first section ("Needs you").
     if (owner.id === 'inbox') return { title: owner.label, back: null, thread: false }
     const title = owner.id === 'settings' && section === undefined ? owner.label : (section?.label ?? owner.label)
+    if (input.activePanelId === SETTINGS_PANEL_ID && input.settingsCategory !== undefined)
+      return { title: input.settingsCategory, back: { to: 'settings-list', label: PhoneTopBarModel.settingsLabel(input.destinations) }, thread: false }
+    // A page opened from the Settings page (Agent definitions, Hosts, Plugin market…) goes back to Settings, where it
+    // came from (round ten R4: Back said More and left Settings).
+    if (input.origin?.panelId === SETTINGS_PANEL_ID && input.activePanelId !== SETTINGS_PANEL_ID)
+      return { title, back: { to: 'page', panelId: SETTINGS_PANEL_ID, label: PhoneTopBarModel.settingsLabel(input.destinations) }, thread: false }
     // A destination with one page (or Settings, one page in the stage) has no list of its own to return to.
     const single = owner.id === 'settings' || owner.sections.length <= 1
     return { title, back: single ? { to: 'more', label: 'More' } : { to: owner.id, label: owner.label }, thread: false }
@@ -103,6 +116,7 @@ export const PhoneTopBarModel = {
     const back = PhoneTopBarModel.resolve(input).back
     if (back === null) return 0
     if (back.to === 'more') return 1
+    if (back.to === 'settings-list') return 1 + PhoneTopBarModel.depth({ ...input, settingsCategory: undefined })
     if (back.to === 'page')
       return 1 + PhoneTopBarModel.depth({ ...input, listOpen: false, moreOpen: false, activePanelId: back.panelId, selectedThreadId: null, origin: undefined })
     return ROOTS.has(back.to) ? 1 : 2
@@ -110,10 +124,16 @@ export const PhoneTopBarModel = {
 
   /** A page's name as Back shows it: the Inbox by its tab name, any other page by its section label. */
   pageLabel(destinations: readonly ResolvedDestination[], panelId: string): string | undefined {
+    if (panelId === SETTINGS_PANEL_ID) return PhoneTopBarModel.settingsLabel(destinations)
     const owner = Destinations.owning(destinations, panelId)
     if (owner === undefined) return undefined
     if (owner.id === 'inbox') return owner.label
     return owner.sections.find(section => section.panelId === panelId)?.label ?? owner.label
+  },
+
+  /** The Settings page is named after its destination ("Settings"). */
+  settingsLabel(destinations: readonly ResolvedDestination[]): string {
+    return destinations.find(candidate => candidate.id === 'settings')?.label ?? 'Settings'
   },
 } as const
 

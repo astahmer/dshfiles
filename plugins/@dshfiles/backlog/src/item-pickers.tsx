@@ -7,7 +7,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
-import { CalendarIcon, CheckIcon, FolderIcon, RepeatIcon } from '@dshfiles/plugin-ui/icons'
+import { CalendarIcon, ChevronDownIcon, FolderIcon, RepeatIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useState, type ReactNode } from 'react'
 
@@ -17,6 +17,7 @@ import { ItemGlyphs } from './item-glyphs.js'
 import { BacklogProjects, ProjectPicker } from './project-picker.js'
 import { DueDates, useToday } from './due-date-hooks.js'
 import { Recurrence } from './recurrence.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 const triggerClass =
   'dshx:inline-flex dshx:items-center dshx:gap-1.5 dshx:rounded-md dshx:outline-none dshx:transition-colors dshx:hover:bg-accent dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50'
@@ -57,7 +58,11 @@ const Picker = <Value extends string>(props: {
         {props.values.map((value, index) => (
           <DropdownMenuItem key={value} onSelect={() => props.onPick(value)} className="dshx:gap-2 dshx:text-sm">
             {props.render(value)}
-            {value === props.value ? <CheckIcon aria-hidden className="dshx:ml-auto dshx:size-3.5" /> : null}
+            {value === props.value ? (
+              <span className="dshx:ml-auto dshx:flex dshx:size-4 dshx:shrink-0">
+                <MenuCheckGlyph />
+              </span>
+            ) : null}
             {value === props.value ? null : <DropdownMenuShortcut>{shortcutOf(value, index)}</DropdownMenuShortcut>}
           </DropdownMenuItem>
         ))}
@@ -71,17 +76,34 @@ const StatusPicker = (props: {
   readonly status: BacklogStatus
   readonly onPick: (status: BacklogStatus) => void
   readonly withLabel?: boolean
+  /** The item is stale or dormant: its trigger draws the dashed faint ring. */
+  readonly stale?: boolean
 }): JSX.Element => (
   <Picker
     label={`Status of ${props.itemLabel}`}
     value={props.status}
     values={BacklogItems.statuses}
     onPick={props.onPick}
-    triggerClassName={props.withLabel === true ? 'dshx:h-7 dshx:px-2 dshx:text-sm' : 'dshx:size-6 dshx:justify-center'}
+    // Without its name the trigger is one status-glyph button: the ink ring and a 10 px chevron in a 32 px seat, so it
+    // reads as a menu, not a checkbox (council round 10, D3). It overhangs its 24 px line by 4 px each way, so rows keep
+    // their height.
+    triggerClassName={
+      props.withLabel === true ? 'dshx:h-7 dshx:px-2 dshx:text-sm' : 'dshx:group/status dshx:-my-1 dshx:size-8 dshx:justify-center dshx:gap-0.5'
+    }
     trigger={
       <>
-        <ItemGlyphs.StatusIcon status={props.status} />
-        {props.withLabel === true ? <span>{ItemGlyphs.statusLabels[props.status]}</span> : null}
+        <ItemGlyphs.StatusIcon status={props.status} stale={props.stale === true} />
+        {props.withLabel === true ? (
+          <span>{ItemGlyphs.statusLabels[props.status]}</span>
+        ) : (
+          // Council round 12, D2: the chevron shows on the row's hover or focus (and the open menu), not on every row at
+          // rest; it keeps its seat, so nothing moves. A touch screen has no hover, so it stays there.
+          <ChevronDownIcon
+            aria-hidden
+            strokeWidth={2.5}
+            className="dshx:size-2.5 dshx:shrink-0 dshx:text-muted-foreground dshx:opacity-0 dshx:transition-opacity dshx:duration-(--dshx-duration-hover) dshx:group-hover/entry:opacity-100 dshx:group-focus-within/entry:opacity-100 dshx:group-hover/row:opacity-100 dshx:group-focus-within/row:opacity-100 dshx:group-hover/status:opacity-100 dshx:group-focus-visible/status:opacity-100 dshx:group-aria-expanded/status:opacity-100 dshx:pointer-coarse:opacity-100"
+          />
+        )}
       </>
     }
     render={status => (
@@ -286,7 +308,11 @@ const RecurrencePicker = (props: {
         {recurrencePresets.map(preset => (
           <DropdownMenuItem key={preset} onSelect={() => props.onPick(preset)} className="dshx:gap-2 dshx:text-sm">
             {Recurrence.label(preset)}
-            {props.recurrence === preset ? <CheckIcon aria-hidden className="dshx:ml-auto dshx:size-3.5" /> : null}
+            {props.recurrence === preset ? (
+              <span className="dshx:ml-auto dshx:flex dshx:size-4 dshx:shrink-0">
+                <MenuCheckGlyph />
+              </span>
+            ) : null}
           </DropdownMenuItem>
         ))}
         <form

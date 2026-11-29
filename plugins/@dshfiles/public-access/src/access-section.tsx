@@ -74,7 +74,7 @@ const StatusCard = (props: { readonly status: PublicAccessStatus }): JSX.Element
       )}
       {restart.error === null ? null : (
         <p role="alert" className="dshx:m-0 dshx:text-xs dshx:text-destructive">
-          {errorMessage(restart.error, 'The restart did not reach the Host; retry.')}
+          {errorMessage(restart.error, 'The restart did not reach DSH; retry.')}
         </p>
       )}
     </section>
@@ -103,7 +103,7 @@ export const AccessSection = (): JSX.Element => {
       ) : null}
       {query.isError ? (
         <div role="alert" className="dshx:flex dshx:flex-col dshx:items-start dshx:gap-2 dshx:text-sm dshx:text-muted-foreground">
-          <p className="dshx:m-0">The Public access Host plugin is not running. Restart DSH after installing it, then retry.</p>
+          <p className="dshx:m-0">The Public access plugin is not running. Restart DSH after installing it, then retry.</p>
           <Button type="button" size="sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
             Retry
           </Button>

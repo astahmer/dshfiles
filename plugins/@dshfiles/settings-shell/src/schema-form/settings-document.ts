@@ -67,7 +67,8 @@ const scalarFits = (control: ScalarControl, value: JsonValue): boolean => {
 
 /** Undefined when the value fits the field's control, else what it should be. */
 const mismatch = (control: SettingControl, value: JsonValue): Expectation | undefined => {
-  if (control.kind === 'json') return undefined
+  // A list of objects is checked by the schema when it saves; the JSON view does not restate its item shape.
+  if (control.kind === 'json' || control.kind === 'objects') return undefined
   if (control.kind === 'list') {
     const fits = Array.isArray(value) && value.every(item => scalarFits(control.item, item))
     return fits ? undefined : { shape: 'list', control: control.item }
@@ -213,6 +214,7 @@ const withField = (input: { readonly text: string; readonly field: SettingField;
 const placeholderFor = (field: SettingField): JsonValue => {
   switch (field.control.kind) {
     case 'list':
+    case 'objects':
       return []
     case 'record':
       return {}

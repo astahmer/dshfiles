@@ -8,7 +8,7 @@ import { ApiClientLifecycle, useResource, type UseResourceResult } from '../src/
 import { ApiResourceModel } from '../src/api/api-resource.js'
 import { ApiRuntimeModel } from '../src/api/runtime.js'
 import { ApiChannelModel } from '../src/api/channel.js'
-import { ResourceStoreModel } from '../src/api/resource-store.js'
+import { ResourceStoreModel, type ResourceInvalidationSource } from '../src/api/resource-store.js'
 import type { JsonValue } from '../src/json.js'
 
 interface TestRoot {
@@ -180,19 +180,56 @@ describe('useResource', () => {
       const key = ApiChannelModel.eventKey('@acme/board', 'board', 'changed')
       await act(() => source?.send({ type: 'catalog', events: [key] }))
       await flush()
-      // Turning live re-reads once, because pushes sent before it are not replayed.
-      expect(callsTo(fixture.call, 'revision')).toBe(2)
+      // The first read waited for the stream to connect, so going live reads it once instead of twice; a key without
+      // the event (rows) read at once.
+      expect(callsTo(fixture.call, 'revision')).toBe(1)
       await act(async () => {
         await vi.advanceTimersByTimeAsync(10_000)
       })
-      expect(callsTo(fixture.call, 'revision')).toBe(2)
+      expect(callsTo(fixture.call, 'revision')).toBe(1)
       await act(() => source?.send({ type: 'event', key, version: 1, data: { revision: 9 } }))
       await flush()
-      expect(callsTo(fixture.call, 'revision')).toBe(3)
+      expect(callsTo(fixture.call, 'revision')).toBe(2)
       expect(callsTo(fixture.call, 'rows')).toBe(1)
-      expect(container.textContent).toBe('3|1')
+      expect(container.textContent).toBe('2|1')
     } finally {
       vi.useRealTimers()
+    }
+  })
+
+  it('reads at once, without the connect wait, when the page store is this bundle and the stream is unavailable', async () => {
+    vi.stubGlobal('EventSource', undefined)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    try {
+      const fixture = connectionFixture()
+      await mount(fixture, () => createElement('span', null, String(useResource(boardApi, 'revision', undefined).data)))
+      expect(callsTo(fixture.call, 'revision')).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reports an unavailable stream to a page store an older bundle created, through the handlers it passes', () => {
+    vi.stubGlobal('EventSource', undefined)
+    // SAFETY: the page store's versioned slot, written here as an older dshx bundle would have written it.
+    const holder = globalThis as Record<symbol, unknown>
+    const slot = Symbol.for('@dshfiles/dshx.resource-store.v1')
+    const current = holder[slot]
+    const live: Array<readonly unknown[]> = []
+    holder[slot] = {
+      // An older store subscribes each source with only onInvalidate and onLive.
+      register: (definition: { readonly key: string; readonly invalidatedBy?: readonly ResourceInvalidationSource[] }) => {
+        for (const source of definition.invalidatedBy ?? [])
+          source.subscribe({ onInvalidate: () => undefined, onLive: (...args: unknown[]) => void live.push(args) })
+        return definition.key
+      },
+    }
+    try {
+      const client = ApiRuntimeModel.createClient(connectionFixture().context, boardApi, '@acme/viewer')
+      expect(() => ApiResourceModel.register({ client, method: 'revision' })).not.toThrow()
+      expect(live).toEqual([[false, 'unavailable']])
+    } finally {
+      holder[slot] = current
     }
   })
 

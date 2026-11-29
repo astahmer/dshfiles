@@ -38,7 +38,7 @@ const formatForecast = (forecast: ReturnType<typeof QuotaHistoryAnalysis.forecas
     case 'insufficient-history':
       return 'Need at least three snapshots spanning 30 minutes in this reset window.'
     case 'reset-due':
-      return 'The provider reset time has passed; wait for its next quota reading.'
+      return 'The provider reset time has passed. Wait for its next quota reading.'
     case 'no-depletion':
       return 'No depletion trend appears in the recent snapshots.'
     case 'estimated-depletion':
@@ -189,7 +189,7 @@ export const UsageHistoryPanel = (props: { readonly onBack: () => void; readonly
       queryClient.setQueryData(aiAccountsKeys.historySettings, next)
       setNotice('Usage history settings saved.')
     },
-    onError: () => setNotice('Usage history settings could not be saved.'),
+    onError: () => setNotice('Usage history settings were not saved. Change them again to retry.'),
   })
   const changeSettings = (patch: Partial<Pick<UsageHistoryMeta, 'intervalMinutes' | 'retentionDays'>>): void => {
     if (settings === null) return
@@ -237,7 +237,9 @@ export const UsageHistoryPanel = (props: { readonly onBack: () => void; readonly
           onSelect: () => recordNow.mutate(),
         },
       ]}
-      bodyClassName="dshx:mx-auto dshx:w-full dshx:max-w-[1500px] dshx:gap-4"
+      // A data page: the kit's wide frame, not a private 1500px cap.
+      width="wide"
+      bodyClassName="dshx:gap-4"
     >
       <div className="dshx:flex dshx:flex-wrap dshx:items-end dshx:gap-2">
         <LabelledSelect

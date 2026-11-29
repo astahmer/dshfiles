@@ -1,11 +1,13 @@
 import { useApi } from '@dshfiles/dshx/client'
+import { Page, type PageAction } from '@dshfiles/plugin-ui/components/page'
 import { Badge } from '@dshfiles/plugin-ui/components/ui/badge'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@dshfiles/plugin-ui/components/ui/input-group'
+import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Skeleton } from '@dshfiles/plugin-ui/components/ui/skeleton'
 import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
 import { Switch } from '@dshfiles/plugin-ui/components/ui/switch'
-import { LockIcon, PuzzleIcon, RefreshCwIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import { InfoIcon, LayoutListIcon, LockIcon, PuzzleIcon, RefreshCwIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, PluginQueryProvider, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import { useMemo, useState } from 'react'
@@ -15,7 +17,10 @@ import type { PluginBundleOrigin } from './origin.js'
 import { PLUGINS_QUERY_KEY } from './plugin-entry-card.js'
 import { SegmentedFilter } from './segmented-filter.js'
 import { DSHFILES_PLUGINS_SECTION_ID, SettingsGroups, type GroupedEntries } from './settings-groups.js'
+import { pluginCounts } from './plugin-counts.js'
 import { settingsShellApi, type PluginBundle, type PluginBundleChange } from './shell-api.js'
+
+export { pluginCounts } from './plugin-counts.js'
 
 const BUNDLES_QUERY_KEY = ['settings-shell', 'bundles'] as const
 
@@ -34,11 +39,13 @@ export const bundleDisplayTitle = (
   return SettingsGroups.humanizeId(bundle.name)
 }
 
+/** The manifest's description for people; a package.json description is a note between developers and never shows. */
 export const bundleDisplayDescription = (
-  bundle: Pick<PluginBundle, 'description' | 'packageDescription'>,
+  bundle: Pick<PluginBundle, 'description'>,
   resolveLocaleText: (text: NonNullable<PluginBundle['description']>) => string,
-): string => resolveBundleText(bundle.description, resolveLocaleText).trim() || (bundle.packageDescription ?? '').trim()
+): string => resolveBundleText(bundle.description, resolveLocaleText).trim()
 
+/** The Settings entry a bundle's Settings button opens: its section's or its page's, else the one named for it. */
 export const settingsEntryIdForBundle = (groups: readonly GroupedEntries[], bundle: Pick<PluginBundle, 'name' | 'rowIds'>): string | undefined => {
   const rowSet = new Set(bundle.rowIds)
   for (const group of groups) {
@@ -46,7 +53,10 @@ export const settingsEntryIdForBundle = (groups: readonly GroupedEntries[], bund
       if (entry.id === DSHFILES_PLUGINS_SECTION_ID) continue
       if (entry.bundleName === bundle.name) return entry.id
       if (entry.sectionId !== undefined && rowSet.has(entry.sectionId)) return entry.id
-      if (entry.pages.some(page => rowSet.has(page.ns)) || entry.hiddenPages.some(page => rowSet.has(page.ns))) return entry.id
+      // By its page id: a block of a task entry (Layout › Main tabs) opens that entry; a whole-entry page is the entry.
+      const page = entry.pages.find(candidate => rowSet.has(candidate.ns))
+      if (page !== undefined) return page.pageId
+      if (entry.hiddenPages.some(candidate => rowSet.has(candidate.ns))) return entry.id
     }
   }
   return undefined
@@ -75,7 +85,54 @@ export interface DshfilesPluginsViewProps {
   readonly onToggle: (name: string, enabled: boolean) => Promise<PluginBundleChange>
   readonly onOpenSettings: (entryId: string) => void
   readonly onOpenPluginManager?: (() => void) | undefined
+  /**
+   * `page`: the stage page, on the kit Page template (one h1, the count line, Open Plugins and Refresh as header
+   * actions). `section`: inside Settings, which already titles it, so only the count line and the actions lead.
+   */
+  readonly layout?: 'page' | 'section'
 }
+
+/** Who ships it, its package id and version, and the package's own summary: for a person who needs the details. */
+const BundleDetails = (props: {
+  readonly bundle: PluginBundle
+  readonly title: string
+  readonly description: string
+  readonly t: ShellTranslate
+}): JSX.Element => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <Button
+        aria-label={props.t('pluginsPage.details', { plugin: props.title })}
+        className="dshx:shrink"
+        data-plugin-details=""
+        size="icon-sm"
+        variant="ghost"
+      >
+        <InfoIcon aria-hidden="true" />
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent align="end" className="dshx-root dshx:flex dshx:w-80 dshx:flex-col dshx:gap-2 dshx:text-xs">
+      <p className="dshx:m-0 dshx:text-sm dshx:font-medium">{props.title}</p>
+      {props.description === '' ? null : <p className="dshx:m-0 dshx:text-muted-foreground">{props.description}</p>}
+      <dl className="dshx:m-0 dshx:grid dshx:grid-cols-[auto_minmax(0,1fr)] dshx:gap-x-3 dshx:gap-y-1">
+        <dt className="dshx:text-muted-foreground">{props.t('pluginsPage.package')}</dt>
+        <dd className="dshx:m-0 dshx:font-mono dshx:break-all">{props.bundle.name}</dd>
+        {props.bundle.version === null ? null : (
+          <>
+            <dt className="dshx:text-muted-foreground">{props.t('pluginsPage.version')}</dt>
+            <dd className="dshx:m-0 dshx:tabular-nums">{props.bundle.version}</dd>
+          </>
+        )}
+        {props.bundle.packageDescription === null || props.bundle.packageDescription === '' ? null : (
+          <>
+            <dt className="dshx:text-muted-foreground">{props.t('pluginsPage.packageNote')}</dt>
+            <dd className="dshx:m-0">{props.bundle.packageDescription}</dd>
+          </>
+        )}
+      </dl>
+    </PopoverContent>
+  </Popover>
+)
 
 export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Element => {
   const { t } = props
@@ -99,8 +156,9 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
 
   const scopedBundles = useMemo(() => props.bundles.filter(bundle => matchesScope(bundle.origin, effectiveScope)), [props.bundles, effectiveScope])
 
-  const enabledCount = useMemo(() => scopedBundles.filter(bundle => bundle.enabled).length, [scopedBundles])
-  const pendingRestartCount = useMemo(() => scopedBundles.filter(bundle => bundle.pendingRestart !== null).length, [scopedBundles])
+  // The count covers every plugin, whichever source the list is narrowed to: the same number the Capabilities hub shows.
+  const counts = useMemo(() => pluginCounts(props.bundles), [props.bundles])
+  const pendingRestartCount = useMemo(() => props.bundles.filter(bundle => bundle.pendingRestart !== null).length, [props.bundles])
 
   const filteredBundles = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -109,7 +167,8 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
       if (status === 'disabled' && bundle.enabled) return false
       if (needle === '') return true
       const title = bundleDisplayTitle(bundle, props.resolveLocaleText).toLowerCase()
-      const description = bundleDisplayDescription(bundle, props.resolveLocaleText).toLowerCase()
+      // The package description is not shown, but it still finds the plugin.
+      const description = `${bundleDisplayDescription(bundle, props.resolveLocaleText)} ${bundle.packageDescription ?? ''}`.toLowerCase()
       return `${title} ${bundle.name.toLowerCase()} ${description}`.includes(needle)
     })
   }, [scopedBundles, status, query, props.resolveLocaleText])
@@ -166,35 +225,46 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
     }
   }
 
-  return (
+  // Until the bundles have loaded the counts are unknown, not zero (round ten: "0 of 0 plugins are on" over the
+  // skeleton rows): the line says it is reading them, and the filters carry no numbers.
+  const known = !props.loading && props.error === undefined
+  const countLine = (
+    <span className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-plugins-count={known ? '' : 'loading'}>
+      {known
+        ? t('pluginsPage.countLine', { enabled: counts.enabled, total: counts.total })
+        : t(props.loading ? 'pluginsPage.counting' : 'pluginsPage.countUnknown')}
+      {pendingRestartCount > 0 && (
+        <Badge data-plugins-pending-restart="" variant="warning">
+          {t('pluginsPage.pendingRestart', { count: pendingRestartCount })}
+        </Badge>
+      )}
+    </span>
+  )
+  const actions: readonly PageAction[] = [
+    ...(props.onOpenPluginManager === undefined
+      ? []
+      : [{ id: 'open-plugins', label: t('pluginsPage.openManager'), icon: <PuzzleIcon aria-hidden="true" />, onSelect: props.onOpenPluginManager }]),
+    { id: 'refresh', label: t('pluginsPage.refresh'), icon: <RefreshCwIcon aria-hidden="true" />, onSelect: props.onRefresh, pending: props.refreshing },
+  ]
+  const body = (
     <div className="dshx:@container dshx:flex dshx:flex-col dshx:gap-4" data-dshfiles-plugins-page="">
-      <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-3 dshx:rounded-xl dshx:border dshx:border-border dshx:bg-card dshx:px-4 dshx:py-3">
-        <div className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-0.5">
+      {props.layout === 'page' ? null : (
+        <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-3" data-plugins-summary="">
+          <p className="dshx:m-0 dshx:min-w-0 dshx:text-sm dshx:text-muted-foreground">{countLine}</p>
           <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
-            <span className="dshx:text-sm dshx:font-medium dshx:text-foreground">
-              {t('pluginsPage.summary', { enabled: enabledCount, total: scopedBundles.length })}
-            </span>
-            {pendingRestartCount > 0 && (
-              <Badge data-plugins-pending-restart="" variant="warning">
-                {t('pluginsPage.pendingRestart', { count: pendingRestartCount })}
-              </Badge>
-            )}
+            {actions.map(action => (
+              <Button disabled={action.pending === true} key={action.id} onClick={action.onSelect} size="sm" variant="outline">
+                {action.id === 'refresh' ? (
+                  <RefreshCwIcon aria-hidden="true" className={cn('dshx:size-3.5', props.refreshing && 'dshx:motion-safe:animate-spin')} />
+                ) : (
+                  action.icon
+                )}
+                {action.label}
+              </Button>
+            ))}
           </div>
-          <p className="dshx:m-0 dshx:text-xs dshx:text-muted-foreground">{t('pluginsPage.subtitle')}</p>
         </div>
-        <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
-          {props.onOpenPluginManager === undefined ? null : (
-            <Button onClick={props.onOpenPluginManager} size="sm" variant="outline">
-              <PuzzleIcon aria-hidden="true" className="dshx:size-3.5" />
-              {t('pluginsPage.openManager')}
-            </Button>
-          )}
-          <Button disabled={props.refreshing} onClick={props.onRefresh} size="sm" variant="outline">
-            <RefreshCwIcon aria-hidden="true" className={cn('dshx:size-3.5', props.refreshing && 'dshx:animate-spin')} />
-            {t('pluginsPage.refresh')}
-          </Button>
-        </div>
-      </div>
+      )}
 
       <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
         <InputGroup className="dshx:h-8 dshx:min-w-[200px] dshx:flex-1">
@@ -224,9 +294,11 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
           onChange={setScope}
           optionAttribute="data-plugins-scope"
           options={[
-            { id: 'dshfiles', label: t('pluginsPage.scopeDshfiles'), count: scopeCounts.dshfiles },
-            ...(scopeCounts.community > 0 ? [{ id: 'community' as const, label: t('pluginsPage.scopeCommunity'), count: scopeCounts.community }] : []),
-            { id: 'all', label: t('pluginsPage.scopeAll'), count: scopeCounts.all },
+            { id: 'dshfiles', label: t('pluginsPage.scopeDshfiles'), count: known ? scopeCounts.dshfiles : undefined },
+            ...(scopeCounts.community > 0
+              ? [{ id: 'community' as const, label: t('pluginsPage.scopeCommunity'), count: known ? scopeCounts.community : undefined }]
+              : []),
+            { id: 'all', label: t('pluginsPage.scopeAll'), count: known ? scopeCounts.all : undefined },
           ]}
           value={effectiveScope}
         />
@@ -246,7 +318,7 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
 
       {props.error !== undefined && (
         <div
-          className="dshx:rounded-xl dshx:border dshx:border-destructive/40 dshx:bg-destructive/5 dshx:px-4 dshx:py-3 dshx:text-sm dshx:text-destructive"
+          className="dshx:rounded-lg dshx:border dshx:border-destructive/40 dshx:bg-destructive/5 dshx:px-4 dshx:py-3 dshx:text-sm dshx:text-destructive"
           role="alert"
         >
           {props.error}
@@ -255,14 +327,14 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
 
       {props.loading && props.bundles.length === 0 && (
         <div className="dshx:flex dshx:flex-col dshx:gap-2">
-          <Skeleton className="dshx:h-14 dshx:w-full dshx:rounded-xl" />
-          <Skeleton className="dshx:h-14 dshx:w-full dshx:rounded-xl" />
-          <Skeleton className="dshx:h-14 dshx:w-full dshx:rounded-xl" />
+          <Skeleton className="dshx:h-14 dshx:w-full dshx:rounded-lg" />
+          <Skeleton className="dshx:h-14 dshx:w-full dshx:rounded-lg" />
+          <Skeleton className="dshx:h-14 dshx:w-full dshx:rounded-lg" />
         </div>
       )}
 
       {!props.loading && props.error === undefined && grouped.length === 0 && (
-        <div className="dshx:flex dshx:flex-col dshx:items-center dshx:gap-2 dshx:rounded-xl dshx:border dshx:border-dashed dshx:border-border dshx:px-6 dshx:py-10 dshx:text-center">
+        <div className="dshx:flex dshx:flex-col dshx:items-center dshx:gap-2 dshx:rounded-lg dshx:border dshx:border-dashed dshx:border-border dshx:px-6 dshx:py-10 dshx:text-center">
           <PuzzleIcon aria-hidden="true" className="dshx:size-5 dshx:text-muted-foreground" />
           <p className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">{t('pluginsPage.empty')}</p>
         </div>
@@ -273,12 +345,12 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
         return (
           <section aria-label={section.label} className="dshx:flex dshx:flex-col dshx:gap-2" data-plugins-category={section.id} key={section.id}>
             <div className="dshx:flex dshx:items-baseline dshx:justify-between dshx:px-1">
-              <h3 className="dshx:m-0 dshx:text-xs dshx:font-semibold dshx:tracking-wide dshx:text-muted-foreground dshx:uppercase">{section.label}</h3>
+              <h3 className="dshx:m-0 dshx:text-xs dshx:font-medium dshx:text-muted-foreground">{section.label}</h3>
               <span className="dshx:text-2xs dshx:text-muted-foreground dshx:tabular-nums">
                 {sectionEnabled}/{section.items.length}
               </span>
             </div>
-            <div className="dshx:divide-y dshx:divide-border/70 dshx:overflow-hidden dshx:rounded-xl dshx:border dshx:border-border dshx:bg-card">
+            <div className="dshx:divide-y dshx:divide-border/70 dshx:overflow-hidden dshx:rounded-lg dshx:border dshx:border-border dshx:bg-card">
               {section.items.map(bundle => {
                 const title = bundleDisplayTitle(bundle, props.resolveLocaleText)
                 const description = bundleDisplayDescription(bundle, props.resolveLocaleText)
@@ -288,10 +360,7 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
                 const dotTone = bundle.pendingRestart !== null ? 'warning' : bundle.enabled ? 'success' : 'muted'
                 return (
                   <div
-                    className={cn(
-                      'dshx:flex dshx:flex-col dshx:gap-1.5 dshx:px-4 dshx:py-3 dshx:transition-colors dshx:duration-100 dshx:hover:bg-accent/25',
-                      !bundle.enabled && 'dshx:opacity-80',
-                    )}
+                    className={cn('dshx:flex dshx:flex-col dshx:gap-1.5 dshx:px-4 dshx:py-3 dshx:hover:bg-accent/25', !bundle.enabled && 'dshx:opacity-80')}
                     data-dshfiles-bundle={bundle.name}
                     key={bundle.name}
                   >
@@ -301,12 +370,6 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
                         <div className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-0.5">
                           <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-1.5">
                             <span className="dshx:text-sm dshx:font-medium dshx:text-foreground">{title}</span>
-                            <code className="dshx:rounded dshx:bg-muted dshx:px-1.5 dshx:py-px dshx:font-mono dshx:text-2xs dshx:text-muted-foreground">
-                              {bundle.name}
-                            </code>
-                            {bundle.version !== null && (
-                              <span className="dshx:text-2xs dshx:text-muted-foreground/75 dshx:tabular-nums">v{bundle.version}</span>
-                            )}
                             {bundle.origin === 'dsh' && <Badge variant="secondary">{t('origin.dsh')}</Badge>}
                             {!bundle.installed && <Badge variant="danger">{t('pluginsPage.notInstalled')}</Badge>}
                             {bundle.readOnlyReason !== null && (
@@ -321,7 +384,6 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
                               </Badge>
                             )}
                           </div>
-                          {description !== '' && <p className="dshx:m-0 dshx:text-xs dshx:leading-relaxed dshx:text-muted-foreground">{description}</p>}
                         </div>
                       </div>
                       <div className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-2">
@@ -331,6 +393,10 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
                             <span className="dshx:@max-pane-narrow:sr-only">{t('pluginsPage.configure')}</span>
                           </Button>
                         )}
+                        {/* The package id, version and the package's own summary live behind Details, not on every row.
+                            Details sits beside the switch, so it lines up on every row whether or not a Settings button
+                            leads it (round ten 10b: it jumped between x≈1066 and x≈1149). */}
+                        <BundleDetails bundle={bundle} description={description} t={t} title={title} />
                         <Switch
                           aria-label={t('pluginsPage.toggle', { plugin: title })}
                           checked={bundle.enabled}
@@ -355,6 +421,21 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
       })}
     </div>
   )
+  if (props.layout !== 'page') return body
+  return (
+    <Page
+      actions={actions}
+      description={countLine}
+      heading={t('pluginsPage.nav')}
+      mark={<LayoutListIcon />}
+      markTone="settings"
+      overflowLabel={t('pluginsPage.more')}
+      scroll
+      width="lane"
+    >
+      {body}
+    </Page>
+  )
 }
 
 interface DshfilesPluginsPageProps {
@@ -363,6 +444,7 @@ interface DshfilesPluginsPageProps {
   readonly t: ShellTranslate
   readonly onOpenSettings: (entryId: string) => void
   readonly onOpenPluginManager?: (() => void) | undefined
+  readonly layout?: 'page' | 'section'
 }
 
 const ConnectedDshfilesPluginsPage = (props: DshfilesPluginsPageProps): JSX.Element => {
@@ -384,6 +466,7 @@ const ConnectedDshfilesPluginsPage = (props: DshfilesPluginsPageProps): JSX.Elem
       bundles={bundlesQuery.data?.bundles ?? []}
       error={bundlesQuery.isError ? errorMessage(bundlesQuery.error, props.t('pluginsPage.loadError')) : undefined}
       groups={props.groups}
+      layout={props.layout ?? 'section'}
       loading={bundlesQuery.isLoading}
       onOpenPluginManager={props.onOpenPluginManager}
       onOpenSettings={props.onOpenSettings}

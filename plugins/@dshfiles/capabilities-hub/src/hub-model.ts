@@ -76,7 +76,8 @@ const SECTIONS: readonly HubSection[] = [
     summary: 'Installed plugins and the marketplace that adds more.',
     trust: 'executable-code',
     trustLabel: 'Executable code',
-    trustDetail: 'A DSH plugin runs code in the Host and in this browser. Install only plugins you trust; the Plugins page owns installs and updates.',
+    trustDetail:
+      'A DSH plugin runs code on the computer that runs DSH and in this browser. Install only plugins you trust; the Plugins page owns installs and updates.',
     manager: { panelId: 'plugins', label: 'Plugins', owner: 'DSH core (marketplace tab from dshmarket)' },
     agentTools: [],
   },
@@ -90,7 +91,7 @@ const SKILLS_SH: SkillsShGuidance = {
   telemetryDisabled: true,
   inAppSearch: 'unavailable',
   inAppSearchReason:
-    'skills.sh search needs a Vercel OIDC login that DSH cannot hold safely yet, so search runs on skills.sh. Copy the command, check the repository, then run it in a terminal yourself.',
+    'Searching skills.sh needs a sign-in that DSH cannot keep safely yet, so search on skills.sh itself. Copy the command, check the repository, then run it in a terminal yourself.',
 }
 
 /** Where a registry skill comes from, grouped the way the hub counts them. */
@@ -151,3 +152,20 @@ export class CapabilitiesHub {
     ].join('\n')
   }
 }
+
+export interface PluginCount {
+  readonly total: number
+  readonly enabled: number
+  /**
+   * What was counted. `plugins` are installed packages, Settings › Plugins' count; `parts` are the Loader rows those
+   * packages register (one package can register several), so they are never called plugins (round ten: "309 loaded"
+   * here against "105 of 105" on Plugins).
+   */
+  readonly unit: 'plugins' | 'parts'
+}
+
+/** The DSH plugins card's status line: Settings › Plugins' words for plugins, and "parts" for Loader rows. */
+export const pluginCountLabel = (count: PluginCount): string =>
+  count.unit === 'plugins'
+    ? `${String(count.enabled)} of ${String(count.total)} ${count.total === 1 ? 'plugin is' : 'plugins are'} on`
+    : `${String(count.total)} ${count.total === 1 ? 'part' : 'parts'} loaded, ${String(count.enabled)} on`

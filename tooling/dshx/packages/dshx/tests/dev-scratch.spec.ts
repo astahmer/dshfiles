@@ -15,7 +15,7 @@ import { runCli } from '../src/cli/run.js'
 import { ScratchDriveRuntime } from '../src/scratch/drive.js'
 import { StartupDialogs } from '../src/project/startup-dialogs.js'
 import { ScratchReaperRuntime } from '../src/scratch/reaper.js'
-import { installFakeSecretCli, NEW_THREAD_START_BUTTON_NAME, ScratchSeedRuntime } from '../src/scratch/seed.js'
+import { installFakeSecretCli, NEW_THREAD_START_BUTTON_NAME, ScratchSeedRuntime, THREAD_HIERARCHY_NAVIGATION_NAME } from '../src/scratch/seed.js'
 import { DEFAULT_WARN_MINUTES, ScratchStateRuntime, type ScratchState } from '../src/scratch/state.js'
 import { ScratchBootModel } from '../src/scratch/up.js'
 
@@ -66,6 +66,14 @@ const startProcess = async (args: readonly string[]): Promise<number> => {
 }
 
 describe('dshx dev scratch commands', () => {
+  it('waits for the sent seed thread under the header landmark rich-composer names', async () => {
+    // The rebase-ready-thread seed failed for every caller once the landmark became "Thread hierarchy".
+    const locales = await readFile(fileURLToPath(new URL('../../../../../plugins/@dshfiles/rich-composer/src/native/locales.ts', import.meta.url)), 'utf8')
+    const enBlock = locales.slice(locales.indexOf('export const en = {'))
+    const english = enBlock.slice(enBlock.indexOf("'session.hierarchy':"))
+    expect(/^'session\.hierarchy': '([^']+)'/u.exec(english)?.[1]).toBe(THREAD_HIERARCHY_NAVIGATION_NAME)
+  })
+
   it('lists the scratch actions and the plugin dev session when dev has no action', async () => {
     for (const flag of ['--help', '-h']) {
       const help = await run(['dev', flag])
@@ -120,7 +128,7 @@ describe('dshx dev scratch commands', () => {
     expect(NEW_THREAD_START_BUTTON_NAME.test('Settings')).toBe(false)
   })
 
-  it('posts synthetic OTLP data to the endpoint carried by the receiver badge', async () => {
+  it('posts synthetic OTLP data to the endpoint carried by the store summary', async () => {
     const browser = await chromium.launch({ headless: true })
     const page = await browser.newPage()
     const postedUrls: string[] = []
@@ -131,7 +139,7 @@ describe('dshx dev scratch commands', () => {
     try {
       await page.setContent(`
         <nav aria-label="Global panels"><button type="button">Traces</button></nav>
-        <div data-testid="traces-receiver-state" data-state="listening" data-endpoint="http://127.0.0.1:4318">listening</div>
+        <div data-testid="traces-store-summary" data-receiver-state="listening" data-endpoint="http://127.0.0.1:4318">3 traces</div>
         <button role="tab">Chat</button>
       `)
       const cwd = process.cwd()
@@ -237,13 +245,13 @@ describe('dshx dev scratch commands', () => {
         <button id="model-picker" aria-label="deepseek-flash, reasoning Default" onclick="document.querySelector('#models').showModal()">deepseek-flash</button>
         <dialog id="models" aria-label="Models">
           <button aria-label="${modelId}, reasoning Provider default">${modelId} · Provider default</button>
-          <div role="list" aria-label="Models and accounts">
-            <button id="route-option" data-model-picker-option="true" aria-pressed="false" onclick="this.setAttribute('aria-pressed', 'true'); document.querySelector('#model-picker').setAttribute('aria-label', '${modelId}, reasoning Provider default')"><span>Command Code</span><span>gpt-6-luna</span></button>
+          <div role="listbox" aria-label="Models and accounts">
+            <div id="route-option" role="option" data-model-picker-option data-model-id="gpt-6-luna" aria-label="gpt-6-luna, Command Code 1" aria-selected="false" onclick="this.setAttribute('aria-selected', 'true'); document.querySelector('#model-picker').setAttribute('aria-label', '${modelId}, reasoning Provider default')"><span>GPT-6 Luna</span></div>
           </div>
         </dialog>
       `)
       await ScratchSeedRuntime.chooseFakeProviderModel({ page, timeoutMs: 1_000, modelId })
-      expect(await page.locator('#route-option').getAttribute('aria-pressed')).toBe('true')
+      expect(await page.locator('#route-option').getAttribute('aria-selected')).toBe('true')
       expect(await page.locator('#models').evaluate(element => element.hasAttribute('open'))).toBe(false)
       await page.setContent(`
         <button aria-label="New thread" onclick="setTimeout(() => { document.querySelector('#composer').hidden = false }, 50)">New thread</button>
@@ -403,6 +411,20 @@ describe('dshx dev scratch commands', () => {
       const page = await browser.newPage()
       await page.setContent(
         `<section data-setup-wizard="account"><button onclick="this.parentElement.remove()">Skip</button></section><aside role="complementary" aria-label="Provider accounts">Accounts</aside>`,
+      )
+      await ScratchSeedRuntime.openAIAccountsPanel(page, 1_000)
+      expect(await page.locator('[data-setup-wizard]').count()).toBe(0)
+    } finally {
+      await browser.close()
+    }
+  })
+
+  it("dismisses the setup wizard by Don't show again, its button since the onboarding tour", async () => {
+    const browser = await chromium.launch({ headless: true, ...(await chromiumLaunchOptions()) })
+    try {
+      const page = await browser.newPage()
+      await page.setContent(
+        `<section data-setup-wizard="account"><button onclick="this.parentElement.remove()">Don't show again</button><button>Next</button></section><aside role="complementary" aria-label="Provider accounts">Accounts</aside>`,
       )
       await ScratchSeedRuntime.openAIAccountsPanel(page, 1_000)
       expect(await page.locator('[data-setup-wizard]').count()).toBe(0)

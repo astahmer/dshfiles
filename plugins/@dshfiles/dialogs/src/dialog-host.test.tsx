@@ -40,6 +40,21 @@ const pressEscape = (): void => {
 }
 
 describe('confirm', () => {
+  it('gives every dialog the 12 px dialog radius', async () => {
+    const confirm = ask(() => queue.service.confirm({ title: 'Delete Old draft?' }))
+    expect(screen.getByRole('alertdialog').className).toContain('dshx:rounded-xl')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await confirm
+    const prompt = ask(() => queue.service.prompt({ title: 'Rename' }))
+    expect(screen.getByRole('dialog').className).toContain('dshx:rounded-xl')
+    pressEscape()
+    await prompt
+    const select = ask(() => queue.service.select({ title: 'Pick a model', options: [{ value: 'a', title: 'A' }] }))
+    expect(screen.getByRole('dialog').className).toContain('dshx:rounded-xl')
+    pressEscape()
+    await select
+  })
+
   it('resolves true from the confirm button', async () => {
     const answer = ask(() => queue.service.confirm({ title: 'Delete it?', confirm: 'Delete' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
@@ -78,6 +93,46 @@ describe('confirm', () => {
     void ask(() => queue.service.confirm({ title: 'Continue?', confirm: 'Continue' }))
     const confirm = await screen.findByRole('button', { name: 'Continue' })
     await waitFor(() => expect(document.activeElement).toBe(confirm))
+  })
+})
+
+describe('decide', () => {
+  const input = { title: 'Compact first?', confirm: 'Compact and switch', alternative: 'Switch only' }
+
+  it('resolves each way out and starts focus on the confirm action', async () => {
+    const first = ask(() => queue.service.decide(input))
+    const confirm = await screen.findByRole('button', { name: 'Compact and switch' })
+    await waitFor(() => expect(document.activeElement).toBe(confirm))
+    fireEvent.click(confirm)
+    await expect(first).resolves.toBe('confirm')
+    const second = ask(() => queue.service.decide(input))
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch only' }))
+    await expect(second).resolves.toBe('alternative')
+    const third = ask(() => queue.service.decide(input))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await expect(third).resolves.toBeUndefined()
+  })
+
+  it('sizes all three buttons by the kit control height: 32px under a mouse, 44px on a coarse pointer (round ten)', async () => {
+    void ask(() => queue.service.decide(input))
+    const buttons = await Promise.all(['Cancel', 'Switch only', 'Compact and switch'].map(name => screen.findByRole('button', { name })))
+    for (const button of buttons) {
+      const own = button.className.split(/\s+/u)
+      expect(own).toContain('dshx:h-(--dshx-control-h)')
+      // A fixed small height (sm h-7, xs h-6) would stay under 44px on a phone.
+      expect(own.filter(name => /^dshx:h-\d/u.test(name))).toEqual([])
+    }
+  })
+
+  it('resolves undefined on Escape and on a press outside, never the alternative', async () => {
+    const escaped = ask(() => queue.service.decide(input))
+    await screen.findByRole('alertdialog')
+    pressEscape()
+    await expect(escaped).resolves.toBeUndefined()
+    const outside = ask(() => queue.service.decide(input))
+    await screen.findByRole('alertdialog')
+    fireEvent.pointerDown(document.body)
+    await expect(outside).resolves.toBeUndefined()
   })
 })
 

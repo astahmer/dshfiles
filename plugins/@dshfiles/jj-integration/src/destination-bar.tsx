@@ -6,7 +6,9 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Spinner } from '@dshfiles/plugin-ui/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { CheckIcon, ChevronDownIcon, CloudDownloadIcon, FolderIcon, GitBranchIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronDownIcon, CloudDownloadIcon, FolderIcon, GitBranchIcon } from '@dshfiles/plugin-ui/icons'
+import { cn } from '@dshfiles/plugin-ui/lib/utils'
+import { MENU_CHECK_INDICATOR_CLASS, MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import { workspaceListed } from '@dshfiles/plugin-ui/lib/workspace-listed'
 import { createStoredValue } from '@dshfiles/plugin-ui/hooks/stored-value'
@@ -268,7 +270,11 @@ const NotARepository = (props: { readonly t: JjIntegrationTranslate; readonly pa
           <TooltipContent className="dshx:max-w-72">{hint}</TooltipContent>
         </Tooltip>
       )}
-      {failure === null ? null : <span className="dshx:text-xs dshx:text-destructive">{props.t('enableJujutsuFailed', { message: failure })}</span>}
+      {failure === null ? null : (
+        <span role="alert" className="dshx:text-xs dshx:text-destructive">
+          {props.t('enableJujutsuFailed', { message: failure })}
+        </span>
+      )}
     </>
   )
 }
@@ -454,7 +460,15 @@ export const DestinationBar = (props: {
             <Tooltip>
               <TooltipTrigger asChild>
                 <PopoverTrigger asChild>
-                  <Button variant="ghost" className={chip} disabled={toggle.busy} aria-label={segmentName} data-run-segment="workspace">
+                  <Button
+                    variant="ghost"
+                    className={chip}
+                    disabled={toggle.busy}
+                    aria-label={segmentName}
+                    data-run-segment="workspace"
+                    // The composer's location chip names the working location only when it differs from this default.
+                    data-location-default={isolated === isolateByDefault ? '' : undefined}
+                  >
                     {isolated ? <GitBranchIcon className="dshx:size-3.5" /> : <FolderIcon className="dshx:size-3.5" />}
                     <span className="dshx:min-w-0 dshx:truncate">{segmentLabel}</span>
                     {/* The two spans are one flex row, so a real space only reaches textContent: rich-composer joins
@@ -485,12 +499,19 @@ export const DestinationBar = (props: {
                     ).map(([choice, label, hint]) => {
                       const selected = (choice === 'own') === isolated
                       return (
-                        <CommandItem key={choice} value={label} keywords={[hint]} onSelect={() => choose(choice)} className="dshx:items-start">
+                        <CommandItem
+                          aria-current={selected ? 'true' : undefined}
+                          className="dshx:items-start"
+                          key={choice}
+                          keywords={[hint]}
+                          onSelect={() => choose(choice)}
+                          value={label}
+                        >
                           <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-0.5">
                             <span className="dshx:font-medium">{label}</span>
                             <span className="dshx:text-xs dshx:text-muted-foreground">{hint}</span>
                           </span>
-                          {selected ? <CheckIcon className="dshx:mt-0.5 dshx:size-3.5" aria-label="selected" /> : null}
+                          <span className={cn(MENU_CHECK_INDICATOR_CLASS, 'dshx:shrink-0 dshx:self-center')}>{selected ? <MenuCheckGlyph /> : null}</span>
                         </CommandItem>
                       )
                     })}
@@ -501,6 +522,7 @@ export const DestinationBar = (props: {
                       <CommandGroup heading={t('workspaceSegmentStartFrom')}>
                         {(current?.bookmarks ?? []).map(name => (
                           <CommandItem
+                            aria-current={isolated && name === bookmark ? 'true' : undefined}
                             key={name}
                             value={`bookmark ${name}`}
                             onSelect={() => {
@@ -511,7 +533,9 @@ export const DestinationBar = (props: {
                           >
                             <GitBranchIcon className="dshx:size-3.5 dshx:text-muted-foreground" />
                             <span className="dshx:flex-1 dshx:truncate dshx:font-mono! dshx:text-xs">{name}</span>
-                            {isolated && name === bookmark ? <CheckIcon className="dshx:size-3.5" aria-label="selected" /> : null}
+                            <span className={cn(MENU_CHECK_INDICATOR_CLASS, 'dshx:shrink-0 dshx:self-center')}>
+                              {isolated && name === bookmark ? <MenuCheckGlyph /> : null}
+                            </span>
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -523,6 +547,7 @@ export const DestinationBar = (props: {
                       <CommandGroup heading={t('workspaceSegmentStartFromRemote')}>
                         {remoteBookmarks.map(name => (
                           <CommandItem
+                            aria-current={isolated && name === bookmark ? 'true' : undefined}
                             key={name}
                             value={`remote ${name}`}
                             keywords={[t('workspaceSegmentRemoteKeyword')]}
@@ -534,7 +559,9 @@ export const DestinationBar = (props: {
                           >
                             <CloudDownloadIcon className="dshx:size-3.5 dshx:text-muted-foreground" />
                             <span className="dshx:flex-1 dshx:truncate dshx:font-mono! dshx:text-xs">{name}</span>
-                            {isolated && name === bookmark ? <CheckIcon className="dshx:size-3.5" aria-label="selected" /> : null}
+                            <span className={cn(MENU_CHECK_INDICATOR_CLASS, 'dshx:shrink-0 dshx:self-center')}>
+                              {isolated && name === bookmark ? <MenuCheckGlyph /> : null}
+                            </span>
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -573,7 +600,12 @@ export const DestinationBar = (props: {
             </Button>
           </span>
         ) : null}
-        {toggle.error === null ? null : <span className="dshx:text-xs dshx:text-destructive">{toggle.error}</span>}
+        {/* An alert, so the composer's location chip opens its panel to show it (council round 16 C1). */}
+        {toggle.error === null ? null : (
+          <span role="alert" className="dshx:text-xs dshx:text-destructive">
+            {toggle.error}
+          </span>
+        )}
         {toggle.error !== null && refusedPath !== undefined ? (
           <BookmarkConflictAction
             path={refusedPath}

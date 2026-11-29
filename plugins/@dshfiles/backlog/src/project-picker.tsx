@@ -1,12 +1,13 @@
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@dshfiles/plugin-ui/components/ui/command'
 import { Combobox, type ComboboxOption } from '@dshfiles/plugin-ui/components/ui/combobox'
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
-import { CheckIcon, FolderIcon } from '@dshfiles/plugin-ui/icons'
+import { FolderIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useState, type ReactNode } from 'react'
 
 import { ItemGlyphs } from './item-glyphs.js'
 import { BacklogProjectPaths } from './project-paths.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 /** Command values: real project paths are absolute, so neither sentinel can collide with one. */
 const NO_PROJECT = '__backlog_no_project__'
@@ -124,14 +125,14 @@ export const ProjectFilterPicker = (props: {
               <CommandItem className="dshx:gap-2 dshx:text-sm" onSelect={() => props.onPick([])} value={ALL_PROJECTS}>
                 <FolderIcon aria-hidden />
                 <span className="dshx:min-w-0 dshx:flex-1">All projects</span>
-                {props.selection.length === 0 ? <CheckIcon aria-hidden className="dshx:size-3.5 dshx:shrink-0" /> : null}
+                <span className="dshx:flex dshx:size-4 dshx:shrink-0">{props.selection.length === 0 ? <MenuCheckGlyph /> : null}</span>
               </CommandItem>
             </CommandGroup>
             <CommandGroup heading="Project">
               <CommandItem className="dshx:gap-2 dshx:text-sm" onSelect={() => toggle(null)} value={NO_PROJECT}>
                 <FolderIcon aria-hidden className="dshx:text-muted-foreground/50" />
                 <span className="dshx:min-w-0 dshx:flex-1 dshx:text-muted-foreground">No project</span>
-                {props.selection.includes(null) ? <CheckIcon aria-hidden className="dshx:size-3.5 dshx:shrink-0" /> : null}
+                <span className="dshx:flex dshx:size-4 dshx:shrink-0">{props.selection.includes(null) ? <MenuCheckGlyph /> : null}</span>
               </CommandItem>
               {projects.map(project => (
                 <CommandItem
@@ -146,7 +147,7 @@ export const ProjectFilterPicker = (props: {
                   <span className="dshx:ml-auto dshx:max-w-40 dshx:truncate dshx:text-2xs dshx:text-muted-foreground">
                     {ItemGlyphs.displayProjectPath(project)}
                   </span>
-                  {props.selection.includes(project) ? <CheckIcon aria-hidden className="dshx:size-3.5 dshx:shrink-0" /> : null}
+                  <span className="dshx:flex dshx:size-4 dshx:shrink-0">{props.selection.includes(project) ? <MenuCheckGlyph /> : null}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

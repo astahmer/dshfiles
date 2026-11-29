@@ -21,3 +21,17 @@ export const promptLibraryRequests = {
     }
   },
 }
+
+/**
+ * Whether each mounted composer's thread has an earlier message to reuse (round 10b): the More menu leaves "Reuse a
+ * message from this thread…" out on a draft with none. Written by the composer control, read when the menu opens.
+ */
+const withPrompts = new Set<string>()
+
+export const RecentPromptPresence = {
+  set(sessionId: string, present: boolean): void {
+    if (present) withPrompts.add(sessionId)
+    else withPrompts.delete(sessionId)
+  },
+  has: (sessionId: string): boolean => withPrompts.has(sessionId),
+}

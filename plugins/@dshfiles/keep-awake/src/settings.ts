@@ -12,7 +12,7 @@ export const keepAwakeSettings = defineSettings({
     enabled: Schema.boolean()
       .default(true)
       .description(
-        'Hold one OS sleep inhibitor while this Host runs a turn, a subagent or a background job, released the moment none runs. Disable it to let the machine sleep mid-run.',
+        'Hold one OS sleep inhibitor while DSH runs a turn, a subagent or a background job, released the moment none runs. Disable it to let the machine sleep mid-run.',
       ),
   }),
   applies: 'live',

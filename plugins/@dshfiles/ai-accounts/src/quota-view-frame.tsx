@@ -1,4 +1,4 @@
-import { Page, PageSection, type PageAction, type PageTabs } from '@dshfiles/plugin-ui/components/page'
+import { Page, PageSection, type PageAction, type PageTabs, type PageWidth } from '@dshfiles/plugin-ui/components/page'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Spinner } from '@dshfiles/plugin-ui/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
@@ -17,6 +17,8 @@ export const QuotaViewFrame = (props: {
   readonly actions: readonly PageAction[]
   readonly tabs?: PageTabs
   readonly bodyClassName?: string
+  /** The kit frame of the stand-alone page (`wide` for these data pages); embedded, the Usage page owns it. */
+  readonly width?: PageWidth
   readonly children: ReactNode
 }): JSX.Element => {
   if (!props.embedded)
@@ -27,6 +29,7 @@ export const QuotaViewFrame = (props: {
         description={props.description}
         actions={props.actions}
         {...(props.tabs === undefined ? {} : { tabs: props.tabs })}
+        {...(props.width === undefined ? {} : { width: props.width })}
         {...(props.bodyClassName === undefined ? {} : { bodyClassName: props.bodyClassName })}
       >
         {props.children}

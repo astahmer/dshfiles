@@ -17,8 +17,10 @@ import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import { useState, type ReactNode } from 'react'
 import { agentToolkitApi } from './api.js'
+import { BreakableId } from './breakable-id.js'
 import type { AgentToolkitKey } from './locales.js'
 import { AgentToolkit, type SkillInvocation, type SkillOrigin, type ToolkitFilter, type ToolkitSource } from './toolkit-model.js'
+import { WrenchIcon } from '@dshfiles/plugin-ui/icons'
 
 type Translate = (key: AgentToolkitKey, params?: Record<string, string | number>) => string
 
@@ -48,7 +50,8 @@ const SOURCE_LABEL = { native: 'sourceNative', plugin: 'sourcePlugin', mcp: 'sou
   ToolkitSource,
   AgentToolkitKey
 >
-const SOURCE_VARIANT = { native: 'muted', plugin: 'info', mcp: 'warning', memory: 'success' } as const satisfies Record<ToolkitSource, string>
+// A source is a category, not a status: every badge is muted (DESIGN.md › Colour roles); the label tells them apart.
+const SOURCE_VARIANT = { native: 'muted', plugin: 'muted', mcp: 'muted', memory: 'muted' } as const satisfies Record<ToolkitSource, string>
 const SKILL_ORIGIN_LABEL = {
   'project-dsh': 'skillProjectDsh',
   'project-agents': 'skillProjectAgents',
@@ -64,6 +67,18 @@ const INVOCATION_LABEL = { both: 'invokeBoth', user: 'invokeUser', model: 'invok
   AgentToolkitKey
 >
 const QUERY_ROOT = ['agent-toolkit'] as const
+
+/**
+ * On a narrow pane (< 28rem) a multi-column table becomes a one-column list: the header hides and each row stacks
+ * its cells, so a tool id gets the full width instead of a 2/5 column that broke it mid-word.
+ */
+export const STACKED = {
+  table: 'dshx:@max-pane-narrow:block',
+  header: 'dshx:@max-pane-narrow:hidden',
+  body: 'dshx:@max-pane-narrow:block',
+  row: 'dshx:@max-pane-narrow:flex dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:py-1',
+  cell: 'dshx:@max-pane-narrow:w-full dshx:@max-pane-narrow:py-1',
+} as const
 
 const Section = (props: { readonly id: string; readonly title: string; readonly children: ReactNode }): ReactNode => (
   <PageSection id={props.id} heading={props.title}>
@@ -156,6 +171,9 @@ export const AgentToolkitPanel = (props: {
   return (
     <TooltipProvider>
       <Page
+        width="wide"
+        mark={<WrenchIcon />}
+        markTone="agents"
         heading={t('title')}
         description={t('subtitle')}
         actions={[
@@ -201,8 +219,9 @@ export const AgentToolkitPanel = (props: {
           </div>
           <ToggleGroup
             aria-label={t('filterLabel')}
-            className="dshx:max-w-full dshx:justify-start dshx:overflow-x-auto"
+            className="dshx:max-w-full dshx:flex-wrap dshx:justify-start"
             size="sm"
+            spacing={1}
             type="single"
             value={filter}
             onValueChange={value => {
@@ -234,22 +253,63 @@ export const AgentToolkitPanel = (props: {
             )}
             {listing.data !== undefined && tools.length === 0 ? noMatch : null}
             {tools.length === 0 ? null : (
-              <Table className="dshx:table-fixed">
-                <TableHeader>
+              <Table className={cn('dshx:table-fixed', STACKED.table)}>
+                <TableHeader className={STACKED.header}>
                   <TableRow>
                     <TableHead className="dshx:w-2/5">{t('name')}</TableHead>
                     <TableHead className="dshx:w-1/4">{t('source')}</TableHead>
                     <TableHead className="dshx:@max-pane-compact:hidden">{t('description')}</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className={STACKED.body}>
                   {tools.map(tool => {
                     const source = AgentToolkit.sourceOf(tool)
+                    const sourceBadges = (
+                      <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-1">
+                        {source === 'native' ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="dshx:inline-flex">
+                                <Badge variant={SOURCE_VARIANT[source]}>{t(SOURCE_LABEL[source])}</Badge>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>{t('sourceNativeHint')}</TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <Badge variant={SOURCE_VARIANT[source]}>{t(SOURCE_LABEL[source])}</Badge>
+                        )}
+                        {tool.readOnly === undefined ? null : (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="dshx:inline-flex">
+                                <Badge variant="outline">{tool.readOnly ? t('readOnly') : t('writes')}</Badge>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>{t('readOnlyHint')}</TooltipContent>
+                          </Tooltip>
+                        )}
+                        {tool.enabled ? null : (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="dshx:inline-flex">
+                                <Badge variant="outline">{t('restricted')}</Badge>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>{t('restrictedHint')}</TooltipContent>
+                          </Tooltip>
+                        )}
+                        {tool.owner === undefined ? null : (
+                          <span className="dshx:w-full dshx:text-xs dshx:text-muted-foreground">{AgentToolkit.featureName(tool.owner)}</span>
+                        )}
+                      </div>
+                    )
                     return (
-                      <TableRow key={tool.name} className={cn(!tool.enabled && 'dshx:opacity-60')}>
-                        <TableCell className="dshx:align-top dshx:whitespace-normal">
+                      <TableRow key={tool.name} className={cn(STACKED.row, !tool.enabled && 'dshx:opacity-60')}>
+                        <TableCell className={cn('dshx:align-top dshx:whitespace-normal', STACKED.cell)}>
                           <div className="dshx:flex dshx:flex-col dshx:gap-1">
-                            <span className="dshx:font-mono dshx:text-xs dshx:break-all">{tool.name}</span>
+                            <span className="dshx:font-mono dshx:text-xs dshx:break-words">
+                              <BreakableId id={tool.name} />
+                            </span>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <span className="dshx:hidden dshx:text-xs dshx:text-muted-foreground dshx:line-clamp-2 dshx:@max-pane-compact:block">
@@ -260,45 +320,7 @@ export const AgentToolkitPanel = (props: {
                             </Tooltip>
                           </div>
                         </TableCell>
-                        <TableCell className="dshx:align-top dshx:whitespace-normal">
-                          <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-1">
-                            {source === 'native' ? (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="dshx:inline-flex">
-                                    <Badge variant={SOURCE_VARIANT[source]}>{t(SOURCE_LABEL[source])}</Badge>
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent>{t('sourceNativeHint')}</TooltipContent>
-                              </Tooltip>
-                            ) : (
-                              <Badge variant={SOURCE_VARIANT[source]}>{t(SOURCE_LABEL[source])}</Badge>
-                            )}
-                            {tool.readOnly === undefined ? null : (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="dshx:inline-flex">
-                                    <Badge variant="outline">{tool.readOnly ? t('readOnly') : t('writes')}</Badge>
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent>{t('readOnlyHint')}</TooltipContent>
-                              </Tooltip>
-                            )}
-                            {tool.enabled ? null : (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="dshx:inline-flex">
-                                    <Badge variant="outline">{t('restricted')}</Badge>
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent>{t('restrictedHint')}</TooltipContent>
-                              </Tooltip>
-                            )}
-                            {tool.owner === undefined ? null : (
-                              <span className="dshx:w-full dshx:text-xs dshx:text-muted-foreground dshx:break-all">{tool.owner}</span>
-                            )}
-                          </div>
-                        </TableCell>
+                        <TableCell className={cn('dshx:align-top dshx:whitespace-normal', STACKED.cell)}>{sourceBadges}</TableCell>
                         <TableCell className="dshx:align-top dshx:whitespace-normal dshx:text-xs dshx:text-muted-foreground dshx:@max-pane-compact:hidden">
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -320,20 +342,22 @@ export const AgentToolkitPanel = (props: {
           <Section id="agent-toolkit-apis" title={t('apis', { count: methods.length })}>
             {listing.data !== undefined && methods.length === 0 ? noMatch : null}
             {methods.length === 0 ? null : (
-              <Table className="dshx:table-fixed">
-                <TableBody>
+              <Table className={cn('dshx:table-fixed', STACKED.table)}>
+                <TableBody className={STACKED.body}>
                   {methods.map(row => (
-                    <TableRow key={row.key}>
-                      <TableCell className="dshx:w-2/5 dshx:align-top dshx:whitespace-normal">
+                    <TableRow key={row.key} className={STACKED.row}>
+                      <TableCell className={cn('dshx:w-2/5 dshx:align-top dshx:whitespace-normal', STACKED.cell)}>
                         <div className="dshx:flex dshx:flex-col dshx:gap-1">
-                          <span className="dshx:font-mono dshx:text-xs dshx:break-all">{row.path}</span>
-                          <span className="dshx:text-xs dshx:text-muted-foreground dshx:break-all">{row.owner}</span>
+                          <span className="dshx:font-mono dshx:text-xs dshx:break-words">
+                            <BreakableId id={row.path} />
+                          </span>
+                          <span className="dshx:text-xs dshx:text-muted-foreground">{AgentToolkit.featureName(row.owner)}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="dshx:align-top dshx:whitespace-normal dshx:text-xs dshx:text-muted-foreground">
+                      <TableCell className={cn('dshx:align-top dshx:whitespace-normal dshx:text-xs dshx:text-muted-foreground', STACKED.cell)}>
                         <span className="dshx:line-clamp-2">{row.description ?? t('noDescription')}</span>
                       </TableCell>
-                      <TableCell className="dshx:w-28 dshx:align-top">
+                      <TableCell className={cn('dshx:w-28 dshx:align-top', STACKED.cell)}>
                         {row.tool === undefined ? null : (
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -372,7 +396,9 @@ export const AgentToolkitPanel = (props: {
                     <TableRow key={row.entryId} className={cn(!row.enabled && 'dshx:opacity-60')}>
                       <TableCell className="dshx:align-top dshx:whitespace-normal">
                         <div className="dshx:flex dshx:flex-col dshx:gap-0.5">
-                          <span className="dshx:font-mono dshx:text-xs dshx:break-all">{row.moduleName}</span>
+                          <span className="dshx:font-mono dshx:text-xs dshx:break-words">
+                            <BreakableId id={row.moduleName} />
+                          </span>
                           {row.title === undefined ? null : <span className="dshx:text-xs dshx:text-muted-foreground">{row.title}</span>}
                         </div>
                       </TableCell>
@@ -421,7 +447,7 @@ export const AgentToolkitPanel = (props: {
                     <span className="dshx:text-xs dshx:text-muted-foreground">{t('mcpToolCount', { count: row.tools.length })}</span>
                   </div>
                   {row.tools.length === 0 ? null : (
-                    <p className="dshx:font-mono dshx:text-xs dshx:break-all dshx:text-muted-foreground">
+                    <p className="dshx:font-mono dshx:text-xs dshx:break-words dshx:text-muted-foreground">
                       {row.tools.map(tool => tool.name.slice(`mcp__${row.serverName}__`.length)).join(', ')}
                     </p>
                   )}
@@ -435,13 +461,15 @@ export const AgentToolkitPanel = (props: {
           <Section id="agent-toolkit-skills" title={t('skills', { count: skills.length })}>
             {listing.data !== undefined && skills.length === 0 ? noMatch : null}
             {skills.length === 0 ? null : (
-              <Table className="dshx:table-fixed">
-                <TableBody>
+              <Table className={cn('dshx:table-fixed', STACKED.table)}>
+                <TableBody className={STACKED.body}>
                   {skills.map(skill => (
-                    <TableRow key={`${skill.provider}/${skill.name}`}>
-                      <TableCell className="dshx:w-2/5 dshx:align-top dshx:whitespace-normal">
+                    <TableRow key={`${skill.provider}/${skill.name}`} className={STACKED.row}>
+                      <TableCell className={cn('dshx:w-2/5 dshx:align-top dshx:whitespace-normal', STACKED.cell)}>
                         <div className="dshx:flex dshx:flex-col dshx:items-start dshx:gap-1">
-                          <span className="dshx:font-mono dshx:text-xs dshx:break-all">/{skill.name}</span>
+                          <span className="dshx:font-mono dshx:text-xs dshx:break-words">
+                            /<BreakableId id={skill.name} />
+                          </span>
                           <div className="dshx:flex dshx:flex-wrap dshx:gap-1">
                             <Badge variant="info">{t(SKILL_ORIGIN_LABEL[AgentToolkit.skillOrigin(skill)])}</Badge>
                             {skill.provider === '' ? null : <Badge variant="outline">{skill.provider}</Badge>}
@@ -449,7 +477,7 @@ export const AgentToolkitPanel = (props: {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="dshx:align-top dshx:whitespace-normal dshx:text-xs dshx:text-muted-foreground">
+                      <TableCell className={cn('dshx:align-top dshx:whitespace-normal dshx:text-xs dshx:text-muted-foreground', STACKED.cell)}>
                         <span className="dshx:line-clamp-3">{skill.description}</span>
                       </TableCell>
                     </TableRow>

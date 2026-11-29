@@ -9,7 +9,7 @@ import { RemoteError, type TypertClientRemote } from '@deepseek-ai/dsh-typert-pr
 import type { SessionDraft, SessionDrafts } from '@dshfiles/session-controller/draft-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ModelCatalogDirectory } from '../src/native/catalog.ts'
-import { ModelDirectory } from '../src/native/directory.ts'
+import { ModelDirectory, type HandoffChoice, type HandoffQuestion } from '../src/native/directory.ts'
 
 // SAFETY: branding only; the RPC seam receives the same identity the client draft owns.
 const sessionId = 'session-local-model' as SessionId
@@ -83,6 +83,10 @@ function fixture(local = true) {
     operations.push('compact')
     return true
   })
+  const confirmHandoff = vi.fn(async (_question: HandoffQuestion): Promise<HandoffChoice> => {
+    operations.push('ask')
+    return 'compact'
+  })
   const selectModel = vi.fn<TypertClientRemote['session']['selectModel']>(async selection => {
     operations.push('select')
     return { ok: true, value: { selected: selection } }
@@ -97,6 +101,7 @@ function fixture(local = true) {
     () => true,
     resolveContextWindow,
     compact,
+    confirmHandoff,
     undefined,
     drafts,
   )
@@ -104,7 +109,21 @@ function fixture(local = true) {
     directory.dispose()
     disposeRemote()
   })
-  return { catalog, compact, directory, drafts, list, modelCatalog, operations, pressure, projected, resolveContextWindow, selectModel, stageModel }
+  return {
+    catalog,
+    compact,
+    confirmHandoff,
+    directory,
+    drafts,
+    list,
+    modelCatalog,
+    operations,
+    pressure,
+    projected,
+    resolveContextWindow,
+    selectModel,
+    stageModel,
+  }
 }
 
 describe('shared model directory', () => {
@@ -154,8 +173,8 @@ describe('shared model directory', () => {
     expect(directory.store.getSnapshot().current).toEqual(chosen)
   })
 
-  it('compacts before selecting when a smaller target is near the projected pressure', async () => {
-    const { compact, directory, operations, pressure, projected, resolveContextWindow, selectModel } = fixture(false)
+  it('asks, then compacts before selecting when a smaller target is near the projected pressure', async () => {
+    const { compact, confirmHandoff, directory, operations, pressure, projected, resolveContextWindow, selectModel } = fixture(false)
     await directory.load()
     projected.set({ lastUsed: null, next: initial })
     pressure.set({ contextWindow: 1_000_000, projectedTokens: 110_000 })
@@ -164,22 +183,58 @@ describe('shared model directory', () => {
 
     expect(resolveContextWindow).toHaveBeenNthCalledWith(1, { provider: 'provider', model: 'first' })
     expect(resolveContextWindow).toHaveBeenNthCalledWith(2, { provider: 'provider', model: 'second' })
+    expect(confirmHandoff).toHaveBeenCalledExactlyOnceWith({
+      currentName: 'First',
+      targetName: 'Second',
+      projectedTokens: 110_000,
+      targetContextWindow: 128_000,
+    })
     expect(compact).toHaveBeenCalledExactlyOnceWith()
-    expect(operations).toEqual(['compact', 'select'])
+    expect(operations).toEqual(['ask', 'compact', 'select'])
     expect(selectModel).toHaveBeenCalledExactlyOnceWith({ sessionId, ...chosen })
+  })
+
+  it('switches without compacting when the user picks Switch only', async () => {
+    const { compact, confirmHandoff, directory, operations, pressure, projected, selectModel } = fixture(false)
+    await directory.load()
+    projected.set({ lastUsed: null, next: initial })
+    pressure.set({ contextWindow: 1_000_000, projectedTokens: 110_000 })
+    confirmHandoff.mockResolvedValueOnce('switch')
+
+    await expect(directory.select(chosen)).resolves.toEqual({ ok: true, value: undefined })
+
+    expect(compact).not.toHaveBeenCalled()
+    expect(operations).toEqual(['select'])
+    expect(selectModel).toHaveBeenCalledExactlyOnceWith({ sessionId, ...chosen })
+  })
+
+  it('keeps the route and compacts nothing when the user cancels the question', async () => {
+    const { compact, confirmHandoff, directory, pressure, projected, selectModel } = fixture(false)
+    await directory.load()
+    projected.set({ lastUsed: null, next: initial })
+    pressure.set({ contextWindow: 1_000_000, projectedTokens: 110_000 })
+    confirmHandoff.mockResolvedValueOnce('cancel')
+
+    const result = await directory.select(chosen)
+
+    expect(result.ok ? undefined : result.error.code).toBe('gateway/cancelled')
+    expect(compact).not.toHaveBeenCalled()
+    expect(selectModel).not.toHaveBeenCalled()
+    expect(directory.store.getSnapshot()).toMatchObject({ current: initial, status: 'ready', pending: null, error: null })
   })
 
   it.each([
     ['below the target threshold', { contextWindow: 1_000_000, projectedTokens: 102_399 }],
     ['stale route pressure', { contextWindow: 128_000, projectedTokens: 110_000 }],
   ])('skips handoff compaction for %s', async (_reason, pressureValue) => {
-    const { compact, directory, operations, pressure, projected } = fixture(false)
+    const { compact, confirmHandoff, directory, operations, pressure, projected } = fixture(false)
     await directory.load()
     projected.set({ lastUsed: null, next: initial })
     pressure.set(pressureValue)
 
     await directory.select(chosen)
 
+    expect(confirmHandoff).not.toHaveBeenCalled()
     expect(compact).not.toHaveBeenCalled()
     expect(operations).toEqual(['select'])
   })
@@ -207,7 +262,7 @@ describe('shared model directory', () => {
     await directory.select(chosen)
 
     expect(compact).toHaveBeenCalledExactlyOnceWith()
-    expect(operations).toEqual(['compact', 'select'])
+    expect(operations).toEqual(['ask', 'compact', 'select'])
   })
 
   it('keeps native selection behavior when route capacity is unknown', async () => {

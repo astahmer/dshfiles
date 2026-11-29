@@ -147,6 +147,12 @@ export interface InputTriggerController {
   openReference(source: string | undefined, reference: Pick<ReferenceInsert, 'ref' | 'appearance'>): boolean
   /** @param source - source name. @param hit - synthetic trigger hit. */
   toggleSource(source: string, hit: InputTriggerHit): void
+  /**
+   * Open (or close) every source of `hit.trigger`, the rows typing the trigger shows; the launcher reads the trigger
+   * char. Optional: an input-trigger build without it gets {@link InputTriggerController.toggleSource} instead.
+   * @param hit - synthetic trigger hit. @param options - `exclude`: sources that cannot answer here.
+   */
+  toggleTrigger?(hit: InputTriggerHit, options?: { readonly exclude?: readonly string[] }): void
 }
 
 declare module '@deepseek-ai/cordis' {

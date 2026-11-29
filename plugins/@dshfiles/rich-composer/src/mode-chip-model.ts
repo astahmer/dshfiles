@@ -1,4 +1,5 @@
 /** The mode chip's pure parts (composer redesign b:v9yh): plain labels, slash lines and the catalog snapshot. */
+import type { CommandExecution } from '@deepseek-ai/dsh-commands/types'
 import type { PermissionCatalog, PresetOption } from '@deepseek-ai/dsh-permission-presets/client'
 
 /** Presets that ask for an explicit acknowledgement before they apply, as the native picker does. */
@@ -33,6 +34,16 @@ export class ModeChipModel {
   static readonly planLine = (on: boolean): string => (on ? '/plan' : '/plan off')
 
   static readonly isRisky = (value: string): boolean => RISKY.has(value)
+
+  /**
+   * Why a slash line that reached the Host did not apply, or null when it did. A successful RPC still carries the
+   * command's own outcome: a removed preset settles as `result.kind: 'error'`, and that choice was not applied.
+   */
+  static readonly commandFailure = (line: string, execution: CommandExecution | undefined): string | null => {
+    if (execution === undefined) return `this DSH has no ${line.split(' ')[0] ?? line} command`
+    if (execution.result.kind === 'success') return null
+    return execution.result.text.trim().replace(/\.+$/u, '') || `${line} did not apply`
+  }
 }
 
 /** The Remote faces the chip needs: one catalog read, its change event, and one slash command per Session. */

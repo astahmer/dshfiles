@@ -28,6 +28,14 @@ export class ThreadSelectionModel {
     return state.sessionIds.includes(sessionId)
   }
 
+  /**
+   * The selection after a right-click on one row (round ten): never a new selection, since the menu acts on the row
+   * clicked. Inside a batch the batch stays for the batch menu; outside one, an unrelated batch is let go.
+   */
+  static forContextMenu(state: ThreadSelectionState, sessionId: string): ThreadSelectionState {
+    return state.sessionIds.length === 0 || state.sessionIds.includes(sessionId) ? state : EMPTY_THREAD_SELECTION
+  }
+
   static selectOnly(sessionId: string): ThreadSelectionState {
     return stateOf([sessionId], sessionId)
   }

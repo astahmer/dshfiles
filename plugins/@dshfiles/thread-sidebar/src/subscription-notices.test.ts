@@ -1,3 +1,5 @@
+import { DshxEffect } from '@dshfiles/dshx/effect'
+import { recordSpans } from '@dshfiles/dshx/tracing'
 import { NodeFileSystem } from '@effect/platform-node'
 import { describe, expect, it } from '@effect/vitest'
 import { Effect, FileSystem, Layer, Ref, SubscriptionRef } from 'effect'
@@ -501,6 +503,34 @@ describe('thread subscription notices', () => {
       at(sessionId, 'tool/result', {
         message: { toolCallId: callId, content: [{ type: 'text', text: JSON.stringify({ answers: [{ id: 'branch', selected: ['main'] }] }) }] },
       })
+
+    it.effect('the question sweep records one span only when a question is due, with its count', () =>
+      Effect.gen(function* () {
+        using recorder = recordSpans()
+        const { store } = yield* fakeEdges([edge('watcher', 'target')])
+        const { notices } = yield* fakeNotices({
+          states: new Map([
+            ['target', state({ pendingQuestions: 1 })],
+            ['watcher', state()],
+          ]),
+        })
+        const tracker = yield* makeSubscriptionNoticeTracker({ notices, subscriptions: store, questionGraceMs: 60_000 })
+        const sweeps = () => recorder.spans.filter(span => span.name === 'thread subscription question sweep')
+        const sweep = tracker.announceParkedQuestions.pipe(Effect.provide(DshxEffect.tracerLayer))
+        // Nothing parked, then a question still inside its grace: the 5-second sweep records nothing.
+        yield* sweep
+        yield* tracker.observe(asked('target'))
+        yield* sweep
+        expect(sweeps()).toHaveLength(0)
+
+        yield* TestClock.setTime(5_000_000)
+        yield* sweep
+        expect(sweeps()).toHaveLength(1)
+        expect(sweeps()[0]?.attributes).toMatchObject({ 'thread_sidebar.questions.due': 1 })
+        yield* sweep
+        expect(sweeps()).toHaveLength(1)
+      }),
+    )
 
     it.effect('a question the target is left waiting on reaches its subscribers once, quoting the question and both answer paths', () =>
       Effect.gen(function* () {

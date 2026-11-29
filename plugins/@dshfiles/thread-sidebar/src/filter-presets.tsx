@@ -17,6 +17,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@dshfiles/plugin-ui/components/ui/dialog'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { Label } from '@dshfiles/plugin-ui/components/ui/label'
+import { PencilIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ThreadSidebarTranslate } from './thread-view-manager.js'
@@ -191,7 +192,10 @@ export const PresetChips = (props: PresetChipsProps): JSX.Element => {
             onClick={() => props.onApply(preset.id)}
           >
             <span className="dshx:max-w-32 dshx:truncate">{preset.label}</span>
-            {active && props.edited ? <span aria-hidden="true" className="dshx:size-1.5 dshx:shrink-0 dshx:rounded-full dshx:bg-primary" /> : null}
+            {/* Edited reads as a change, not a selection (round ten: an indigo dot beside the selected pill). */}
+            {active && props.edited ? (
+              <PencilIcon aria-hidden="true" data-preset-edited="" className="dshx:size-3 dshx:shrink-0 dshx:text-muted-foreground" />
+            ) : null}
           </Button>
         )
       })}

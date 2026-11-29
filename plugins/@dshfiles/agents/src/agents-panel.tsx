@@ -37,10 +37,12 @@ import { AgentEditorForm, agentFieldId } from './agent-editor-form.js'
 import { AgentActivitySources } from './agent-activity.js'
 import { AgentSavePlans, type AgentSavePlan, type ProjectDefaults } from './agent-save-plan.js'
 import { AgentList, AgentName, AgentTemplates } from './agent-list.js'
+import { AgentTone } from './agent-tone.js'
 import { AgentStartDialog } from './agent-start-dialog.js'
 import { agentLimits, Agents, AGENTS_QUERY_ROOT, type Agent, type AgentDraft, type AgentThread } from './agent.js'
 import { agentsApi, type AgentPresetRow } from './api.js'
 import type { AgentCatalog, AgentDispatchRequest, AgentThreadTarget } from './dispatch.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 export interface AgentsPanelProject {
   readonly id: WorkspaceId
@@ -100,6 +102,8 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
   const catalog = useQuery({ queryKey: [AGENTS_QUERY_ROOT, 'catalog'], queryFn: () => props.loadCatalog(), staleTime: 60_000 })
   const agents = useMemo(() => list.data?.agents ?? [], [list.data])
   const options = useMemo(() => catalog.data?.options ?? [], [catalog.data])
+  // The chips elsewhere on the page repaint with a colour saved here without waiting for their own refetch.
+  useEffect(() => AgentTone.setAgents(agents), [agents])
   const projectDefaults = useQuery({ queryKey: [AGENTS_QUERY_ROOT, 'project-defaults'], queryFn: ({ signal }) => api.projectDefaults(undefined, { signal }) })
   const defaults: ProjectDefaults = useMemo(
     () => new Map((projectDefaults.data?.projects ?? []).map(project => [project.projectId, project.handle])),
@@ -246,7 +250,7 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
     },
     onError: async error => {
       await Promise.all([invalidateList(), client.invalidateQueries({ queryKey: [AGENTS_QUERY_ROOT, 'project-defaults'] })])
-      setNotice({ tone: 'error', text: `${sentence(errorMessage(error, 'The agent was not saved.'))} Your edits are still here; save again.` })
+      setNotice({ tone: 'error', text: `${sentence(errorMessage(error, 'The agent was not saved.'))} Your edits are still here. Save again.` })
     },
   })
   const saveDraft = (): void => {
@@ -393,6 +397,8 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
   return (
     <main className="dshx-root dshx:h-full dshx:min-h-0 dshx:bg-background dshx:text-foreground">
       <Page
+        mark={<PanelGlyph />}
+        markTone="agents"
         heading="Agents"
         description="Saved @handles with a brief, a model and tools. Mention one where a thread starts, or start a thread from here."
         {...(list.isPending ? {} : { count: agents.length })}
@@ -459,7 +465,7 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
           )}
 
           {!showDetail ? (
-            <Welcome custom={custom} onCreate={() => newAgent()} onTemplate={fromTemplate} />
+            <Welcome custom={custom} onTemplate={fromTemplate} />
           ) : selection.kind === 'agent' && current === null ? (
             <EntityList>
               <EmptyState action={{ label: 'Back to the list', onSelect: () => apply(NONE) }}>
@@ -473,7 +479,13 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
                 All agents
               </Button>
               <PageSection
-                heading={<AgentName glyph={draft.glyph} name={creating ? (draft.name.trim() === '' ? 'New agent' : draft.name) : (current?.name ?? 'Agent')} />}
+                heading={
+                  <AgentName
+                    glyph={draft.glyph}
+                    name={creating ? (draft.name.trim() === '' ? 'New agent' : draft.name) : (current?.name ?? 'Agent')}
+                    slot={AgentTone.slotOf({ handle: review.handle, tone: draft.tone })}
+                  />
+                }
                 description={
                   creating
                     ? `@${review.handle} · not saved yet`
@@ -713,13 +725,14 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
   )
 }
 
-const Welcome = (props: { readonly custom: number; readonly onCreate: () => void; readonly onTemplate: (template: AgentTemplate) => void }): JSX.Element => (
+/** The page header's New agent is the one New agent; the welcome names it instead of drawing a second button. */
+const Welcome = (props: { readonly custom: number; readonly onTemplate: (template: AgentTemplate) => void }): JSX.Element => (
   <div className="dshx:flex dshx:min-h-0 dshx:flex-col dshx:gap-4 dshx:overflow-y-auto">
     <EntityList>
-      <EmptyState action={{ label: 'New agent', icon: <PlusIcon />, onSelect: props.onCreate }}>
+      <EmptyState>
         {props.custom === 0
-          ? 'Only the built-in @dsh so far. An agent is a name, a brief and a model: make one for work you repeat, then mention its @handle where a thread starts.'
-          : 'Pick an agent to edit it, or start a new one.'}
+          ? 'Only the built-in @dsh so far. An agent is a name, a brief and a model: use New agent for work you repeat, then mention its @handle where a thread starts.'
+          : 'Pick an agent to edit it, or use New agent to start one.'}
       </EmptyState>
     </EntityList>
     <PageSection heading="Start from a template" description="Each opens as an unsaved draft you can change before creating it.">

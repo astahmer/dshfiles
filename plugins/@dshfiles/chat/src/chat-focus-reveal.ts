@@ -199,8 +199,18 @@ export const createChatFocusRevealMachine = (timing: RevealTiming) =>
       highlight: ({ context }) => {
         const landed = context.landed
         if (landed === null) return
-        if (landed.centered !== true) landed.target.scrollIntoView({ block: 'center' })
-        landed.target.setAttribute(CHAT_FOCUS_ATTRIBUTE, '')
+        const target = landed.target
+        // A request to open a tool call clicks the call's own row (the first collapsed row in document order, before
+        // anything nested in its body) and brings the row to the top, so its output reads below it.
+        const focus = context.focus
+        const row =
+          focus !== null && !isMessageFocus(focus) && focus.open === true && target.hasAttribute('data-chat-call-id')
+            ? target.querySelector<HTMLElement>('[role="button"][aria-expanded]')
+            : null
+        if (row?.getAttribute('aria-expanded') === 'false') row.click()
+        if (row !== null) target.scrollIntoView({ block: 'start' })
+        else if (landed.centered !== true) target.scrollIntoView({ block: 'center' })
+        target.setAttribute(CHAT_FOCUS_ATTRIBUTE, '')
       },
       clearHighlight: ({ context }) => {
         context.landed?.target.removeAttribute(CHAT_FOCUS_ATTRIBUTE)

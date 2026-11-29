@@ -145,7 +145,7 @@ describe('ThreadFindBar filters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Agent' }))
     await waitFor(() => expect(screen.getByText('1 of 1')).toBeTruthy())
-    expect(screen.getByText(/^Filters cover only the newest 500 matches: update @dshfiles\/session-search/)).toBeTruthy()
+    expect(screen.getByText(/^Filters cover only the newest 500 matches: update the thread search plugin/)).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
     expect(calls.slice(1).map(call => call.types)).toEqual([['assistant/message'], undefined])

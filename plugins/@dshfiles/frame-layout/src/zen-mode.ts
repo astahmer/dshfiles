@@ -1,6 +1,7 @@
 import { createStoredValue } from '@dshfiles/plugin-ui/hooks/stored-value'
 import { Schema } from 'effect'
 import type { ZenSeat } from './regions.ts'
+import { SIDEBAR_DRAWER_BREAKPOINT } from './native/client/columns.ts'
 
 const zenSchema = Schema.Struct({ on: Schema.Boolean })
 
@@ -15,6 +16,13 @@ export class ZenMode {
   static readonly attribute = 'data-dshfiles-zen'
   /** The chord that enters and leaves zen (calm-onboarding decision 3; free in `@dshfiles/shortcuts` and the Host catalog). */
   static readonly keys: readonly string[] = ['Mod+Shift+.']
+
+  /**
+   * Zen is a desktop layout. Below the drawer breakpoint the frame keeps its drawer, phone tab bar and right sheet (one
+   * thread at a time already), so zen would hide only the status pill: the command does nothing there, and the
+   * phone shell, which has no command palette, offers no way to it.
+   */
+  static readonly available = (viewportWidth: number): boolean => viewportWidth >= SIDEBAR_DRAWER_BREAKPOINT
 
   /** The seat behind `ctx.zen`; missing, malformed or blocked storage reads as off. */
   static readonly create = (): ZenSeat => {

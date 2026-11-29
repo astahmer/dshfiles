@@ -4,6 +4,15 @@ import { PanelTitlesModel } from './panel-titles.js'
 describe('main tab titles', () => {
   const titles = PanelTitlesModel.destinationTitles([{ panelId: 'my-page', destination: 'observe', label: 'My page' }])
 
+  it('qualifies a page by its destination unless they share one name (no "Inbox › Inbox", round ten)', () => {
+    const named = PanelTitlesModel.destinationTitles([
+      { panelId: 'same-name', destination: 'inbox', label: 'Inbox' },
+      { panelId: 'other-name', destination: 'inbox', label: 'Waiting threads' },
+    ])
+    expect(named.find(title => title.panelId === 'same-name')?.discoveryTitle).toBe('Inbox')
+    expect(named.find(title => title.panelId === 'other-name')?.discoveryTitle).toBe('Inbox › Waiting threads')
+  })
+
   it('names a destination section by its section label, never by its plugin', () => {
     expect(PanelTitlesModel.titleOf('dshfiles-usage', 'Usage: Analytics', titles)).toBe('Usage')
     expect(PanelTitlesModel.titleOf('dshfiles-jujutsu', 'Jujutsu: Revision graph', titles)).toBe('History')
@@ -19,5 +28,11 @@ describe('main tab titles', () => {
     expect(PanelTitlesModel.titleOf('unknown', 'Some Plugin: Things', titles)).toBe('Things')
     expect(PanelTitlesModel.titleOf('unknown', 'Things', titles)).toBe('Things')
     expect(PanelTitlesModel.titleOf('unknown', undefined, titles)).toBeUndefined()
+  })
+
+  it('draws a stored or requested tab title without its plugin prefix too', () => {
+    expect(PanelTitlesModel.tabTitleOf('Schedule: Schedules', undefined, 'Schedules')).toBe('Schedules')
+    expect(PanelTitlesModel.tabTitleOf(undefined, 'Plugins', 'Plugins')).toBe('Plugins')
+    expect(PanelTitlesModel.tabTitleOf(undefined, undefined, 'Agent toolkit')).toBe('Agent toolkit')
   })
 })

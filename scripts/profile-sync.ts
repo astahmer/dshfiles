@@ -504,7 +504,12 @@ const syncSeededProfile = async (): Promise<void> => {
     const unchangedInstall = !manifestChanged && previous?.installedManifestHash === nextHash
     const repairLinks = unchangedInstall && missingLinks.length > 0
     const installNeeded = !unchangedInstall || !otherDependenciesPresent || missingLinks.length > 0
-    const state: SyncState = { dependencies: desiredDependencies, bundles: desiredBundles, installedManifestHash: previous?.installedManifestHash, regionRowIds }
+    const state: SyncState = {
+      dependencies: desiredDependencies,
+      bundles: desiredBundles,
+      installedManifestHash: previous?.installedManifestHash,
+      regionRowIds,
+    }
     const stateText = (value: SyncState): string => `${JSON.stringify(value, null, 2)}\n`
     const statePath = join(profileDirectory, stateFilename)
 

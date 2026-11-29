@@ -31,7 +31,7 @@ export const appearanceSettings = defineSettings({
     contrast: override(APPEARANCE_BOUNDS.contrast, 0.05, 'Spread of borders and text from the background, 1–1.5.'),
     interfaceFont: Schema.union([Schema.const('geist').description('Geist (default)'), Schema.const('system').description('System font')])
       .default('geist')
-      .description('Interface font. A family typed in Settings › Font still wins.'),
+      .description('Interface font, unless a family is typed in General › More font settings.'),
     codeFont: Schema.union([Schema.const('geist-mono').description('Geist Mono (default)'), Schema.const('system').description('System monospace')])
       .default('geist-mono')
       .description('Code font for code blocks, diffs and inline code.'),
@@ -41,32 +41,18 @@ export const appearanceSettings = defineSettings({
     ])
       .default('sans')
       .description('Font for reply prose in threads. Serif uses a font already on your device; code and tables keep their fonts.'),
-    readingBlur: Schema.natural()
-      .min(0)
-      .max(24)
-      .default(0)
-      .description(
-        'Blur under the conversation column while a backdrop scene shows, in px (0–24). The blur is a still of the scene, computed once, so it costs nothing per frame; the scene keeps moving on the sides.',
-      ),
+    readingBlur: Schema.natural().min(0).max(24).default(0).description('Blur under the thread column while a backdrop scene shows, in px (0–24).'),
     readingTint: Schema.natural()
       .min(0)
       .max(100)
       .default(0)
-      .description(
-        'Extra tint of the theme background under the conversation column while a backdrop shows, in percent (0–100). Each theme already lays the least tint its text needs to stay readable over its scene.',
-      ),
+      .description('Extra tint of the theme background under the thread column while a backdrop shows, in percent (0–100).'),
     sceneFrameRate: Schema.natural()
       .min(SCENE_FRAME_RATE.min)
       .max(SCENE_FRAME_RATE.max)
       .default(SCENE_FRAME_RATE.default)
-      .description(
-        `Most frames per second an animated backdrop scene is drawn at (${SCENE_FRAME_RATE.min}–${SCENE_FRAME_RATE.max}, default ${SCENE_FRAME_RATE.default}; the display's rate caps it). The scene is drawn on a canvas off the page's main thread; 0 shows a still picture. The backdrop only moves in the focused tab; every other tab holds its frame.`,
-      ),
-    customTheme: Schema.string()
-      .default('')
-      .description(
-        'Id of a saved theme to use instead of the preset. Ask the agent for any theme ("a Nord theme", "Tokyo Night with falling snow"); it saves it and switches to it. Empty uses the preset.',
-      ),
+      .description(`Most frames per second for an animated backdrop, from ${SCENE_FRAME_RATE.min} to ${SCENE_FRAME_RATE.max} (0 shows a still picture).`),
+    customTheme: Schema.string().default('').description('Id of a saved theme to use instead of the preset (ask the agent to make one).'),
     customThemes: Schema.array(Schema.any())
       .default([])
       .hidden()

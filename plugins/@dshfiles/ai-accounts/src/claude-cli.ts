@@ -372,7 +372,11 @@ export class ClaudeCliSessions {
     const added = messages.slice(session.synced)
     const results = added.filter(message => message.role === 'toolResult')
     const pending = added.filter(message => message.role === 'user')
-    if (results.length === 0) this.send(session, pending.flatMap(message => userBlocks(message.content)))
+    if (results.length === 0)
+      this.send(
+        session,
+        pending.flatMap(message => userBlocks(message.content)),
+      )
     const arrived =
       results.length === 0 || pending.length === 0
         ? []
@@ -381,7 +385,9 @@ export class ClaudeCliSessions {
               type: 'text',
               text: '<user_message_during_turn>\nThe user sent the following message while this tool ran. It is from the user, not tool output; take it into account as you continue.',
             },
-            ...pending.flatMap(message => CliBridge.toolResultContent(!Array.isArray(message.content) ? [{ type: 'text', text: message.content }] : message.content)),
+            ...pending.flatMap(message =>
+              CliBridge.toolResultContent(!Array.isArray(message.content) ? [{ type: 'text', text: message.content }] : message.content),
+            ),
             { type: 'text', text: '</user_message_during_turn>' },
           ]
     results.forEach((message, index) => {

@@ -5,6 +5,7 @@ import { DshxPlugin, HostEvents } from '@dshfiles/dshx/effect'
 import { HostApis } from '@dshfiles/dshx/effect/host-apis'
 import { Clock, Effect, Layer, Ref, Stream } from 'effect'
 import { NativeQuestions } from './agent-host-promise.js'
+import { OpenFormAnswers } from './open-form-answers.js'
 import { projectNativeQuestion, type NativeQuestionInboxItem } from './question-inbox.js'
 import { QuestionScan, type SessionQuestionTarget } from './question-scan.js'
 import { handleAttentionActs } from './attention-act-promise.js'
@@ -28,10 +29,10 @@ const answerableQuestion = (item: NativeQuestionInboxItem) => {
 }
 
 /**
- * Why a form is answered in its thread, with its options when it has some, so the Inbox still shows what is asked. A
- * form still open in its thread (`ask_user_question` with `timeout: -1`, or before its timeout) is held by the native
- * answerer in the browser that shows its card; the Host's answer API takes only continued forms, so the Inbox cannot
- * answer it in place (productivity pass Q6 carried item). Several questions, multi-select and free text need the form.
+ * Why a form is answered in its thread, with its options when it has some, so the Inbox still shows what is asked.
+ * Several questions, multi-select and free text need the form. A form still open (`ask_user_question` with
+ * `timeout: -1`, or before its timeout) is answerable in place while this Host holds its request
+ * (`OpenFormAnswers`); one opened before this plugin started is not held, and only its thread answers it.
  */
 const inThreadDetail = (item: NativeQuestionInboxItem): string => {
   const [question, ...rest] = item.questions
@@ -45,21 +46,23 @@ const inThreadDetail = (item: NativeQuestionInboxItem): string => {
 }
 
 /**
- * One pending form in a live thread as a blocking item about it. A continued, single-question, single-select form is
- * answerable in place with its options; any other form (still open on the native waterfall, several questions, multi
- * select or free text) is answered in its thread.
+ * One pending form in a live thread as a blocking item about it. A single-question, single-select form is answerable
+ * in place with its options, whether it is continued or still open and held here; any other form (several questions,
+ * multi select, free text, or an open form this Host does not hold) is answered in its thread.
  */
 const draftOf = (item: NativeQuestionInboxItem): AttentionDraft | undefined => {
   const first = item.questions[0]
   if (first === undefined) return undefined
   const more = item.questions.length > 1 ? ` (+${String(item.questions.length - 1)} more)` : ''
   const answerable = answerableQuestion(item)
-  const detail = answerable === undefined ? inThreadDetail(item) : 'Choose an answer here, or open the thread to write your own.'
+  // An answerable form needs no hint: the Inbox card draws its answers and a "Write your own…" control beside them.
+  const hint = answerable === undefined ? inThreadDetail(item) : undefined
+  const detail = [first.detail, hint].filter(part => part !== undefined).join('\n\n')
   return {
     dedupeKey: `${item.sessionId}:${item.callId}`,
     subject: { kind: 'session', id: item.sessionId },
     reason: clamp(`Asks: ${first.question}${more}`, 500),
-    detail: clamp(first.detail === undefined ? detail : `${first.detail}\n\n${detail}`, 2000),
+    ...(detail !== '' && { detail: clamp(detail, 2000) }),
     severity: 'blocking',
     verbs: answerable === undefined ? ['Open', 'Done', 'Snooze', 'MuteSource'] : ['Answer', 'Open', 'Done', 'Snooze', 'MuteSource'],
     ...(answerable !== undefined && {
@@ -91,6 +94,7 @@ const refused = (message: string): AttentionActOutcome => ({ ok: false, message 
 
 const make = Effect.gen(function* () {
   const native = yield* NativeQuestions
+  const openForms = yield* OpenFormAnswers
   const scans = yield* QuestionScan
   const apis = yield* HostApis
   const inbox = apis.client(attentionApi)
@@ -105,7 +109,12 @@ const make = Effect.gen(function* () {
     return scan.reads.flatMap(sessionRead =>
       (sessionRead.facts?.pending ?? []).map(question => {
         const wait = sessionRead.facts?.waits.find(record => record.callId === question.callId)
-        const input = { ...sessionRead.target, pending: question, observedAt }
+        const input = {
+          ...sessionRead.target,
+          pending: question,
+          observedAt,
+          openHeld: openForms.holds({ sessionId: sessionRead.target.sessionId, callId: question.callId }),
+        }
         return wait === undefined ? projectNativeQuestion(input) : projectNativeQuestion({ ...input, wait })
       }),
     )
@@ -120,7 +129,10 @@ const make = Effect.gen(function* () {
     yield* inbox.reconcile({ source: NATIVE_QUESTION_SOURCE, items: [...drafts] })
   })
 
-  /** Answer submits the chosen option through the native answer API, the same path answer_thread_question takes. */
+  /**
+   * Answer submits the chosen option the way answer_thread_question does: a continued form through the native answer
+   * API, a form still open through the validated waterfall answerer (`OpenFormAnswers`).
+   */
   const answer = Effect.fn('agent-questions native attention answer')(function* (request: AttentionActRequest) {
     if (request.verb !== 'Answer') return refused('Thread questions take Answer here; open the thread for anything else.')
     const item = (yield* read).find(candidate => `${candidate.sessionId}:${candidate.callId}` === request.item.dedupeKey)
@@ -129,9 +141,16 @@ const make = Effect.gen(function* () {
     if (question === undefined) return refused('This question cannot be answered from the Inbox. Open the thread and answer it there.')
     const option = question.options[Number(request.choiceId ?? '-1')]
     if (option === undefined) return refused('Pick one of the offered answers.')
-    const status = native.answer({ sessionId: item.sessionId, callId: item.callId, answer: { answers: [{ id: question.id, selected: [option.label] }] } })
-    if (status === 'queued') return { ok: true, message: `Answered “${clamp(option.label, 120)}”. The thread continues once it reads the reply.` }
-    if (status === 'not-continued') return refused('This form is still open in the thread, which answers it there. Open the thread to answer.')
+    const target = { sessionId: item.sessionId, callId: item.callId, answer: { answers: [{ id: question.id, selected: [option.label] }] } }
+    const status = native.answer(target)
+    const chosen = clamp(option.label.replace(/\s*\(Recommended\)\s*$/iu, ''), 120)
+    if (status === 'queued') return { ok: true, message: `Answered “${chosen}”. The thread continues once it reads the reply.` }
+    if (status === 'not-continued') {
+      const open = yield* openForms.answer(target)
+      if (open.kind === 'answered') return { ok: true, message: `Answered “${chosen}”. The thread continues.` }
+      if (open.kind === 'refused') return refused(`The form refused this answer (${open.reason}). Open the thread and answer it there.`)
+      return refused('This form is still open in the thread, which answers it there. Open the thread to answer.')
+    }
     return refused('The thread is not running, so it cannot receive an answer. Open the thread to resume it, then answer again.')
   })
 

@@ -6,6 +6,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@dshfiles/plugin-ui/components/ui/field'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { Kbd, KbdGroup } from '@dshfiles/plugin-ui/components/ui/kbd'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { useState, useSyncExternalStore } from 'react'
 import { DEFAULT_PREFERENCES } from './organization.js'
 import { KeyboardShortcutModel, parseChord, serializeChord } from './keyboard-shortcuts.js'
@@ -25,6 +26,14 @@ const CHORD_KEYS = ['paletteChord', 'fileSearchChord', 'threadSearchChord', 'bac
 type ChordKey = (typeof CHORD_KEYS)[number]
 
 /** Its own Settings section so the Notifications group holds it; the thread list section keeps rows and keys. */
+
+/**
+ * A row puts its label beside its control; under 28rem (a phone, a narrow pane) the label stacks over it (round ten R9:
+ * an ~80px label column beside a cut segmented control), as Settings' own form does.
+ */
+const ROW = 'dshx:items-center dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:items-stretch'
+const ROW_TOP = 'dshx:items-start dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:items-stretch'
+
 export const NotificationSettingsTab = (props: { readonly t: Translate }): JSX.Element => {
   const { preferences, updatePreferences, storageWarning } = usePreferences()
   return (
@@ -53,7 +62,7 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
     const hostOwned = chord !== null && hostShortcuts.some(entry => KeyboardShortcutModel.sameAsHostBinding(chord, entry.binding, mac))
     const duplicate = chord !== null && CHORD_KEYS.slice(0, CHORD_KEYS.indexOf(key)).some(earlier => preferences[earlier] === preferences[key])
     return (
-      <Field orientation="horizontal" className="dshx:items-start">
+      <Field orientation="horizontal" className={ROW_TOP}>
         <FieldContent>
           <FieldLabel className="dshx:font-normal">{label}</FieldLabel>
           {hostOwned ? <FieldDescription className="dshx:text-warning">{props.t('threadSidebarChordHostConflict')}</FieldDescription> : null}
@@ -123,7 +132,7 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
       <FieldSet>
         <FieldLegend>{props.t('threadSidebarRowSection')}</FieldLegend>
         <FieldGroup className="dshx:gap-4">
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarMaxChildren')}</FieldLabel>
             </FieldContent>
@@ -139,25 +148,27 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
               }}
             />
           </Field>
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarNavigationDensity')}</FieldLabel>
             </FieldContent>
-            <div className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-1.5">
-              {(['compact', 'comfortable'] as const).map(density => (
-                <Button
-                  key={density}
-                  size="sm"
-                  type="button"
-                  variant={preferences.navigationDensity === density ? 'default' : 'outline'}
-                  onClick={() => updatePreferences({ navigationDensity: density })}
-                >
-                  {props.t(density === 'compact' ? 'threadSidebarNavigationCompact' : 'threadSidebarNavigationComfortable')}
-                </Button>
-              ))}
-            </div>
+            {/* One segmented style for a choice between a few values (DESIGN.md): the kit ToggleGroup, never a pair of buttons with a black one. */}
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              className="dshx:shrink-0"
+              aria-label={props.t('threadSidebarNavigationDensity')}
+              value={preferences.navigationDensity}
+              onValueChange={value => {
+                if (value === 'compact' || value === 'comfortable') updatePreferences({ navigationDensity: value })
+              }}
+            >
+              <ToggleGroupItem value="compact">{props.t('threadSidebarNavigationCompact')}</ToggleGroupItem>
+              <ToggleGroupItem value="comfortable">{props.t('threadSidebarNavigationComfortable')}</ToggleGroupItem>
+            </ToggleGroup>
           </Field>
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarExcludedSessions')}</FieldLabel>
             </FieldContent>
@@ -177,29 +188,25 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
         <FieldLegend>{props.t('threadSidebarKeyboardSection')}</FieldLegend>
         <FieldDescription>{props.t('threadSidebarChordHint')}</FieldDescription>
         <FieldGroup className="dshx:gap-4">
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarArrowKeys')}</FieldLabel>
               <FieldDescription>{props.t('threadSidebarArrowKeysHint')}</FieldDescription>
             </FieldContent>
-            <div className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-1.5">
-              <Button
-                size="sm"
-                type="button"
-                variant={preferences.arrowKeysSwitchThread ? 'default' : 'outline'}
-                onClick={() => updatePreferences({ arrowKeysSwitchThread: true })}
-              >
-                {props.t('threadSidebarArrowKeysSwitch')}
-              </Button>
-              <Button
-                size="sm"
-                type="button"
-                variant={preferences.arrowKeysSwitchThread ? 'outline' : 'default'}
-                onClick={() => updatePreferences({ arrowKeysSwitchThread: false })}
-              >
-                {props.t('threadSidebarArrowKeysFocus')}
-              </Button>
-            </div>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              className="dshx:shrink-0"
+              aria-label={props.t('threadSidebarArrowKeys')}
+              value={preferences.arrowKeysSwitchThread ? 'switch' : 'focus'}
+              onValueChange={value => {
+                if (value === 'switch' || value === 'focus') updatePreferences({ arrowKeysSwitchThread: value === 'switch' })
+              }}
+            >
+              <ToggleGroupItem value="switch">{props.t('threadSidebarArrowKeysSwitch')}</ToggleGroupItem>
+              <ToggleGroupItem value="focus">{props.t('threadSidebarArrowKeysFocus')}</ToggleGroupItem>
+            </ToggleGroup>
           </Field>
           {chordRow('paletteChord', props.t('threadSidebarPaletteChord'))}
           {chordRow('fileSearchChord', props.t('threadSidebarFileSearchChord'))}

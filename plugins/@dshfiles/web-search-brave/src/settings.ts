@@ -4,18 +4,13 @@ import { defineSettings, type SettingsValue } from '@dshfiles/dshx/settings'
 export const braveSearchSettings = defineSettings({
   namespace: 'dshfiles-web-search-brave',
   schema: Schema.object({
-    apiKey: Schema.string()
-      .role('secret-ref')
-      .default('')
-      .description(
-        'Secret Catalog alias holding the Brave Search API key, written as secret:ALIAS or secret:ALIAS@env. The value never leaves the Host; an empty value falls back to BRAVE_API_KEY.',
-      ),
+    apiKey: Schema.string().role('secret-ref').default('').description('The Brave Search API key, as secret:ALIAS. Empty uses BRAVE_API_KEY.'),
     count: Schema.number()
       .min(1)
       .max(20)
       .step(1)
       .default(5)
-      .description('Web results requested per search, 1 to 20. The tool keeps its own maxResults bound on top.'),
+      .description('Web results requested per search, 1 to 20. An agent can still ask for fewer in one search.'),
     safesearch: Schema.union([
       Schema.const('off').description('Off: no filtering.'),
       Schema.const('moderate').description('Moderate: filter explicit results (default).'),

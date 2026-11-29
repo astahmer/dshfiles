@@ -2,7 +2,9 @@
 
 import * as React from 'react'
 import { cn } from '../../lib/utils.js'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
+import { triggerLook } from './input.js'
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
+import { MENU_CHECK_INDICATOR_CLASS, MENU_CHECK_ROW_CLASS, MENU_CHECK_SEAT_CLASS, MenuCheckGlyph } from './menu-check.js'
 import { Select as SelectPrimitive } from 'radix-ui'
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -17,6 +19,16 @@ function SelectValue({ ...props }: React.ComponentProps<typeof SelectPrimitive.V
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
+/**
+ * The select trigger's look: the quiet trigger (council round 10 A1: filled, its 3:1 edge on hover, open and focus) at
+ * the one control height (`--dshx-control-h`, 32px; 44px on a coarse pointer; 28px at `size="sm"` for a dense toolbar),
+ * the value in ink, the chevron in secondary ink at full strength. Exported for a trigger the kit does not render.
+ */
+const selectLook = cn(
+  triggerLook,
+  'dshx:flex dshx:w-fit dshx:items-center dshx:justify-between dshx:gap-2 dshx:px-2.5 dshx:py-1.5 dshx:text-sm dshx:whitespace-nowrap dshx:transition-[color,background-color,border-color,box-shadow] dshx:duration-(--dshx-duration-hover) dshx:outline-none dshx:focus-visible:border-ring dshx:focus-visible:ring-[3px] dshx:focus-visible:ring-ring/50 dshx:disabled:cursor-not-allowed dshx:disabled:opacity-50 dshx:aria-invalid:border-destructive dshx:aria-invalid:ring-destructive/20 dshx:data-[placeholder]:text-muted-foreground dshx:data-[size=default]:h-(--dshx-control-h) dshx:data-[size=sm]:h-7 dshx:*:data-[slot=select-value]:line-clamp-1 dshx:*:data-[slot=select-value]:flex dshx:*:data-[slot=select-value]:items-center dshx:*:data-[slot=select-value]:gap-2 dshx:dark:aria-invalid:ring-destructive/40 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground',
+)
+
 function SelectTrigger({
   className,
   size = 'default',
@@ -26,18 +38,10 @@ function SelectTrigger({
   size?: 'sm' | 'default'
 }) {
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
-      data-size={size}
-      className={cn(
-        'dshx:flex dshx:w-fit dshx:items-center dshx:justify-between dshx:gap-2 dshx:rounded-md dshx:border dshx:border-input dshx:bg-transparent dshx:px-2.5 dshx:py-1.5 dshx:text-sm dshx:whitespace-nowrap dshx:shadow-xs dshx:transition-[color,box-shadow] dshx:outline-none dshx:focus-visible:border-ring dshx:focus-visible:ring-[3px] dshx:focus-visible:ring-ring/50 dshx:disabled:cursor-not-allowed dshx:disabled:opacity-50 dshx:aria-invalid:border-destructive dshx:aria-invalid:ring-destructive/20 dshx:data-[placeholder]:text-muted-foreground dshx:data-[size=default]:h-8 dshx:data-[size=sm]:h-7 dshx:*:data-[slot=select-value]:line-clamp-1 dshx:*:data-[slot=select-value]:flex dshx:*:data-[slot=select-value]:items-center dshx:*:data-[slot=select-value]:gap-2 dshx:dark:bg-input/30 dshx:dark:hover:bg-input/50 dshx:dark:aria-invalid:ring-destructive/40 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground',
-        className,
-      )}
-      {...props}
-    >
+    <SelectPrimitive.Trigger data-slot="select-trigger" data-size={size} className={cn(selectLook, className)} {...props}>
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="dshx:size-4 dshx:opacity-50" />
+        <ChevronDownIcon className="dshx:size-4" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
@@ -84,14 +88,15 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        'dshx:relative dshx:flex dshx:w-full dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:pr-8 dshx:pl-2 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground dshx:*:[span]:last:flex dshx:*:[span]:last:items-center dshx:*:[span]:last:gap-2',
+        'dshx:relative dshx:flex dshx:w-full dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground dshx:*:[span]:last:flex dshx:*:[span]:last:items-center dshx:*:[span]:last:gap-2',
+        MENU_CHECK_ROW_CLASS,
         className,
       )}
       {...props}
     >
-      <span data-slot="select-item-indicator" className="dshx:absolute dshx:right-2 dshx:flex dshx:size-3.5 dshx:items-center dshx:justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="dshx:size-4" />
+      <span data-slot="select-item-indicator" className={MENU_CHECK_SEAT_CLASS}>
+        <SelectPrimitive.ItemIndicator className={MENU_CHECK_INDICATOR_CLASS}>
+          <MenuCheckGlyph />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
@@ -144,4 +149,5 @@ export {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
+  selectLook,
 }

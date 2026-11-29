@@ -12,7 +12,7 @@ import type {
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-commands/remote'
 import type { ContextPressureProjection } from '@deepseek-ai/dsh-token-meter/client'
-import type { RemoteResult, TypertClientRemote } from '@deepseek-ai/dsh-typert-protocol'
+import { RemoteError, type RemoteResult, type TypertClientRemote } from '@deepseek-ai/dsh-typert-protocol'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { Option } from 'effect'
@@ -39,6 +39,17 @@ export interface ModelDirectoryState {
   /** Whole-request or selection failure text; null when none. */
   error: string | null
 }
+
+/** What the user is asked before a switch that would leave the thread near or over the target's window. */
+export interface HandoffQuestion {
+  readonly currentName: string
+  readonly targetName: string
+  readonly projectedTokens: number
+  readonly targetContextWindow: number
+}
+
+/** `compact` compacts on the current route first, `switch` leaves compaction to the next request, `cancel` keeps the route. */
+export type HandoffChoice = 'compact' | 'switch' | 'cancel'
 
 type SelectionState =
   | { readonly kind: 'idle' }
@@ -108,6 +119,7 @@ export class ModelDirectory {
     private readonly isBlank: () => boolean,
     private readonly resolveContextWindow: (route: Pick<ModelSelection, 'provider' | 'model'>) => Promise<number | null>,
     private readonly compact: () => Promise<boolean>,
+    private readonly confirmHandoff: (question: HandoffQuestion) => Promise<HandoffChoice>,
     private readonly track?: TrackProductEvent,
     private readonly drafts?: SessionDrafts,
   ) {
@@ -134,7 +146,10 @@ export class ModelDirectory {
    * projection frame updates the shared current; failures surface on the store
    * and return with the operation so each entry can present its own failure.
    * @param selection - provider, provider-owned model id, and optional adapter-owned effort.
-   * @returns the selection outcome, including the original Remote failure.
+   * A switch to a smaller route that the thread nearly fills asks first: compacting is irreversible and spends tokens,
+   * so one click never starts it alone.
+   * @returns the selection outcome, including the original Remote failure; `gateway/cancelled` when the user kept the
+   * route at that question, which entries treat as no change rather than an error.
    */
   async select(selection: ModelSelection): Promise<RemoteResult<void>> {
     this.assertAvailable()
@@ -159,8 +174,22 @@ export class ModelDirectory {
           this.resolveContextWindow({ provider: selection.provider, model: selection.model }).catch(() => null),
         ])
         if (this.disposed || generation !== this.generation) return { ok: true, value: undefined }
-        if (ModelDirectory.shouldCompactForHandoff({ current: previous, target: selection, pressure, currentContextWindow, targetContextWindow })) {
-          await this.compact()
+        if (
+          targetContextWindow !== null && pressure.projectedTokens !== undefined
+          && ModelDirectory.shouldCompactForHandoff({ current: previous, target: selection, pressure, currentContextWindow, targetContextWindow })
+        ) {
+          const choice = await this.confirmHandoff({
+            currentName: this.routeName(previous),
+            targetName: this.routeName(selection),
+            projectedTokens: pressure.projectedTokens,
+            targetContextWindow,
+          })
+          if (this.disposed || generation !== this.generation) return { ok: true, value: undefined }
+          if (choice === 'cancel') {
+            this.setSelection({ kind: 'idle' })
+            return { ok: false, error: new RemoteError('gateway/cancelled', 'The model switch was cancelled.', {}) }
+          }
+          if (choice === 'compact') await this.compact()
         }
       }
       if (this.disposed || generation !== this.generation) return { ok: true, value: undefined }
@@ -213,6 +242,11 @@ export class ModelDirectory {
     this.unsubscribePressure()
     this.unsubscribeCatalog()
     this.unsubscribeDrafts?.()
+  }
+
+  private routeName(route: Pick<ModelSelection, 'provider' | 'model'>): string {
+    const group = this.catalog.store.getSnapshot().value?.groups.find(candidate => candidate.id === route.provider)
+    return group?.models.find(model => model.id === route.model)?.name ?? route.model
   }
 
   private readContextPressure(): ContextPressureProjection | undefined {

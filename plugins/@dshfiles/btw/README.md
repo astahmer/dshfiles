@@ -8,7 +8,7 @@ answer opens in a right-sidebar tab, where follow-ups continue.
 Three more ways open an **Ask a side question** dialog for a thread, which
 forks it exactly as `/btw` does and closes once the side panel opens:
 
-- the command palette action _Ask a side question (btw)_, for the open,
+- the command palette action _Ask a side question_ (alias btw), for the open,
   unarchived thread;
 - the `btw.askSideQuestion` shortcut, default `Mod+Alt+/` (Settings ›
   Shortcuts rebinds it), for the thread in the main view. If another command

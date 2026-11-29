@@ -61,7 +61,7 @@ beforeEach(() => {
   )
   const select = vi.fn()
   registry.items = [
-    { id: 'undo', group: 'history', order: 10, label: 'Undo last turn', available: sessionId => sessionId === 's1', select },
+    { id: 'undo', group: 'turns', destructive: true, order: 10, label: 'Undo last turn', available: sessionId => sessionId === 's1', select },
     { id: 'saved', group: 'prompts', order: 20, label: 'Saved prompts…', keys: ['/prompts'], select },
   ]
 })
@@ -74,14 +74,68 @@ afterEach(async () => {
 })
 
 describe('composer More menu', () => {
-  it('lists every row with its keys, grouped, and disables what this thread cannot do', async () => {
+  it('lists every row, grouped, destructive last, and disables what this thread cannot do', async () => {
     const container = await render(<ComposerMoreMenu placement={placement(false)} sessionId="s2" />)
     expect(container.querySelector('[data-composer-more]')?.getAttribute('aria-label')).toBe('More composer actions')
     await openMenu(container)
     const rows = [...document.querySelectorAll('[data-composer-more-item]')]
-    expect(rows.map(row => row.textContent)).toEqual(['Undo last turn', 'Saved prompts…/prompts'])
-    expect(rows[0]?.getAttribute('data-disabled')).toBe('')
+    expect(rows.map(row => row.textContent)).toEqual(['Saved prompts…', 'Undo last turn'])
+    expect(rows[1]?.getAttribute('data-disabled')).toBe('')
+    // Round 10b: a disabled destructive row keeps the disabled look, never red.
+    expect(rows[1]?.getAttribute('data-variant')).toBe('default')
     expect(document.querySelectorAll('[role="separator"]')).toHaveLength(1)
+  })
+
+  // Unslop round ten: 9 rows in 6 groups, a bold "Composer" heading that read as a row, no icons, four hint forms.
+  it('draws the round-ten menu: three groups, an icon seat on every row, one key-hint form, no heading', async () => {
+    const select = vi.fn()
+    const Glyph = (props: { readonly className?: string | undefined }) => <svg className={props.className} data-glyph="" />
+    registry.items = [
+      { id: '@dshfiles/annotations.point', group: 'add', order: 5, label: 'Point at UI…', keys: ['/annotate'], select },
+      { id: 'saved', group: 'prompts', order: 20, label: 'Saved prompts…', keys: ['/prompts'], icon: Glyph, select },
+      { id: 'recent', group: 'prompts', order: 21, label: 'Reuse a message from this thread…', keys: ['Up'], icon: Glyph, select },
+      { id: 'btw', group: 'side', order: 30, label: 'Ask a side question', keys: ['Mod+Alt+/'], icon: Glyph, select },
+      { id: '@dshfiles/queue-reorder.send-later', group: 'send', order: 40, label: 'Send later…', select },
+      { id: '@dshfiles/agent-preset.choose', group: 'mode', order: 50, label: 'Agent mode…', select },
+      { id: 'undo', group: 'turns', destructive: true, order: 10, label: 'Undo last turn', icon: Glyph, select },
+      { id: 'redo', group: 'turns', order: 11, label: 'Redo last turn', icon: Glyph, select },
+      { id: 'rewind', group: 'turns', destructive: true, order: 12, label: 'Rewind to an earlier turn…', icon: Glyph, select },
+      { id: 'hidden', group: 'history', order: 23, label: 'Nothing to act on', visible: () => false, select },
+      { id: 'other', group: 'elsewhere', order: 1, label: 'Something else', select },
+    ]
+    const container = await render(<ComposerMoreMenu placement={placement(false)} sessionId="s1" />)
+    await openMenu(container)
+    const ids = [...document.querySelectorAll('[data-composer-more-item]')].map(row => row.getAttribute('data-composer-more-item'))
+    expect(ids).toEqual([
+      '@dshfiles/annotations.point',
+      'btw',
+      '@dshfiles/queue-reorder.send-later',
+      '@dshfiles/agent-preset.choose',
+      'saved',
+      'recent',
+      'other',
+      'undo',
+      'redo',
+      'rewind',
+    ])
+    expect(document.querySelectorAll('[role="separator"]')).toHaveLength(3)
+    expect(document.querySelector('[data-slot="dropdown-menu-label"]')).toBeNull()
+    for (const row of document.querySelectorAll('[data-composer-more-item]')) {
+      // Every row starts with a glyph, or a blank seat of the same size.
+      expect(row.firstElementChild?.matches('svg, [data-composer-more-icon]')).toBe(true)
+    }
+    expect(document.querySelector('[data-composer-more-item="other"] [data-composer-more-icon="none"]')).not.toBeNull()
+    // Slash commands are not keys: no hint. Real keys draw as the kit's KeyHint.
+    expect(document.querySelector('[data-composer-more-item="@dshfiles/annotations.point"] [data-slot="dropdown-menu-shortcut"]')).toBeNull()
+    expect(document.querySelector('[data-composer-more-item="saved"] [data-slot="dropdown-menu-shortcut"]')).toBeNull()
+    expect(document.querySelector('[data-composer-more-item="recent"] [data-slot="dropdown-menu-shortcut"]')).not.toBeNull()
+    expect(document.querySelector('[data-composer-more-item="btw"] [data-slot="dropdown-menu-shortcut"]')).not.toBeNull()
+    // Round 10b: Undo, Redo and Rewind sit together, last; Undo and Rewind are destructive, Redo is not; a row with
+    // nothing to act on is left out.
+    expect(document.querySelector('[data-composer-more-item="rewind"]')?.getAttribute('data-variant')).toBe('destructive')
+    expect(document.querySelector('[data-composer-more-item="undo"]')?.getAttribute('data-variant')).toBe('destructive')
+    expect(document.querySelector('[data-composer-more-item="redo"]')?.getAttribute('data-variant')).toBe('default')
+    expect(document.querySelector('[data-composer-more-item="hidden"]')).toBeNull()
   })
 
   it('hides while the user pins the controls back into the bar, and returns when unpinned', async () => {

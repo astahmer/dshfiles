@@ -120,6 +120,21 @@ afterEach(() => {
 })
 
 describe('Agent toolkit page', () => {
+  it('reads as one column on a narrow pane: ids wrap at separators, rows stack and the filter chips wrap', async () => {
+    mocks.list.mockResolvedValue(listing)
+    renderPanel()
+    const tools = await screen.findByRole('region', { name: 'Tools (4)' })
+    const id = within(tools).getByText('ask_parent_question')
+    expect(id.className).not.toContain('break-all')
+    expect(id.querySelectorAll('wbr')).toHaveLength(2)
+    expect(within(tools).getByRole('table').className).toContain('dshx:@max-pane-narrow:block')
+    expect(id.closest('tr')?.className).toContain('dshx:@max-pane-narrow:flex-col')
+    const chips = document.querySelector('[aria-label="filterLabel"]')
+    if (chips === null) throw new Error('no filter chips')
+    expect(chips.className).toContain('dshx:flex-wrap')
+    expect(chips.className).not.toContain('overflow-x-auto')
+  })
+
   it('shows the thread’s tools, plugin APIs, plugins, MCP servers, skills and memory', async () => {
     mocks.list.mockResolvedValue(listing)
     const openSettings = vi.fn()

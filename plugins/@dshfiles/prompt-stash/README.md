@@ -4,7 +4,7 @@
 
 ![Shared prompt library in the composer](docs/screenshots/prompt-library.png)
 
-Prompt Stash provides one composer action for reusable prompts: **Saved prompts…** and **Recent messages here…** in the
+Prompt Stash provides one composer action for reusable prompts: **Saved prompts…** and **Reuse a message from this thread…** in the
 composer bar's More (⋯) menu, `/prompts` in the composer, or a Prompts button in the bar when the user pins it back
 (`dshfiles-rich-composer.showComposerExtras`). It uses DSH's revision-guarded insertion API and never submits a message. The Host owns the shared prompt library, so it is available in every browser.
 

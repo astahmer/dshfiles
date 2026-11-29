@@ -28,6 +28,7 @@ const ready: WhatsNew = {
     entry('onboarding', 'show what is new', '2026-11-11T10:00:00.000Z'),
     entry('backlog', 'keep the order', '2026-11-10T10:00:00.000Z', 'fix'),
     entry('onboarding', 'walk a feature', '2026-11-09T10:00:00.000Z'),
+    entry('agent-loop', 'hold a delegation while the host is out of descriptors', '2026-11-08T10:00:00.000Z'),
   ],
   more: false,
   upstream: [
@@ -42,6 +43,7 @@ const ready: WhatsNew = {
   plugins: [
     { name: 'onboarding', description: 'Getting started.', features: 5 },
     { name: 'backlog', description: 'Backlog items.', features: 0 },
+    { name: 'agent-loop', description: 'Agent loop fork.', features: 3, ui: false },
   ],
   commitsUrl: 'https://github.com/astahmer/dshfiles/commits/main',
 }
@@ -60,27 +62,61 @@ const mount = (value: WhatsNew, initialSeen: string | null = null) =>
   )
 
 describe('WhatsNewSection', () => {
-  it('reads each change as a sentence, newest first, with no commit type, plugin name or New badge on a first visit', async () => {
+  it('lists features in plain sentences, newest first: fixes are a count, Host-only plumbing is left out', async () => {
     mount(ready)
     const section = await screen.findByRole('region', { name: /What's new/u })
     const changes = within(section).getByRole('list', { name: 'Changes' })
-    expect([...changes.querySelectorAll('[data-whats-new-summary]')].map(line => line.textContent)).toEqual([
-      'Show what is new',
-      'Keep the order',
-      'Walk a feature',
-    ])
-    expect(within(changes).getAllByText('Fix')).toHaveLength(1)
-    expect(section.textContent).not.toMatch(/\bfeat\b|\bfix\b|Onboarding|Backlog|Getting started\./u)
+    const summaries = (): (string | null)[] => [...changes.querySelectorAll('[data-whats-new-summary]')].map(line => line.textContent)
+    // A list of repairs is not what is new for a user: the fix is not in the default list.
+    expect(summaries()).toEqual(['Show what is new', 'Walk a feature'])
+    expect(within(changes).queryByText('Fix')).toBeNull()
+    // Commit types and plugin names stay out of the lines; the one count of fixes says "fix" in plain words.
+    const lineText = [...changes.querySelectorAll('li')].map(line => line.textContent).join(' ')
+    expect(lineText).not.toMatch(/\bfeat\b|\bfix\b|Onboarding|Backlog|Getting started\./u)
     expect(within(section).queryAllByText('New')).toEqual([])
+    // The heading no longer carries the size of the history ("What's new 50").
+    expect(within(section).getByRole('heading', { name: "What's new" }).parentElement?.textContent).not.toMatch(/\d/u)
+    // Round ten: no expander dumps every commit subject ("Show all 50 changes"); fixes are said as a count.
+    expect(within(section).queryByRole('button', { name: /^Show all/u })).toBeNull()
+    expect(within(section).getByText('Also 1 fix.')).toBeTruthy()
+    expect(section.textContent).not.toContain('descriptors')
+  })
+
+  it('shows at most five features, in a reserved chip column, with no ISO date', async () => {
+    const many: WhatsNew = {
+      ...ready,
+      entries: Array.from({ length: 9 }, (_, index) =>
+        entry('onboarding', `feature ${String(index + 1)}`, `2026-11-${String(20 - index).padStart(2, '0')}T10:00:00.000Z`),
+      ),
+    }
+    // Two of the five landed since the last visit, so two lines carry New and three carry nothing.
+    mount(many, '2026-11-18T12:00:00.000Z')
+    const section = await screen.findByRole('region', { name: /What's new/u })
+    const lines = [...within(section).getByRole('list', { name: 'Changes' }).querySelectorAll('li')]
+    expect(lines).toHaveLength(5)
+    expect(within(section).getAllByText('New')).toHaveLength(2)
+    for (const line of lines) {
+      // Every line reserves the chip column, so a line with a chip and one without start their sentence on one edge.
+      expect(line.firstElementChild?.getAttribute('data-whats-new-chip')).toBe('')
+      expect(line.querySelector('time')?.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/u)
+    }
+    fireEvent.click(within(section).getByRole('button', { name: 'Show 4 more features' }))
+    expect(within(section).getByRole('list', { name: 'Changes' }).querySelectorAll('li')).toHaveLength(9)
+    fireEvent.click(within(section).getByRole('button', { name: 'Show fewer' }))
+    // With no chip on any line there is no column to reserve, and no empty indent.
+    fireEvent.click(within(section).getByRole('button', { name: 'Mark as seen' }))
+    expect(section.querySelectorAll('[data-whats-new-chip]')).toHaveLength(0)
   })
 
   it('marks what landed since the last visit as New until the user marks it seen, never on its own', async () => {
     mount(ready, '2026-11-09T12:00:00.000Z')
     const section = await screen.findByRole('region', { name: /What's new/u })
-    expect(within(section).getByText('2 new')).toBeTruthy()
-    expect(within(section).getAllByText('New')).toHaveLength(2)
+    // The meta counts new features, the lines it lists; the new fix is in the fix count.
+    expect(within(section).getByText('1 new')).toBeTruthy()
+    // The new feature shows at once; the new fix is in the count, not a line.
+    expect(within(section).getAllByText('New')).toHaveLength(1)
     fireEvent.click(within(section).getByRole('button', { name: 'Mark as seen' }))
-    expect(within(section).queryAllByText('New')).toEqual([])
+    expect(within(section).queryAllByText(/^New/u)).toEqual([])
     expect(within(section).queryByRole('button', { name: 'Mark as seen' })).toBeNull()
   })
 
@@ -107,5 +143,29 @@ describe('WhatsNewSection', () => {
     mount({ state: 'off' })
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(screen.queryByRole('region', { name: /What's new/u })).toBeNull()
+  })
+
+  it('lists the catalog summaries of features the window added, never commit subjects, and no remote subjects (10b)', async () => {
+    mount({
+      ...ready,
+      features: [
+        {
+          key: 'backlog#snap',
+          plugin: 'backlog',
+          title: 'Snap columns',
+          summary: 'On a phone the board snaps one column at a time.',
+          change: 'added',
+          date: '2026-11-11T10:00:00.000Z',
+        },
+      ],
+    })
+    const section = await screen.findByRole('region', { name: /What's new/u })
+    const changes = within(section).getByRole('list', { name: 'Changes' })
+    expect([...changes.querySelectorAll('[data-whats-new-summary]')].map(line => line.textContent)).toEqual([
+      'On a phone the board snaps one column at a time.',
+    ])
+    expect(section.textContent).not.toContain('Show what is new')
+    expect(section.textContent).not.toContain('Only upstream has this')
+    expect(within(section).getByText('Also 1 fix.')).toBeTruthy()
   })
 })

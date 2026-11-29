@@ -227,6 +227,8 @@ const start = async (input: StartInput): Promise<AccountsHost> => {
   await ctx.plugin(AgentLoop)
   ctx.provide('settings', { configure: () => () => undefined, describe: () => [], update: async () => undefined, replace: async () => undefined })
   ctx.provide('webServer', {})
+  // The Host injects DSH's subprocess service (its CLI spawner reads it); the fixtures spawn through their own fakes.
+  ctx.provide('subprocess', {})
   ctx.provide('sessionController', {
     selectModel: async (request: SelectionRequest) => {
       selected.push(request)

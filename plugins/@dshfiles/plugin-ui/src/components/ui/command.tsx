@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils.js'
 import { SearchIcon } from 'lucide-react'
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js'
+import { KeyHint } from './kbd.js'
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
@@ -19,8 +20,8 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
 }
 
 function CommandDialog({
-  heading = 'Command Palette',
-  description = 'Search for a command to run...',
+  heading = 'Command palette',
+  description = 'Search commands…',
   children,
   className,
   showCloseButton = true,
@@ -98,7 +99,7 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        'dshx:relative dshx:flex dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:px-2 dshx:py-1.5 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:data-[disabled=true]:pointer-events-none dshx:data-[disabled=true]:opacity-50 dshx:data-[selected=true]:bg-accent dshx:data-[selected=true]:text-accent-foreground dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground',
+        'dshx:relative dshx:flex dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:px-2 dshx:py-1.5 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:data-[disabled=true]:pointer-events-none dshx:data-[disabled=true]:opacity-50 dshx:data-[selected=true]:bg-selected-wash dshx:data-[selected=true]:text-foreground dshx:data-[selected=true]:selected-marker dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground',
         className,
       )}
       {...props}
@@ -106,8 +107,15 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
   )
 }
 
-function CommandShortcut({ className, ...props }: React.ComponentProps<'span'>) {
-  return <span data-slot="command-shortcut" className={cn('dshx:ml-auto dshx:text-xs dshx:tracking-widest dshx:text-muted-foreground', className)} {...props} />
+/** The row's shortcut slot: always `KeyHint` for `keys` or a plain string child (a key spec), like the menu slots. */
+function CommandShortcut({ className, keys, children, ...props }: React.ComponentProps<'span'> & { keys?: string | readonly string[] }) {
+  const spec = keys ?? (typeof children === 'string' && children.trim().length > 0 ? children.trim() : undefined)
+  if (spec !== undefined) return <KeyHint keys={spec} className={cn('dshx:ml-auto dshx:pl-4', className)} data-slot="command-shortcut" {...props} />
+  return (
+    <span data-slot="command-shortcut" className={cn('dshx:ml-auto dshx:text-xs dshx:tracking-widest dshx:text-muted-foreground', className)} {...props}>
+      {children}
+    </span>
+  )
 }
 
 export { Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator }

@@ -44,7 +44,10 @@ export interface MenuState {
   readonly hit: TriggerHit | null
   /** Monotonic per-hit generation; stale source settlements are dropped. */
   readonly generation: number
-  /** Source opened through the programmatic launcher, or null for a typed menu. */
+  /**
+   * What the programmatic launcher opened, or null for a typed menu: a source name, or the trigger char itself when
+   * the launcher opened that trigger's whole roster (the composer's + button opens `/`).
+   */
   readonly launcher: string | null
   /** Whether the menu was reached by a drill pick; cleared when the menu closes. */
   readonly drilled: boolean
@@ -58,7 +61,11 @@ export interface MenuState {
     readonly source: string
     /** False when candidate section rows own all visible group labeling. */
     readonly showGroupTitle?: boolean
-    readonly status: 'pending' | 'ready'
+    /**
+     * `unavailable`: the source has not answered within the settle deadline. The menu says so with a next step
+     * instead of drawing skeleton rows forever; a late answer for the same generation still replaces it.
+     */
+    readonly status: 'pending' | 'ready' | 'unavailable'
     readonly items: readonly InputTriggerCandidate[]
   }[]
   readonly highlight: { readonly source: string; readonly index: number } | null
@@ -73,6 +80,7 @@ export type MenuEvent =
   | { readonly type: 'drilled'; readonly value: boolean }
   | { readonly type: 'source-settled'; readonly generation: number; readonly source: string; readonly items?: readonly InputTriggerCandidate[] }
   | { readonly type: 'source-failed'; readonly generation: number; readonly source: string }
+  | { readonly type: 'source-timeout'; readonly generation: number; readonly source: string }
   | { readonly type: 'move'; readonly dir: 1 | -1 }
   | { readonly type: 'hover'; readonly source: string; readonly index: number }
   | { readonly type: 'close' }

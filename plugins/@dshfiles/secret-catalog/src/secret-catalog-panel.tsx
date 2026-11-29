@@ -26,6 +26,8 @@ import { SecretQuickAddRow } from './secret-quick-add-row.js'
 import { useSecretReveal } from './use-secret-reveal.js'
 import { CatalogNavigation } from './catalog-navigation.js'
 import { referenceStatusKey } from './secret-reference-repair.js'
+import { InlineCode } from './inline-code.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 interface SecretCatalogPanelProps {
   readonly directoryPicker: DirectoryPickerPort
@@ -346,90 +348,106 @@ export const SecretCatalogPanel = (props: SecretCatalogPanelProps): JSX.Element 
     <TooltipProvider>
       <main className="dshx-root dshx:flex dshx:h-full dshx:min-h-0 dshx:flex-col dshx:overflow-hidden dshx:bg-background">
         <Page
+          mark={<PanelGlyph />}
+          markTone="settings"
           heading={t('title')}
           description={t('subtitle')}
           {...(showCatalog ? { count: rows.length } : {})}
-          actions={[
-            {
-              id: 'refresh',
-              label: t('refresh'),
-              icon: <RefreshCwIcon aria-hidden className={loading ? 'dshx:animate-spin' : undefined} />,
-              disabled: loading,
-              onSelect: () => {
-                clearRevealed()
-                resetCopyMutation()
-                void listQuery.refetch()
-              },
-            },
-          ]}
+          // While the list failed, the alert's Retry is the one way back: no second verb for the same action.
+          actions={
+            listFailed
+              ? []
+              : [
+                  {
+                    id: 'refresh',
+                    label: t('refresh'),
+                    icon: <RefreshCwIcon aria-hidden className={loading ? 'dshx:animate-spin' : undefined} />,
+                    disabled: loading,
+                    onSelect: () => {
+                      clearRevealed()
+                      resetCopyMutation()
+                      void listQuery.refetch()
+                    },
+                  },
+                ]
+          }
           fill
           bodyClassName="dshx:gap-3"
         >
-          <section aria-label={t('catalogFilters')} className="dshx:flex dshx:shrink-0 dshx:flex-wrap dshx:items-center dshx:gap-2">
-            <Select disabled value={displayedMachineName}>
-              <SelectTrigger aria-label={t('machineSelectorHint')} className="dshx:w-56 dshx:@max-pane-narrow:w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={displayedMachineName}>{displayedMachineName}</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              className="dshx:min-w-48 dshx:flex-1 dshx:justify-start dshx:@max-pane-narrow:min-w-0 dshx:@max-pane-narrow:basis-full dshx:bg-muted/50 dshx:font-normal"
-              onClick={() => setPickerOpen(true)}
-              type="button"
-              variant="outline"
-            >
-              <FolderOpenIcon aria-hidden className="dshx:text-muted-foreground" />
-              {selection === null ? (
-                <span className="dshx:text-muted-foreground">{t('chooseProjectFolder')}</span>
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="dshx:truncate">{selection.title}</span>
-                  </TooltipTrigger>
-                  <TooltipContent>{selection.canonicalPath}</TooltipContent>
-                </Tooltip>
-              )}
-            </Button>
-            <ToggleGroup
-              aria-label={t('secretScope')}
-              onValueChange={value => {
-                const next = scopes.find(candidate => candidate === value)
-                if (next === undefined) return
-                clearRevealed()
-                setScope(next)
-              }}
-              size="sm"
-              type="single"
-              value={scope}
-            >
-              {scopes.map(value => (
-                <ToggleGroupItem className="dshx:capitalize" key={value} value={value}>
-                  {t(scopeLabelKeys[value])}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </section>
+          {/* Filters over a list that did not load filter nothing: they wait for the list. */}
+          {listFailed ? null : (
+            <section aria-label={t('catalogFilters')} className="dshx:flex dshx:shrink-0 dshx:flex-wrap dshx:items-center dshx:gap-2">
+              <Select disabled value={displayedMachineName}>
+                <SelectTrigger aria-label={t('machineSelectorHint')} className="dshx:w-56 dshx:@max-pane-narrow:w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={displayedMachineName}>{displayedMachineName}</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                className="dshx:min-w-48 dshx:flex-1 dshx:justify-start dshx:@max-pane-narrow:min-w-0 dshx:@max-pane-narrow:basis-full dshx:bg-muted/50 dshx:font-normal"
+                onClick={() => setPickerOpen(true)}
+                type="button"
+                variant="outline"
+              >
+                <FolderOpenIcon aria-hidden className="dshx:text-muted-foreground" />
+                {selection === null ? (
+                  <span className="dshx:text-muted-foreground">{t('chooseProjectFolder')}</span>
+                ) : (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="dshx:truncate">{selection.title}</span>
+                    </TooltipTrigger>
+                    <TooltipContent>{selection.canonicalPath}</TooltipContent>
+                  </Tooltip>
+                )}
+              </Button>
+              <ToggleGroup
+                aria-label={t('secretScope')}
+                onValueChange={value => {
+                  const next = scopes.find(candidate => candidate === value)
+                  if (next === undefined) return
+                  clearRevealed()
+                  setScope(next)
+                }}
+                size="sm"
+                type="single"
+                value={scope}
+              >
+                {scopes.map(value => (
+                  <ToggleGroupItem className="dshx:capitalize" key={value} value={value}>
+                    {t(scopeLabelKeys[value])}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </section>
+          )}
           <div className="dshx:flex dshx:shrink-0 dshx:flex-col dshx:gap-3">
-            {cwd === null && (
-              <Alert role="status" variant="info">
-                <AlertDescription>{t('globalOnlyNotice')}</AlertDescription>
-              </Alert>
+            {cwd === null && !listFailed && (
+              <p role="status" className="dshx:text-xs dshx:text-muted-foreground">
+                {t('globalOnlyNotice')}
+              </p>
             )}
-            <SearchInput
-              className="dshx:h-9 dshx:bg-muted/50"
-              aria-label={t('filterAliases')}
-              onChange={event => {
-                clearRevealed()
-                setSearch(event.currentTarget.value)
-              }}
-              placeholder={t('filterPlaceholder')}
-              value={search}
-            />
+            {listFailed ? null : (
+              <SearchInput
+                className="dshx:h-9 dshx:bg-muted/50"
+                aria-label={t('filterAliases')}
+                onChange={event => {
+                  clearRevealed()
+                  setSearch(event.currentTarget.value)
+                }}
+                placeholder={t('filterPlaceholder')}
+                value={search}
+              />
+            )}
             {error !== null && (
               <Alert className="dshx:pr-24" variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
+                <AlertDescription>
+                  <span>
+                    <InlineCode text={error} />
+                  </span>
+                </AlertDescription>
                 {listFailed && !copyMutation.isError && (
                   <Button
                     className="dshx:absolute dshx:top-1/2 dshx:right-2 dshx:-translate-y-1/2"

@@ -5,6 +5,8 @@ import { EmptyState, Page, PageSection } from '@dshfiles/plugin-ui/components/pa
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { SearchInput } from '@dshfiles/plugin-ui/components/ui/search-input'
 import { Separator } from '@dshfiles/plugin-ui/components/ui/separator'
+import { Toggle } from '@dshfiles/plugin-ui/components/ui/toggle'
+import { StatusGlyph } from '@dshfiles/plugin-ui/components/work-status'
 import { RefreshCwIcon } from '@dshfiles/plugin-ui/icons'
 import { useDebouncedValue } from '@dshfiles/plugin-ui/hooks/debounced-value'
 import { EntityLabels } from '@dshfiles/plugin-ui/hooks/entity-labels'
@@ -18,23 +20,27 @@ import { useApi } from '@dshfiles/dshx/client'
 import type { ActivityEvent, ActivitySource, CondensedItem } from './types.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { activityTimelineApi } from './api.js'
+import { ActivityView } from './activity-view.js'
 import { activityFeedKeys, activityFeedQueries, NO_PAGES, type ActivityFeedFilter } from './feed-queries.js'
 import { mergeFeedItems } from './feed-history.js'
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import type { ActivityTimelineTranslate } from './locales.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 const statsKey = ['activity-timeline', 'stats'] as const
 
 /** How many rows one page carries; the tail page polls and the older pages load on demand. */
 const FEED_PAGE_LIMIT = 80
 
-/** Dark cockpit: only attention gets colour; the source stays a neutral chip. */
-const badgeVariant = (item: CondensedItem): 'outline' | 'destructive' => (item.level === 'attention' ? 'destructive' : 'outline')
+/**
+ * The kit feed draws an initials tile before each row. Here it carried the source ("AG" on every agent row), which
+ * says nothing the filter does not: hide it, and mark only the rows that need attention, with the Failed glyph.
+ */
+/** The filter row wraps; each chip is as wide as its label and never shrinks under it. */
+export const FILTER_ROW_CLASS = 'dshx:flex dshx:min-w-0 dshx:max-w-full dshx:flex-wrap dshx:items-center dshx:gap-2'
+export const FILTER_CHIP_CLASS = 'dshx:shrink-0 dshx:whitespace-nowrap'
 
-const SOURCE_INITIALS = { session: 'AG', communication: 'CO', integration: 'JJ', workspace: 'WS', system: 'SY' } as const satisfies Record<
-  ActivitySource,
-  string
->
+export const HIDE_FEED_TILE = 'dshx:[&_span[aria-hidden]:has(+[data-slot=activity-feed-sentence])]:hidden'
 
 const formatDay = (at: number): string => new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -55,8 +61,11 @@ const formatTime = (at: number, now: number = Date.now()): string => {
 /** The unambiguous spelling, for a hover or an event detail. */
 const formatExact = (at: number): string => new Date(at).toLocaleString()
 
-/** Rows group under their day, so each row keeps only its clock; attention is the one actor tile with colour. */
-const feedEvent = (props: {
+/**
+ * Rows group under their day, so each row keeps only its clock. The initials tile says the source once (no chip beside
+ * it repeats the word) and attention is the one tile with colour, as the tinted status trio.
+ */
+export const feedEvent = (props: {
   readonly item: CondensedItem
   readonly selected: boolean
   readonly t: ActivityTimelineTranslate
@@ -64,25 +73,28 @@ const feedEvent = (props: {
   readonly today: string
 }): ActivityFeedEvent => {
   const item = props.item
-  const actor: ActivityActor = {
-    name: props.t(item.source),
-    initials: SOURCE_INITIALS[item.source],
-    tone: item.level === 'attention' ? 'destructive' : 'muted',
-  }
+  const actor: ActivityActor = { name: props.t(item.source), initials: '' }
   const day = formatDay(item.at)
   return {
     id: item.id,
     actor,
-    summary: item.summary,
+    summary: ActivityView.summaryOf(item.summary, props.sessionLabel),
     time: formatClock(item.at),
     dateTime: new Date(item.at).toISOString(),
     group: day === props.today ? props.t('today') : day,
     selected: props.selected,
     meta: (
       <>
-        <Badge variant={badgeVariant(item)}>{props.t(item.source)}</Badge> {item.count > 1 ? <Badge variant="outline">{item.count}×</Badge> : null}{' '}
-        {item.sessionId === null ? null : <span className="dshx:min-w-0 dshx:truncate">{props.sessionLabel(item.sessionId)}</span>}{' '}
-        {item.correlationId === null ? null : <span className="dshx:truncate">correlation {item.correlationId}</span>}
+        {/* The tile is decorative: the row still says its source, and that it needs attention, to a screen reader. */}
+        <span className="dshx:sr-only">{props.t(item.source)}</span>{' '}
+        {item.level === 'attention' ? (
+          <span className="dshx:flex dshx:shrink-0 dshx:items-center" data-activity-attention="">
+            <StatusGlyph status="failed" decorative className="dshx:size-3.5" />
+            <span className="dshx:sr-only">{props.t('attention')}</span>
+          </span>
+        ) : null}{' '}
+        {item.count > 1 ? <Badge variant="outline">{item.count}×</Badge> : null}{' '}
+        {item.sessionId === null ? null : <span className="dshx:min-w-0 dshx:truncate">{props.sessionLabel(item.sessionId)}</span>}
       </>
     ),
   }
@@ -223,26 +235,26 @@ export const ActivityTimelinePanel = (props: {
 
   return (
     <Page
+      width="wide"
+      mark={<PanelGlyph />}
+      markTone="observe"
       heading={t('title')}
       description={t('subtitle')}
       meta={
         <>
-          <Badge variant="muted">
-            {statsQuery.data?.retained ?? 0} {t('retained')}
-          </Badge>
-          <Badge variant={statsQuery.data !== undefined && statsQuery.data.attention > 0 ? 'destructive' : 'muted'}>
-            {statsQuery.data?.attention ?? 0} {t('attention')}
-          </Badge>
-          <Badge variant="muted">
-            {statsQuery.data?.duplicates ?? 0} {t('duplicates')}
-          </Badge>
+          {ActivityView.headerChips(statsQuery.data).map(chip => (
+            <Badge key={chip.id} variant={chip.tone} data-activity-chip={chip.id}>
+              {chip.count} {t(chip.id)}
+            </Badge>
+          ))}
         </>
       }
       actions={[
         { id: 'refresh', label: t('refresh'), icon: <RefreshCwIcon aria-hidden />, disabled: feedQuery.isFetching, onSelect: () => void feedQuery.refetch() },
       ]}
     >
-      {/* Below the compact tier the search takes its own line and the filters scroll sideways instead of wrapping. */}
+      {/* Below the compact tier the search takes its own line; the filter chips wrap (round ten 10b: on a phone the chips
+          shrank below their labels and overlapped inside a sideways scroller). */}
       <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:@max-pane-compact:flex-col dshx:@max-pane-compact:items-stretch">
         <SearchInput
           className="dshx:min-w-56 dshx:flex-1 dshx:@max-pane-compact:min-w-0"
@@ -251,24 +263,30 @@ export const ActivityTimelinePanel = (props: {
           value={search}
           onChange={event => setSearch(event.currentTarget.value)}
         />
-        <div className="dshx:flex dshx:min-w-0 dshx:max-w-full dshx:items-center dshx:gap-2 dshx:@max-pane-compact:overflow-x-auto dshx:@max-pane-compact:pb-1">
+        <div className={FILTER_ROW_CLASS} data-activity-filters="">
+          {/* With no source picked every source shows: All reads pressed, so the row always shows what it filters (10b). */}
+          <Toggle className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={sources.length === 0} onPressedChange={() => setSources([])}>
+            {t('allSources')}
+          </Toggle>
           {(['session', 'communication', 'integration'] as const).map(source => (
-            <Button
+            <Toggle
               key={source}
+              className={FILTER_CHIP_CLASS}
               size="sm"
-              variant={sources.includes(source) ? 'secondary' : 'outline'}
-              aria-pressed={sources.includes(source)}
-              onClick={() => toggleSource(source)}
+              variant="quiet"
+              pressed={sources.includes(source)}
+              onPressedChange={() => toggleSource(source)}
             >
               {t(source)}
-            </Button>
+            </Toggle>
           ))}
-          <Button size="sm" variant={attentionOnly ? 'destructive' : 'outline'} aria-pressed={attentionOnly} onClick={() => setAttentionOnly(value => !value)}>
+          <span aria-hidden className="dshx:mx-1 dshx:h-4 dshx:w-px dshx:shrink-0 dshx:self-center dshx:bg-border" />
+          <Toggle className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={attentionOnly} onPressedChange={setAttentionOnly}>
             {t('attentionOnly')}
-          </Button>
-          <Button size="sm" variant={detailed ? 'secondary' : 'outline'} aria-pressed={detailed} onClick={() => setDetailed(value => !value)}>
+          </Toggle>
+          <Toggle className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={detailed} onPressedChange={setDetailed}>
             {t('detailed')}
-          </Button>
+          </Toggle>
         </div>
       </div>
       {feedQuery.error === null ? null : (
@@ -279,7 +297,9 @@ export const ActivityTimelinePanel = (props: {
       {/* Two sections, no cards (visual refresh T4.4): spacing plus one hairline between feed and detail. */}
       <div className="dshx:grid dshx:min-h-0 dshx:gap-4 dshx:@4xl:grid-cols-[minmax(0,1fr)_22rem]">
         <PageSection
-          heading={t('title')}
+          heading={t('feed')}
+          // What grouping hides belongs to the feed it groups, under its heading, and only while it groups.
+          description={detailed ? undefined : t('routineHidden')}
           actions={
             <>
               {pendingNew > 0 ? (
@@ -308,7 +328,13 @@ export const ActivityTimelinePanel = (props: {
               <EmptyState>{debouncedSearch.length === 0 && sources.length === 0 && !attentionOnly ? t('noActivity') : t('noMatch')}</EmptyState>
             ) : null}
             <div key="activity-older-sentinel" ref={olderSentinel} aria-hidden="true" style={{ flex: '0 0 1px', height: 1 }} />
-            <ActivityFeed events={feedEvents} emptyLabel={null} onSelectEvent={selectFeedEvent} />
+            {/* Sentence case for the day label ("Today"): the kit heading is upper case (DESIGN.md retires ALL-CAPS labels). */}
+            <ActivityFeed
+              events={feedEvents}
+              emptyLabel={null}
+              onSelectEvent={selectFeedEvent}
+              className={`dshx:[&_h3]:tracking-normal dshx:[&_h3]:normal-case ${HIDE_FEED_TILE}`}
+            />
           </div>
           {feedQuery.isFetchingNextPage ? (
             <p className="dshx:p-1 dshx:text-xs dshx:text-muted-foreground" role="status">
@@ -323,7 +349,7 @@ export const ActivityTimelinePanel = (props: {
           {selected === null ? <EmptyState>{t('emptyDetail')}</EmptyState> : null}
           {selected !== null && selected.kind === 'group' ? (
             <>
-              <p className="dshx:text-sm dshx:font-medium">{selected.summary}</p>
+              <p className="dshx:text-sm dshx:font-medium">{ActivityView.summaryOf(selected.summary, sessionLabel)}</p>
               <p className="dshx:text-xs dshx:text-muted-foreground">
                 {t('groupMembers')}: {selected.eventIds.length} {t('events')}
               </p>
@@ -334,7 +360,7 @@ export const ActivityTimelinePanel = (props: {
           ) : null}
           {selectedEvent === undefined ? null : (
             <>
-              <p className="dshx:break-words dshx:text-sm dshx:font-medium">{selectedEvent.summary}</p>
+              <p className="dshx:break-words dshx:text-sm dshx:font-medium">{ActivityView.summaryOf(selectedEvent.summary, sessionLabel)}</p>
               <p className="dshx:text-xs dshx:text-muted-foreground" title={formatExact(selectedEvent.at)}>
                 {selectedEvent.type} · {formatTime(selectedEvent.at)} · {formatExact(selectedEvent.at)}
               </p>
@@ -368,7 +394,7 @@ export const ActivityTimelinePanel = (props: {
                 <div className="dshx:flex dshx:flex-col dshx:gap-1">
                   {(relatedQuery.data?.events ?? []).slice(0, 20).map(event => (
                     <span key={event.id} className="dshx:text-xs" title={formatExact(event.at)}>
-                      {formatTime(event.at)} · {event.summary}
+                      {formatTime(event.at)} · {ActivityView.summaryOf(event.summary, sessionLabel)}
                     </span>
                   ))}
                 </div>
@@ -378,7 +404,6 @@ export const ActivityTimelinePanel = (props: {
               </p>
             </>
           )}
-          <p className="dshx:mt-auto dshx:text-xs dshx:text-muted-foreground">{t('routineHidden')}</p>
         </PageSection>
       </div>
     </Page>

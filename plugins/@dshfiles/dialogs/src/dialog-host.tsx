@@ -20,12 +20,16 @@ import { cancelRequest, type DialogRequest } from './dialog-queue.js'
 
 type RequestOf<Kind extends DialogRequest['kind']> = Extract<DialogRequest, { readonly kind: Kind }>
 
-const ConfirmDialog = (props: { readonly request: RequestOf<'confirm'> | RequestOf<'alert'> }): JSX.Element => {
+const ConfirmDialog = (props: { readonly request: RequestOf<'confirm'> | RequestOf<'decide'> | RequestOf<'alert'> }): JSX.Element => {
   const { request } = props
   const danger = request.kind === 'confirm' && request.input.danger === true
   const descriptionId = useId()
   const cancel = (): void => cancelRequest(request)
-  const accept = (): void => (request.kind === 'confirm' ? request.settle(true) : request.settle())
+  const accept = (): void => {
+    if (request.kind === 'confirm') request.settle(true)
+    else if (request.kind === 'decide') request.settle('confirm')
+    else request.settle()
+  }
   // Radix alert dialogs swallow outside presses by design; these asks dismiss on one like every other dialog here.
   useEffect(() => {
     const onPointerDown = (event: PointerEvent): void => {
@@ -38,13 +42,12 @@ const ConfirmDialog = (props: { readonly request: RequestOf<'confirm'> | Request
   return (
     <AlertDialog open onOpenChange={open => !open && cancel()}>
       <AlertDialogContent
-        className="dshx-root"
+        className="dshx-root dshx:rounded-xl"
         aria-describedby={request.input.description === undefined ? undefined : descriptionId}
         onOpenAutoFocus={event => {
           event.preventDefault()
           if (!(event.target instanceof HTMLElement)) return
-          const slot = danger ? 'alert-dialog-cancel' : 'alert-dialog-action'
-          event.target.querySelector<HTMLElement>(`[data-slot="${slot}"]`)?.focus()
+          event.target.querySelector<HTMLElement>(danger ? '[data-slot="alert-dialog-cancel"]' : '[data-dialog-accept]')?.focus()
         }}
       >
         <AlertDialogHeader>
@@ -52,9 +55,19 @@ const ConfirmDialog = (props: { readonly request: RequestOf<'confirm'> | Request
           {request.input.description !== undefined && <AlertDialogDescription id={descriptionId}>{request.input.description}</AlertDialogDescription>}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          {request.kind === 'confirm' && <AlertDialogCancel onClick={cancel}>{request.input.cancel ?? 'Cancel'}</AlertDialogCancel>}
-          <AlertDialogAction variant={danger ? 'destructive' : 'default'} onClick={accept}>
-            {request.kind === 'confirm' ? (request.input.confirm ?? 'Confirm') : 'OK'}
+          {request.kind !== 'alert' && (
+            // Beside a second outlined way out, Cancel steps back to ghost so the three read in order of weight.
+            <AlertDialogCancel variant={request.kind === 'decide' ? 'ghost' : 'outline'} onClick={cancel}>
+              {request.input.cancel ?? 'Cancel'}
+            </AlertDialogCancel>
+          )}
+          {request.kind === 'decide' && (
+            <AlertDialogAction variant="outline" onClick={() => request.settle('alternative')}>
+              {request.input.alternative}
+            </AlertDialogAction>
+          )}
+          <AlertDialogAction data-dialog-accept="" variant={danger ? 'destructive' : 'default'} onClick={accept}>
+            {request.kind === 'alert' ? 'OK' : (request.input.confirm ?? 'Confirm')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -76,7 +89,7 @@ const PromptDialog = (props: { readonly request: RequestOf<'prompt'> }): JSX.Ele
   return (
     <Dialog open onOpenChange={open => !open && cancelRequest(request)}>
       <DialogContent
-        className="dshx-root"
+        className="dshx-root dshx:rounded-xl"
         showCloseButton={false}
         aria-describedby={request.input.description === undefined ? undefined : descriptionId}
         onOpenAutoFocus={event => {
@@ -130,7 +143,7 @@ const SelectDialog = (props: { readonly request: RequestOf<'select'> }): JSX.Ele
   const groups = useMemo(() => groupOptions(request.input.options), [request.input.options])
   return (
     <Dialog open onOpenChange={open => !open && cancelRequest(request)}>
-      <DialogContent className="dshx-root dshx:gap-0 dshx:overflow-hidden dshx:p-0" showCloseButton={false} aria-describedby={undefined}>
+      <DialogContent className="dshx-root dshx:gap-0 dshx:overflow-hidden dshx:rounded-xl dshx:p-0" showCloseButton={false} aria-describedby={undefined}>
         <DialogHeader className="dshx:sr-only">
           <DialogTitle>{request.input.title}</DialogTitle>
         </DialogHeader>
@@ -175,6 +188,7 @@ export const DialogHost = (props: { readonly current: Subscribable<DialogRequest
   if (request === undefined) return null
   switch (request.kind) {
     case 'confirm':
+    case 'decide':
     case 'alert':
       return <ConfirmDialog key={request.id} request={request} />
     case 'prompt':

@@ -3,6 +3,7 @@ import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useMemo } from 'react'
 import type { Revision } from './api.js'
 import { GRAPH_DENSITY, graphWidthFor, RevisionGraphCell, RevisionGraphLayout } from '@dshfiles/jj-integration/revision-graph'
+import { RevisionWords } from './revision-words.js'
 
 const METRICS = GRAPH_DENSITY.compact
 
@@ -68,10 +69,10 @@ export const ReferenceGraphView = (props: {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className={cn('dshx:min-w-0 dshx:truncate', title.length === 0 && 'dshx:italic dshx:text-muted-foreground')}>
-                    {title.length > 0 ? title : revision.empty ? '(empty) no description' : 'no description'}
+                    {title.length > 0 ? title : RevisionWords.titleText(revision)}
                   </span>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">{title.length > 0 ? title : revision.empty ? '(empty) no description' : 'no description'}</TooltipContent>
+                <TooltipContent side="bottom">{title.length > 0 ? title : RevisionWords.titleText(revision)}</TooltipContent>
               </Tooltip>
             </li>
           )

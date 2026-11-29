@@ -1,3 +1,4 @@
+import { EmptyState, Page } from '@dshfiles/plugin-ui/components/page'
 import type { DockviewApi } from 'dockview-react'
 import type { SidebarResourcePanels } from '@dshfiles/sidebar-right/resource-panels'
 import type { NewViewSelection } from './new-view.js'
@@ -20,9 +21,12 @@ export const createWorkbenchTerminalSource = (resources: Pick<SidebarResourcePan
     // This is a launcher, not a repeatable mounted component. Each successful
     // selection creates an independent *native* resource occurrence instead.
     component: () => (
-      <p className="dshx-root" role="status">
-        Choose a thread with a workspace, then open Terminal again. The native terminal provider must be enabled.
-      </p>
+      <Page className="dshx-root" heading="Terminal" description="A shell in the workspace of the thread on screen." scroll>
+        <EmptyState role="status">
+          No terminal started here. Open a thread that has a workspace, then choose Terminal from New tab again. If it still does not start, turn the terminal
+          plugin on in Settings › Plugins.
+        </EmptyState>
+      </Page>
     ),
   }
 

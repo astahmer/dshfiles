@@ -8,6 +8,7 @@ import { jjIntegrationApi, type ThreadView } from '@dshfiles/jj-integration/api'
 import { jujutsuQueryKeys } from './repository-query-cache.js'
 import { isWorkspaceMissing } from './workspace-removal-state.js'
 import { useJujutsuApi } from './use-jujutsu-api.js'
+import { RevisionWords } from './revision-words.js'
 
 const workspacesKey = (repoRoot: string) => ['jujutsu', repoRoot, 'workspace-removal', 'workspaces'] as const
 const threadKey = (repoRoot: string, name: string) => ['jujutsu', repoRoot, 'workspace-removal', 'thread', name] as const
@@ -142,7 +143,7 @@ export const InlineWorkspaceRemoval = (props: {
               {thread.unlanded.map(revision => (
                 <li className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2" key={revision.commitId}>
                   <span className="dshx:flex-none dshx:font-mono dshx:text-muted-foreground">{revision.changeId.slice(0, 8)}</span>
-                  <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{revision.description.split('\n')[0] || '(no description)'}</span>
+                  <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{RevisionWords.titleText(revision)}</span>
                 </li>
               ))}
             </ul>

@@ -1,5 +1,6 @@
 import { EmptyState, PageSection } from '@dshfiles/plugin-ui/components/page'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { SearchInput } from '@dshfiles/plugin-ui/components/ui/search-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@dshfiles/plugin-ui/components/ui/table'
 import { useDebouncedValue } from '@dshfiles/plugin-ui/hooks/debounced-value'
@@ -13,7 +14,8 @@ import { useState } from 'react'
 import { usageApi, type RequestQuery, type RequestView } from './api.js'
 import type { RequestPurpose, RequestStatus } from './fold.js'
 import { UsageFormattingModel, type OpenThread } from './format.js'
-import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
+import { StatusGlyph } from '@dshfiles/plugin-ui/components/work-status'
+import { REQUEST_STATUS_GLYPH } from './request-status.js'
 
 const PAGE_SIZE = 200
 
@@ -25,12 +27,6 @@ const STATUS_CHIPS: readonly { readonly value: RequestStatus | 'all'; readonly l
 ]
 
 const STATUS_LABEL = { ok: 'OK', aborted: 'Aborted', failed: 'Failed', unknown: 'Unknown' } satisfies Readonly<Record<RequestStatus, string>>
-const STATUS_DOT = {
-  ok: 'dshx:bg-success',
-  aborted: 'dshx:bg-warning',
-  failed: 'dshx:bg-destructive',
-  unknown: 'dshx:bg-muted-foreground',
-} satisfies Readonly<Record<RequestStatus, string>>
 
 type SortColumn = RequestQuery['sort']
 
@@ -119,20 +115,26 @@ export const RequestLog = (props: {
         />
       }
     >
-      <div className="dshx:flex dshx:flex-wrap dshx:gap-1.5" role="group" aria-label="Status">
+      {/* A filter over one list is a ToggleGroup (DESIGN.md › Tabs): one selected look, not secondary-vs-ghost buttons. */}
+      <ToggleGroup
+        type="single"
+        size="sm"
+        spacing={1}
+        aria-label="Status"
+        className="dshx:flex-wrap"
+        value={status}
+        onValueChange={next => {
+          const chip = STATUS_CHIPS.find(candidate => candidate.value === next)
+          if (chip !== undefined) setStatus(chip.value)
+        }}
+      >
         {STATUS_CHIPS.map(chip => (
-          <Button
-            key={chip.value}
-            size="xs"
-            variant={status === chip.value ? 'secondary' : 'ghost'}
-            aria-pressed={status === chip.value}
-            onClick={() => setStatus(chip.value)}
-          >
+          <ToggleGroupItem key={chip.value} value={chip.value} className="dshx:gap-1.5">
             {chip.label}
             <span className="dshx:text-muted-foreground dshx:tabular-nums">{(data?.statusCounts[chip.value] ?? 0).toLocaleString()}</span>
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {notice === null ? null : (
         <p role="status" className="dshx:text-xs dshx:text-muted-foreground">
           {notice}
@@ -142,7 +144,7 @@ export const RequestLog = (props: {
         <p role="alert" className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:text-xs dshx:text-destructive">
           {errorMessage(page.error, 'Requests could not be loaded.')}
           <Button variant="outline" size="xs" disabled={page.isFetching} onClick={() => void page.refetch()}>
-            Try again
+            Retry
           </Button>
         </p>
       ) : null}
@@ -210,7 +212,7 @@ export const RequestLog = (props: {
                 <TableCell>
                   <span className="dshx:flex dshx:flex-col">
                     <span className="dshx:flex dshx:items-center dshx:gap-1.5">
-                      <StatusDot className={STATUS_DOT[row.status]} />
+                      <StatusGlyph decorative status={REQUEST_STATUS_GLYPH[row.status]} />
                       {STATUS_LABEL[row.status]}
                     </span>
                     <span className="dshx:text-2xs dshx:text-muted-foreground">{row.errorCode ?? row.stopReason ?? ''}</span>

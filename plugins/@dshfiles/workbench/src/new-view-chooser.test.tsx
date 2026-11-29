@@ -19,13 +19,12 @@ describe('NewViewChooser', () => {
   it('names each view without its plugin, searches the full names, and keeps special-view ordering', () => {
     const definitions = [
       source('backlog', 'Backlog: Items'),
-      source('dshfiles-thread-sidebar.workbench-navigation', 'Navigation'),
       source('dshfiles-settings', 'Settings Shell: Settings'),
       source('plugins', 'Plugin Manager: Plugins'),
       source('current-conversation', 'Rich Composer: Current conversation', { allowMultiple: true }),
     ]
     render(<NewViewChooser definitions={definitions} onSelect={() => undefined} />)
-    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings', 'Navigation', 'Items', 'Plugins'])
+    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings', 'Items', 'Plugins'])
     fireEvent.change(screen.getByRole('textbox', { name: 'Search views' }), { target: { value: 'settings shell' } })
     expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings'])
     fireEvent.change(screen.getByRole('textbox', { name: 'Search views' }), { target: { value: 'Rich Composer' } })
@@ -95,6 +94,45 @@ describe('NewViewChooser', () => {
     expect(select).toHaveBeenCalledWith(newThread)
   })
 
+  it('shows one muted line instead of unusable thread panels while no thread is open, and leads with the views', () => {
+    let thread: string | undefined
+    const listeners = new Set<() => void>()
+    const onScreen = {
+      subscribe: (listener: () => void) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+      getSnapshot: () => thread,
+    }
+    const facet = (kind: string, order: number, title: string) =>
+      source(`facet/${kind}`, title, { threadFacet: { kind, order, title: () => title, description: () => `This thread's ${kind}.`, onScreen } })
+    const definitions = [facet('changes', 20, 'Changes'), facet('cost', 61, 'Cost'), source('backlog', 'Backlog'), source('dshfiles-settings', 'Settings')]
+    render(<NewViewChooser definitions={definitions} onSelect={() => undefined} />)
+
+    expect(screen.queryByRole('group', { name: 'This thread' })).toBeNull()
+    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings', 'Backlog'])
+    expect(screen.getAllByRole('button').every(button => !button.hasAttribute('disabled'))).toBe(true)
+    expect(screen.getByText('Open a thread to choose its views here.')).toBeDefined()
+
+    act(() => {
+      thread = 'thread-a'
+      for (const listener of listeners) listener()
+    })
+    expect(screen.queryByText('Open a thread to choose its views here.')).toBeNull()
+    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual([
+      "ChangesThis thread's changes.",
+      "CostThis thread's cost.",
+      'Settings',
+      'Backlog',
+    ])
+  })
+
+  it('fills its pane instead of sitting in a centred column', () => {
+    render(<NewViewChooser definitions={[source('backlog', 'Backlog')]} onSelect={() => undefined} />)
+    const column = screen.getByRole('region', { name: 'Choose a view' }).firstElementChild
+    expect(column?.className).not.toMatch(/mx-auto|max-w-xl/u)
+  })
+
   it('lists contributed workbench.new-view rows as actions that run and close the chooser', async () => {
     const client = await createTestClient()
     const run = vi.fn()
@@ -119,6 +157,29 @@ describe('NewViewChooser', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Open web page' }))
       expect(run).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
+    } finally {
+      await client.dispose()
+    }
+  })
+
+  it('drops a contributed action that only repeats a listed view, and keeps one that does more (round ten 022)', async () => {
+    const client = await createTestClient()
+    try {
+      await act(async () => {
+        await client.mount(
+          defineClientPlugin({
+            id: 'actions',
+            uses: ['ui'],
+            setup: api => {
+              api.add(MenuItem, { id: 'processes', menu: 'workbench.new-view', title: 'Observe › Processes', run: () => undefined })
+              api.add(MenuItem, { id: 'ram', menu: 'workbench.new-view', title: 'Observe › Processes › RAM', run: () => undefined })
+            },
+          }),
+          { packageId: '@test/actions' },
+        )
+      })
+      render(<NewViewChooser definitions={[source('processes', 'Observe › Processes')]} onSelect={() => undefined} />)
+      expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Observe › Processes', 'Observe › Processes › RAM'])
     } finally {
       await client.dispose()
     }

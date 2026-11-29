@@ -12,12 +12,16 @@ import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { EntityLabels } from '@dshfiles/plugin-ui/hooks/entity-labels'
 import { useCallback, useSyncExternalStore } from 'react'
 
-import { MemoryPanel } from './memory-panel.tsx'
+import { lazyView } from '@dshfiles/plugin-ui/components/lazy-view'
 import { MemoryFocusModel } from './memory-focus.ts'
 import { MemoryInlineReference } from './memory-reference-links.tsx'
 import { MemoryReferenceModel } from './memory-reference.ts'
 import { MemoryReferencePreview } from './memory-reference-preview.tsx'
+import { PanelGlyph } from './panel-glyph.js'
 import './client.css'
+
+/** The Memory page loads when it first opens, not at page boot. */
+const MemoryPanel = lazyView(() => import('./memory-panel.tsx').then(module => module.MemoryPanel), { label: 'Memory' })
 
 const PANEL_ID = 'dshfiles-memory-panel'
 
@@ -74,19 +78,3 @@ export default defineClient({
     ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, decorate(PanelView)))
   },
 })
-
-const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
-  <svg
-    aria-hidden
-    width={props.size ?? 18}
-    height={props.size ?? 18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-  >
-    <rect x="4" y="4" width="16" height="16" rx="3" />
-    <path d="M8 9h8M8 12.5h5M8 16h6" />
-  </svg>
-)

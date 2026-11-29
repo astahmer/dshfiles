@@ -49,6 +49,41 @@ test('consumer narrowing drops unrelated dependents and keeps bundle-boot tests'
   assert.ok([...consumers.values()].reduce((sum, count) => sum + count, 0) <= 20)
 })
 
+test('an absolute /dist/ fixture string does not make a dependent test a bundle boot', t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'test-selection-dist-')))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const write = (path, content) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), content)
+  }
+  const owner = 'plugins/@dshfiles/fixture-owner'
+  const consumer = 'plugins/@dshfiles/fixture-consumer'
+  write(`${owner}/package.json`, JSON.stringify({ name: '@dshfiles/fixture-owner', scripts: { test: 'vitest run' } }))
+  write(`${owner}/src/input.ts`, 'export const input = 1\n')
+  write(
+    `${consumer}/package.json`,
+    JSON.stringify({ name: '@dshfiles/fixture-consumer', scripts: { test: 'vitest run' }, dependencies: { '@dshfiles/fixture-owner': 'workspace:*' } }),
+  )
+  write(`${consumer}/src/model.ts`, 'export const model = 1\n')
+  write(`${consumer}/src/fixture-path.test.ts`, "import { model } from './model.js'\nconst bin = '/Users/someone/dev/repo/dist/cli/bin.js'\n")
+  write(`${consumer}/src/loads-dist.test.ts`, "const entry = new URL('../dist/index.js', import.meta.url)\n")
+  mkdirSync(join(root, 'tooling/dshx/packages'), { recursive: true })
+  mkdirSync(join(root, 'scripts'))
+  copyFileSync(selectionScript, join(root, 'scripts/test-selection.mjs'))
+  copyFileSync(join(import.meta.dirname, 'turbo-cache.mjs'), join(root, 'scripts/turbo-cache.mjs'))
+  mkdirSync(join(root, 'node_modules'))
+  symlinkSync(resolve(import.meta.dirname, '../node_modules/effect'), join(root, 'node_modules/effect'), 'dir')
+
+  const selection = JSON.parse(
+    execFileSync(process.execPath, [join(root, 'scripts/test-selection.mjs'), 'related', `${owner}/src/input.ts`, '--dry-run'], {
+      cwd: root,
+      encoding: 'utf8',
+    }),
+  )
+  const files = new Map(selection.consumers.map(entry => [entry.name, entry.files]))
+  assert.deepEqual(files.get('@dshfiles/fixture-consumer'), ['src/loads-dist.test.ts'])
+})
+
 test('Vitest gets one passWithNoTests option for related and narrowed runs', t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'test-selection-vitest-')))
   t.after(() => rmSync(root, { recursive: true, force: true }))

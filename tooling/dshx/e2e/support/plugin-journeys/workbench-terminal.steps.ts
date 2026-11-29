@@ -151,8 +151,8 @@ Then('the main terminal did not reveal the right pane', async ({ page }: { page:
 })
 
 When('the other terminal destination panes are revealed', async ({ page }: { page: Page }) => {
-  await options(page, pane(page, 'main'), 'Open right pane')
-  await options(page, pane(page, 'main'), 'Toggle the bottom panel')
+  await options(page, pane(page, 'main'), 'Open thread panel')
+  await options(page, pane(page, 'main'), 'Show bottom panel')
   for (const region of regions) await expect(pane(page, region)).toBeVisible()
 })
 
@@ -174,7 +174,7 @@ Then('the four terminal views have independent native shells and buffers', async
 When('the first terminal moves through every Workbench pane', async ({ page }: { page: Page }) => {
   const identity = journey(page).terminals.get('main')
   if (identity === undefined) throw new Error('Main terminal is missing')
-  const labels = { right: 'Move to the dock', left: 'Move to the left pane', bottom: 'Move to the bottom panel', main: 'Move to main view' }
+  const labels = { right: 'Move to thread panel', left: 'Move to sidebar', bottom: 'Move to bottom panel', main: 'Move to main view' }
   for (const destination of ['right', 'left', 'bottom', 'main'] as const) {
     const tab = terminalTab(page, identity.resourceId)
     await tab.click()

@@ -12,6 +12,7 @@ import type { SecretCatalogTranslate } from './locales.js'
 import { repairView } from './secret-reference-repair-model.js'
 import type { SecretReferenceStatus } from './secret-reference-status-schema.js'
 import { SecretSetupModel } from './secret-setup-model.js'
+import { InlineCode } from './inline-code.js'
 
 export const referenceStatusKey = ['secret-catalog', 'reference-status'] as const
 
@@ -146,7 +147,9 @@ export const SecretReferenceRepair = (props: SecretReferenceRepairProps): JSX.El
     >
       <p className="dshx:flex dshx:items-start dshx:gap-1.5" role="alert">
         <TriangleAlertIcon aria-hidden="true" className="dshx:mt-0.5 dshx:size-3.5 dshx:shrink-0 dshx:text-warning" />
-        <span className="dshx:min-w-0 dshx:break-words">{message}</span>
+        <span className="dshx:min-w-0 dshx:break-words">
+          <InlineCode text={message} />
+        </span>
       </p>
       {view?.symlinkTarget !== null && view?.symlinkTarget !== undefined ? (
         <p className="dshx:text-muted-foreground" data-testid="secret-reference-symlink-warning">
@@ -197,7 +200,11 @@ export const SecretReferenceRepair = (props: SecretReferenceRepairProps): JSX.El
               <Spinner /> {t('loadingMetadata')}
             </span>
           ) : null}
-          {pickable.isError ? <span className="dshx:text-destructive">{t('loadFailed')}</span> : null}
+          {pickable.isError ? (
+            <span className="dshx:text-destructive">
+              <InlineCode text={t('loadFailed')} />
+            </span>
+          ) : null}
           {pickable.data !== undefined && pickRows.length === 0 ? <span className="dshx:text-muted-foreground">{t('noBindableAliases')}</span> : null}
           <ul aria-label={t('secretAliases')} className="dshx:flex dshx:max-h-48 dshx:flex-col dshx:gap-0.5 dshx:overflow-y-auto">
             {pickRows.map(row => (

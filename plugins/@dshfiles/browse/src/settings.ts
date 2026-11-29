@@ -15,9 +15,7 @@ export const browseSettings = defineSettings({
       .min(1_000)
       .max(60_000)
       .default(BROWSE_SETTINGS_DEFAULTS.pollIntervalMs)
-      .description(
-        'How often, in milliseconds, the panel and the handoff notifier run `browse status --json`. It only reads the local CLI; no tokens are spent.',
-      ),
+      .description('How often the open panel and the handoff notifier check the browse CLI, which spends no tokens.'),
     notifyHandoffs: Schema.boolean()
       .default(BROWSE_SETTINGS_DEFAULTS.notifyHandoffs)
       .description(

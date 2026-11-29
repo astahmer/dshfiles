@@ -5,10 +5,11 @@ import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import { InboxQuickReplies, type InboxQuickReply } from '@dshfiles/activity-timeline/quick-replies'
 import { Command, Composer, createApiClient, defineClientPlugin, useContract, type ComposerActionProps } from '@dshfiles/dshx/client'
 import { promptStashApi } from './library-api.js'
+import { BookmarkIcon, MessageSquareReplyIcon, SearchIcon } from '@dshfiles/plugin-ui/icons'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { ComposerBar, ComposerMoreItems, type ComposerBarPlacement } from '@dshfiles/rich-composer/composer-more'
 import { useSyncExternalStore } from 'react'
-import { promptLibraryRequests } from './composer-rows.js'
+import { promptLibraryRequests, RecentPromptPresence } from './composer-rows.js'
 import { createDraftAttachmentKeeper } from './draft-attachment-retention.js'
 import { PromptHistoryTargets } from './prompt-history-targets.js'
 import PromptLibraryAction from './prompt-stash-action.js'
@@ -87,30 +88,36 @@ export default defineClientPlugin({
       component: props => <PromptLibrarySeat {...props} attachmentKeeper={attachmentKeeper} />,
     })
     // Rows of the composer's More menu (polish pass b:r4et); `/prompts` opens the library from the keyboard.
+    // The ⋯ menu's history group (unslop round ten): verbs with icons, keys only where the shortcut grammar can say them.
+    // Prompt history's Ctrl+R is Control on a Mac too, which the grammar cannot spell (it reads Ctrl as ⌘), so that row
+    // shows no key rather than a wrong one; the composer's ? sheet and the library's own hint still name it.
     api.add(ComposerMoreItems, {
       id: '@dshfiles/prompt-stash.saved',
-      group: 'prompts',
+      group: 'history',
       order: 20,
       label: 'Saved prompts…',
-      keys: ['/prompts'],
+      icon: BookmarkIcon,
       select: sessionId => promptLibraryRequests.send(sessionId, 'saved'),
     })
     api.add(ComposerMoreItems, {
       id: '@dshfiles/prompt-stash.recent',
-      group: 'prompts',
+      group: 'history',
       order: 21,
-      label: 'Recent messages here…',
+      label: 'Reuse a message from this thread…',
+      icon: MessageSquareReplyIcon,
+      // A new draft has no message to reuse: the row is left out until it does (round 10b).
+      visible: RecentPromptPresence.has,
       // The editor's own recall: ↑ in an empty composer brings back the previous message.
-      keys: ['↑'],
+      keys: ['Up'],
       select: sessionId => promptLibraryRequests.send(sessionId, 'recent'),
     })
     // Upstream's prompt history (zumlvwvq) is the library's third tab; the menu reaches it beside the other two.
     api.add(ComposerMoreItems, {
       id: '@dshfiles/prompt-stash.history',
-      group: 'prompts',
+      group: 'history',
       order: 22,
       label: 'Prompt history…',
-      keys: ['⌃R'],
+      icon: SearchIcon,
       select: sessionId => promptLibraryRequests.send(sessionId, 'history'),
     })
     const composer = api.use(Composer)

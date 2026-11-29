@@ -10,7 +10,7 @@ const THREAD_COMPOSER = /^Message or run a task, \/ commands, @ files or (?:thre
 const sideChat = (page: Page) => page.locator('[data-dshfiles-btw]')
 const sideChatTab = (page: Page) => page.locator('[data-dockkit-tab]').filter({ hasText: 'btw ·' })
 const questionDialog = (page: Page) => page.getByRole('dialog', { name: 'Ask a side question', exact: true })
-const ASK_LABEL = 'Ask a side question (btw)'
+const ASK_LABEL = 'Ask a side question'
 const threadComposer = (page: Page) => page.getByRole('textbox', { name: THREAD_COMPOSER, exact: true }).first()
 const commandChip = (page: Page) => page.locator('[data-composer-command="btw"]')
 

@@ -7,6 +7,7 @@ import { useChatNavigation, type ChatNavigation, type ChatNavigationInput } from
 import { useChatReading, type ChatReadingState } from './use-chat-reading.ts'
 import { useChatViewport } from './use-chat-viewport.ts'
 import type { FlowMotionRows } from './flow-motion.ts'
+import { LocalAnswers, ownInputOf } from './follow-policy.ts'
 
 /** Committed content and Session operations used to reconcile scroll ownership. */
 export interface ChatScrollInput extends ChatNavigationInput {
@@ -18,6 +19,8 @@ export interface ChatScrollInput extends ChatNavigationInput {
   readonly submissionId: string | null
   /** The latest visible submission steers the running Turn instead of opening a new one. */
   readonly submissionSteers: boolean
+  /** Key of the question or approval the open thread waits on; its answer counts as the reader's own input. */
+  readonly pendingInteraction: string | null
   readonly running: boolean
   /** Enable the browser-local delayed-fold experiment and its input reveal animation. */
   readonly deferCompletedTurns: boolean
@@ -55,7 +58,7 @@ interface ChatScrollState extends ChatReadingState {
  */
 export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const {
-    isOpen, order, firstSeq, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, running,
+    isOpen, order, firstSeq, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, pendingInteraction, running,
     deferCompletedTurns, loadedTurns, chatScroll, hasMore, loadingOlder, historyLoadStatus,
     loadOlder, consumeOlder, loadThrough, transcriptView, unread,
   } = input
@@ -69,6 +72,13 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const content = useRef<{ input: ChatScrollInput; applied: ChatScrollInput | null; opened: boolean; layoutChanged: boolean }>({
     input, applied: null, opened: false, layoutChanged: false,
   })
+  // dshfiles (PR #271 review): the waiting question is shared Session status, so only the occurrence whose own answer
+  // card sent the answer follows its reply; another window or pane answering leaves this reader in place.
+  const [answers] = useState(() => new LocalAnswers())
+  useEffect(() => {
+    const root = listRef.current?.closest('[data-conversation-scroll]') ?? null
+    return root === null ? undefined : answers.watch(root)
+  }, [answers, listRef])
   // A fold batch owns layout and scrolling until it lands: at the tail for own input or a following
   // reader, otherwise with the reader's content still. Growth consumes any room the landing installed.
   const cancelPendingFollow = useCallback(() => { viewport.motion.cancelInput() }, [viewport])
@@ -88,13 +98,12 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     const current = content.current.input
     if (!current.isOpen && !content.current.opened) return
     const previous = content.current.applied
-    const steeringInput = current.steeringId !== null && current.steeringId !== previous?.steeringId
-      && current.steeringId !== previous?.submissionId
-    const submissionInput = current.submissionId !== null && current.submissionId !== previous?.submissionId
-      && current.submissionId !== previous?.steeringId
-    const ownInput = (current.lastIsUser && current.lastKey !== previous?.lastKey) || steeringInput || submissionInput
+    // dshfiles (round three F6): an answered question is own input too, so its reply comes into view.
+    const answeredHere = answers.answeredHere(previous?.pendingInteraction ?? null)
+    const { own: ownInput, steering: steeringInput, submission: submissionInput } = ownInputOf(previous, current, answeredHere)
     if (reading.pending && !ownInput) return
     content.current.applied = current
+    answers.settle(current.pendingInteraction)
     if (current.isOpen && !content.current.opened) {
       content.current.opened = true
       navigation.reset()
@@ -124,7 +133,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
       if (current.deferCompletedTurns && reading.followInputFold(false)) return
       reading.followTail()
     } else navigation.reconcile()
-  }, [reading, navigation, viewport, landAtUnreadAnswer])
+  }, [reading, navigation, viewport, landAtUnreadAnswer, answers])
 
   // Reaching the end of a settled thread is reading its answer.
   const seenAnswer = unread.seenAnswer
@@ -145,16 +154,31 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
         reading.onScrollEnd(outer)
         navigation.requestHistoryCheck()
       },
-      interact: () => { navigation.readerInteracted() },
+      interact: () => {
+        viewport.dropUnreadLanding()
+        navigation.readerInteracted()
+      },
       history: () => {
         setHistoryInputHeld(viewport.historyInputHeld)
         if (content.current.opened) navigation.requestHistoryCheck()
       },
-      intent: () => { cancelPendingFollow(); reading.interruptFollow() },
+      intent: () => {
+        viewport.dropUnreadLanding()
+        cancelPendingFollow()
+        reading.interruptFollow()
+      },
       resize: () => {
         if (!content.current.opened) return
         navigation.requestHistoryCheck()
         if (navigation.contentCommitted()) {
+          navigation.reconcile()
+          return
+        }
+        // dshfiles (unslop r5 C1): an unread landing the range could not reach on open keeps its place as the Turn's
+        // tail mounts below it, instead of the policy following the new floor.
+        const held = viewport.resumeUnreadLanding()
+        if (held !== null) {
+          reading.acceptNavigation(held)
           navigation.reconcile()
           return
         }
@@ -178,7 +202,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   useLayoutEffect(() => {
     const previous = content.current.input
     content.current.input = {
-      order, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, running, loadedTurns,
+      order, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, pendingInteraction, running, loadedTurns,
       chatScroll, deferCompletedTurns, transcriptView, unread, ...navigationInput,
     }
     if (!deferCompletedTurns) {
@@ -206,8 +230,8 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     })
   }, [
     viewport, reading, processContent, navigationInput, isOpen, order, lastKey, lastIsUser,
-    steeringId, submissionId, submissionSteers, running, loadedTurns, chatScroll, deferCompletedTurns, transcriptView,
-    cancelPendingFollow, unread,
+    steeringId, submissionId, submissionSteers, pendingInteraction, running, loadedTurns, chatScroll, deferCompletedTurns,
+    transcriptView, cancelPendingFollow, unread,
   ])
 
   const previousView = useRef(transcriptView)

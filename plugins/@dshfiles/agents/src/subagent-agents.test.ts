@@ -60,7 +60,11 @@ describe('SubagentAgents.decide', () => {
   it('refuses a default that no longer exists with the way to change the default, and a disabled agent', () => {
     const gone = SubagentAgents.decide({ agents: registry(lead({ allowed: 'any', default: 'ghost' })), parent: 'lead', handle: undefined })
     expect(gone.kind === 'refused' ? gone.message : '').toMatch(/^@lead's default subagent agent @ghost does not exist\..*agents_subagents_set/u)
-    const disabled = SubagentAgents.decide({ agents: registry(lead({ allowed: 'any', default: null }), agentOf('off', { enabled: false })), parent: 'lead', handle: 'off' })
+    const disabled = SubagentAgents.decide({
+      agents: registry(lead({ allowed: 'any', default: null }), agentOf('off', { enabled: false })),
+      parent: 'lead',
+      handle: 'off',
+    })
     expect(disabled.kind === 'refused' ? disabled.message : '').toContain('@off is disabled')
   })
 
@@ -83,7 +87,12 @@ describe('SubagentAgents.listing', () => {
   it('lists enabled allowed agents, the parent first, with the default and how to change it', () => {
     const route = { provider: 'beta', model: 'review-model' }
     const listing = SubagentAgents.listing({
-      agents: registry(lead({ allowed: ['reviewer', 'off'], default: 'reviewer' }), agentOf('reviewer', { route, preset: 'review' }), agentOf('off', { enabled: false }), agentOf('ops')),
+      agents: registry(
+        lead({ allowed: ['reviewer', 'off'], default: 'reviewer' }),
+        agentOf('reviewer', { route, preset: 'review' }),
+        agentOf('off', { enabled: false }),
+        agentOf('ops'),
+      ),
       parent: 'lead',
     })
     expect(listing.agents.map(agent => agent.handle)).toEqual(['lead', 'reviewer'])

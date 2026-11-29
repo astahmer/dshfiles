@@ -1,3 +1,4 @@
+import { identityToneIndex, PalettePicker } from '@dshfiles/plugin-ui/components/palette-picker'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Checkbox } from '@dshfiles/plugin-ui/components/ui/checkbox'
 import { Combobox, type ComboboxOption } from '@dshfiles/plugin-ui/components/ui/combobox'
@@ -11,20 +12,24 @@ import { useState, type ReactNode } from 'react'
 
 import { AGENT_GLYPHS, AgentEditor, type AgentField, type AgentFix, type AgentReview } from './agent-editor.js'
 import type { ProjectDefaults } from './agent-save-plan.js'
+import { AgentGlyph, AgentTone } from './agent-tone.js'
 import { AgentToolsTree } from './agent-tools-tree.js'
 import { agentLimits, Agents, type Agent, type AgentDraft, type AgentTools } from './agent.js'
 import type { AgentPresetRow, ToolCatalogView } from './api.js'
 import type { AgentModelOption } from './dispatch.js'
+
+/** A multiple ToggleGroup reports the whole next set; the form's verbs toggle one handle, so pass on the one that changed. */
+export const toggledHandle = (current: readonly string[], next: readonly string[], toggle: (handle: string) => void): void => {
+  const changed = [...next.filter(handle => !current.includes(handle)), ...current.filter(handle => !next.includes(handle))]
+  for (const handle of changed) toggle(handle)
+}
 
 /** The id of the control an issue belongs to, so the save bar can focus the first one that blocks a save. */
 export const agentFieldId = (field: AgentField): string => `dshfiles-agent-field-${field}`
 const DESCRIPTION_ID = 'dshfiles-agent-field-description'
 
 const Section = (props: { readonly id: string; readonly title: string; readonly description: string; readonly children: ReactNode }): JSX.Element => (
-  <section
-    aria-labelledby={`${props.id}-title`}
-    className="dshx:flex dshx:flex-col dshx:gap-3 dshx:border-b dshx:border-border dshx:py-5 dshx:last:border-b-0"
-  >
+  <section aria-labelledby={`${props.id}-title`} className="dshx:flex dshx:flex-col dshx:gap-3 dshx:border-b dshx:border-border dshx:py-5 dshx:last:border-b-0">
     {/* One header line above the fields, so the fields get the pane's full width. */}
     <div className="dshx:flex dshx:min-w-0 dshx:flex-wrap dshx:items-baseline dshx:gap-x-3 dshx:gap-y-0.5">
       <h3 id={`${props.id}-title`} className="dshx:text-sm dshx:font-semibold">
@@ -144,7 +149,7 @@ const ProjectDefaultsSection = (props: {
                   <Checkbox id={id} checked={on} onCheckedChange={() => toggle(project.id)} />
                   <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col">
                     <span className="dshx:truncate dshx:text-sm">{project.title}</span>
-                    <span className="dshx:truncate dshx:font-mono dshx:text-[11px] dshx:text-muted-foreground">{project.path}</span>
+                    <span className="dshx:truncate dshx:font-mono dshx:text-2xs dshx:text-muted-foreground">{project.path}</span>
                   </span>
                   <span className="dshx:shrink-0 dshx:text-xs dshx:text-muted-foreground dshx:@max-pane-narrow:max-w-28 dshx:@max-pane-narrow:truncate">
                     {status}
@@ -252,7 +257,7 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
       keywords: [option.provider, option.model, option.providerName],
       group: option.providerName,
     })),
-    ...(draft.route !== null && routeOption === undefined ? [{ value: routeKey, label: draft.route.model, description: 'not offered by this Host' }] : []),
+    ...(draft.route !== null && routeOption === undefined ? [{ value: routeKey, label: draft.route.model, description: 'not offered by this DSH' }] : []),
   ]
   const effortOptions: readonly ComboboxOption[] = [
     { value: '', label: routeOption?.defaultEffort === undefined ? 'Model default' : `Model default (${routeOption.defaultEffort})` },
@@ -261,6 +266,7 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
   const otherAgents = props.agents.filter(agent => agent.handle !== review.handle)
   const memoryPlaceholder = Agents.defaultMemoryScope(review.handle)
   const subagents = draft.subagents
+  const allowedHandles: readonly string[] = subagents.allowed === 'any' ? [] : subagents.allowed
   const subagentChoices = subagents.allowed === 'any' ? props.agents.map(agent => agent.handle) : subagents.allowed
   const defaultOptions: readonly ComboboxOption[] = [
     { value: '', label: "Parent thread's agent", description: 'a subagent runs as the thread that started it' },
@@ -360,24 +366,37 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
               {...describedBy(review, 'glyph', shown('glyph'))}
               onBlur={() => touch('glyph')}
             />
-            <div role="group" aria-label="Glyph suggestions" className="dshx:flex dshx:flex-wrap dshx:gap-1">
+            <ToggleGroup
+              type="single"
+              spacing={1}
+              aria-label="Glyph suggestions"
+              className="dshx:flex-wrap"
+              value={AGENT_GLYPHS.some(glyph => glyph === draft.glyph) ? draft.glyph : ''}
+              onValueChange={glyph => (glyph === '' ? undefined : patch({ glyph }))}
+            >
               {AGENT_GLYPHS.map(glyph => (
-                <Button
-                  key={glyph}
-                  type="button"
-                  size="icon-sm"
-                  variant={draft.glyph === glyph ? 'secondary' : 'ghost'}
-                  aria-label={`Use glyph ${glyph}`}
-                  aria-pressed={draft.glyph === glyph}
-                  className="dshx:text-base"
-                  onClick={() => patch({ glyph })}
-                >
+                <ToggleGroupItem key={glyph} value={glyph} size="sm" aria-label={`Use glyph ${glyph}`} className="dshx:text-base">
                   {glyph}
-                </Button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
           <IssueLine reveal={shown('glyph')} field="glyph" review={review} onFix={props.onFix} />
+        </div>
+
+        <div className="dshx:flex dshx:flex-col dshx:gap-1.5">
+          <Label>Colour</Label>
+          <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
+            <PalettePicker label="Colour" value={draft.tone ?? undefined} defaultSlot={identityToneIndex(review.handle)} onChange={tone => patch({ tone })} />
+            {draft.tone === null || draft.tone === undefined ? null : (
+              <Button type="button" size="xs" variant="ghost" onClick={() => patch({ tone: null })}>
+                Use default
+              </Button>
+            )}
+          </div>
+          <p className="dshx:text-xs dshx:leading-relaxed dshx:text-muted-foreground">
+            Marks its tile and mentions. The theme sets the colours, so a new theme recolours the agent.
+          </p>
         </div>
 
         <div className="dshx:flex dshx:flex-col dshx:gap-1.5">
@@ -461,7 +480,7 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
               hint={
                 props.catalogError === null
                   ? undefined
-                  : `The model list did not load (${props.catalogError}). Reopen the panel to retry; the saved route is kept.`
+                  : `The model list did not load (${props.catalogError}). Reopen the panel to retry. The saved route is kept.`
               }
             />
           </div>
@@ -569,20 +588,21 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
               {...describedBy(review, 'peers', shown('peers'))}
             />
             {otherAgents.length === 0 ? null : (
-              <div role="group" aria-label="Saved agents" className="dshx:flex dshx:flex-wrap dshx:gap-1">
+              <ToggleGroup
+                type="multiple"
+                spacing={1}
+                size="sm"
+                aria-label="Saved agents"
+                className="dshx:flex-wrap"
+                value={[...draft.delegation.handles]}
+                onValueChange={next => toggledHandle(draft.delegation.handles, next, togglePeer)}
+              >
                 {otherAgents.map(agent => (
-                  <Button
-                    key={agent.handle}
-                    type="button"
-                    size="xs"
-                    variant={draft.delegation.handles.includes(agent.handle) ? 'secondary' : 'outline'}
-                    aria-pressed={draft.delegation.handles.includes(agent.handle)}
-                    onClick={() => togglePeer(agent.handle)}
-                  >
-                    <span aria-hidden>{agent.glyph}</span>@{agent.handle}
-                  </Button>
+                  <ToggleGroupItem key={agent.handle} value={agent.handle}>
+                    <AgentGlyph glyph={agent.glyph} name={agent.name} slot={AgentTone.slotOf(agent)} size="dense" />@{agent.handle}
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
             )}
             <IssueLine reveal={shown('peers')} field="peers" review={review} onFix={props.onFix} hint="Type handles or tap a saved agent." />
           </div>
@@ -636,23 +656,21 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
             </ToggleGroupItem>
           </ToggleGroup>
           {subagents.allowed === 'any' ? null : (
-            <div role="group" aria-label="Allowed subagent agents" className="dshx:flex dshx:flex-wrap dshx:gap-1">
-              {props.agents.map(agent => {
-                const on = subagents.allowed !== 'any' && subagents.allowed.includes(agent.handle)
-                return (
-                  <Button
-                    key={agent.handle}
-                    type="button"
-                    size="xs"
-                    variant={on ? 'secondary' : 'outline'}
-                    aria-pressed={on}
-                    onClick={() => toggleAllowed(agent.handle)}
-                  >
-                    <span aria-hidden>{agent.glyph}</span>@{agent.handle}
-                  </Button>
-                )
-              })}
-            </div>
+            <ToggleGroup
+              type="multiple"
+              spacing={1}
+              size="sm"
+              aria-label="Allowed subagent agents"
+              className="dshx:flex-wrap"
+              value={[...allowedHandles]}
+              onValueChange={next => toggledHandle(allowedHandles, next, toggleAllowed)}
+            >
+              {props.agents.map(agent => (
+                <ToggleGroupItem key={agent.handle} value={agent.handle}>
+                  <span aria-hidden>{agent.glyph}</span>@{agent.handle}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           )}
           <div className="dshx:flex dshx:max-w-sm dshx:flex-col dshx:gap-1.5">
             <Label>Default subagent</Label>
@@ -677,7 +695,7 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
                 ? subagents.allowed !== 'any' && subagents.allowed.length === 0
                   ? 'No agent is listed, so its subagents can only run as the default above.'
                   : 'A subagent started without an agent runs as the default.'
-                : 'Subagents are off above; these choices apply once they are on.'
+                : 'Subagents are off above. These choices apply once they are on.'
             }
           />
         </div>
@@ -726,7 +744,7 @@ export const AgentEditorForm = (props: AgentEditorFormProps): JSX.Element => {
             field="routine"
             review={review}
             onFix={props.onFix}
-            hint="Optional. A thread started by this agent schedules it with its own reminder tools; there is no timer here."
+            hint="Optional. A thread started by this agent schedules it with its own reminder tools. There is no timer here."
           />
         </div>
       </Section>

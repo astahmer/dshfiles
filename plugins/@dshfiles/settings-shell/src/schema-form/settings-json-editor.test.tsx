@@ -139,7 +139,7 @@ it('associates multiline setting guidance with the keyboard-focusable JSON field
   await act(async () =>
     root.render(
       <SettingsForm
-        fields={[{ key: 'rules', path: ['rules'], title: 'Deny rules', description, control: { kind: 'json' }, groups: [], defaultValue: [] }]}
+        fields={[{ key: 'rules', path: ['rules'], title: 'Deny rules', description, control: { kind: 'json' }, groups: [], defaultValue: [], advanced: false }]}
         form={store.form}
         namespace="example"
         t={t}

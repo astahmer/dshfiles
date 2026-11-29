@@ -8,15 +8,9 @@ import { defineClient } from '@dshfiles/dshx/client'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { AgentCommunicationPanel } from './agent-communication-panel.js'
 import { AGENT_COMMUNICATION_LOCALE_NAMESPACE, agentCommunicationLocale } from './locales.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 const PANEL_ID = 'agent-communication'
-
-const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
-  <svg aria-hidden width={props.size ?? 18} height={props.size ?? 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-    <path d="M4 5.5h16v11H9l-5 3v-14Z" />
-    <path d="M8 10h8M8 13.5h5" />
-  </svg>
-)
 
 export default defineClient({
   name: '@dshfiles/agent-communication',

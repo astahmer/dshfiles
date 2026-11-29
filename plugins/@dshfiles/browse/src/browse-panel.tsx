@@ -1,4 +1,5 @@
 import { relativeTime, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Page } from '@dshfiles/plugin-ui/components/page'
 import { Alert, AlertDescription, AlertTitle } from '@dshfiles/plugin-ui/components/ui/alert'
 import {
   AlertDialog,
@@ -17,7 +18,7 @@ import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
 import { CheckIcon, CopyIcon, GlobeIcon, HandIcon, Link2Icon, RefreshCwIcon, Unlink2Icon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import type { BrowseStatus, BrowseTab, PairedBrowser, Pairing, Pairings } from './model.js'
 
 /** What the panel needs from the Host; the client passes the dshx API calls. */
@@ -46,6 +47,14 @@ const agoOf = (iso: string | null): string | null => {
 }
 
 const touch = 'dshx:pointer-coarse:min-h-11'
+
+/** The page's name everywhere it is listed: its title, its tab, the New tab chooser and the command palette. */
+export const BROWSE_PAGE_TITLE = 'Browser'
+export const BROWSE_PAGE_DESCRIPTION = 'The browser agents drive through the browse extension: pairing, the relay and tabs waiting on you.'
+
+/** Help text whose `backticked` commands are drawn as code. */
+const WithCode = (props: { readonly text: string }): ReactNode =>
+  props.text.split('`').map((run, index) => (index % 2 === 1 ? <code key={index}>{run}</code> : <Fragment key={index}>{run}</Fragment>))
 
 const Section = (props: { readonly title: string; readonly description?: ReactNode; readonly action?: ReactNode; readonly children: ReactNode }) => (
   <Card className="dshx:gap-3 dshx:py-4">
@@ -288,14 +297,8 @@ const PairedBrowsersSection = (props: { readonly services: BrowsePanelServices }
   })
   const label = (browser: PairedBrowser): string => browser.name ?? browser.id ?? 'A browser not connected yet'
   return (
-    <Section
-      title="Paired browsers"
-      action={
-        <Button aria-label="Reload paired browsers" className={touch} size="icon-sm" variant="ghost" onClick={() => void pairings.refetch()}>
-          <RefreshCwIcon />
-        </Button>
-      }
-    >
+    // The page header's Check again reloads this list too: one refresh control per page.
+    <Section title="Paired browsers">
       <PairedBrowserList
         browsers={pairings.data?.browsers}
         error={pairings.isError ? errorMessage(pairings.error, 'browse pair --list failed.') : null}
@@ -352,18 +355,23 @@ const StatusBody = (props: { readonly status: BrowseStatus | undefined; readonly
           <p>
             DSH could not find <code>{status.command}</code>.
           </p>
-          <p>{status.recovery}</p>
+          <p>
+            <WithCode text={status.recovery} />
+          </p>
         </AlertDescription>
       </Alert>
     )
   }
   if (status.kind === 'failed') {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>browse status failed</AlertTitle>
+      // What is wrong and what to do, in words; the exit code stays in the agent's browse_status text.
+      <Alert variant="destructive" data-browse-status="failed">
+        <AlertTitle>DSH could not read the browser relay</AlertTitle>
         <AlertDescription>
-          <p>{status.message}</p>
-          <p>{status.recovery}</p>
+          <p>The browse command stopped with an error, so whether the relay, the extension and agent tabs are running is unknown.</p>
+          <p>
+            <WithCode text={status.recovery} /> Then check again.
+          </p>
         </AlertDescription>
       </Alert>
     )
@@ -376,8 +384,9 @@ const StatusBody = (props: { readonly status: BrowseStatus | undefined; readonly
   )
 }
 
-/** Browser (browse): relay, extension and agent tabs from `browse status --json`, pairing, and paired browsers. */
+/** Browser: relay, extension and agent tabs from `browse status --json`, pairing, and paired browsers, on the kit Page. */
 export const BrowsePanel = (props: { readonly services: BrowsePanelServices; readonly pollIntervalMs: number }) => {
+  const queryClient = useQueryClient()
   const status = useQuery({
     queryKey: BROWSE_QUERY_KEYS.status,
     queryFn: ({ signal }) => props.services.status(signal),
@@ -386,27 +395,47 @@ export const BrowsePanel = (props: { readonly services: BrowsePanelServices; rea
   })
   const data = status.data
   const waiting = data?.kind === 'ready' ? data.waiting : 0
+  const checking = status.isFetching
   return (
-    <main className="dshx-root dshx:@container dshx:flex dshx:h-full dshx:min-w-0 dshx:flex-col dshx:gap-4 dshx:overflow-y-auto dshx:p-5 dshx:@max-pane-narrow:p-3">
-      <header className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2">
-        <GlobeIcon aria-hidden className="dshx:size-5 dshx:shrink-0" />
-        <h1 className="dshx:min-w-0 dshx:truncate dshx:text-lg dshx:font-semibold">Browser (browse)</h1>
-        {waiting > 0 ? (
-          <Badge aria-label={`${waiting} tabs waiting on you`} variant="warning">
-            {waiting} waiting
-          </Badge>
-        ) : null}
-        <Button aria-label="Check status now" className={cn('dshx:ml-auto', touch)} size="icon-sm" variant="ghost" onClick={() => void status.refetch()}>
-          <RefreshCwIcon className={cn(status.isFetching && 'dshx:animate-spin')} />
-        </Button>
-      </header>
-      <StatusBody error={status.isError ? errorMessage(status.error, 'The browse plugin did not answer.') : null} status={data} />
-      {data !== undefined && data.kind !== 'not-installed' ? (
-        <>
-          <PairingSection pairing={data.pairing} services={props.services} />
-          <PairedBrowsersSection services={props.services} />
-        </>
-      ) : null}
-    </main>
+    <div className="dshx-root dshx:@container dshx:h-full dshx:min-h-0">
+      <Page
+        actions={[
+          {
+            id: 'check-again',
+            label: 'Check again',
+            icon: <RefreshCwIcon className={cn(checking && 'dshx:motion-safe:animate-spin')} />,
+            disabled: checking,
+            onSelect: () => {
+              void status.refetch()
+              void queryClient.invalidateQueries({ queryKey: BROWSE_QUERY_KEYS.pairings })
+            },
+          },
+        ]}
+        description={BROWSE_PAGE_DESCRIPTION}
+        heading={BROWSE_PAGE_TITLE}
+        mark={<GlobeIcon />}
+        markTone="agents"
+        meta={
+          waiting > 0 ? (
+            <Badge aria-label={`${waiting} tabs waiting on you`} variant="warning">
+              {waiting} waiting
+            </Badge>
+          ) : undefined
+        }
+        overflowLabel="More actions"
+        scroll
+        width="lane"
+      >
+        <div className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-4">
+          <StatusBody error={status.isError ? errorMessage(status.error, 'The browse plugin did not answer.') : null} status={data} />
+          {data !== undefined && data.kind !== 'not-installed' ? (
+            <>
+              <PairingSection pairing={data.pairing} services={props.services} />
+              <PairedBrowsersSection services={props.services} />
+            </>
+          ) : null}
+        </div>
+      </Page>
+    </div>
   )
 }

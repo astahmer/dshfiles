@@ -42,6 +42,29 @@ const state = (view: ThreadAccessView): ThreadToolsState => {
   }
 }
 
+/** Why the thread runs as its agent, keyed by {@link ThreadToolsState.source}. */
+const WHY = new Map<string, string>([
+  ['agent', 'picked for this thread'],
+  ['project default', "the project's default agent"],
+  ['override', 'with its tools changed for this thread'],
+  ['default', 'the default agent'],
+])
+
+/** The Tools menu's head: who the thread runs as and why, then which tools it has. */
+export interface ThreadToolsSummary {
+  readonly agent: string
+  readonly tools: string
+}
+
+/**
+ * The menu's head in plain words (round ten replaced "Thread agent @dsh" over "default · now @dsh's tools"): who the
+ * thread runs as and why, then which tools it has now.
+ */
+const summary = (state: ThreadToolsState): ThreadToolsSummary => ({
+  agent: `Runs as @${state.agent}, ${WHY.get(state.source) ?? state.source}${state.recorded ? '' : ' (set at its next request)'}.`,
+  tools: state.overridden && state.value === 'all' ? 'Has all tools.' : `Has ${state.tools}.`,
+})
+
 /** The override a menu choice asks the Host for; the thread's own agent clears it. */
 const requestFor = (value: ThreadToolsValue, threadAgent: string): ThreadToolOverrideRequest => {
   if (value === 'all') return { kind: 'all' }
@@ -60,5 +83,6 @@ export class ThreadTools {
   static readonly state = state
   static readonly requestFor = requestFor
   static readonly choices = choices
+  static readonly summary = summary
   static readonly isValue = (value: string): value is ThreadToolsValue => value === 'all' || value.startsWith('agent:')
 }

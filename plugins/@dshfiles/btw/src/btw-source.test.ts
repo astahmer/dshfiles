@@ -5,8 +5,12 @@ import { createBtwSource } from './btw-source.js'
 const session = { sessionId: SessionId('session-1') }
 const request = (query: string, position: 'leading' | 'inline') => ({ query, position, drilled: false, signal: new AbortController().signal })
 const submitted: string[] = []
+let listed = true
 const source = createBtwSource({
-  description: 'Ask a side question about this thread without touching it',
+  label: 'Ask a side question',
+  description: 'About this thread, which stays untouched',
+  section: 'This thread',
+  available: () => listed,
   claimFor: sessionId => ({
     name: 'btw',
     token: '/btw ',
@@ -19,9 +23,22 @@ const source = createBtwSource({
 })
 
 describe('btw composer command', () => {
+  // Unslop round ten: the / menu drew a heading "btw" over the one row also named "btw"; round 10b: the row had no
+  // heading at all and its id as its title. It is titled, under "This thread", and gone while there is no thread.
+  it('draws a titled row under its own heading, and none on a draft without a thread', async () => {
+    expect(source.showGroupTitle).toBe(false)
+    expect(await source.candidates(session, request('', 'leading'))).toEqual([
+      { name: 'btw', label: 'Ask a side question', description: 'About this thread, which stays untouched', section: 'This thread' },
+    ])
+    expect(await source.candidates(session, request('ask', 'leading'))).toHaveLength(1)
+    listed = false
+    expect(await source.candidates(session, request('', 'leading'))).toEqual([])
+    listed = true
+  })
+
   it('offers btw while the leading query prefixes its name', async () => {
     expect(await source.candidates(session, request('bt', 'leading'))).toEqual([
-      { name: 'btw', description: 'Ask a side question about this thread without touching it' },
+      { name: 'btw', label: 'Ask a side question', description: 'About this thread, which stays untouched', section: 'This thread' },
     ])
     expect(await source.candidates(session, request('bt', 'inline'))).toEqual([])
     expect(await source.candidates(session, request('goal', 'leading'))).toEqual([])

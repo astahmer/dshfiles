@@ -1,5 +1,5 @@
 {
-  "$comment": "Provenance of this native fork; scripts/native-fork-diff.mjs reads it. Delta: the excerpt chip wiring (face, index, terminal, locales) and the visual-refresh restyle (upstream UI fit): kit shell menu and lucide chevron in TerminalGuide, a lucide tab glyph in TerminalIcon, kit buttons in TerminalCleanup and TerminalRecovery, type and radius tokens in the CSS modules.",
+  "$comment": "Provenance of this native fork; scripts/native-fork-diff.mjs reads it. Delta: the excerpt chip wiring (face, index, terminal, locales) and the visual-refresh restyle (upstream UI fit): kit shell menu and lucide chevron in TerminalGuide, a lucide tab glyph in TerminalIcon, kit buttons in TerminalCleanup and TerminalRecovery, type and radius tokens in the CSS modules, and an empty state (what a terminal is for, New terminal) when a tab gets no terminal state.",
   "upstream": {
     "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
     "package": "@deepseek-ai/dsh-client-ui-sidebar-terminal",
@@ -25,6 +25,8 @@
     "src/native/client/TerminalExcerptAction.tsx",
     "src/native/client/excerpt-targets.ts",
     "src/native/client/excerpt.ts",
-    "src/native/client/use-terminal-excerpt-target.ts"
+    "src/native/client/use-terminal-excerpt-target.ts",
+    "src/native/client/terminal-key-row.test.ts",
+    "src/native/client/terminal-key-row.tsx"
   ]
 }

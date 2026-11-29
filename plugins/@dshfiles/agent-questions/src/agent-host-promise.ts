@@ -133,7 +133,8 @@ const liveSessionTargets = (input: {
 
 /**
  * Native `ask_user_question` forms across Sessions: which Sessions are live roots, the Session list to scan, one
- * Session's projected question facts, and the native answer API for continued forms.
+ * Session's projected question facts, and the native answer API for continued forms. A form still open is answered by
+ * `OpenFormAnswers`, the one answerer this plugin joins to the question waterfall.
  */
 export class NativeQuestions extends Context.Service<
   NativeQuestions,
@@ -144,6 +145,7 @@ export class NativeQuestions extends Context.Service<
       readonly liveRoots: ReadonlySet<string>
       readonly includeStopped: boolean
     }) => Effect.Effect<ReadonlyArray<SessionQuestionTarget>, SessionListFailed>
+    /** Answer a continued form of a live root Session through the native answer API; an open form is `not-continued`. */
     readonly answer: (input: {
       readonly sessionId: string
       readonly callId: string

@@ -2,11 +2,12 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Command, CommandGroup, CommandItem, CommandList, CommandSeparator } from '@dshfiles/plugin-ui/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { CheckIcon, ChevronDownIcon, LaptopIcon, PlusIcon, SearchIcon, ServerIcon, SettingsIcon, SparklesIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronDownIcon, LaptopIcon, PlusIcon, SearchIcon, ServerIcon, SettingsIcon, SparklesIcon } from '@dshfiles/plugin-ui/icons'
 import { queryOptions, useQueries, useQuery } from '@dshfiles/plugin-ui/query'
 import { useState } from 'react'
 import type { HostSummary, RuntimeSummary } from '../api.js'
-import { HostDialog, hostState, StatusDot } from './hosts-dialog.js'
+import { HostDialog, StatusDot } from './hosts-dialog.js'
+import { HostStatus, type HostState } from './host-status.js'
 import { ConnectionDiagnostics } from './connection-diagnostics.js'
 import { CloneProjectDialog } from './clone-project-dialog.js'
 import { isApiOwnerMissing } from '@dshfiles/dshx/api'
@@ -16,13 +17,14 @@ import { hostTargetLabel } from './host-target.js'
 import { InventoryPoll } from './inventory-poll.js'
 import { multiHostQueries, type MultiHostClient } from './queries.js'
 import { hostDestination, openHostsPage, setHostDestination } from './state.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 const chipClassName = 'dshx:h-7 dshx:gap-1.5 dshx:px-2 dshx:text-sm dshx:font-medium'
 
 const HostMenuRow = (props: {
   readonly host: HostSummary | undefined
   readonly runtime: RuntimeSummary
-  readonly state: ReturnType<typeof hostState>
+  readonly state: HostState
   readonly selected: boolean
   readonly onSelect: () => void
 }) => {
@@ -32,12 +34,12 @@ const HostMenuRow = (props: {
       <ServerIcon className="dshx:size-3.5" />
       <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col">
         <span className="dshx:truncate">{props.host?.name ?? props.runtime.name}</span>
-        <span className="dshx:truncate dshx:text-xs dshx:text-muted-foreground" title={state.label}>
+        <span className="dshx:truncate dshx:text-xs dshx:text-muted-foreground">
           {props.host === undefined ? 'this machine' : hostTargetLabel(props.host)} · {state.label}
         </span>
       </span>
       <StatusDot tone={state.tone} />
-      {props.selected ? <CheckIcon className="dshx:size-3.5" /> : null}
+      <span className="dshx:flex dshx:size-4 dshx:shrink-0">{props.selected ? <MenuCheckGlyph /> : null}</span>
     </CommandItem>
   )
 }
@@ -103,7 +105,7 @@ export const HostChip = (props: { readonly api: MultiHostClient; readonly unavai
   }
   const liveState = (runtime: RuntimeSummary | undefined) => {
     const ping = pings[pickable.findIndex(item => item.id === runtime?.id)]?.data
-    if (ping === undefined) return hostState(runtime)
+    if (ping === undefined) return HostStatus.state(runtime)
     if (ping.ok) return { tone: 'online' as const, label: `Connected · ${ping.ms} ms` }
     return { tone: 'error' as const, label: failedHop(runtime)?.label ?? ping.message }
   }
@@ -172,7 +174,7 @@ export const HostChip = (props: { readonly api: MultiHostClient; readonly unavai
                 >
                   <LaptopIcon className="dshx:size-3.5" />
                   <span className="dshx:flex-1">Local</span>
-                  {destination.kind === 'local' ? <CheckIcon className="dshx:size-3.5" /> : null}
+                  <span className="dshx:flex dshx:size-4 dshx:shrink-0">{destination.kind === 'local' ? <MenuCheckGlyph /> : null}</span>
                 </CommandItem>
                 {pickable.map(runtime => (
                   <HostMenuRow

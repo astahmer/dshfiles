@@ -7,16 +7,16 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@dshfile
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dshfiles/plugin-ui/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
 import { useMachine } from '@dshfiles/plugin-ui/machine'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { areRecentPromptsEqual, MAX_RECENT_PROMPTS, type RecentPrompt } from './recent-prompts.js'
-import { ChatSource, selectRecentPrompts, type PromptActionProps } from './recent-prompts-source.js'
+import { ChatSource, selectHasRecentPrompt, selectRecentPrompts, type PromptActionProps } from './recent-prompts-source.js'
 import { MAX_PROMPTS, MAX_PROMPT_TEXT_LENGTH, type SavedPrompt } from './library.js'
 import { usePromptLibrary, type PromptLibraryClient } from './library-client.js'
 import { PromptEditorForm, type PromptEditorSubmission } from './prompt-editor-form.js'
 import { promptLibraryMachine, type PromptLibraryWorkflowClient } from './prompt-library-machine.js'
 import { promptSearchFilter } from './prompt-search.js'
 import { useDraftAttachmentRetention, type DraftAttachmentKeeper } from './draft-attachment-retention.js'
-import { promptLibraryRequests } from './composer-rows.js'
+import { promptLibraryRequests, RecentPromptPresence } from './composer-rows.js'
 import { PromptHistoryTab } from './prompt-history-tab.js'
 import { PromptHistoryTargets } from './prompt-history-targets.js'
 
@@ -24,7 +24,7 @@ type PromptSource = 'saved' | 'recent' | 'history'
 
 const sourceTitle = { saved: 'Saved prompts', recent: 'Recent messages', history: 'Prompt history' } satisfies Record<PromptSource, string>
 const sourceNote = {
-  saved: 'Saved text is shared through the Host. Files and attachments are not included.',
+  saved: 'Saved text is shared across your threads. Files and attachments are not included.',
   recent: 'Recent text from this thread only. Attachments are not included.',
   history: 'Every prompt you sent, across threads. Star one to keep it in Saved.',
 } satisfies Record<PromptSource, string>
@@ -101,6 +101,10 @@ const PromptStashAction = (
   const openLibraryRef = useRef(openLibrary)
   openLibraryRef.current = openLibrary
   useEffect(() => promptLibraryRequests.on(props.sessionId, source => openLibraryRef.current(source)), [props.sessionId])
+  // Round 10b: the More menu leaves "Reuse a message from this thread…" out while this thread has none.
+  const sessionId = props.sessionId
+  const publishPresence = useCallback((present: boolean) => RecentPromptPresence.set(sessionId, present), [sessionId])
+  useEffect(() => () => RecentPromptPresence.set(sessionId, false), [sessionId])
 
   // The button, or the invisible anchor that stands in for it while the library lives in the composer's More menu: either
   // way it sits in the composer card, which Ctrl+R and the palette's prompt history find through it.
@@ -131,7 +135,14 @@ const PromptStashAction = (
     }
   }, [])
 
-  const phoneTool = usePhoneThreadTool({ id: '@dshfiles/prompt-stash/prompts', label: 'Saved prompts', open: () => openLibrary(), active: isOpen })
+  const phoneTool = usePhoneThreadTool({
+    id: '@dshfiles/prompt-stash/prompts',
+    label: 'Saved prompts',
+    icon: <BookmarkIcon />,
+    opens: true,
+    open: () => openLibrary(),
+    active: isOpen,
+  })
 
   const closeLibrary = (): void => send({ type: 'close' })
 
@@ -164,6 +175,7 @@ const PromptStashAction = (
 
   return (
     <Popover open={isOpen} onOpenChange={next => (next ? openLibrary() : closeLibrary())}>
+      {props.useChat === undefined ? null : <ChatSource useChat={props.useChat} selector={selectHasRecentPrompt} onChange={publishPresence} />}
       {props.pinned ? null : (
         // Opened from the More menu or /prompts: an invisible anchor where the button was keeps the popover above the bar.
         <PopoverAnchor asChild>
@@ -208,16 +220,11 @@ const PromptStashAction = (
             </Button>
           </div>
           <div className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-2 dshx:border-b dshx:px-3">
-            <TabsList variant="line" aria-label="Prompt source" className="dshx:h-8 dshx:gap-3 dshx:p-0">
-              <TabsTrigger value="saved" className="dshx:flex-none dshx:px-0 dshx:text-xs">
-                Saved
-              </TabsTrigger>
-              <TabsTrigger value="recent" className="dshx:flex-none dshx:px-0 dshx:text-xs">
-                Recent here ({Math.min(recentPrompts.length, MAX_RECENT_PROMPTS)})
-              </TabsTrigger>
-              <TabsTrigger value="history" className="dshx:flex-none dshx:px-0 dshx:text-xs">
-                All threads
-              </TabsTrigger>
+            {/* Unslop round ten: the kit's tab look as is (one tab style across the shell). */}
+            <TabsList variant="line" aria-label="Prompt source">
+              <TabsTrigger value="saved">Saved</TabsTrigger>
+              <TabsTrigger value="recent">Recent here ({Math.min(recentPrompts.length, MAX_RECENT_PROMPTS)})</TabsTrigger>
+              <TabsTrigger value="history">All threads</TabsTrigger>
             </TabsList>
             {activeSource === 'saved' && libraryState === 'ready' && editorTarget === null ? (
               <div className="dshx:flex dshx:items-center dshx:gap-2">
@@ -295,7 +302,7 @@ const PromptStashAction = (
           <TabsContent forceMount value="saved" className="dshx:mt-0">
             {libraryState === 'loading' ? emptyLine('Loading saved prompts…') : null}
             {libraryState === 'invalid' ? emptyLine('Saved data is unreadable and was left untouched.') : null}
-            {libraryState === 'unavailable' ? emptyLine('Browser storage is unavailable. Prompts cannot be saved.') : null}
+            {libraryState === 'unavailable' ? emptyLine('Browser storage is blocked, so prompts cannot be saved. Allow site storage in this browser.') : null}
             {libraryState === 'ready' && editorTarget === null ? (
               prompts.length === 0 ? (
                 emptyLine('Save a text prompt to reuse it later.')

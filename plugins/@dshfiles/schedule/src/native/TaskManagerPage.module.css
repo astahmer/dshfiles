@@ -35,17 +35,18 @@
 }
 
 /* Matches the Plugins page's 960px column and responsive inline insets. */
+/* dshfiles (round ten): the kit Page's lane frame, as Automations draws it: 880px of content, start-aligned, the
+   24px pane inset outside it (12px on a phone), never centred with a viewport-scaled gutter. */
 .pageContent {
-  max-width: 960px;
-  margin: 0 auto;
-  /* Inline and bottom insets only: the 28px top inset belongs to the heading
-     row, which starts at the window's top edge. */
-  padding: 0 clamp(24px, 4vw, 48px) 48px;
+  box-sizing: content-box;
+  max-width: 880px;
+  margin: 0;
+  padding: 0 24px 48px;
 }
 
 @media (max-width: 767px) {
   .pageContent {
-    padding-inline: 20px;
+    padding-inline: 12px;
   }
 }
 
@@ -58,36 +59,81 @@
   gap: 16px;
   /* The column's former top inset: the row starts at the window's top edge, so
      the whole strip above the heading belongs to the row's own box. */
-  padding-top: 28px;
-  margin-bottom: 24px;
+  padding-top: 24px;
+  margin-bottom: 20px;
 }
 
 /* macOS hiddenInset titlebar: the Plugins page's head carries the frame's top
    clearance above its own 28px inset, so both pages keep the same 76px total. */
 :global([data-platform='darwin']) .pageHeading {
-  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
+  padding-top: calc(24px + var(--dsh-frame-top-clearance, 0px));
 }
 
 /* The first-level page title, on the Plugins page's own `pageTitle` step
    (20px/28px/500): this page and that page are sibling first-level entries, so
    their titles share one size. The theme carries no size token for this step,
    which is why every first-level page states the same literal. */
+/* dshfiles (round ten 10b): the kit Page title row: an 18px destination glyph 8px before the h1, in the Work nav tone. */
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.titleMark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 28px;
+  color: var(--dshx-nav-tone-work, var(--dsw-alias-label-secondary));
+}
+
 .pageHeading h1 {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
   margin: 0;
-  font-size: 20px;
+  /* dshfiles: the kit Page title step (22/650), the size Automations' title takes. */
+  font-size: 22px;
   line-height: 28px;
-  font-weight: 500;
+  font-weight: 650;
 }
+
+/* dshfiles: the title column holds the heading and the one-line description
+   that names Automations; the creation actions stay on the heading's line. */
+.pageHeading:has(.pageTitle) { align-items: flex-start; }
+.pageTitle {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pageDescription {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.descriptionLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.descriptionLink:hover { color: var(--dsw-alias-label-primary); }
 
 /* The Plugins toolbar: the heading's trailing group on its 16px gap. */
 .creationActions {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   white-space: nowrap;
 }
 
@@ -449,14 +495,19 @@
    others as an h3 or the failure's alert line, so all ride one declaration.
    The children space themselves with their own margins instead of a container
    gap. */
+/* dshfiles (round ten): the kit EmptyState in its bordered card, as Automations draws it: one centred sentence in
+   secondary ink, no illustration and no second New button (the header carries it). */
 .empty {
   display: flex;
   align-items: center;
   flex-direction: column;
-  padding: 48px 20px;
+  padding: 24px 20px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
   text-align: center;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 14px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .empty h2,

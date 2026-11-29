@@ -1,5 +1,5 @@
 import type { StatusItemProps } from '@dshfiles/frame-layout/status-strip'
-import { jjIntegrationApi, type UpdateCheckView } from '@dshfiles/jj-integration/api'
+import { DshUpdateModel, jjIntegrationApi, type UpdateCheckView } from '@dshfiles/jj-integration/api'
 import { useApi } from '@dshfiles/dshx/client'
 import {
   AlertDialog,
@@ -17,7 +17,7 @@ import { DownloadIcon, RefreshCwIcon, RotateCcwIcon } from '@dshfiles/plugin-ui/
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, PluginQueryProvider, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { RestartBridge } from './restart-bridge.js'
 
 /** The Settings section id (settings-shell places it under About). */
@@ -33,20 +33,35 @@ export const openUpdateDshSettings = (): void => {
   window.dispatchEvent(new CustomEvent('dshfiles:open-settings', { detail: { section: UPDATE_DSH_SECTION_ID }, cancelable: true }))
 }
 
-const headline = (check: UpdateCheck | undefined): string => {
-  if (check === undefined) return 'Reading the DSH checkout…'
-  if (check.job?.state === 'running') return check.job.phase === 'fetching' ? 'Updating DSH: fetching…' : 'Updating DSH: syncing and rebuilding…'
-  if (check.checkout === null) return 'Update DSH is unavailable here'
-  if (check.incomingCount === 0) return 'DSH is up to date'
-  return `${String(check.incomingCount)} new revision${check.incomingCount === 1 ? '' : 's'}`
-}
+/** jj-integration's headline: the real state (diverged, fetch failed, not fetched yet) with the next step. */
+const headline = (check: UpdateCheck | undefined): string => (check === undefined ? 'Reading the DSH checkout…' : DshUpdateModel.headline(check))
 
-const relative = (at: number): string => {
-  const minutes = Math.round((Date.now() - at) / 60_000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${String(minutes)} min ago`
-  const hours = Math.round(minutes / 60)
-  return hours < 48 ? `${String(hours)} h ago` : `${String(Math.round(hours / 24))} d ago`
+/** Help text with its backtick-quoted commands drawn as code. */
+const WithCode = (props: { readonly text: string }): JSX.Element => (
+  <>
+    {DshUpdateModel.codeSegments(props.text).map((segment, index) =>
+      segment.code ? (
+        <code className="dshx:rounded-sm dshx:bg-muted dshx:px-1 dshx:font-mono! dshx:text-2xs" key={String(index)}>
+          {segment.text}
+        </code>
+      ) : (
+        <span key={String(index)}>{segment.text}</span>
+      ),
+    )}
+  </>
+)
+
+/**
+ * The time the checkout facts read against ("fetched 3 min ago"): a minute tick keeps a long-open page from freezing
+ * them, and a fresh answer moves it forward at once so a fact is never newer than the clock.
+ */
+const useFactsClock = (answeredAt: number): number => {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return Math.max(now, answeredAt)
 }
 
 const useUpdateCheck = (poll: number) => {
@@ -115,7 +130,9 @@ const JobState = (props: { readonly check: UpdateCheck; readonly restartAvailabl
         {jobHeadline(job)}
       </p>
       {job.message === null ? null : (
-        <p className={cn('dshx:text-xs dshx:break-words', failed ? 'dshx:text-destructive' : 'dshx:text-muted-foreground')}>{job.message}</p>
+        <p className={cn('dshx:text-xs dshx:break-words', failed ? 'dshx:text-destructive' : 'dshx:text-muted-foreground')}>
+          <WithCode text={job.message} />
+        </p>
       )}
       {job.progress.length === 0 ? null : (
         <ol aria-label="Progress" className="dshx:max-h-32 dshx:overflow-y-auto dshx:font-mono dshx:text-2xs dshx:text-muted-foreground">
@@ -129,7 +146,7 @@ const JobState = (props: { readonly check: UpdateCheck; readonly restartAvailabl
       {job.sync === null || job.sync.pluginsRebuilt.length === 0 ? null : <p className={HINT}>Rebuilt: {job.sync.pluginsRebuilt.join(', ')}</p>}
       {job.state === 'done' && job.sync?.restartNeeded === true ? (
         <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-testid="update-dsh-restart">
-          <p className="dshx:min-w-0 dshx:flex-1 dshx:text-xs">DSH needs a restart to load the new Host code. It waits for running turns.</p>
+          <p className="dshx:min-w-0 dshx:flex-1 dshx:text-xs">Restart DSH to finish the update. It waits for running turns.</p>
           {props.restartAvailable ? (
             <Button disabled={props.waitingLabel !== null} onClick={() => RestartBridge.request('restart-when-idle')} size="sm" type="button" variant="outline">
               <RotateCcwIcon aria-hidden className="dshx:size-3.5" />
@@ -164,6 +181,7 @@ const UpdateDshPanel = (): JSX.Element => {
     onSuccess: data => queryClient.setQueryData(checkKey, data.check),
   })
   const data = check.data
+  const now = useFactsClock(check.dataUpdatedAt)
   const running = data?.job?.state === 'running'
   return (
     <div className="dshx-root dshx:@container dshx:flex dshx:max-w-3xl dshx:flex-col dshx:gap-4 dshx:p-1" data-testid="update-dsh">
@@ -200,11 +218,14 @@ const UpdateDshPanel = (): JSX.Element => {
           </Button>
         </div>
         {data?.checkout === undefined || data.checkout === null ? null : (
-          <p className={cn(HINT, 'dshx:break-all')}>
-            {data.checkout.workspace} workspace · {data.checkout.path}
-            {data.fetch === null ? ' · not fetched since DSH started' : ` · fetched ${relative(data.fetch.at)}`}
-            {data.localOnly > 0 ? ` · ${String(data.localOnly)} local revision${data.localOnly === 1 ? '' : 's'} not on ${data.checkout.remote}` : ''}
-          </p>
+          <ul aria-label="Checkout" className={cn(HINT, 'dshx:flex dshx:flex-wrap dshx:gap-x-1.5 dshx:break-words')} data-testid="update-dsh-facts">
+            {DshUpdateModel.statusFacts(data, now).map((fact, index) => (
+              <li className="dshx:min-w-0" key={fact}>
+                {index === 0 ? null : <span aria-hidden>· </span>}
+                {fact}
+              </li>
+            ))}
+          </ul>
         )}
         {check.isError ? (
           <p className="dshx:text-xs dshx:text-destructive" role="alert">
@@ -218,13 +239,17 @@ const UpdateDshPanel = (): JSX.Element => {
         ) : null}
         {data?.fetch?.status === 'failed' && data.fetch.message !== null ? (
           <p className="dshx:text-xs dshx:break-words dshx:text-destructive" role="alert">
-            {data.fetch.message}
+            <WithCode text={data.fetch.message} />
           </p>
         ) : null}
-        {data?.unavailable === null || data?.unavailable === undefined ? null : <p className="dshx:text-xs dshx:break-words">{data.unavailable}</p>}
+        {data?.unavailable === null || data?.unavailable === undefined ? null : (
+          <p className="dshx:text-xs dshx:break-words">
+            <WithCode text={data.unavailable} />
+          </p>
+        )}
         {data?.blocked === null || data?.blocked === undefined ? null : (
           <p className="dshx:text-xs dshx:break-words" data-testid="update-dsh-blocked" role="status">
-            {data.blocked}
+            <WithCode text={data.blocked} />
           </p>
         )}
         {data === undefined || data.incoming.length === 0 ? null : (
@@ -300,21 +325,33 @@ const UpdateStatusView = (props: StatusItemProps): JSX.Element | null => {
   const label = statusLabel(job, failed, data.incomingCount)
   if (label === undefined) return null
   return (
-    <span
-      className={cn(
-        'dshx-root dshx:inline-flex dshx:min-w-0 dshx:items-center dshx:gap-1',
-        failed && job?.state === 'failed' && 'dshx:text-destructive',
-        props.compact && 'dshx:text-xs',
-      )}
-      data-testid="status-item-update-dsh"
+    <button
+      type="button"
+      className="dshx-root dshx:inline-flex dshx:h-5 dshx:min-w-0 dshx:items-center dshx:rounded-sm dshx:px-1 dshx:outline-none dshx:hover:bg-accent dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring"
+      onClick={openUpdateDshSettings}
     >
-      {job?.state === 'running' ? <Spinner className="dshx:size-3" /> : <DownloadIcon aria-hidden className="dshx:size-3" />}
-      <span className="dshx:truncate">{label}</span>
-    </span>
+      <span
+        className={cn(
+          'dshx-root dshx:inline-flex dshx:min-w-0 dshx:items-center dshx:gap-1',
+          failed && job?.state === 'failed' && 'dshx:text-destructive',
+          props.compact && 'dshx:text-xs',
+        )}
+        data-testid="status-item-update-dsh"
+        // Waiting revisions or a stopped update are the user's to act on; a running one only reports (council round 3 B6).
+        data-status-actionable={job?.state === 'running' ? undefined : ''}
+      >
+        {job?.state === 'running' ? <Spinner className="dshx:size-3" /> : <DownloadIcon aria-hidden className="dshx:size-3" />}
+        <span className="dshx:truncate">{label}</span>
+      </span>
+    </button>
   )
 }
 
-/** The status strip's Update item: hidden while DSH is up to date; it opens Settings › Update DSH. */
+/**
+ * The status strip's Update notice: nothing while DSH is up to date, so the strip's seat stays empty and draws no
+ * divider; it opens Settings › Update DSH. It shares the restart item's seat (it is that item's fallback), so the strip
+ * holds one control for "update, then restart".
+ */
 export const UpdateStatusItem = (props: StatusItemProps): JSX.Element => (
   <PluginQueryProvider>
     <UpdateStatusView {...props} />

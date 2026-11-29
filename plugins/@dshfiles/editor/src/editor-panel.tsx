@@ -13,7 +13,18 @@ import {
 } from '@dshfiles/plugin-ui/components/ui/alert-dialog'
 import { FileViewer, useRegistry } from '@dshfiles/dshx/client'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
-import { EyeIcon, ExternalLinkIcon, FileQuestionIcon, FolderOpenIcon, FolderTreeIcon, RefreshCwIcon, SaveIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import { Toggle } from '@dshfiles/plugin-ui/components/ui/toggle'
+import {
+  EyeIcon,
+  ExternalLinkIcon,
+  FileQuestionIcon,
+  FilesIcon,
+  FolderOpenIcon,
+  FolderTreeIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  XIcon,
+} from '@dshfiles/plugin-ui/icons'
 import { useMachine } from '@dshfiles/plugin-ui/machine'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
@@ -24,13 +35,22 @@ import { editorEngineLoaderMachine } from './editor-engine-machine.js'
 import { FileTree } from './file-tree.js'
 import { useEditorSaveMachine } from './use-editor-save-machine.js'
 import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
+import { EmptyState, Page } from '@dshfiles/plugin-ui/components/page'
+import { ThreadPicker, type ThreadChoice } from './thread-picker.js'
 
 export interface EditorPanelProps {
   readonly store: EditorStore
   readonly remote: Pick<ClientRemote, 'workspaceFiles' | 'session'>
   readonly sessionId: SessionId | undefined
   readonly loadEngine: () => Promise<CodeEditorEngine>
+  /**
+   * The page form (a Workbench tab): a "Files" header whose thread picker switches the thread shown. The thread
+   * panel's Files tab leaves it out: that panel already belongs to one thread.
+   */
+  readonly page?: ThreadChoice
 }
+
+const FILES_DESCRIPTION = 'Browse and edit the files in a thread’s workspace.'
 
 type Dialog = { readonly kind: 'approve' | 'conflict' | 'discard'; readonly document: { readonly id: string; readonly path: string } }
 
@@ -44,7 +64,7 @@ const isDarkTheme = (): boolean => document.body.hasAttribute('data-ds-dark-them
 const DIALOG_COPY = {
   approve: {
     title: 'Write this file to disk?',
-    description: 'The editor writes inside the session workspace only. Later saves of this tab will not ask again.',
+    description: 'The editor writes inside the thread’s workspace only. Later saves of this tab will not ask again.',
     action: 'Save',
   },
   conflict: {
@@ -75,7 +95,7 @@ const FilePreview = (props: { readonly document: OpenDocument; readonly remote: 
   })
   const openExternally = useMutation({
     mutationFn: async (action: 'default' | 'reveal') => {
-      if (absolutePath === null) throw new Error('The file has no Host path yet.')
+      if (absolutePath === null) throw new Error('Save the file first, then open it.')
       const result = await props.remote.session.openWorkspacePath(action === 'reveal' ? { path: absolutePath, action } : { path: absolutePath })
       if (!result.ok) throw new Error(result.error.message)
     },
@@ -228,7 +248,13 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
   }, [state.documents, active, engine])
 
   if (props.sessionId === undefined) {
-    return <p className="dshx-root dshx:p-3 dshx:text-xs dshx:text-muted-foreground">Open a session to browse and edit its files.</p>
+    const empty = 'No thread to show yet. Start a thread with New thread, and its files show here.'
+    if (props.page === undefined) return <p className="dshx-root dshx:p-3 dshx:text-xs dshx:text-muted-foreground">{empty}</p>
+    return (
+      <Page className="dshx-root" heading="Files" mark={<FilesIcon />} description={FILES_DESCRIPTION} scroll>
+        <EmptyState>{empty}</EmptyState>
+      </Page>
+    )
   }
   const sessionId = props.sessionId
   const pendingSave = saveSnapshot.context.pending
@@ -261,9 +287,12 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
     sendSave({ type: 'approve' })
   }
 
-  return (
+  const workspace = (
     <div
-      className="dshx-root dshx:flex dshx:h-full dshx:min-h-0 dshx:flex-col dshx:bg-background dshx:text-foreground"
+      className={cn(
+        'dshx:flex dshx:min-h-0 dshx:flex-col dshx:bg-background dshx:text-foreground',
+        props.page === undefined ? 'dshx-root dshx:h-full' : 'dshx:flex-1 dshx:overflow-hidden dshx:rounded-lg dshx:border dshx:border-border',
+      )}
       onKeyDownCapture={event => {
         if (event.key !== 's' || !(event.metaKey || event.ctrlKey)) return
         event.preventDefault()
@@ -271,9 +300,9 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
       }}
     >
       <div className="dshx:flex dshx:h-8 dshx:flex-none dshx:items-center dshx:gap-1 dshx:border-b dshx:px-1">
-        <Button aria-label="Toggle file tree" aria-pressed={showTree} onClick={() => setShowTree(value => !value)} size="icon-xs" variant="ghost">
+        <Toggle aria-label="File tree" pressed={showTree} onPressedChange={setShowTree} size="sm">
           <FolderTreeIcon />
-        </Button>
+        </Toggle>
         <div aria-label="Open files" className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-0.5 dshx:overflow-x-auto" role="group">
           {sessionDocuments.map(document => (
             <div
@@ -305,15 +334,9 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
           ))}
         </div>
         {viewer !== undefined && active !== undefined && (
-          <Button
-            aria-label={viewer.title}
-            aria-pressed={viewing}
-            onClick={() => toggleViewer(active.id)}
-            size="icon-xs"
-            variant={viewing ? 'secondary' : 'ghost'}
-          >
+          <Toggle aria-label={viewer.title} pressed={viewing} onPressedChange={() => toggleViewer(active.id)} size="sm">
             <EyeIcon />
-          </Button>
+          </Toggle>
         )}
         <Button
           aria-label="Save"
@@ -408,5 +431,18 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
         )}
       </AlertDialog>
     </div>
+  )
+  if (props.page === undefined) return workspace
+  return (
+    <Page
+      className="dshx-root dshx:bg-background dshx:text-foreground"
+      fill
+      heading="Files"
+      mark={<FilesIcon />}
+      meta={<ThreadPicker threads={props.page.threads} select={props.page.select} value={sessionId} />}
+      bodyClassName="dshx:gap-0"
+    >
+      {workspace}
+    </Page>
   )
 }

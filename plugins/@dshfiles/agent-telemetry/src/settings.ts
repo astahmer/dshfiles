@@ -10,9 +10,7 @@ export const agentTelemetrySettings = defineSettings({
       Schema.const('on').description('On: prompts, completions, tool arguments and results go on spans, each cut to 1,024 characters'),
     ])
       .default('environment')
-      .description(
-        'Put message content on agent spans. Off by default: no prompt, reply, tool argument or tool result leaves the Host. The traces viewer still stores content as its size while redactGenAiContent is on.',
-      ),
+      .description('Put prompts, replies and tool data on agent spans. Off by default: none of it leaves DSH.'),
   }),
   applies: 'live',
 })
