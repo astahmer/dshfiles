@@ -36,10 +36,10 @@ const labels = {
   copyThreadLink: 'Copy thread link',
   renameThread: 'Edit title',
   renameFailed: 'Could not rename the thread.',
-  openInSidePanel: 'Open in side panel',
-  openPluginInSidePanel: 'Open plugin in side panel',
-  moveToSidePanel: 'Move to side panel',
-  sidePanelUnavailable: 'The side panel is not available here.',
+  openInSidePanel: 'Show in thread panel',
+  openPluginInSidePanel: 'Show plugin in thread panel',
+  moveToSidePanel: 'Move to thread panel',
+  sidePanelUnavailable: 'The thread panel is not available here. Open a thread in the main view, then try again.',
   panelAsideUnavailable: 'This panel has no side-panel view while no thread is on screen.',
   clipboardFailure: 'Could not access the clipboard.',
   running: 'Working',
@@ -156,7 +156,7 @@ const onAsideRequest = (event: Event): void => {
 
 const openAsideFromMenu = async (): Promise<void> => {
   openContextMenu(screen.getByRole('tab', { name: 'Thread, Working' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Open in side panel' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Show in thread panel' }))
 }
 
 describe('TabStrip layout', () => {
@@ -506,7 +506,7 @@ describe('TabStrip thread actions', () => {
     await screen.findByRole('menuitem', { name: 'Close tab' })
     expect(screen.queryByRole('menuitem', { name: 'Copy thread ID' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Copy thread link' })).toBeNull()
-    expect(screen.getByRole('menuitem', { name: 'Open in side panel' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Show in thread panel' })).toBeTruthy()
   })
 
   it('opens a selected registered plugin and hides it when its context-menu preference is off', async () => {
@@ -523,7 +523,7 @@ describe('TabStrip thread actions', () => {
     mount()
 
     openContextMenu(screen.getByRole('tab', { name: 'Thread, Working' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Open plugin in side panel' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Show plugin in thread panel' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Backlog' }))
     expect(asideRequests).toEqual([{ detail: { panelId: 'test.backlog-panel' }, cancelable: true }])
 
@@ -531,7 +531,7 @@ describe('TabStrip thread actions', () => {
     if (preference === undefined) throw new Error('The registered panel has no preference.')
     registry.setPreference('test.backlog-panel', { ...preference, contextMenu: false })
     openContextMenu(screen.getByRole('tab', { name: 'Thread, Working' }))
-    expect(screen.queryByRole('menuitem', { name: 'Open plugin in side panel' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Show plugin in thread panel' })).toBeNull()
   })
 
   it('asks the side panel for a thread tab and stays quiet when it takes it', async () => {
@@ -549,7 +549,7 @@ describe('TabStrip thread actions', () => {
 
     await openAsideFromMenu()
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('The side panel is not available here.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('The thread panel is not available here. Open a thread in the main view, then try again.'))
   })
 
   it('announces clipboard failures accessibly', async () => {
@@ -633,7 +633,7 @@ describe('TabStrip side panel drop', () => {
     screen.getByRole('tab', { name: 'Thread, Working' }).dispatchEvent(dragEvent('dragstart'))
     panel.dispatchEvent(dragEvent('dragover'))
 
-    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Move to side panel')
+    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Move to thread panel')
     expect(column.hasAttribute('data-dshfiles-aside-drop')).toBe(true)
 
     panel.dispatchEvent(dragEvent('drop'))
@@ -641,7 +641,7 @@ describe('TabStrip side panel drop', () => {
     expect(asideRequests).toEqual([{ detail: { sessionId: 'thread-1' }, cancelable: true }])
     expect(send).toHaveBeenCalledWith({ type: 'tab.close', tabId: 'thread:thread-1' })
     expect(column.hasAttribute('data-dshfiles-aside-drop')).toBe(false)
-    await waitFor(() => expect(screen.queryByText('Move to side panel')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Move to thread panel')).toBeNull())
   })
 
   it('keeps the main tab and says the side panel is unavailable when nobody takes the drop', async () => {
@@ -654,7 +654,7 @@ describe('TabStrip side panel drop', () => {
     panel.dispatchEvent(dragEvent('dragover'))
     panel.dispatchEvent(dragEvent('drop'))
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('The side panel is not available here.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('The thread panel is not available here. Open a thread in the main view, then try again.'))
     expect(send).not.toHaveBeenCalled()
   })
 
@@ -673,7 +673,7 @@ describe('TabStrip side panel drop', () => {
 
     screen.getByRole('tab', { name: 'Workbench' }).dispatchEvent(dragEvent('dragstart'))
     panel.dispatchEvent(dragEvent('dragover'))
-    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Move to side panel')
+    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Move to thread panel')
     panel.dispatchEvent(dragEvent('drop'))
 
     expect(requests).toEqual([{ panelId: 'dshfiles-workbench' }])
