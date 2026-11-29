@@ -3,7 +3,7 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { CheckIcon, ChevronDownIcon, LocateFixedIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronDownIcon, LocateFixedIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { errorMessage } from '@dshfiles/plugin-ui/query'
 import { useState } from 'react'
 import type { Revision } from './api.js'
@@ -12,6 +12,7 @@ import { GraphNavigationModel } from './graph-navigation.js'
 import type { useGraphNavigation } from './use-graph-navigation.js'
 import { TOUCH_HIT_AREA } from './touch-hit-area.js'
 import { NO_DESCRIPTION, revisionTitleText } from './revision-words.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 type Navigation = ReturnType<typeof useGraphNavigation>
 
@@ -122,7 +123,7 @@ const RevisionTargetCombobox = ({ revisions, selectedId, search, onSelect, onSea
                   <span className="dshx:shrink-0 dshx:font-mono">{revision.shortestChangeId}</span>
                   <span className="dshx:min-w-0 dshx:truncate">{revisionTitleText(revision)}</span>
                 </span>
-                {revision.commitId === selectedId ? <CheckIcon aria-hidden className="dshx:size-3.5" /> : null}
+                <span className="dshx:flex dshx:size-4 dshx:shrink-0">{revision.commitId === selectedId ? <MenuCheckGlyph /> : null}</span>
               </CommandItem>
             ))}
           </CommandList>
