@@ -642,8 +642,8 @@ fewer than three rows fit above. Hover styles sit behind `(hover: hover)`.
   `width="form"`, `PAGE_FRAME_CLASS.form`, `max-w-form`), so a label and its value sit close and the header actions,
   the toolbar and the controls end on one edge. Selects in it share one 176px minimum width, so the control column's
   left edge is straight. All frames start at the same 24px pane inset. Only a diff, a chart or a table runs full
-  bleed (`width="full"`, the default for a `fill` master–detail page); `width="page"` (1080px) is the legacy default
-  that new pages do not choose. The header actions sit on the frame's trailing edge, never the window's. A page that
+  bleed (`width="full"`, the default for a `fill` master–detail page). `lane` is `Page`'s default
+  (`PAGE_DEFAULT_WIDTH`); `width="page"` (1080px) is deprecated and no page chooses it. The header actions sit on the frame's trailing edge, never the window's. A page that
   owns its layout puts the standalone `PageHeader` inside the same frame (`PAGE_FRAME_CLASS.lane` / `.form` / `.wide`). The `h1` is 22px/650 (`text-title font-title`); its count is tertiary ink, or one
   `StatusCount` per status present (`statusCounts`), unless a tab already carries that tally (Inbox's Needs you tab:
   the count is said once). **Page title mark.** A destination page (Inbox, Backlog,
@@ -859,6 +859,13 @@ reader hears), never a number glued to a second control.
 (light the Needs-you colour with white text; dark the accent hue at L 0.72 with L 0.2 text, never a white blob), with
 a 2px ring in the surface it sits on (the rail's panel step; elsewhere set `--dshx-badge-ring`). It sits in a trailing
 seat beside the glyph and never covers it. A zero draws nothing; past 99 it reads `99+`.
+
+**Menus — one grammar** (round ten). Items are verbs in sentence case (a submenu may be a noun); icons on every
+item of a menu or on none; groups by purpose, no group of one; destructive and irreversible items last in their own
+group. The selected item of a single- or multi-choice menu, select or combobox carries one mark: a 16px `control-on`
+check on the trailing edge, vertically centred, its seat always reserved (`MenuCheckGlyph`); never a dot, a left
+check or a pill. Shortcut hints are `KeyHint`: alternatives read "or", sequences "then". One name per action on
+every surface (row menu, header ⋯, palette, shortcuts).
 
 **One overflow glyph** (council round 15 A2). Every ⋯ trigger draws `OverflowGlyph`
 (`components/ui/overflow-glyph`): the horizontal ellipsis at 16px with a 2px stroke, whatever the trigger's size (an
