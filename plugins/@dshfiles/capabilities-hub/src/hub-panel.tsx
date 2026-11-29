@@ -10,6 +10,7 @@ import { useQuery } from '@dshfiles/plugin-ui/query'
 import { useState, type ReactNode } from 'react'
 import { CapabilitiesHub, pluginCountLabel, type HubSection, type HubSectionId, type PluginCount, type SkillGroup } from './hub-model.js'
 import { pluginCounts, settingsShellApi } from '@dshfiles/settings-shell/plugin-counts'
+import { LayoutGridIcon } from '@dshfiles/plugin-ui/icons'
 
 export type { PluginCount } from './hub-model.js'
 
@@ -147,6 +148,9 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
   return (
     <main aria-label="Capabilities hub" className="dshx-root dshx:h-full">
       <Page
+        width="wide"
+        mark={<LayoutGridIcon />}
+        markTone="settings"
         scroll
         description="Skills, MCP servers and DSH plugins each have their own manager and their own risk. Open one to add, change or remove what it owns."
         heading="Capabilities hub"
