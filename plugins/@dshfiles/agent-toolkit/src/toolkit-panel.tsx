@@ -20,6 +20,7 @@ import { agentToolkitApi } from './api.js'
 import { BreakableId } from './breakable-id.js'
 import type { AgentToolkitKey } from './locales.js'
 import { AgentToolkit, type SkillInvocation, type SkillOrigin, type ToolkitFilter, type ToolkitSource } from './toolkit-model.js'
+import { WrenchIcon } from '@dshfiles/plugin-ui/icons'
 
 type Translate = (key: AgentToolkitKey, params?: Record<string, string | number>) => string
 
@@ -170,6 +171,9 @@ export const AgentToolkitPanel = (props: {
   return (
     <TooltipProvider>
       <Page
+        width="wide"
+        mark={<WrenchIcon />}
+        markTone="agents"
         heading={t('title')}
         description={t('subtitle')}
         actions={[
