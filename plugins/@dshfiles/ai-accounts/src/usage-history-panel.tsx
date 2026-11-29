@@ -237,7 +237,9 @@ export const UsageHistoryPanel = (props: { readonly onBack: () => void; readonly
           onSelect: () => recordNow.mutate(),
         },
       ]}
-      bodyClassName="dshx:mx-auto dshx:w-full dshx:max-w-[1500px] dshx:gap-4"
+      // A data page: the kit's wide frame, not a private 1500px cap.
+      width="wide"
+      bodyClassName="dshx:gap-4"
     >
       <div className="dshx:flex dshx:flex-wrap dshx:items-end dshx:gap-2">
         <LabelledSelect

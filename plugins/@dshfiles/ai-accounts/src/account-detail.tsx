@@ -89,7 +89,12 @@ export const AccountDetail = (props: {
           {/* The switch says what it controls in visible text, not only to assistive tech (council round 4, D2). */}
           <Label className="dshx:gap-2 dshx:border-l dshx:border-border dshx:pl-3 dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
             {AccountLabels.routedKind(draft.kind) ? 'Show this account' : 'Track quota'}
-            <Switch checked={draft.enabled} disabled={saving} onCheckedChange={enabled => void props.state.persist({ enabled })} />
+            <Switch
+              aria-label={AccountLabels.routedKind(draft.kind) ? 'Show this account' : 'Track quota'}
+              checked={draft.enabled}
+              disabled={saving}
+              onCheckedChange={enabled => void props.state.persist({ enabled })}
+            />
           </Label>
           {selected === null ? null : (
             <AccountSignOut
@@ -144,9 +149,9 @@ export const AccountDetail = (props: {
         }}
         value={props.activeSection}
       >
-        {/* Underline tabs, the page-section pattern Usage and Backlog use (council round 4, D2). */}
+        {/* The kit's line tabs as they are, the page-section pattern Usage and Backlog use (council round 4, D2). */}
         <div className="dshx:mx-4 dshx:min-w-0 dshx:overflow-x-auto dshx:border-b dshx:border-border">
-          <TabsList variant="line" aria-label="Account sections" className="dshx:h-10 dshx:gap-5 dshx:p-0">
+          <TabsList variant="line" aria-label="Account sections">
             {(
               [
                 { id: 'models', label: 'Models' },
@@ -154,11 +159,7 @@ export const AccountDetail = (props: {
                 { id: 'usage', label: 'Usage' },
               ] as const
             ).map(tab => (
-              <TabsTrigger
-                className="dshx:h-full dshx:flex-none dshx:rounded-none dshx:px-0 dshx:after:bottom-[-1px]! dshx:after:bg-foreground"
-                key={tab.id}
-                value={tab.id}
-              >
+              <TabsTrigger key={tab.id} value={tab.id}>
                 {tab.label}
               </TabsTrigger>
             ))}

@@ -59,7 +59,7 @@ export const QuotaContinuations = (props: { readonly accountId: string | null })
     <section
       aria-busy={loading}
       aria-label="Quota recovery"
-      className="dshx:mx-auto dshx:flex dshx:w-full dshx:max-w-[1600px] dshx:flex-col dshx:gap-2 dshx:rounded-lg dshx:border dshx:bg-card dshx:px-3 dshx:py-2.5"
+      className="dshx:flex dshx:w-full dshx:flex-col dshx:gap-2 dshx:rounded-lg dshx:border dshx:bg-card dshx:px-3 dshx:py-2.5"
       role="region"
     >
       <div className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-3">

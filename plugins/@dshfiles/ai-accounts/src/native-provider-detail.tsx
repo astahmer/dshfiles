@@ -63,7 +63,9 @@ export const NativeProviderDetail = (props: {
         }}
         value={props.section}
       >
-        <TabsList aria-label="Provider sections" className="dshx:mx-4 dshx:my-3">
+        {/* The same line tabs as an account's page (kit TabsList variant="line", as it is). */}
+        <div className="dshx:mx-4 dshx:min-w-0 dshx:overflow-x-auto dshx:border-b dshx:border-border">
+        <TabsList variant="line" aria-label="Provider sections">
           <TabsTrigger value="models">
             <LayersIcon />
             Models
@@ -77,7 +79,8 @@ export const NativeProviderDetail = (props: {
             Usage
           </TabsTrigger>
         </TabsList>
-        <TabsContent className="dshx:min-w-0 dshx:border-t dshx:p-5" value="models">
+        </div>
+        <TabsContent className="dshx:min-w-0 dshx:p-5" value="models">
           <h3 className="dshx:mb-2 dshx:text-sm dshx:font-semibold">Provider routes</h3>
           <p className="dshx:mb-4 dshx:text-xs dshx:text-muted-foreground">
             This built-in provider owns its model catalog. It is separate from a saved account.

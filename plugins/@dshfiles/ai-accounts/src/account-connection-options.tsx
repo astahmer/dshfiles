@@ -1,4 +1,5 @@
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { revalidateLogic, useAppForm } from '@dshfiles/plugin-ui/form'
 import * as Schema from 'effect/Schema'
 import { AccountConnectionMethodModel } from './account-connection-method.js'
@@ -46,28 +47,26 @@ export const AccountConnectionOptions = (props: ConnectionOptionsProps): JSX.Ele
   return (
     <section aria-label="Sign-in options" className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-3">
       {primary.length > 1 || props.method === 'reference' ? (
-        <div className="dshx:flex dshx:gap-1 dshx:rounded-lg dshx:bg-muted dshx:p-1" aria-label="Sign-in method">
+        // One choice of a few: the kit ToggleGroup, its selected item the kit's, not restyled pressed buttons.
+        <ToggleGroup
+          aria-label="Sign-in method"
+          className="dshx:w-full"
+          disabled={props.busy}
+          onValueChange={next => {
+            const method = primary.find(candidate => candidate === next)
+            if (method !== undefined && method !== props.method) props.configure({ mode: method })
+          }}
+          size="sm"
+          type="single"
+          value={props.method}
+          variant="outline"
+        >
           {primary.map(method => (
-            <Button
-              className={
-                method === props.method
-                  ? 'dshx:min-w-0 dshx:flex-1 dshx:shrink dshx:bg-background dshx:text-xs dshx:shadow-sm'
-                  : 'dshx:min-w-0 dshx:flex-1 dshx:shrink dshx:text-xs'
-              }
-              key={method}
-              type="button"
-              size="sm"
-              variant={method === props.method ? 'secondary' : 'ghost'}
-              aria-pressed={method === props.method}
-              disabled={props.busy}
-              onClick={() => {
-                if (method !== props.method) props.configure({ mode: method })
-              }}
-            >
+            <ToggleGroupItem className="dshx:min-w-0 dshx:flex-1 dshx:shrink dshx:text-xs" key={method} value={method}>
               {methodLabel(method, props.account)}
-            </Button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       ) : null}
       <details key={`${props.account.instanceId}:${props.method}`} open={props.method === 'reference'} className="dshx:text-xs">
         <summary className="dshx:cursor-pointer dshx:text-muted-foreground">More options</summary>
