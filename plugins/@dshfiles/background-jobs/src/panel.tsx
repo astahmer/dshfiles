@@ -38,6 +38,7 @@ import { JobSelectionModel } from './job-selection.js'
 import type { BackgroundJobsKey, BackgroundJobsTranslate } from './locales.js'
 import { backgroundJobStopMachine } from './stop-machine.js'
 import type { JobBoard, JobRow, JobScope, JobStatus } from './types.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 const boardKey = ['background-jobs', 'board'] as const
 
@@ -376,6 +377,9 @@ export function BackgroundJobsPanel(props: BackgroundJobsPanelProps): JSX.Elemen
 
   return (
     <Page
+      width="wide"
+      mark={<PanelGlyph />}
+      markTone="observe"
       scroll
       heading={props.heading ?? t('title')}
       description={props.description ?? t('subtitle')}

@@ -20,27 +20,12 @@ import { EntityLabels } from '@dshfiles/plugin-ui/hooks/entity-labels'
 import { PROCESSES_JOBS_TAB, ProcessesNavigation, ProcessViews } from './process-views.js'
 import { BACKGROUND_JOBS_LOCALE_NAMESPACE, backgroundJobsLocale } from './locales.js'
 import { backgroundJobsSettings } from './settings.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 const PANEL_ID = 'dshfiles-background-jobs'
 /** The thread panel's Jobs facet (docs/ade-ux §4.4): a page tab type of the right pane. */
 const JOBS_FACET_ID = 'dshfiles-background-jobs-thread'
 
-const PanelGlyph = (props: { readonly size?: number | undefined }): JSX.Element => (
-  <svg
-    aria-hidden
-    width={props.size ?? 18}
-    height={props.size ?? 18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.7"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M4 6h16M4 12h16M4 18h10" />
-    <circle cx="19" cy="18" r="1.4" />
-  </svg>
-)
 
 /** Core's header job chip, withdrawn: the dock row and the transcript card already show every job. */
 const NoHeaderChip = (): null => null
