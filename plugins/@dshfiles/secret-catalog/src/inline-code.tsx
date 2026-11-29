@@ -10,6 +10,6 @@ export const inlineCodeParts = (text: string): readonly { readonly code: boolean
 export const InlineCode = (props: { readonly text: string }): ReactNode =>
   inlineCodeParts(props.text).map((part, index) => (
     <Fragment key={`${String(index)}:${part.text}`}>
-      {part.code ? <code className="dshx:rounded-sm dshx:bg-muted dshx:px-1 dshx:font-mono! dshx:text-[0.92em]">{part.text}</code> : part.text}
+      {part.code ? <code className="dshx:rounded-sm dshx:bg-muted dshx:px-1 dshx:font-mono!">{part.text}</code> : part.text}
     </Fragment>
   ))
