@@ -20,7 +20,9 @@ describe('Activity page (round ten)', () => {
 
   it('draws its filters as pressed toggles, so a selected filter shows', () => {
     expect(panel).not.toMatch(/variant=\{sources\.includes\(source\) \? 'secondary' : 'outline'\}/u)
-    expect(panel.match(/<Toggle [^>]*variant="quiet" pressed=/gu)?.length).toBe(3)
+    expect(panel.match(/<Toggle [^>]*variant="quiet" pressed=/gu)?.length).toBe(4)
+    // 10b: with no source picked, All sources reads pressed, so some chip always shows the filter's state.
+    expect(panel).toContain('pressed={sources.length === 0} onPressedChange={() => setSources([])}')
   })
 
   it('says what grouping hides under the feed heading, not at the foot of the detail pane', () => {

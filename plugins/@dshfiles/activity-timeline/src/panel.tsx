@@ -259,11 +259,16 @@ export const ActivityTimelinePanel = (props: {
           onChange={event => setSearch(event.currentTarget.value)}
         />
         <div className="dshx:flex dshx:min-w-0 dshx:max-w-full dshx:items-center dshx:gap-2 dshx:@max-pane-compact:overflow-x-auto dshx:@max-pane-compact:pb-1">
+          {/* With no source picked every source shows: All reads pressed, so the row always shows what it filters (10b). */}
+          <Toggle size="sm" variant="quiet" pressed={sources.length === 0} onPressedChange={() => setSources([])}>
+            {t('allSources')}
+          </Toggle>
           {(['session', 'communication', 'integration'] as const).map(source => (
             <Toggle key={source} size="sm" variant="quiet" pressed={sources.includes(source)} onPressedChange={() => toggleSource(source)}>
               {t(source)}
             </Toggle>
           ))}
+          <span aria-hidden className="dshx:mx-1 dshx:h-4 dshx:w-px dshx:shrink-0 dshx:bg-border" />
           <Toggle size="sm" variant="quiet" pressed={attentionOnly} onPressedChange={setAttentionOnly}>
             {t('attentionOnly')}
           </Toggle>
