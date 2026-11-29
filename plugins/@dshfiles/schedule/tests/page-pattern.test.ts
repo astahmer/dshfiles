@@ -16,6 +16,11 @@ describe('Schedules takes the Automations page pattern (round ten)', () => {
     expect(en['host.chatCreate']).toBe('Ask in a new thread')
   })
 
+  it('marks its title with the rail clock in the Work tone, as every destination page does (10b)', () => {
+    expect(page).toContain('<span className={css.titleMark} aria-hidden="true" data-slot="page-title-mark"><IconClockOutlineRegular size={18} /></span>')
+    expect(css).toContain('color: var(--dshx-nav-tone-work')
+  })
+
   it('says the next step in the empty sentence', () => {
     expect(en['list.emptyActive']).toContain('New schedule')
   })

@@ -18,6 +18,7 @@ describe('the Schedules page name', () => {
 
   it('puts its heading in a page-header slot, so the phone top bar alone prints the title', () => {
     const page = readFileSync(new URL('../src/native/TaskManagerPage.tsx', import.meta.url), 'utf8')
-    expect(page).toMatch(/data-slot="page-header"[^>]*>\s*<div className=\{css\.pageTitle\}>\s*<h1/u)
+    // The h1 stays inside the page-header slot (with its title mark before it), which the phone rule hides.
+    expect(page).toMatch(/data-slot="page-header"[^>]*>\s*<div className=\{css\.pageTitle\}>[\s\S]{0,600}?<h1 ref=\{headingRef\}/u)
   })
 })

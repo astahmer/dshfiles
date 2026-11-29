@@ -73,6 +73,21 @@
    (20px/28px/500): this page and that page are sibling first-level entries, so
    their titles share one size. The theme carries no size token for this step,
    which is why every first-level page states the same literal. */
+/* dshfiles (round ten 10b): the kit Page title row: an 18px destination glyph 8px before the h1, in the Work nav tone. */
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.titleMark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 28px;
+  color: var(--dshx-nav-tone-work, var(--dsw-alias-label-secondary));
+}
+
 .pageHeading h1 {
   flex: 0 1 auto;
   min-width: 0;

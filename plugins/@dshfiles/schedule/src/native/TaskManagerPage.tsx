@@ -204,7 +204,12 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
             {/* dshfiles: the kit's `page-header` slot, so on the phone the top bar alone names the page. */}
             <div className={css.pageHeading} data-slot="page-header">
               <div className={css.pageTitle}>
-                <h1 ref={headingRef} tabIndex={-1}>{t('title')}</h1>
+                {/* dshfiles (round ten 10b): the page title mark, as the kit Page draws it: the rail's clock glyph,
+                    18px, in the Work tone, centred on the title's first line; decorative, the h1 names the page. */}
+                <div className={css.titleRow}>
+                  <span className={css.titleMark} aria-hidden="true" data-slot="page-title-mark"><IconClockOutlineRegular size={18} /></span>
+                  <h1 ref={headingRef} tabIndex={-1}>{t('title')}</h1>
+                </div>
                 <p className={css.pageDescription}>
                   {t('description')}{' '}{t('description.otherBefore')}
                   {showAutomations === undefined ? t('description.otherLink') : (
