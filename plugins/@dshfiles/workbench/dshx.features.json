@@ -591,6 +591,18 @@
           "id": "workbench.active-tab-visible",
           "file": "plugins/@dshfiles/workbench/src/tab-reveal.test.ts",
           "testName": "re-reveals every group on window resize, and stops after disposal"
+        },
+        {
+          "kind": "unit-test",
+          "id": "workbench.selected-tab-revealed",
+          "file": "plugins/@dshfiles/workbench/src/tab-reveal.test.ts",
+          "testName": "reveals the selected tab when another tab is selected or a tab opens (R3)"
+        },
+        {
+          "kind": "unit-test",
+          "id": "workbench.strip-start-whole-tab",
+          "file": "plugins/@dshfiles/workbench/src/tab-reveal.test.ts",
+          "testName": "snaps a start edge that cuts a tab mid-word back to that tab when the selected one still fits"
         }
       ],
       "telemetry": [

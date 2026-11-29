@@ -136,7 +136,8 @@ const fixture = (
 }
 
 describe('workbench semantic tab chrome', () => {
-  it('leaves strip scrolling to Dockview when the tab mounts and its title changes', () => {
+  // The surface's TabReveal.retain watches selection and the selected tab's width; one tab never scrolls the strip.
+  it('leaves strip scrolling to the surface when the tab mounts and its title changes', () => {
     const reveal = vi.spyOn(TabReveal, 'reveal')
     const tab = fixture()
     expect(reveal).not.toHaveBeenCalled()

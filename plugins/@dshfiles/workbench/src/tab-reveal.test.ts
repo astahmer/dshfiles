@@ -1,6 +1,6 @@
 import { createDockview, type DockviewApi } from 'dockview-react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { revealOffset, TabReveal } from './tab-reveal.js'
+import { revealOffset, revealTarget, TabReveal } from './tab-reveal.js'
 
 const disposers: Array<() => void> = []
 
@@ -80,7 +80,57 @@ describe('revealOffset', () => {
   })
 })
 
+describe('revealTarget', () => {
+  const view = (scrollLeft: number) => ({ scrollLeft, clientWidth: 300, scrollWidth: 1000 })
+  // Ten 100px tabs, so a 300px strip shows three.
+  const tabs = Array.from({ length: 10 }, (_, index) => ({ start: index * 100, end: index * 100 + 100 }))
+
+  it('scrolls a selected tab past the end into view without cutting the first visible tab', () => {
+    // Right-aligning tab 7 alone would leave the start at 500: whole tabs 5, 6, 7.
+    expect(revealTarget(view(0), tabs, 7)).toBe(500)
+    // Six 120px tabs: right-aligning tab 4 (480-600) starts at 300, inside tab 2 ("vigation"); start at tab 3 instead.
+    const wide = Array.from({ length: 6 }, (_, index) => ({ start: index * 120, end: index * 120 + 120 }))
+    expect(revealTarget({ ...view(0), scrollWidth: 720 }, wide, 4)).toBe(360)
+  })
+
+  it('snaps a start edge that cuts a tab mid-word back to that tab when the selected one still fits', () => {
+    // Scrolled to 450: tab 4 is cut, tab 5 is selected and whole; showing all of tab 4 keeps tab 5 inside.
+    expect(revealTarget(view(450), tabs, 5)).toBe(400)
+  })
+
+  it('snaps forward past a cut tab when showing it would push the selected tab out', () => {
+    // Scrolled to 450 with tab 6 selected (600-700): showing tab 4 from 400 would end at 700, so it still fits.
+    expect(revealTarget(view(450), tabs, 6)).toBe(400)
+    // With a narrower strip, it does not: start at tab 5 instead.
+    expect(revealTarget({ scrollLeft: 450, clientWidth: 250, scrollWidth: 1000 }, tabs, 6)).toBe(500)
+  })
+
+  it('scrolls back to a selected tab before the start edge', () => {
+    expect(revealTarget(view(650), tabs, 2)).toBe(200)
+  })
+
+  it('never scrolls past the end', () => {
+    expect(revealTarget(view(0), tabs, 9)).toBe(700)
+  })
+})
+
 describe('TabReveal', () => {
+  it('reveals the selected tab when another tab is selected or a tab opens (R3)', () => {
+    const api = createApi()
+    api.addPanel({ id: 'first', component: 'body', title: 'First' })
+    disposers.push(TabReveal.retain(api))
+    const reveal = vi.spyOn(TabReveal, 'reveal')
+    api.addPanel({ id: 'second', component: 'body', title: 'Second' })
+    expect(reveal).toHaveBeenCalled()
+    reveal.mockClear()
+    api.getPanel('first')?.api.setActive()
+    expect(reveal).toHaveBeenCalled()
+    reveal.mockClear()
+    // A chooser that closes once its view is seated shifts the tabs after it.
+    api.getPanel('second')?.api.close()
+    expect(reveal).toHaveBeenCalled()
+  })
+
   it('scrolls the strip itself once the layout settles, and never an ancestor', () => {
     const api = createApi()
     const { group, strip } = openOverflowingTab(api)
