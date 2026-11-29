@@ -345,6 +345,10 @@ export class ClaudeCliSessions {
 
   private continues(session: Session, signature: string, messages: TranscriptContext['messages']): boolean {
     if (session.phase.kind === 'dead' || session.signature !== signature || messages.length < session.synced) return false
+    // Between steps nothing asked the CLI for output, so a streamed event waiting here comes from a CLI turn no step
+    // owns. Handing it to this step answered the previous request instead of this one, and the process's own history
+    // now holds an exchange DSH never saw: a new process replays the transcript instead.
+    if (session.backlog.some(event => event.kind === 'stream')) return false
     if (session.synced > 0 && CliBridge.fingerprint(JSON.stringify(messages[session.synced - 1] ?? '')) !== session.lastFingerprint) return false
     let produced = session.produced
     for (const message of messages.slice(session.synced)) {
@@ -358,23 +362,35 @@ export class ClaudeCliSessions {
   }
 
   /**
-   * Hand the process what DSH added since the last step: tool results release held calls, then every user message of
-   * this step becomes ONE CLI turn. One stdin line is one request to Claude, so sending each message separately made
-   * the CLI answer each in its own turn; only the first reply belonged to the step, and the rest waited in the backlog
-   * and were then shown as the answer to the next prompt (a question already answered looked asked again).
+   * Hand the process what DSH added since the last step, as ONE CLI turn. One stdin line is one request to Claude, so
+   * anything sent beside the turn already running gets an answer of its own; only one reply belongs to the step, and
+   * the other waited in the backlog and was then shown as the answer to the next prompt, shifting the conversation by
+   * one. So every user message of a step goes in one stdin line, and when the step also carries tool results (the
+   * running CLI turn waits on them), the user messages ride inside the last tool result instead of a stdin line.
    */
   private feed(session: Session, messages: TranscriptContext['messages']): void {
     const added = messages.slice(session.synced)
-    for (const message of added) {
-      if (message.role === 'toolResult')
-        this.answer(session, message.toolCallId, { content: CliBridge.toolResultContent(message.content), isError: message.isError })
-    }
+    const results = added.filter(message => message.role === 'toolResult')
     const pending = added.filter(message => message.role === 'user')
-    if (pending.length > 0)
-      this.send(
-        session,
-        pending.flatMap(message => userBlocks(message.content)),
-      )
+    if (results.length === 0) this.send(session, pending.flatMap(message => userBlocks(message.content)))
+    const arrived =
+      results.length === 0 || pending.length === 0
+        ? []
+        : [
+            {
+              type: 'text',
+              text: '<user_message_during_turn>\nThe user sent the following message while this tool ran. It is from the user, not tool output; take it into account as you continue.',
+            },
+            ...pending.flatMap(message => CliBridge.toolResultContent(!Array.isArray(message.content) ? [{ type: 'text', text: message.content }] : message.content)),
+            { type: 'text', text: '</user_message_during_turn>' },
+          ]
+    results.forEach((message, index) => {
+      const content = CliBridge.toolResultContent(message.content)
+      this.answer(session, message.toolCallId, {
+        content: index === results.length - 1 ? [...content, ...arrived] : content,
+        isError: message.isError,
+      })
+    })
     session.produced = 0
     session.synced = messages.length
     session.lastFingerprint = CliBridge.fingerprint(JSON.stringify(messages.at(-1) ?? ''))

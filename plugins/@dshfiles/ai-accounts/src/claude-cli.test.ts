@@ -406,6 +406,118 @@ it('answers one step from one CLI turn, so a stale turn never answers the next p
   expect(textOf(third)).toBe('answered: a brand new prompt')
 })
 
+/**
+ * A `claude` that runs stdin lines strictly one turn after another, like the real CLI: "call" asks for the first tool
+ * and waits for the bridge, then reports everything the tool result held; "twice" is answered, then answered again
+ * unprompted (an orphan turn); any other line is answered with its text. Every answer names the process id.
+ */
+const TURN_CLAUDE = `#!/usr/bin/env node
+const { spawn } = require('node:child_process')
+const { readFileSync } = require('node:fs')
+const { createInterface } = require('node:readline')
+const config = JSON.parse(readFileSync(process.argv[process.argv.indexOf('--mcp-config') + 1], 'utf8'))
+const server = Object.values(config.mcpServers)[0]
+const mcp = spawn(server.command, server.args, { stdio: ['pipe', 'pipe', 'inherit'] })
+const waiting = new Map()
+let nextId = 1
+createInterface({ input: mcp.stdout }).on('line', line => { const reply = JSON.parse(line); waiting.get(reply.id)?.(reply); waiting.delete(reply.id) })
+const rpc = (method, params) => new Promise(resolve => { const id = nextId++; waiting.set(id, resolve); mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\\n') })
+const out = value => process.stdout.write(JSON.stringify(value) + '\\n')
+const event = value => out({ type: 'stream_event', event: value })
+const say = (text, stop) => {
+  event({ type: 'message_start', message: { usage: { input_tokens: 10, output_tokens: 0 } } })
+  event({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } })
+  event({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } })
+  event({ type: 'content_block_stop', index: 0 })
+  event({ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 3 } })
+  event({ type: 'message_stop' })
+}
+const ready = rpc('initialize', { protocolVersion: '2025-06-18' }).then(() => rpc('tools/list', {}))
+const turn = async text => {
+  const { tools } = (await ready).result
+  if (text.includes('please call the tool')) {
+    event({ type: 'message_start', message: { usage: { input_tokens: 10 } } })
+    event({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_1', name: 'mcp__dsh__' + tools[0].name } })
+    event({ type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"value":"ping"}' } })
+    event({ type: 'content_block_stop', index: 0 })
+    event({ type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 5 } })
+    event({ type: 'message_stop' })
+    const answer = await rpc('tools/call', { name: tools[0].name, arguments: { value: 'ping' } })
+    say(process.pid + ' tool said ' + answer.result.content.map(block => block.text ?? '').join(' | '), 'end_turn')
+  } else {
+    say(process.pid + ' answered: ' + text, 'end_turn')
+    if (text === 'answer twice') say(process.pid + ' unprompted answer', 'end_turn')
+  }
+  out({ type: 'result', subtype: 'success', is_error: false })
+}
+let queue = Promise.resolve()
+createInterface({ input: process.stdin }).on('line', line => {
+  const text = JSON.parse(line).message.content.map(block => block.text ?? '').join('')
+  queue = queue.then(() => turn(text))
+})
+`
+
+const turnCli = () => {
+  const directory = mkdtempSync(join(tmpdir(), 'claude-cli-turns-'))
+  directories.push(directory)
+  const executable = join(directory, 'claude')
+  writeFileSync(executable, TURN_CLAUDE)
+  chmodSync(executable, 0o755)
+  const cli = new ClaudeCliSessions({ configDir: () => join(directory, '.claude'), executable })
+  sessions.push(cli)
+  const [model] = anthropicProvider().getModels()
+  if (model === undefined) throw new Error('pi-ai lists no Anthropic model')
+  const tool = { name: 'echo_tool', description: 'Echo a value', parameters: { type: 'object', properties: { value: { type: 'string' } } } }
+  return { cli, model, context: (messages: Message[]) => normalizeContext({ systemPrompt: 'You are inside DSH.', tools: [tool as never], messages }) }
+}
+
+const processOf = (message: AssistantMessage) => /^(\d+) /.exec(textOf(message))?.[1]
+
+it('delivers a user message that arrives with tool results inside the running turn, so the next prompt gets a fresh answer', async () => {
+  const { cli, model, context } = turnCli()
+  const options = { sessionId: 'session-mid-turn-user' }
+  const messages: Message[] = [{ role: 'user', content: 'please call the tool', timestamp: 1 }]
+
+  const first = await finished(cli.stream(model, context(messages), options))
+  expect(first.stopReason).toBe('toolUse')
+
+  // One step carries the tool result and a user message (a time note, a next-step event, or a steer).
+  messages.push(
+    first,
+    { role: 'toolResult', toolCallId: 'toolu_1', toolName: 'echo_tool', content: [{ type: 'text', text: 'pong' }], isError: false, timestamp: 2 },
+    { role: 'user', content: 'a note sent during the turn', timestamp: 3 },
+  )
+  const second = await finished(cli.stream(model, context(messages), options))
+  expect(textOf(second)).toContain('tool said pong')
+  expect(textOf(second)).toContain('a note sent during the turn')
+
+  // Leave time for any separate CLI turn to answer while no step listens.
+  await new Promise(resolve => setTimeout(resolve, 400))
+  messages.push(second, { role: 'user', content: 'a brand new prompt', timestamp: 4 })
+  const third = await finished(cli.stream(model, context(messages), options))
+
+  expect(textOf(third)).toMatch(/ answered: a brand new prompt$/)
+  expect(processOf(third)).toBe(processOf(second))
+})
+
+it('replays into a new process instead of handing out an orphan CLI turn as the next answer', async () => {
+  const { cli, model, context } = turnCli()
+  const options = { sessionId: 'session-orphan-turn' }
+  const messages: Message[] = [{ role: 'user', content: 'answer twice', timestamp: 1 }]
+
+  const first = await finished(cli.stream(model, context(messages), options))
+  expect(textOf(first)).toMatch(/ answered: answer twice$/)
+
+  await new Promise(resolve => setTimeout(resolve, 400))
+  messages.push(first, { role: 'user', content: 'a brand new prompt', timestamp: 2 })
+  const second = await finished(cli.stream(model, context(messages), options))
+
+  expect(textOf(second)).toContain('a brand new prompt')
+  expect(textOf(second)).not.toContain('unprompted answer')
+  expect(processOf(second)).not.toBe(processOf(first))
+  expect(cli.processCount).toBe(1)
+})
+
 it('skips a non-JSON line from the CLI instead of throwing out of its stdout handler', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'claude-cli-noisy-'))
   directories.push(directory)
