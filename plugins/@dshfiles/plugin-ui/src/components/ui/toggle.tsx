@@ -16,7 +16,9 @@ const toggleVariants = cva(
         default: 'dshx:bg-transparent',
         outline: 'dshx:border dshx:border-input dshx:bg-transparent dshx:shadow-xs dshx:hover:bg-accent dshx:hover:text-accent-foreground',
         /** The quiet secondary beside a search field (council round 18 A3, `quietLook` in input): a Modified filter. */
-        quiet: quietLook,
+        // A single-choice ToggleGroup item carries aria-checked, not aria-pressed, so its on state is drawn from
+        // data-state as well: a quiet filter reads pressed as strongly as a standalone quiet toggle (round ten).
+        quiet: `${quietLook} dshx:data-[state=on]:border-field-border dshx:data-[state=on]:bg-selected-wash dshx:data-[state=on]:text-foreground`,
       },
       size: {
         default: 'dshx:h-8 dshx:min-w-8 dshx:px-2',
