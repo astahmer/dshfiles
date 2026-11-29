@@ -26,6 +26,15 @@ describe('jj-integration copy', () => {
     expect(panel).toContain("const START_NEW_THREAD_EVENT = 'dshfiles:start-new-thread'")
   })
 
+  it('marks the chosen destination and bookmark with the kit menu check, not a small left-high check (round ten)', () => {
+    for (const file of ['./destination-bar.tsx', './remote-destination.tsx']) {
+      const source = readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8')
+      expect(source).toContain('<MenuCheckGlyph />')
+      expect(source).not.toMatch(/<CheckIcon\b/u)
+      expect(source).toContain('aria-current=')
+    }
+  })
+
   it('never writes a plural as "(s)"', () => {
     const offenders = [...english()].filter(([, text]) => text.includes('(s)')).map(([key]) => key)
     expect(offenders).toEqual([])
