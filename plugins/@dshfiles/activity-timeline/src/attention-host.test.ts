@@ -82,10 +82,13 @@ describe('attention handlers', () => {
       const remote = { caller: { kind: 'plugin', packageId: '@dshfiles/multi-host' }, peer: undefined } as const
       const source = remoteInputSource('runtime-a')
       yield* Effect.gen(function* () {
-        yield* attentionHandlers.reconcile({ source, items: [question] }, remote)
+        const wait = { ...question, subject: { kind: 'remote-session', id: question.subject.id, runtimeId: 'runtime-a' } } as const
+        expect(Exit.isFailure(yield* Effect.exit(attentionHandlers.reconcile({ source, items: [question] }, remote)))).toBe(true)
+        expect(Exit.isFailure(yield* Effect.exit(attentionHandlers.reconcile({ source: remoteInputSource('runtime-b'), items: [wait] }, remote)))).toBe(true)
+        yield* attentionHandlers.reconcile({ source, items: [wait] }, remote)
         expect(Exit.isFailure(yield* Effect.exit(attentionHandlers.reconcile({ source, items: [], unavailable: true }, plugin)))).toBe(true)
         expect(Exit.isFailure(yield* Effect.exit(attentionHandlers.reconcile({ source: SOURCE, items: [], unavailable: true }, remote)))).toBe(true)
-        expect((yield* attentionHandlers.list({ view: 'needs-you' })).counts.needsYou).toBe(1)
+        expect((yield* attentionHandlers.list({ view: 'needs-you' })).items.map(item => item.subject)).toEqual([wait.subject])
         yield* attentionHandlers.reconcile({ source, items: [], unavailable: true }, remote)
         expect((yield* attentionHandlers.list({ view: 'closed' })).counts.closed).toBe(0)
       }).pipe(Effect.provide(layer))

@@ -2,7 +2,15 @@ import { Api, DshxPlugin, HostContext, hostService } from '@dshfiles/dshx/effect
 import { Clock, Effect, Layer, Option, Schedule, Schema, Stream } from 'effect'
 import { workspaceActivity } from './adapters.js'
 import { ActivityTimeline } from './activity-timeline.js'
-import { attentionActOutcomeSchema, attentionApi, REMOTE_INPUT_SOURCE_PREFIX, type AttentionActOutcome, type AttentionActRequest } from './attention-api.js'
+import {
+  attentionActOutcomeSchema,
+  attentionApi,
+  remoteInputSource,
+  REMOTE_INPUT_SOURCE_PREFIX,
+  type AttentionActOutcome,
+  type AttentionActRequest,
+  type AttentionSubject,
+} from './attention-api.js'
 import { serialAttentionAct } from './attention-act-promise.js'
 import { AttentionInbox } from './attention-store.js'
 import { threadHeaderOf } from './session-header-promise.js'
@@ -33,6 +41,9 @@ const sourceOwner = (call: Api.ApiCall, source: string, method: string) =>
   !source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) || (call.caller.kind === 'plugin' && call.caller.packageId === '@dshfiles/multi-host')
     ? Effect.void
     : Effect.fail(new AttentionProviderOnly({ method }))
+
+const subjectMatchesSource = (source: string, subject: AttentionSubject): boolean =>
+  subject.kind === 'remote-session' ? source === remoteInputSource(subject.runtimeId) : !source.startsWith(REMOTE_INPUT_SOURCE_PREFIX)
 
 const unhandled = (source: string): AttentionActOutcome => ({
   ok: false,
@@ -79,6 +90,7 @@ export const attentionHandlers = Api.handlers(attentionApi, {
     Effect.gen(function* () {
       yield* providerOnly(call, 'publish')
       yield* sourceOwner(call, input.source, 'publish')
+      if (!subjectMatchesSource(input.source, input.subject)) return yield* new AttentionProviderOnly({ method: 'publish' })
       if (input.severity === 'info') {
         // Info never reaches the inbox (plan §4.8): it is one Activity log entry.
         const at = yield* Clock.currentTimeMillis
@@ -111,7 +123,12 @@ export const attentionHandlers = Api.handlers(attentionApi, {
     Effect.gen(function* () {
       yield* providerOnly(call, 'reconcile')
       yield* sourceOwner(call, input.source, 'reconcile')
-      if (input.unavailable === true && !input.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX)) return yield* new AttentionProviderOnly({ method: 'reconcile' })
+      if (
+        (input.unavailable === true && !input.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX)) ||
+        input.items.some(item => !subjectMatchesSource(input.source, item.subject))
+      ) {
+        return yield* new AttentionProviderOnly({ method: 'reconcile' })
+      }
       return yield* AttentionInbox.use(inbox => inbox.reconcile({ ...input, items: input.items.filter(item => item.severity !== 'info') }))
     }),
   done: input =>

@@ -28,6 +28,7 @@ const fingerprintOf = (draft: AttentionDraft): string =>
       draft.subject.kind,
       draft.subject.id,
       draft.subject.label ?? null,
+      ...(draft.subject.kind === 'remote-session' ? [draft.subject.runtimeId] : []),
     ]),
   )
 
@@ -103,7 +104,16 @@ const publish = (existing: AttentionItem | undefined, input: AttentionPublish, n
 
 /** Everything an item states except its detail: what the user decided about when they marked it Done. */
 const headlineOf = (item: Pick<AttentionItem, 'reason' | 'severity' | 'verbs' | 'choices' | 'subject'>): string =>
-  JSON.stringify([item.severity, item.reason, item.verbs, item.choices, item.subject.kind, item.subject.id, item.subject.label ?? null])
+  JSON.stringify([
+    item.severity,
+    item.reason,
+    item.verbs,
+    item.choices,
+    item.subject.kind,
+    item.subject.id,
+    item.subject.label ?? null,
+    ...(item.subject.kind === 'remote-session' ? [item.subject.runtimeId] : []),
+  ])
 
 const headlineChanged = (existing: AttentionItem, next: ReturnType<typeof stated>): boolean => headlineOf(existing) !== headlineOf(next)
 

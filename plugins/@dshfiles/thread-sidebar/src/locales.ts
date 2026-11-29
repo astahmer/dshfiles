@@ -490,6 +490,8 @@ const en = {
   threadSidebarCopyLinks: 'Copy thread links',
   threadSidebarLinksCopied: 'Thread links copied ({count}).',
   threadSidebarClipboardFailure: 'Could not access the clipboard.',
+  threadSidebarRemoteSessionUnavailable:
+    'Open the owning runtime from Hosts and find this Session there. If the runtime is already connected, allow pop-ups and try again.',
   threadSidebarLinkNotFound: 'This thread link does not exist on this DSH Host.',
   threadSidebarChildOf: 'child of',
   threadSidebarMissingParent: 'Parent thread unavailable:',
@@ -1082,6 +1084,7 @@ const zh = {
   threadSidebarCopyLinks: '复制会话链接',
   threadSidebarLinksCopied: '已复制 {count} 个会话链接。',
   threadSidebarClipboardFailure: '无法访问剪贴板。',
+  threadSidebarRemoteSessionUnavailable: '请从主机列表打开此会话所属的运行时，再查找该会话。如果运行时已连接，请允许弹出窗口后重试。',
   threadSidebarLinkNotFound: '此 DSH Host 上不存在该会话链接。',
   threadSidebarChildOf: '属于',
   threadSidebarMissingParent: '父会话不可用：',

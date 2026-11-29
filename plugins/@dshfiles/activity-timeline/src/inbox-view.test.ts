@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import type { AttentionItem } from './attention-api.js'
+import { Schema } from 'effect'
+import { describe, expect, it, vi } from 'vitest'
+import { attentionSubjectSchema, localAttentionSessionId, type AttentionItem } from './attention-api.js'
+import { openAttentionSubject, type AttentionSubjectOpener } from './attention-openers.js'
 import { InboxSwipe, InboxView } from './inbox-view.js'
 
 const item = (overrides: Partial<AttentionItem> = {}): AttentionItem => ({
@@ -25,6 +27,25 @@ const item = (overrides: Partial<AttentionItem> = {}): AttentionItem => ({
 })
 
 describe('inbox view', () => {
+  it('opens only the exact remote owner and cannot hand the colliding local id to reply or peek', async () => {
+    const subject = { kind: 'remote-session', id: 'session-1', runtimeId: 'owner-b' } as const
+    const local = vi.fn(() => true)
+    const remote = vi.fn(async () => true)
+    const provider: AttentionSubjectOpener = { subjectKind: 'remote-session', label: 'owner', open: remote }
+    expect(Schema.decodeUnknownSync(attentionSubjectSchema)(subject)).toEqual(subject)
+    expect(() => Schema.decodeUnknownSync(attentionSubjectSchema)({ kind: 'remote-session', id: subject.id })).toThrow()
+    expect(await openAttentionSubject(subject, local, new Map([[provider.subjectKind, provider]]))).toBe(true)
+    expect(remote).toHaveBeenCalledExactlyOnceWith(subject)
+    expect(await openAttentionSubject(subject, local, new Map())).toBe(false)
+    const stale = { ...provider, open: vi.fn(async () => false) }
+    expect(await openAttentionSubject(subject, local, new Map([[stale.subjectKind, stale]]))).toBe(false)
+    expect(local).not.toHaveBeenCalled()
+    expect(localAttentionSessionId(subject)).toBeUndefined()
+    expect(InboxView.subjectTitleOf(item({ subject }), () => 'Wrong local title')).toBe(subject.id)
+    expect(await openAttentionSubject({ kind: 'session', id: subject.id }, local, new Map())).toBe(true)
+    expect(localAttentionSessionId({ kind: 'session', id: subject.id })).toBe(subject.id)
+    expect(local).toHaveBeenCalledExactlyOnceWith(subject.id)
+  })
   it('offers the reopen path for done and snoozed items, unmute for muted ones, and nothing for resolved ones', () => {
     expect(InboxView.undoOf(item({ doneAt: 5 }), 'closed')).toBe('reopen')
     expect(InboxView.undoOf(item({ snoozeUntilChange: true }), 'snoozed')).toBe('unsnooze')

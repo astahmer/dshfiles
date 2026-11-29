@@ -94,7 +94,10 @@ const make = Effect.gen(function* () {
   const mutedSet = (current: InboxState): ReadonlySet<string> => new Set(current.muted.keys())
 
   const visibleItems = (current: InboxState): readonly AttentionItem[] =>
-    [...current.items.values()].filter(item => !item.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) || current.availableRemoteSources.has(item.source))
+    [...current.items.values()].filter(
+      item =>
+        !item.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) || (item.subject.kind === 'remote-session' && current.availableRemoteSources.has(item.source)),
+    )
 
   /**
    * One change under the mirror's lock: plan against the current state, write durably, then move the mirror and

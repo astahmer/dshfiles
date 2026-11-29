@@ -56,18 +56,21 @@ export const ATTENTION_PROVIDER_VERBS = ['Answer', 'Approve', 'Land', 'Retry', '
 export const attentionProviderVerbSchema = Schema.Literals(ATTENTION_PROVIDER_VERBS)
 export type AttentionProviderVerb = typeof attentionProviderVerbSchema.Type
 
-export const ATTENTION_SUBJECT_KINDS = ['session', 'backlog-item', 'host', 'workspace', 'revision', 'url'] as const
+const localSubjectKinds = ['session', 'backlog-item', 'host', 'workspace', 'revision', 'url'] as const
+export const ATTENTION_SUBJECT_KINDS = [...localSubjectKinds, 'remote-session'] as const
 export const attentionSubjectKindSchema = Schema.Literals(ATTENTION_SUBJECT_KINDS)
 export type AttentionSubjectKind = typeof attentionSubjectKindSchema.Type
 
 /** What an item is about, in a form the inbox can link with a native reference. */
-export const attentionSubjectSchema = Schema.Struct({
-  kind: attentionSubjectKindSchema,
-  id: text(1, 512),
-  /** A human label when the provider knows one; the inbox resolves session titles itself. */
-  label: Schema.optionalKey(text(1, 200)),
-})
+const subjectFields = { id: text(1, 512), label: Schema.optionalKey(text(1, 200)) }
+export const attentionSubjectSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literals(localSubjectKinds), ...subjectFields }),
+  Schema.Struct({ kind: Schema.Literal('remote-session'), runtimeId: text(1, 56), ...subjectFields }),
+])
 export type AttentionSubject = typeof attentionSubjectSchema.Type
+
+/** Only a local subject can be passed to APIs that accept a bare Session ID. */
+export const localAttentionSessionId = (subject: AttentionSubject | undefined): string | undefined => (subject?.kind === 'session' ? subject.id : undefined)
 
 /** One choice an Answer verb can submit in place, such as a question option. */
 export const attentionChoiceSchema = Schema.Struct({

@@ -93,11 +93,11 @@ describe('attention inbox store', () => {
       const root = yield* temporaryRoot
       const source = remoteInputSource('runtime-a')
       const neighbor = remoteInputSource('runtime-b')
-      const row = draft('waiting', { verbs: ['Open'] })
+      const row = (runtimeId: string) => draft('waiting', { verbs: ['Open'], subject: { kind: 'remote-session', runtimeId, id: 'same-session' } })
       const previous = yield* Effect.gen(function* () {
         const inbox = yield* AttentionInbox
-        yield* inbox.reconcile({ source, items: [row] })
-        yield* inbox.reconcile({ source: neighbor, items: [row] })
+        yield* inbox.reconcile({ source, items: [row('runtime-a')] })
+        yield* inbox.reconcile({ source: neighbor, items: [row('runtime-b')] })
         yield* inbox.publish(publishInput('local'))
         const before = yield* inbox.list({ view: 'needs-you', limit: 10 })
         expect(before.counts.needsYou).toBe(3)
@@ -115,7 +115,7 @@ describe('attention inbox store', () => {
         const inbox = yield* AttentionInbox
         expect((yield* inbox.list({ view: 'needs-you', limit: 10 })).availableRemoteInputSources).toEqual([])
         expect(yield* inbox.get(previous.id)).toEqual(previous)
-        yield* inbox.reconcile({ source, items: [row] })
+        yield* inbox.reconcile({ source, items: [row('runtime-a')] })
         expect((yield* inbox.list({ view: 'snoozed', limit: 10 })).items).toEqual([previous])
         expect(yield* inbox.reconcile({ source, items: [] })).toEqual({ published: 0, resolved: 1 })
         expect((yield* inbox.list({ view: 'closed', limit: 10 })).items.map(item => item.id)).toEqual([previous.id])

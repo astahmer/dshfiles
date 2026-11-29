@@ -35,6 +35,7 @@ import { RemoteThreadInventoryModel, useRemoteSidebarThreads, useRemoteThreadArc
 import { StableValueModel, useStableValue } from './stable-value.js'
 import { createThreadChildRowCache, type ThreadChildRowCache } from './thread-child-rows.js'
 import { StatusGlyph, type WorkStatus } from '@dshfiles/plugin-ui/components/work-status'
+import { AttentionSubjectOpeners } from '@dshfiles/activity-timeline/attention-openers'
 import { useInboxThreadSignals } from './inbox-signals.js'
 import { STATUS_GROUP_KEY_PREFIX, ThreadStatusModel, type InlineVerb, type ThreadStatus, type ThreadStatusGroup } from './thread-status.js'
 import { useApi, useApiEvent, useApiQuery, usePlugin, useRegistry, type CommandTrigger } from '@dshfiles/dshx/client'
@@ -302,7 +303,6 @@ type InjectedActions = {
   renameSession: (sessionId: SessionSummary['id'], title: string) => Promise<void>
   /** Show the remote thread view; set when the layout service is available. */
   openRemoteThreads?: () => void
-  openRemoteSession?: (sessionId: string) => void
   /** Open the thread a page-load link names without closing a panel the user opened while the list was loading. */
   openLinkedSession?: (sessionId: SessionSummary['id']) => void
   startFollowUp: (sessionId: SessionSummary['id'], workspaceId: string | undefined) => void
@@ -526,7 +526,7 @@ interface BatchSelectionSnapshot {
 }
 
 interface RowActions {
-  readonly open: (sessionId: SessionSummary['id']) => void
+  readonly open: (sessionId: SessionSummary['id'], runtimeId?: string) => void
   readonly selection: () => ThreadSelectionState
   /** Rows read their own multi-selected state here, so a toggle re-renders only the rows it changes. */
   readonly multiSelection: ThreadMultiSelectionStore
@@ -598,6 +598,7 @@ export interface ThreadNotifyTarget {
 
 interface ThreadRowProps {
   readonly session: SessionSummary
+  readonly remoteRuntimeId?: string | undefined
   readonly unread: boolean
   readonly autoSettleOverride: AutoSettleOverride
   readonly unreadSessionIds: ReadonlySet<SessionSummary['id']>
@@ -1574,8 +1575,8 @@ const ThreadRow = memo((props: ThreadRowProps): JSX.Element => {
               data-multi-selected={multiSelected ? 'true' : undefined}
               aria-current={props.selected ? 'page' : undefined}
               title={new Date(session.updatedAt).toLocaleString()}
-              onClick={() => props.actions.open(session.id)}
-              onDoubleClick={() => keepThreadTab(session.id)}
+              onClick={() => props.actions.open(session.id, props.remoteRuntimeId)}
+              onDoubleClick={props.remoteRuntimeId === undefined ? () => keepThreadTab(session.id) : undefined}
             >
               {headLine ? (
                 <span className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2">
@@ -2696,7 +2697,23 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
    * Session from the main view on every list change, so opening one without restoring it fails as a
    * released Session reference — restoring is the one click that replaces that retry fight.
    */
+  const subjectOpeners = useRegistry(AttentionSubjectOpeners)
+  const openOwnerThread = (runtimeId: string, sessionId: string): void => {
+    const opener = subjectOpeners.find(value => value.subjectKind === 'remote-session')
+    const unavailable = () => setNotice({ tone: 'warning', message: props.tSidebar('threadSidebarRemoteSessionUnavailable') })
+    if (opener === undefined) unavailable()
+    else
+      void Promise.resolve(opener.open({ kind: 'remote-session', runtimeId, id: sessionId })).then(opened => {
+        if (!opened) unavailable()
+      }, unavailable)
+  }
   const openThread = (sessionId: SessionSummary['id'], options: { readonly linked?: boolean } = {}): void => {
+    const entry = sessionState.byId[sessionId]
+    const owner = entry !== undefined && 'mirroredRuntimeId' in entry ? entry.mirroredRuntimeId : undefined
+    if (typeof owner === 'string' && options.linked !== true) {
+      openOwnerThread(owner, sessionId)
+      return
+    }
     if (archivedSessionIds.has(sessionId)) {
       void (async () => {
         try {
@@ -4900,6 +4917,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   const latestRowActions = useRef({
     actOnStatus,
     openThread,
+    openOwnerThread,
     openAside: asideOpener,
     selection: () => selectionRef.current,
     selectForContext: selectRowForContext,
@@ -4944,6 +4962,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   latestRowActions.current = {
     actOnStatus,
     openThread,
+    openOwnerThread,
     openAside: asideOpener,
     selection: () => selectionRef.current,
     selectForContext: selectRowForContext,
@@ -5071,7 +5090,10 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   // One stable object for every row; it reads the latest closures so memoized rows never go stale.
   const rowActions = useMemo<RowActions>(() => {
     return {
-      open: sessionId => latestRowActions.current.openThread(sessionId),
+      open: (sessionId, runtimeId) => {
+        if (runtimeId === undefined) latestRowActions.current.openThread(sessionId)
+        else latestRowActions.current.openOwnerThread(runtimeId, sessionId)
+      },
       selection: () => latestRowActions.current.selection(),
       multiSelection,
       selectForContext: sessionId => latestRowActions.current.selectForContext(sessionId),
@@ -5763,6 +5785,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       <ThreadRow
         key={session.id}
         session={session}
+        remoteRuntimeId={'mirroredRuntimeId' in session && typeof session.mirroredRuntimeId === 'string' ? session.mirroredRuntimeId : undefined}
         unread={unreadSessionIds.has(session.id)}
         autoSettleOverride={SidebarOrganization.autoSettleOverrideForSession(preferences, session.id)}
         unreadSessionIds={unreadSessionIds}
@@ -5869,7 +5892,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         dropSections={SidebarOrganization.remoteDropSections}
         labels={remoteThreadRowLabels}
         dragging={activeRowDrag?.kind === 'remote' && activeRowDrag.sessionId === sessionId}
-        onOpen={() => (props.openRemoteSession === undefined ? props.openRemoteThreads?.() : props.openRemoteSession(thread.sessionId))}
+        onOpen={() => openOwnerThread(thread.runtimeId, thread.sessionId)}
         onToggleSettled={() => toggleRemoteSettled(sessionId)}
         onToggleParked={() => toggleParked(sessionId)}
         onSetArchived={archived => setRemoteThreadArchived(thread, archived)}

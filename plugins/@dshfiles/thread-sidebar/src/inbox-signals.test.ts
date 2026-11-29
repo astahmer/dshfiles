@@ -40,8 +40,9 @@ describe('inbox signals', () => {
     const two = remoteInputSource('owner-two')
     const items = [
       item({ id: 'local' }),
-      item({ id: 'q', source: one, reason: 'Input needed', verbs: ['Open'] }),
-      item({ id: 'a', source: two, reason: 'Approval needed', verbs: ['Open'] }),
+      item({ id: 'q', source: one, subject: { kind: 'remote-session', runtimeId: 'owner-one', id: 'session-a' }, reason: 'Input needed', verbs: ['Open'] }),
+      item({ id: 'a', source: two, subject: { kind: 'remote-session', runtimeId: 'owner-two', id: 'session-a' }, reason: 'Approval needed', verbs: ['Open'] }),
+      item({ id: 'mismatched', source: one, subject: { kind: 'remote-session', runtimeId: 'owner-two', id: 'session-a' }, openedAt: 99 }),
     ]
     const live = InboxSignalsModel.splitSignals(items, [one, two])
     expect(live.signals.get('session-a')?.itemId).toBe('local')

@@ -22,11 +22,11 @@ const SEVERITY_RANK = { blocking: 3, failed: 2, ready: 1 } as const
 /** The most urgent open item per thread. Info, done, snoozed, resolved and muted items never reach these views. */
 const signalsOf = (
   items: readonly AttentionItem[],
-  keyOf: (item: AttentionItem) => string | undefined = item => item.subject.id,
+  keyOf: (item: AttentionItem) => string | undefined = item => (item.subject.kind === 'session' ? item.subject.id : undefined),
 ): ReadonlyMap<string, InboxThreadSignal> => {
   const signals = new Map<string, InboxThreadSignal>()
   for (const item of items) {
-    if (item.subject.kind !== 'session' || item.severity === 'info') continue
+    if (item.severity === 'info') continue
     if (item.resolvedAt !== null || item.doneAt !== null) continue
     const key = keyOf(item)
     if (key === undefined) continue
@@ -57,9 +57,15 @@ const EMPTY: ReadonlyMap<string, InboxThreadSignal> = new Map()
 
 const splitSignals = (items: readonly AttentionItem[], available: readonly string[] | undefined) => {
   const sources = new Set(available)
-  const remote = signalsOf(items, item => (sources.has(item.source) ? `${item.source}:${item.subject.id}` : undefined))
+  const remote = signalsOf(items, item => {
+    if (item.subject.kind !== 'remote-session' || item.source !== remoteInputSource(item.subject.runtimeId) || !sources.has(item.source)) return undefined
+    return `${item.source}:${item.subject.id}`
+  })
   return {
-    signals: items.length === 0 ? EMPTY : signalsOf(items, item => (item.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) ? undefined : item.subject.id)),
+    signals:
+      items.length === 0
+        ? EMPTY
+        : signalsOf(items, item => (item.subject.kind !== 'session' || item.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) ? undefined : item.subject.id)),
     remoteSignalFor: (runtimeId: string, sessionId: string) => {
       const source = remoteInputSource(runtimeId)
       return sources.has(source) ? (remote.get(`${source}:${sessionId}`) ?? null) : undefined

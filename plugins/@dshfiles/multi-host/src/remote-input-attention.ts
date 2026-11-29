@@ -9,11 +9,11 @@ import type { OwnerInputRow } from './owner-input-observer.js'
 import { RuntimePool } from './runtime-pool.js'
 
 /** No request text, reason, choice, operation arguments, or approval capability goes to Inbox. */
-const drafts = (rows: readonly OwnerInputRow[]): AttentionDraft[] =>
+const drafts = (runtimeId: string, rows: readonly OwnerInputRow[]): AttentionDraft[] =>
   rows.flatMap(row =>
     row.kinds.map((kind): AttentionDraft => ({
       dedupeKey: `${kind}:${createHash('sha256').update(row.sessionId).digest('hex')}`,
-      subject: { kind: 'session', id: row.sessionId },
+      subject: { kind: 'remote-session', runtimeId, id: row.sessionId },
       reason: kind === 'approval' ? 'Approval needed' : 'Input needed',
       severity: 'blocking',
       verbs: ['Open'],
@@ -76,7 +76,7 @@ const managerFeed = Layer.effectDiscard(
       const update = (rows: readonly OwnerInputRow[] | undefined) =>
         inbox.reconcile({
           source,
-          items: rows === undefined ? [] : drafts(rows),
+          items: rows === undefined ? [] : drafts(runtimeId, rows),
           ...(rows === undefined && { unavailable: true as const }),
         })
       // No detached timeout: the in-process write must finish before a successor can publish for this source.

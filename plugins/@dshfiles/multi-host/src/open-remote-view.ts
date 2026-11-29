@@ -16,3 +16,25 @@ export const openRemoteView = async (input: { readonly tab: Window; readonly lau
   )
   input.tab.location.href = signedIn ? input.threadUrl : input.launchUrl
 }
+
+/** Select the owning runtime before attempting native navigation. No manager Session lookup. */
+export const openRuntimeThread = async (input: {
+  readonly runtimeId: string
+  readonly sessionId: string
+  readonly resolve: (target: {
+    readonly runtimeId: string
+    readonly sessionId: string
+  }) => Promise<{ readonly launchUrl: string; readonly threadUrl?: string | undefined }>
+}): Promise<boolean> => {
+  const tab = window.open('about:blank', '_blank')
+  if (tab === null) return false
+  tab.opener = null
+  try {
+    const view = await input.resolve({ runtimeId: input.runtimeId, sessionId: input.sessionId })
+    await openRemoteView({ tab, ...view })
+    return true
+  } catch {
+    tab.close()
+    return false
+  }
+}

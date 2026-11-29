@@ -5,6 +5,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
+import { AttentionSubjectOpeners } from '@dshfiles/activity-timeline/attention-openers'
 import { createApiClient, defineClient } from '@dshfiles/dshx/client'
 import { ServerIcon } from '@dshfiles/plugin-ui/icons'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
@@ -13,6 +14,7 @@ import { HOSTS_PANEL_ID, OPEN_HOSTS_EVENT } from './destination/state.js'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteThreadView } from './remote-thread-view.js'
 import { multiHostApi } from './api.js'
+import { openRuntimeThread } from './open-remote-view.js'
 import { watchRemoteInteractions } from './interaction-feed.js'
 import { RemoteApprovalPanel } from './remote-approval-panel.js'
 import { PendingRemoteApproval, RemoteApprovals } from './remote-approvals.js'
@@ -31,7 +33,7 @@ const HostsGlyph = (props: { readonly size?: number }): JSX.Element => <ServerIc
 export default defineClient({
   name: '@dshfiles/multi-host',
   inject: ['slots', 'layout', 'uiWorkspace', 'sessions', 'uiSession', 'sidebarRight'],
-  setup(ctx, decorate) {
+  setup(ctx, decorate, metadata) {
     const openRemoteSession = (rawSessionId: string): void => {
       const sessionId = SessionId(rawSessionId)
       const openIfListed = (): void => {
@@ -62,6 +64,17 @@ export default defineClient({
       return () => window.removeEventListener(OPEN_HOSTS_EVENT, openHosts)
     }, 'multi-host: open hosts page')
     const api = createApiClient(ctx, multiHostApi, '@dshfiles/multi-host')
+    metadata?.plugin?.add(AttentionSubjectOpeners, {
+      subjectKind: 'remote-session',
+      label: 'owning runtime',
+      open: subject =>
+        subject.kind === 'remote-session' &&
+        openRuntimeThread({
+          runtimeId: subject.runtimeId,
+          sessionId: subject.id,
+          resolve: target => api.runtimeOpenView(target),
+        }),
+    })
     const approvals = new RemoteApprovals({
       publish: ctx.uiSession.registerPendingInteraction<PendingRemoteApproval>(() => 0),
       decide: input => api.sessionApprovalDecide(input),

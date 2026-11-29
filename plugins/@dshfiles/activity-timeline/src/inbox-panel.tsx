@@ -42,13 +42,14 @@ import {
   ATTENTION_LIST_LIMIT,
   ATTENTION_READ,
   attentionApi,
+  localAttentionSessionId,
   type AttentionItem,
   type AttentionProviderVerb,
   type AttentionSubject,
   type AttentionSubjectKind,
   type AttentionView,
 } from './attention-api.js'
-import { AttentionSubjectOpeners, type AttentionSubjectOpener } from './attention-openers.js'
+import { AttentionSubjectOpeners, openAttentionSubject, type AttentionSubjectOpener } from './attention-openers.js'
 import { HeldOrder } from './held-order.js'
 import { InboxQuickReplies } from './quick-replies.js'
 import { InboxKeys } from './inbox-keys.js'
@@ -102,15 +103,9 @@ export const useSubjectOpeners = (): ReadonlyMap<AttentionSubjectKind, Attention
 }
 
 /** Open an item's subject wherever it lives: its thread, or the page its provider registered. */
-export const useInboxOpener = (navigation: Navigation): ((subject: AttentionSubject) => boolean) => {
+export const useInboxOpener = (navigation: Navigation): ((subject: AttentionSubject) => Promise<boolean>) => {
   const openers = useSubjectOpeners()
-  return useCallback(
-    (subject: AttentionSubject) => {
-      if (subject.kind === 'session') return openThread(navigation, subject.id)
-      return openers.get(subject.kind)?.open(subject) ?? false
-    },
-    [navigation, openers],
-  )
+  return useCallback((subject: AttentionSubject) => openAttentionSubject(subject, id => openThread(navigation, id), openers), [navigation, openers])
 }
 
 /** Plan §4.7: blocking items are Needs you, failed stay Failed, ready is Ready; anything closed reads as Done. */
@@ -167,7 +162,7 @@ const InboxRow = (props: {
   /** The choice keys (1–9) shown on the answer buttons while this row is highlighted. */
   readonly showChoiceKeys?: boolean
   /** Quick-reply chips for a waiting thread (prompt library), sent to that thread. */
-  readonly quickReplies?: (sessionId: string) => React.ReactNode
+  readonly quickReplies?: (subject: AttentionSubject) => React.ReactNode
   /** Bumped by Triage's Enter on a Land item: open the Land confirmation, never Land itself. */
   readonly landSignal?: number
 }): JSX.Element => {
@@ -199,7 +194,7 @@ const InboxRow = (props: {
   const openAction = InboxView.openActionOf(item)
   const openLabel = openAction === 'review' ? t('reviewThread') : openAction === 'thread' ? t('openThread') : t('openSubject', { label: opener?.label ?? '' })
   const referencedThreadId =
-    item.subject.kind === 'session'
+    item.subject.kind === 'session' || item.subject.kind === 'remote-session'
       ? null
       : (ThreadReferences.threadIdIn(item.reason) ?? (item.detail === null ? null : ThreadReferences.threadIdIn(item.detail)))
   const row = (
@@ -251,6 +246,7 @@ const InboxRow = (props: {
       description={
         <>
           <span>{item.reason}</span>
+          {item.subject.kind === 'remote-session' && opener === undefined ? <span>{t('remoteSessionUnavailable')}</span> : null}
           {item.detail === null ? null : <span className="dshx:line-clamp-2">{item.detail}</span>}
         </>
       }
@@ -273,7 +269,7 @@ const InboxRow = (props: {
             ))
           : null}
         {open && item.subject.kind === 'session' && item.severity !== 'ready' && !(item.verbs.includes('Answer') && item.choices.length > 0)
-          ? props.quickReplies?.(item.subject.id)
+          ? props.quickReplies?.(item.subject)
           : null}
         {open
           ? PROVIDER_VERBS.filter(verb => item.verbs.includes(verb)).map(verb =>
@@ -779,11 +775,19 @@ export const InboxPanel = (props: Navigation & { readonly t: InboxTranslate }): 
   ])
   const openers = useSubjectOpeners()
   const openItem = (item: AttentionItem): void => {
-    if (openSubject(item.subject)) setNotice(null)
-    else {
-      const label = openers.get(item.subject.kind)?.label
-      setNotice({ tone: 'error', text: label === undefined ? t('sessionUnavailable') : t('subjectUnavailable', { label }) })
-    }
+    void openSubject(item.subject).then(opened => {
+      if (opened) setNotice(null)
+      else {
+        const label = openers.get(item.subject.kind)?.label
+        const text =
+          item.subject.kind === 'remote-session'
+            ? t('remoteSessionUnavailable')
+            : label === undefined
+              ? t('sessionUnavailable')
+              : t('subjectUnavailable', { label })
+        setNotice({ tone: 'error', text })
+      }
+    })
   }
   /** Review opens a thread's Changes: offered on items that can Land, for a thread whose folder the list knows. */
   const reviewOf = (item: AttentionItem): ((target: AttentionItem) => void) | undefined => {
@@ -1081,8 +1085,10 @@ export const InboxPanel = (props: Navigation & { readonly t: InboxTranslate }): 
     staleTime: 60_000,
   })
   const quickReply = useMutation({
-    mutationFn: async (input: { readonly sessionId: string; readonly text: string }) => {
-      await queueInThread(props.sessions, input.sessionId, input.text)
+    mutationFn: async (input: { readonly subject: AttentionSubject; readonly text: string }) => {
+      const sessionId = localAttentionSessionId(input.subject)
+      if (sessionId === undefined) throw new Error('Quick replies require a local Session')
+      await queueInThread(props.sessions, sessionId, input.text)
       return input.text
     },
     onSuccess: text => setNotice({ tone: 'ok', text: t('quickReplySent', { text }) }),
@@ -1092,7 +1098,7 @@ export const InboxPanel = (props: Navigation & { readonly t: InboxTranslate }): 
   const quickReplies =
     replies.length === 0
       ? undefined
-      : (sessionId: string) => (
+      : (subject: AttentionSubject) => (
           <span role="group" aria-label={t('quickReplies')} className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-1.5" data-quick-replies="">
             {replies.map(reply => (
               <Button
@@ -1101,16 +1107,16 @@ export const InboxPanel = (props: Navigation & { readonly t: InboxTranslate }): 
                 variant="outline"
                 className="dshx:max-w-48 dshx:shrink dshx:rounded-full"
                 disabled={quickReply.isPending}
-                onClick={() => quickReply.mutate({ sessionId, text: reply.text })}
+                onClick={() => quickReply.mutate({ subject, text: reply.text })}
               >
                 <span className="dshx:truncate">{reply.label}</span>
               </Button>
             ))}
           </span>
         )
-  const peekSessionId = peeking && cursorItem?.subject.kind === 'session' ? cursorItem.subject.id : undefined
+  const peekSessionId = peeking ? localAttentionSessionId(cursorItem?.subject) : undefined
   const reply = useLastReply(peeking ? retain : undefined, peekSessionId)
-  const triageReply = useLastReply(triaging ? retain : undefined, triageItem?.subject.kind === 'session' ? triageItem.subject.id : undefined)
+  const triageReply = useLastReply(triaging ? retain : undefined, localAttentionSessionId(triageItem?.subject))
 
   // Every open item that can be resumed moves at once: the inbox already lists only what needs the user.
   const resumableIds = data === undefined ? [] : InboxView.resumableIds(data.items)
@@ -1342,7 +1348,7 @@ export const InboxPanel = (props: Navigation & { readonly t: InboxTranslate }): 
                 facts={[
                   [
                     InboxView.sourceLabel(cursorItem.source),
-                    cursorItem.subject.kind === 'session' ? sessionLabel(cursorItem.subject.id) : (cursorItem.subject.label ?? cursorItem.subject.id),
+                    InboxView.subjectTitleOf(cursorItem, sessionLabel),
                     InboxView.relativeAge(cursorItem.openedAt, now),
                   ].join(' · '),
                   ...(cursorItem.detail === null || cursorItem.verbs.includes('Answer') ? [] : [cursorItem.detail]),
