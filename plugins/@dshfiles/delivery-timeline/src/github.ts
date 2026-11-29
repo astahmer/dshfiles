@@ -33,11 +33,12 @@ export const readGitHub = Effect.fn('delivery timeline github read')(function* (
       }),
     ).pipe(
       Effect.timeout(Duration.seconds(25)),
-      Effect.mapError(
-        () =>
-          new TimelineReadFailed({
-            message: 'GitHub read unavailable. Install gh on the Host, run gh auth status, check repository access/rate limits, then retry.',
-          }),
+      Effect.mapError(error =>
+        error._tag === 'TimelineReadFailed'
+          ? error
+          : new TimelineReadFailed({
+              message: 'GitHub read unavailable. Install gh on the Host, run gh auth status, check repository access/rate limits, then retry.',
+            }),
       ),
     )
   const pulls = yield* get(

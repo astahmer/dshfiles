@@ -1,6 +1,11 @@
 import { NodeServices } from '@effect/platform-node'
-import { Effect, Layer, Tracer } from 'effect'
+import { it as effectIt } from '@effect/vitest'
+import { Deferred, Duration, Effect, Fiber, Layer, Tracer } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
+import { TestClock } from 'effect/testing'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { readGitHub } from '../src/github.js'
 
@@ -80,3 +85,51 @@ it.each([
     message: 'GitHub PR data is invalid or oversized. Check repository access and retry.',
   })
 })
+
+const withCommand = (command: ChildProcess.Command) =>
+  Layer.effect(
+    ChildProcessSpawner.ChildProcessSpawner,
+    Effect.map(ChildProcessSpawner.ChildProcessSpawner, real => ChildProcessSpawner.make(() => real.spawn(command))),
+  ).pipe(Layer.provide(NodeServices.layer))
+
+const unavailable = {
+  _tag: 'TimelineReadFailed',
+  message: 'GitHub read unavailable. Install gh on the Host, run gh auth status, check repository access/rate limits, then retry.',
+}
+
+it('preserves the nonzero-exit recovery message without exposing stderr', async () => {
+  const fake = withCommand(ChildProcess.make(process.execPath, ['-e', "process.stderr.write('synthetic sensitive stderr'); process.exitCode = 7"]))
+  await expect(Effect.runPromise(readGitHub('acme/app').pipe(Effect.provide(fake)))).rejects.toMatchObject({
+    _tag: 'TimelineReadFailed',
+    message: 'GitHub read failed. Run gh auth status on the Host, check repository access and GitHub rate limits, then retry.',
+  })
+})
+
+it('reports unavailable without exposing the missing executable path', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'delivery-timeline-'))
+  try {
+    const fake = withCommand(ChildProcess.make(join(root, 'missing-gh')))
+    await expect(Effect.runPromise(readGitHub('acme/app').pipe(Effect.provide(fake)))).rejects.toMatchObject(unavailable)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+effectIt.effect('reports unavailable on timeout and releases the scoped command', () =>
+  Effect.gen(function* () {
+    const started = yield* Deferred.make<void>()
+    let released = false
+    const spawn = Effect.acquireRelease(Deferred.succeed(started, undefined), () => Effect.sync(() => void (released = true))).pipe(
+      Effect.andThen(Effect.never),
+    )
+    const fake = Layer.succeed(
+      ChildProcessSpawner.ChildProcessSpawner,
+      ChildProcessSpawner.make(() => spawn),
+    )
+    const fiber = yield* Effect.forkChild(readGitHub('acme/app').pipe(Effect.provide(fake), Effect.flip))
+    yield* Deferred.await(started)
+    yield* TestClock.adjust(Duration.seconds(25))
+    expect(yield* Fiber.join(fiber)).toMatchObject(unavailable)
+    expect(released).toBe(true)
+  }),
+)
