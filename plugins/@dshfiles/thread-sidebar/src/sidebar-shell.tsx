@@ -123,6 +123,19 @@ import { WorkbenchPorts } from '@dshfiles/workbench/shell-merge'
 import { createPortal } from 'react-dom'
 import { dispatchOpenSettings } from '@dshfiles/settings-shell/open-settings'
 
+/**
+ * The Host's brand mark in a positioned `data-sidebar-brand-mark` box, a neutral hook other plugins can decorate from
+ * CSS (a theme can draw over the mark without this plugin knowing). The fallback glyph gets no box.
+ */
+const brandMark = (mark: ReactNode): ReactNode => {
+  if (mark === null || mark === undefined) return <span aria-hidden="true">◈</span>
+  return (
+    <span data-sidebar-brand-mark="" style={{ position: 'relative', display: 'inline-flex' }}>
+      {mark}
+    </span>
+  )
+}
+
 const NO_PENDING_PLUGINS: readonly string[] = []
 
 interface FooterRegistration {
@@ -1333,7 +1346,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
         {preferences.hideBrandLogo ? (
           <PanelLeftIcon className="dshx:size-4 dshx:text-muted-foreground" aria-hidden="true" />
         ) : (
-          (props.renderSlot('sidebar.brand.mark', { size: 20 }) ?? <span aria-hidden="true">◈</span>)
+          brandMark(props.renderSlot('sidebar.brand.mark', { size: 20 }))
         )}
       </Button>
       {open && !preferences.hideBrandLogo ? (
@@ -1505,6 +1518,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
       >
         <div
           ref={brandRef}
+          data-sidebar-brand-row=""
           // A named container: the brand row decides what collapses from its own width (T1.2), not the viewport's. It is
           // the tab strip's height with the strip's hairline (council round 18 B2.1): one top bar across column and stage.
           className={cn(
@@ -1521,6 +1535,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
           ? createPortal(
               <div
                 data-sidebar-brand-overhang=""
+                data-sidebar-brand-row=""
                 // The open brand row's height and hairline (council round 19 B2): the logo and controls sit where every
                 // other page has them, on the strip's centre line, and the row ends on the strip's rule. main-tabs' own
                 // 38px strip keeps its line (client.css).
