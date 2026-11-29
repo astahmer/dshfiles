@@ -210,6 +210,17 @@ export const UsageBreakdownTable = (props: {
 const calendarClasses = ['dshx:bg-muted', 'dshx:bg-data-1/25', 'dshx:bg-data-1/45', 'dshx:bg-data-1/70', 'dshx:bg-data-1'] as const
 
 const calendarMetricLabels = { tokens: 'Tokens', cost: 'Estimated cost', requests: 'Requests' } satisfies Record<CalendarMetric, string>
+const calendarEmptyLabels = {
+  tokens: 'No tokens used in this range.',
+  cost: 'No estimated cost in this range.',
+  requests: 'No requests in this range.',
+} satisfies Record<CalendarMetric, string>
+
+/** Sunday first, matching `Date.getDay()`, which places the first day. */
+const weekdayInitials = Array.from({ length: 7 }, (_, day) => new Date(2026, 10, 1 + day).toLocaleDateString(undefined, { weekday: 'narrow' }))
+
+/** Up to six weeks reads as a month page (rows of weeks); longer ranges as the year strip (columns of weeks). */
+export const calendarLayout = (dayCount: number): 'weeks' | 'year' => (dayCount <= 42 ? 'weeks' : 'year')
 
 /** The daily heatmap of the measure the chart above shows: the page keeps one metric switch (council round 2, D1). */
 export const UsageCalendar = (props: {
@@ -246,33 +257,68 @@ export const UsageCalendar = (props: {
   const threshold = (value: number | null): number => (value === null || value === 0 || maximum === 0 ? 0 : Math.min(4, Math.ceil((value / maximum) * 4)))
   const startOffset = new Date(calendarFrom).getDay()
   const suffix = metric === 'cost' ? 'estimated USD' : metric === 'tokens' ? 'tokens' : 'requests'
+  const layout = calendarLayout(days.length)
+  // Every day measured and none above zero: say so instead of drawing a grid of empty squares.
+  const measured = [...grouped.values()].map(day => (metric === 'requests' ? day.requests : metric === 'tokens' ? day.tokens : day.cost))
+  const empty = values.length === days.length && measured.every(value => value === 0)
+  const dayLabel = (start: number, value: number | null): string =>
+    `${new Date(start).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}: ${value === null ? 'incomplete' : metric === 'cost' ? UsageFormattingModel.formatCost(value) : UsageFormattingModel.formatCount(value)} ${suffix}`
   return (
     <section className="dshx:border-t dshx:border-border dshx:pt-4">
       <header className="dshx:mb-2 dshx:flex dshx:flex-wrap dshx:items-baseline dshx:gap-2">
         <h3 className="dshx:text-sm dshx:font-semibold">Daily calendar</h3>
         <span className="dshx:text-xs dshx:text-muted-foreground">{calendarMetricLabels[metric]}</span>
       </header>
-      <div className="dshx:overflow-x-auto">
-        <div role="img" aria-label={`Daily ${suffix} over ${days.length} days`} className="dshx:grid dshx:w-max dshx:grid-flow-col dshx:grid-rows-7 dshx:gap-1">
+      {empty ? (
+        <p className="dshx:py-3 dshx:text-center dshx:text-sm dshx:text-muted-foreground">{calendarEmptyLabels[metric]}</p>
+      ) : layout === 'weeks' ? (
+        // A range of up to six weeks reads as a month page: one row per week, weekday columns, the day's number in
+        // each cell. Drawn as the year strip, seven days were a vertical line of squares and one stray square.
+        <div role="img" aria-label={`Daily ${suffix} over ${days.length} days`} className="dshx:grid dshx:max-w-sm dshx:grid-cols-7 dshx:gap-1">
+          {weekdayInitials.map((initial, index) => (
+            <span key={`weekday-${String(index)}`} aria-hidden="true" className="dshx:text-center dshx:text-2xs dshx:text-muted-foreground">
+              {initial}
+            </span>
+          ))}
           {Array.from({ length: startOffset }, (_, index) => (
             <span key={`spacer-${String(index)}`} aria-hidden="true" />
           ))}
           {days.map(day => {
             const value = complete(day)
-            const localDate = new Date(day.start)
-            const label = `${localDate.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}: ${value === null ? 'incomplete' : metric === 'cost' ? UsageFormattingModel.formatCost(value) : UsageFormattingModel.formatCount(value)} ${suffix}`
-            return <span key={day.start} aria-label={label} className={`dshx:size-3 dshx:rounded-sm ${calendarClasses[threshold(value)]}`} />
+            return (
+              <span
+                key={day.start}
+                aria-label={dayLabel(day.start, value)}
+                className={`dshx:flex dshx:aspect-square dshx:items-center dshx:justify-center dshx:rounded-sm dshx:text-2xs dshx:tabular-nums dshx:text-muted-foreground ${calendarClasses[threshold(value)]}`}
+              >
+                {new Date(day.start).getDate()}
+              </span>
+            )
           })}
         </div>
-      </div>
-      <div className="dshx:mt-2 dshx:flex dshx:justify-between dshx:text-2xs dshx:text-muted-foreground">
-        <span>{days[0] === undefined ? '' : new Date(days[0].start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-        <span>
-          {days[days.length - 1] === undefined
-            ? ''
-            : new Date(days[days.length - 1]?.start ?? 0).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-        </span>
-      </div>
+      ) : (
+        <div className="dshx:overflow-x-auto">
+          <div role="img" aria-label={`Daily ${suffix} over ${days.length} days`} className="dshx:grid dshx:w-max dshx:grid-flow-col dshx:grid-rows-7 dshx:gap-1">
+            {Array.from({ length: startOffset }, (_, index) => (
+              <span key={`spacer-${String(index)}`} aria-hidden="true" />
+            ))}
+            {days.map(day => {
+              const value = complete(day)
+              return <span key={day.start} aria-label={dayLabel(day.start, value)} className={`dshx:size-3 dshx:rounded-sm ${calendarClasses[threshold(value)]}`} />
+            })}
+          </div>
+        </div>
+      )}
+      {empty || layout === 'weeks' ? null : (
+        <div className="dshx:mt-2 dshx:flex dshx:justify-between dshx:text-2xs dshx:text-muted-foreground">
+          <span>{days[0] === undefined ? '' : new Date(days[0].start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+          <span>
+            {days[days.length - 1] === undefined
+              ? ''
+              : new Date(days[days.length - 1]?.start ?? 0).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+          </span>
+        </div>
+      )}
     </section>
   )
 }

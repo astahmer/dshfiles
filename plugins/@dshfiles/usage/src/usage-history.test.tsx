@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { ChartView } from './api.js'
-import { UsageBreakdownTable, UsageCalendar } from './usage-history.js'
+import { UsageBreakdownTable, UsageCalendar, calendarLayout } from './usage-history.js'
 
 const view: ChartView = {
   summary: {
@@ -198,5 +198,21 @@ describe('usage history views', () => {
       'Daily requests over 365 days',
     )
     expect((markup.match(/aria-label="[A-Za-z]+, [A-Za-z]+ \d+, \d{4}: /gu) ?? []).length).toBeGreaterThan(350)
+  })
+
+  it('draws a week as a month page (rows of weeks with day numbers), never a vertical strip of squares', () => {
+    const start = view.buckets[0]?.start ?? 0
+    const markup = renderToStaticMarkup(<UsageCalendar view={view} metric="requests" range={{ from: start - 3 * 86_400_000, to: start + 4 * 86_400_000 }} />)
+    expect(markup).toContain('dshx:grid-cols-7')
+    expect(markup).not.toContain('dshx:grid-rows-7')
+    expect(calendarLayout(7)).toBe('weeks')
+    expect(calendarLayout(365)).toBe('year')
+  })
+
+  it('says a range had none of the measure instead of drawing empty squares', () => {
+    const from = new Date(2026, 10, 23).getTime()
+    const markup = renderToStaticMarkup(<UsageCalendar view={{ ...view, buckets: [] }} metric="cost" range={{ from, to: from + 7 * 86_400_000 }} />)
+    expect(markup).toContain('No estimated cost in this range.')
+    expect(markup).not.toContain('role="img"')
   })
 })
