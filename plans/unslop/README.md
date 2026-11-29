@@ -6,8 +6,8 @@ from it. The fixes were built on upstream `astahmer/dshfiles` `main` at `b9ef35a
 are the draft PR astahmer/dshfiles#271 (branch `contribute/unslop-ui` on the tbrowang fork); nothing is landed. Authority for every rule cited: [DESIGN.md](../../DESIGN.md) and the
 [UX plan](../../docs/ade-ux/README.md).
 
-**Resume here (2026-11-29):** round ten, a sweep of every menu, page and Settings section, left the open list in
-[Round ten](#round-ten-every-menu-page-and-settings-section-2026-11-29); start with its P1s. Earlier: round one's 14 steps and round two's five lanes are done; round three's five lanes are done; round four's five lanes are done (see [Round four](#round-four)). Round two started 2026-11-24 after feedback that the monochrome changes
+**Resume here (2026-11-29):** round ten, a sweep of every menu, page and Settings section, and its fixes are in
+[Round ten](#round-ten-every-menu-page-and-settings-section-2026-11-29), with what was left and why. Earlier: round one's 14 steps and round two's five lanes are done; round three's five lanes are done; round four's five lanes are done (see [Round four](#round-four)). Round two started 2026-11-24 after feedback that the monochrome changes
 were dull: bring purposeful colour back and make daily use smoother, without undoing upstream's coloured project
 chips (#287). See [Round two](#round-two). Round one's leftovers are under [Follow-ups](#follow-ups).
 
@@ -660,18 +660,35 @@ left out. Confirmed in a fresh page: R1, R2, R3, R4.
   different patterns; the MCP endpoint copy command breaks mid-token; Memory's empty card runs under the tab bar.
 - Board columns popover: checks 3 px above the label line, ~14 px unlabelled reorder arrows, no reset.
 
-**Drafted, not landed:** a reviewer committed five revisions in the round-ten workspace on top of `xpsptsvt` (not on
-`unslop-ui`): Settings segmented controls draw their selected item and number fields show English decimals
-(`ovxussru`); Browse moves to Tools & MCP (`xvtuknot`); its poll interval stops saying milliseconds (`zwuyszmw`);
-Settings rows that open another destination end with ↗ (`wuvsswpp`); three copy fixes (`tsrkrukx`). Their tests pass;
-nothing is built or live.
-
 **Not findings:** the Undo button needs a turn that edited files (the seeded turn ran `echo`); the clipped sidebar
 seen once was Playwright scrolling an obscured hover-only button. A WebKit tab died after about seven full reloads in
-both phone passes (a fresh tab loads every page): watch for it on the device, unconfirmed. A composer painting over
-the phone More page was seen once and not in four later captures: unconfirmed. Catalog reaches that drifted:
-`frame-layout/zen-mode` and the attachment reaches on the phone (no palette button, no "Back to Threads"),
-`session-undo/turn-undo-redo`, `backlog/board-column-preferences`, `thread-sidebar/thread-classification`.
+both phone passes (a fresh tab loads every page): watch for it on the device, unconfirmed.
+
+**Fixed (owner: "fix all").** Six lanes, one per set of plugins, in the round-ten workspace on top of `xpsptsvt` (not
+on `unslop-ui`, which still ends at the round-nine PR), then a round 10b from a before/after re-walk. Every fix has a
+focused test, most failing on the old code. Verified in a scratch DSH on the full build: R1 (+ on a draft lists File,
+btw and the commands, no skeleton), R2 (the access choice stages on the draft and applies before the first send), R3
+(the selected tab is revealed and the strip starts on a whole tab), R5 (no sidebar fragments in the chooser), R8, R12,
+R13, the kit Alert column (`--spacing(4)` now resolves the prefixed variable) and the phone More page (one chevron;
+the composer that painted over More's landings was the list reserving the status pill's row where the frame hides
+the pill). Round 10b fixed what the re-walk found: "No changes" for an undescribed revision, Messages and Plugin
+guide widths, two stacked tab levels on Usage and Processes, a quiet filter whose choice did not read pressed,
+What's new built from catalog summaries instead of commit subjects, "Inbox › Inbox", the chooser's "Thread panels"
+heading (now "This thread"), a group of one in Pane options, the + menu's raw ids, and the composer ⋯ grouping.
+
+Kit and doc rules that came out of it: one selected-item mark (`MenuCheckGlyph`, a 16px check on the trailing edge),
+`KeyHint` alternatives ("or") and sequences ("then"), `Page` defaults to the 880px lane (`wide`/`full` named), one
+tab rule (kit README), the menu grammar in DESIGN.md, dshx per-field titles (`.extra('title', …)`), Settings field
+roles `model-provider` and `model`, the `thread-view-details` registry (rich-composer) and `plugin-counts`
+(settings-shell) modules.
+
+**Left, with the reason.** Native core, no owned fork reaches it: the `/` menu's "Export — Download this Session
+log…" and "Permission … (sandbox mode + approval policy)" (`dsh-client-ui-commands`), "Good response" / "Bad
+response" (message-feedback), General's "Workspace Write", Agent presets' headings and ids, the web search provider
+fields. Zen mode is now desktop-only (on a phone it only hid the status pill). Plugin manifest descriptions still read
+as engineering notes; Plugins by category moved them into a Details popover, and each owner should rewrite its own.
+Backend: a scratch page load takes ~27 s on this machine with the old and the new build alike (two `/plugins/??…`
+bundle requests wait while the Host idles), not a round-ten regression; worth its own measurement.
 
 ## Round four
 
