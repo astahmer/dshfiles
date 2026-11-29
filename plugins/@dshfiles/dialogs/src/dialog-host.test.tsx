@@ -113,6 +113,17 @@ describe('decide', () => {
     await expect(third).resolves.toBeUndefined()
   })
 
+  it('sizes all three buttons by the kit control height: 32px under a mouse, 44px on a coarse pointer (round ten)', async () => {
+    void ask(() => queue.service.decide(input))
+    const buttons = await Promise.all(['Cancel', 'Switch only', 'Compact and switch'].map(name => screen.findByRole('button', { name })))
+    for (const button of buttons) {
+      const own = button.className.split(/\s+/u)
+      expect(own).toContain('dshx:h-(--dshx-control-h)')
+      // A fixed small height (sm h-7, xs h-6) would stay under 44px on a phone.
+      expect(own.filter(name => /^dshx:h-\d/u.test(name))).toEqual([])
+    }
+  })
+
   it('resolves undefined on Escape and on a press outside, never the alternative', async () => {
     const escaped = ask(() => queue.service.decide(input))
     await screen.findByRole('alertdialog')

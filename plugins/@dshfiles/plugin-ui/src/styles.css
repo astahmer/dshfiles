@@ -673,6 +673,8 @@
       [data-slot='slider-thumb'],
       button[data-slot='dialog-close'],
       button[data-slot='sheet-close'],
+      button[data-slot='alert-dialog-action'],
+      button[data-slot='alert-dialog-cancel'],
       .dshx-root button:not([data-slot]):not([class*='after:']):not([data-slot^='conversation.'] *)
     ) {
       position: relative;
@@ -689,6 +691,8 @@
       [data-slot='slider-thumb'],
       button[data-slot='dialog-close'],
       button[data-slot='sheet-close'],
+      button[data-slot='alert-dialog-action'],
+      button[data-slot='alert-dialog-cancel'],
       .dshx-root button:not([data-slot]):not([class*='after:']):not([data-slot^='conversation.'] *)
     )::after {
       content: '';

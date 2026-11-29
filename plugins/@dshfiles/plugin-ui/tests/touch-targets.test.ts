@@ -37,9 +37,11 @@ describe('touch targets', () => {
     expect(selectors.split(',').map(part => part.trim())).not.toContain('kbd')
   })
 
-  it('widens switches, checkboxes, radios and slider thumbs to the 44px hit area too (unslop R11)', () => {
+  it('widens switches, checkboxes, radios, slider thumbs and alert-dialog buttons to the 44px hit area too (unslop R11)', () => {
     const list = /\[data-slot='toggle-group-item'\],([^{]*)\)::after \{/u.exec(coarse)?.[1] ?? ''
     for (const slot of ['switch', 'checkbox', 'radio-group-item', 'slider-thumb']) expect(list).toContain(`[data-slot='${slot}']`)
+    // A kit Button wrapped as an alert dialog's action or cancel (`asChild`) carries that slot, not `button`.
+    for (const slot of ['alert-dialog-action', 'alert-dialog-cancel']) expect(list).toContain(`button[data-slot='${slot}']`)
   })
 
   it('keeps a segment or toggle-group item 44px wide on a coarse pointer, where a neighbour stops its hit area (unslop R11)', () => {
