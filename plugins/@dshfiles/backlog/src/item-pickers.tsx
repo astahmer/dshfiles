@@ -7,7 +7,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
-import { CalendarIcon, CheckIcon, ChevronDownIcon, FolderIcon, RepeatIcon } from '@dshfiles/plugin-ui/icons'
+import { CalendarIcon, ChevronDownIcon, FolderIcon, RepeatIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useState, type ReactNode } from 'react'
 
@@ -17,6 +17,7 @@ import { ItemGlyphs } from './item-glyphs.js'
 import { BacklogProjects, ProjectPicker } from './project-picker.js'
 import { DueDates, useToday } from './due-date-hooks.js'
 import { Recurrence } from './recurrence.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 const triggerClass =
   'dshx:inline-flex dshx:items-center dshx:gap-1.5 dshx:rounded-md dshx:outline-none dshx:transition-colors dshx:hover:bg-accent dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50'
@@ -57,7 +58,11 @@ const Picker = <Value extends string>(props: {
         {props.values.map((value, index) => (
           <DropdownMenuItem key={value} onSelect={() => props.onPick(value)} className="dshx:gap-2 dshx:text-sm">
             {props.render(value)}
-            {value === props.value ? <CheckIcon aria-hidden className="dshx:ml-auto dshx:size-3.5" /> : null}
+            {value === props.value ? (
+              <span className="dshx:ml-auto dshx:flex dshx:size-4 dshx:shrink-0">
+                <MenuCheckGlyph />
+              </span>
+            ) : null}
             {value === props.value ? null : <DropdownMenuShortcut>{shortcutOf(value, index)}</DropdownMenuShortcut>}
           </DropdownMenuItem>
         ))}
@@ -303,7 +308,11 @@ const RecurrencePicker = (props: {
         {recurrencePresets.map(preset => (
           <DropdownMenuItem key={preset} onSelect={() => props.onPick(preset)} className="dshx:gap-2 dshx:text-sm">
             {Recurrence.label(preset)}
-            {props.recurrence === preset ? <CheckIcon aria-hidden className="dshx:ml-auto dshx:size-3.5" /> : null}
+            {props.recurrence === preset ? (
+              <span className="dshx:ml-auto dshx:flex dshx:size-4 dshx:shrink-0">
+                <MenuCheckGlyph />
+              </span>
+            ) : null}
           </DropdownMenuItem>
         ))}
         <form

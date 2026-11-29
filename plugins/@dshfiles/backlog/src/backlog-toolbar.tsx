@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
 import { Toggle } from '@dshfiles/plugin-ui/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { CheckIcon, ChevronDownIcon, FolderIcon, ListFilterIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronDownIcon, FolderIcon, ListFilterIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
@@ -25,6 +25,7 @@ import { ProjectFilterPicker } from './project-picker.js'
 import { visibleStatuses } from './status-filter-bar.js'
 import type { BacklogSettings } from './settings.js'
 import type { BacklogView } from './view-selection.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 type View = BacklogView
 type SavedView = BacklogSettings['savedViews'][number]
@@ -421,7 +422,7 @@ export const ViewMenu = (props: {
                 {props.agentItems.hidden && props.agentItems.hiddenCount > 0 ? (
                   <span className="dshx:text-2xs dshx:tabular-nums">{props.agentItems.hiddenCount}</span>
                 ) : null}
-                {props.agentItems.hidden ? <CheckIcon aria-hidden className="dshx:size-3.5 dshx:text-foreground" /> : null}
+                <span className="dshx:flex dshx:size-4 dshx:shrink-0">{props.agentItems.hidden ? <MenuCheckGlyph /> : null}</span>
               </span>
             </Toggle>
           </TooltipTrigger>
