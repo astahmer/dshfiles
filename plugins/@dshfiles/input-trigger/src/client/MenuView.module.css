@@ -85,6 +85,15 @@
   margin-top: 3px;
 }
 
+/* The section's one-line hint (the `@` menu's scope prefixes): under the plain heading, regular weight, one line. */
+.sectionHint {
+  display: block;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .itemIcon {
   display: inline-flex;
   flex: none;

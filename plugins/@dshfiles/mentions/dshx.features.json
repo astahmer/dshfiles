@@ -23,7 +23,7 @@
         "click button \"Back to Threads\"",
         "click button \"New thread\"",
         "fill textbox \"Describe what you want to build, / commands, @ files or threads\" \"@t:\"",
-        "expect text \"Threads · @f: files\""
+        "expect text \"Threads only. Type @f: for files instead\""
       ],
       "surfaces": ["client"],
       "surface": "composerContribution",

@@ -65,6 +65,11 @@ const MenuRow = memo(({ source, index, item, active, previousSection, t, onPick,
     {item.section !== undefined && item.section !== previousSection ? (
       <div className={css.sectionTitle} role="presentation">
         {item.section}
+        {item.sectionHint === undefined ? null : (
+          <span className={css.sectionHint} data-trigger-section-hint="">
+            {item.sectionHint}
+          </span>
+        )}
       </div>
     ) : null}
     <button

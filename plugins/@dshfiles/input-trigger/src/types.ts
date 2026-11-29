@@ -54,6 +54,11 @@ export interface InputTriggerCandidate {
   readonly hint?: string
   /** Optional visual heading shared by adjacent candidates; sectioned groups omit their source-title row. */
   readonly section?: string
+  /**
+   * One muted line under the section heading, read from the section's first row: how to narrow or use the section
+   * (the `@` menu's scope prefixes). The heading itself stays plain words.
+   */
+  readonly sectionHint?: string
   /** Opaque source-owned pick payload. */
   readonly value?: string
   /**
