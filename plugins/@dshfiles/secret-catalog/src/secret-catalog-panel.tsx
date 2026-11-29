@@ -26,6 +26,7 @@ import { SecretQuickAddRow } from './secret-quick-add-row.js'
 import { useSecretReveal } from './use-secret-reveal.js'
 import { CatalogNavigation } from './catalog-navigation.js'
 import { referenceStatusKey } from './secret-reference-repair.js'
+import { InlineCode } from './inline-code.js'
 
 interface SecretCatalogPanelProps {
   readonly directoryPicker: DirectoryPickerPort
@@ -435,7 +436,11 @@ export const SecretCatalogPanel = (props: SecretCatalogPanelProps): JSX.Element 
             )}
             {error !== null && (
               <Alert className="dshx:pr-24" variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
+                <AlertDescription>
+                  <span>
+                    <InlineCode text={error} />
+                  </span>
+                </AlertDescription>
                 {listFailed && !copyMutation.isError && (
                   <Button
                     className="dshx:absolute dshx:top-1/2 dshx:right-2 dshx:-translate-y-1/2"

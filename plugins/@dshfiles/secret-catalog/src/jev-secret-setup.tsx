@@ -2,6 +2,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { useState, type FormEvent } from 'react'
 import type { SecretCatalogTranslate } from './locales.js'
+import { InlineCode } from './inline-code.js'
 
 interface JevSecretSetupProps {
   readonly unavailable: 'loading' | 'failed' | 'ambiguous' | null
@@ -69,7 +70,7 @@ export const JevSecretSetup = (props: JevSecretSetupProps): JSX.Element => {
       )}
       {saveFailed && (
         <p className="dshx:px-1 dshx:text-xs dshx:text-destructive" role="alert">
-          {props.t('jevSetupSaveFailed')}
+          <InlineCode text={props.t('jevSetupSaveFailed')} />
         </p>
       )}
       <div className="dshx:flex dshx:justify-end dshx:gap-2">

@@ -10,6 +10,7 @@ import type { SecretCatalogTranslate } from './locales.js'
 import { secretLinkTarget } from './secret-link-reveal-model.js'
 import { secretCatalogSettings } from './settings.js'
 import { useSecretReveal } from './use-secret-reveal.js'
+import { InlineCode } from './inline-code.js'
 
 const hint = 'dshx:text-2xs dshx:text-muted-foreground'
 
@@ -97,7 +98,7 @@ export const SecretLinkRevealControl = (props: SecretLinkRevealProps & { readonl
       </Button>
       {snapshot.matches('failed') ? (
         <span role="alert" className="dshx:text-2xs dshx:text-destructive">
-          {t('revealFailed')}
+          <InlineCode text={t('revealFailed')} />
         </span>
       ) : null}
     </span>
