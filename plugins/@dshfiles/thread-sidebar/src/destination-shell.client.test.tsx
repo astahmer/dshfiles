@@ -650,11 +650,17 @@ describe('DestinationShell', () => {
     expect(screen.queryByRole('button', { name: 'Waiting threads' })).toBeNull()
   })
 
-  it("on a phone, ends the full-screen list above the frame's status pill row while the frame draws it", () => {
+  it("on a phone, ends the full-screen list above the frame's status pill row only where the frame draws it", () => {
     setPhone(true)
     renderShell({ collapsed: false })
     const list = document.querySelector<HTMLElement>('[data-phone-list]')
-    expect(list?.className).toContain('dshx:[html:not([data-phone-keyboard]):has([data-status-strip=compact])_&]:[--phone-list-status-room:44px]')
+    const rooms = (list?.className ?? '').split(' ').filter(name => name.includes('--phone-list-status-room'))
+    // The frame shows the pill on Threads and Inbox, or with no tab bar, never on a thread (AppFrame.module.css, round five C1).
+    expect(rooms).toEqual([
+      'dshx:[html:not([data-phone-keyboard]):not([data-phone-in-thread]):has([data-status-strip=compact]):has([data-phone-tab=threads][aria-current=page])_&]:[--phone-list-status-room:44px]',
+      'dshx:[html:not([data-phone-keyboard]):not([data-phone-in-thread]):has([data-status-strip=compact]):has([data-phone-tab=inbox][aria-current=page])_&]:[--phone-list-status-room:44px]',
+      'dshx:[html:not([data-phone-keyboard]):not([data-phone-in-thread]):has([data-status-strip=compact]):not(:has([data-phone-tab-bar]))_&]:[--phone-list-status-room:44px]',
+    ])
     expect(list?.style.bottom).toContain('var(--phone-list-status-room, 0px)')
   })
 

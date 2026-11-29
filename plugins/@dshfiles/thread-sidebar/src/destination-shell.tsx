@@ -2182,8 +2182,12 @@ const PhoneNavigation = (
             // and Settings' first controls keep (council round 19 B4).
             'dshx:has-[[data-threads-toolbar]]:pt-2',
             // The frame's status pill row (44px, just above the tab bar) stays visible under a full-screen list: the list
-            // ends above it whenever the frame draws it (round five, lane C asked), and covers it while the keyboard is up.
-            'dshx:[html:not([data-phone-keyboard]):has([data-status-strip=compact])_&]:[--phone-list-status-room:44px]',
+            // ends above it exactly where the frame draws it (round five, lane C asked): on the Threads and Inbox tabs, or
+            // with no tab bar, never on a thread or while the keyboard is up. Reserving it anywhere else (More, Land and
+            // their pages hide the pill) left a 44px hole onto the stage's composer (round ten).
+            'dshx:[html:not([data-phone-keyboard]):not([data-phone-in-thread]):has([data-status-strip=compact]):has([data-phone-tab=threads][aria-current=page])_&]:[--phone-list-status-room:44px]',
+            'dshx:[html:not([data-phone-keyboard]):not([data-phone-in-thread]):has([data-status-strip=compact]):has([data-phone-tab=inbox][aria-current=page])_&]:[--phone-list-status-room:44px]',
+            'dshx:[html:not([data-phone-keyboard]):not([data-phone-in-thread]):has([data-status-strip=compact]):not(:has([data-phone-tab-bar]))_&]:[--phone-list-status-room:44px]',
           )}
           style={{ top: PHONE_TOP_HEIGHT, bottom: `calc(${PHONE_NAV_HEIGHT} + var(--phone-list-status-room, 0px))` }}
         >
