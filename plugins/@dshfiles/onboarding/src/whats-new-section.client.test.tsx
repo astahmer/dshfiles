@@ -28,6 +28,7 @@ const ready: WhatsNew = {
     entry('onboarding', 'show what is new', '2026-11-11T10:00:00.000Z'),
     entry('backlog', 'keep the order', '2026-11-10T10:00:00.000Z', 'fix'),
     entry('onboarding', 'walk a feature', '2026-11-09T10:00:00.000Z'),
+    entry('agent-loop', 'hold a delegation while the host is out of descriptors', '2026-11-08T10:00:00.000Z'),
   ],
   more: false,
   upstream: [
@@ -42,6 +43,7 @@ const ready: WhatsNew = {
   plugins: [
     { name: 'onboarding', description: 'Getting started.', features: 5 },
     { name: 'backlog', description: 'Backlog items.', features: 0 },
+    { name: 'agent-loop', description: 'Agent loop fork.', features: 3, ui: false },
   ],
   commitsUrl: 'https://github.com/astahmer/dshfiles/commits/main',
 }
@@ -60,7 +62,7 @@ const mount = (value: WhatsNew, initialSeen: string | null = null) =>
   )
 
 describe('WhatsNewSection', () => {
-  it('leads with features, as sentences, newest first; fixes and the rest are one click away', async () => {
+  it('lists features in plain sentences, newest first: fixes are a count, Host-only plumbing is left out', async () => {
     mount(ready)
     const section = await screen.findByRole('region', { name: /What's new/u })
     const changes = within(section).getByRole('list', { name: 'Changes' })
@@ -68,15 +70,16 @@ describe('WhatsNewSection', () => {
     // A list of repairs is not what is new for a user: the fix is not in the default list.
     expect(summaries()).toEqual(['Show what is new', 'Walk a feature'])
     expect(within(changes).queryByText('Fix')).toBeNull()
-    expect(section.textContent).not.toMatch(/\bfeat\b|\bfix\b|Onboarding|Backlog|Getting started\./u)
+    // Commit types and plugin names stay out of the lines; the one count of fixes says "fix" in plain words.
+    const lineText = [...changes.querySelectorAll('li')].map(line => line.textContent).join(' ')
+    expect(lineText).not.toMatch(/\bfeat\b|\bfix\b|Onboarding|Backlog|Getting started\./u)
     expect(within(section).queryAllByText('New')).toEqual([])
     // The heading no longer carries the size of the history ("What's new 50").
     expect(within(section).getByRole('heading', { name: "What's new" }).parentElement?.textContent).not.toMatch(/\d/u)
-    fireEvent.click(within(section).getByRole('button', { name: 'Show all 3 changes' }))
-    expect(summaries()).toEqual(['Show what is new', 'Keep the order', 'Walk a feature'])
-    expect(within(changes).getAllByText('Fix')).toHaveLength(1)
-    fireEvent.click(within(section).getByRole('button', { name: 'Show features only' }))
-    expect(summaries()).toEqual(['Show what is new', 'Walk a feature'])
+    // Round ten: no expander dumps every commit subject ("Show all 50 changes"); fixes are said as a count.
+    expect(within(section).queryByRole('button', { name: /^Show all/u })).toBeNull()
+    expect(within(section).getByText('Also 1 fix.')).toBeTruthy()
+    expect(section.textContent).not.toContain('descriptors')
   })
 
   it('shows at most five features, in a reserved chip column, with no ISO date', async () => {
@@ -97,7 +100,9 @@ describe('WhatsNewSection', () => {
       expect(line.firstElementChild?.getAttribute('data-whats-new-chip')).toBe('')
       expect(line.querySelector('time')?.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/u)
     }
-    expect(within(section).getByRole('button', { name: 'Show all 9 changes' })).toBeTruthy()
+    fireEvent.click(within(section).getByRole('button', { name: 'Show 4 more features' }))
+    expect(within(section).getByRole('list', { name: 'Changes' }).querySelectorAll('li')).toHaveLength(9)
+    fireEvent.click(within(section).getByRole('button', { name: 'Show fewer' }))
     // With no chip on any line there is no column to reserve, and no empty indent.
     fireEvent.click(within(section).getByRole('button', { name: 'Mark as seen' }))
     expect(section.querySelectorAll('[data-whats-new-chip]')).toHaveLength(0)
@@ -107,10 +112,8 @@ describe('WhatsNewSection', () => {
     mount(ready, '2026-11-09T12:00:00.000Z')
     const section = await screen.findByRole('region', { name: /What's new/u })
     expect(within(section).getByText('2 new')).toBeTruthy()
-    // The new feature shows at once; the new fix says so under Show all.
+    // The new feature shows at once; the new fix is in the count, not a line.
     expect(within(section).getAllByText('New')).toHaveLength(1)
-    fireEvent.click(within(section).getByRole('button', { name: 'Show all 3 changes' }))
-    expect(within(section).getAllByText('New fix')).toHaveLength(1)
     fireEvent.click(within(section).getByRole('button', { name: 'Mark as seen' }))
     expect(within(section).queryAllByText(/^New/u)).toEqual([])
     expect(within(section).queryByRole('button', { name: 'Mark as seen' })).toBeNull()

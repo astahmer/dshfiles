@@ -225,7 +225,7 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
         const plugins = (entries: readonly WhatsNewEntry[]) =>
           [...new Set(entries.map(entry => entry.plugin))].flatMap(name => {
             const plugin = pluginInfo.get(name)
-            return plugin === undefined ? [] : [{ name, description: plugin.description, features: plugin.features }]
+            return plugin === undefined ? [] : [{ name, description: plugin.description, features: plugin.features, ui: plugin.ui }]
           })
 
         const read = (request: WhatsNewInput): Effect.Effect<WhatsNew> =>

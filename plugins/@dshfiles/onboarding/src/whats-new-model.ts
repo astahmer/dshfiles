@@ -47,7 +47,13 @@ export const upstreamSchema = Schema.Struct({
 
 export type Upstream = typeof upstreamSchema.Type
 
-export const whatsNewPluginSchema = Schema.Struct({ name: Schema.String, description: Schema.String, features: Schema.Number })
+export const whatsNewPluginSchema = Schema.Struct({
+  name: Schema.String,
+  description: Schema.String,
+  features: Schema.Number,
+  /** The plugin has UI a user can find; a Host that predates this field sends none, read as true. */
+  ui: Schema.optional(Schema.Boolean),
+})
 
 export type WhatsNewPlugin = typeof whatsNewPluginSchema.Type
 
@@ -200,9 +206,29 @@ const windowOf = (input: { readonly value: WhatsNewReady; readonly lastSeen: str
 /** What the section leads with: what was added or changed for a user. Fixes stay one click away, under Show all. */
 const FEATURED = 5
 
-/** The changes a user came for, newest first: features and breaking changes, never a list of repairs. */
-const featured = <Entry extends WhatsNewEntry>(entries: readonly Entry[]): readonly Entry[] =>
-  entries.filter(entry => entry.kind === 'feat' || entry.breaking).slice(0, FEATURED)
+/**
+ * The changes a user came for, newest first: features and breaking changes of plugins with UI a user can find. Fixes
+ * are counted, never listed, and a Host-only plugin's feature ("Hold a delegation while the host is out of
+ * descriptors") is plumbing, not news. Round ten found the section still listing every commit subject behind "Show
+ * all 50 changes": that expander now shows only the remaining features.
+ */
+const features = <Entry extends WhatsNewEntry>(entries: readonly Entry[], plugins: readonly WhatsNewPlugin[] = []): readonly Entry[] => {
+  const hostOnly = new Set(plugins.flatMap(plugin => (plugin.ui === false ? [plugin.name] : [])))
+  const seen = new Set<string>()
+  return entries.filter(entry => {
+    if (!(entry.kind === 'feat' || entry.breaking) || hostOnly.has(entry.plugin)) return false
+    // One commit that scopes two plugins is one feature to a reader.
+    if (seen.has(entry.commit)) return false
+    seen.add(entry.commit)
+    return true
+  })
+}
+
+const featured = <Entry extends WhatsNewEntry>(entries: readonly Entry[], plugins: readonly WhatsNewPlugin[] = []): readonly Entry[] =>
+  features(entries, plugins).slice(0, FEATURED)
+
+/** How many fixes the window holds: said as a count beside the features, never as a list of repairs. */
+const fixCount = (entries: readonly WhatsNewEntry[]): number => new Set(entries.flatMap(entry => (entry.kind === 'fix' && !entry.breaking ? [entry.commit] : []))).size
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const startOfDay = (instant: Date): number => new Date(instant.getFullYear(), instant.getMonth(), instant.getDate()).getTime()
@@ -256,6 +282,8 @@ export class WhatsNewModel {
   static readonly select = select
   static readonly window = windowOf
   static readonly featured = featured
+  static readonly features = features
+  static readonly fixCount = fixCount
   static readonly dateLabel = dateLabel
   static readonly sentence = sentence
   static readonly render = render

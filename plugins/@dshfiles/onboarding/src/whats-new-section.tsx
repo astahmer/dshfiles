@@ -143,10 +143,13 @@ export const WhatsNewSection = (props: WhatsNewSectionProps): ReactNode => {
   const view = WhatsNewModel.window({ value, lastSeen: props.lastSeen })
   const newest = view.newest
   const unseen = newest !== null && (props.lastSeen === null || view.newCount > 0)
-  // What was added leads, five at most; every change, fixes included, is one click away.
-  const featured = WhatsNewModel.featured(view.entries)
-  const shown = expanded ? view.entries : featured
-  const hidden = view.entries.length - featured.length
+  // What was added leads, five at most; the remaining features are one click away. Fixes are a count, never a list
+  // of commit subjects, and a Host-only plugin's change is not news to a user.
+  const features = WhatsNewModel.features(view.entries, value.plugins)
+  const featured = WhatsNewModel.featured(view.entries, value.plugins)
+  const shown = expanded ? features : featured
+  const hidden = features.length - featured.length
+  const fixes = WhatsNewModel.fixCount(view.entries)
   const chipColumn = shown.some(entry => chipOf(entry, entry.isNew) !== null)
 
   return (
@@ -173,11 +176,18 @@ export const WhatsNewSection = (props: WhatsNewSectionProps): ReactNode => {
           ))}
         </ul>
       )}
-      {hidden > 0 ? (
-        <div>
-          <Button aria-expanded={expanded} onClick={() => setExpanded(!expanded)} size="sm" variant="ghost">
-            {expanded ? 'Show features only' : `Show all ${String(view.entries.length)} changes`}
-          </Button>
+      {hidden > 0 || (fixes > 0 && shown.length > 0) ? (
+        <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-x-3">
+          {hidden > 0 ? (
+            <Button aria-expanded={expanded} onClick={() => setExpanded(!expanded)} size="sm" variant="ghost">
+              {expanded ? 'Show fewer' : `Show ${String(hidden)} more ${hidden === 1 ? 'feature' : 'features'}`}
+            </Button>
+          ) : null}
+          {fixes > 0 && shown.length > 0 ? (
+            <span className="dshx:text-xs dshx:text-muted-foreground" data-whats-new-fixes="">
+              {fixes === 1 ? 'Also 1 fix.' : `Also ${String(fixes)} fixes.`}
+            </span>
+          ) : null}
         </div>
       ) : null}
       {value.upstream
