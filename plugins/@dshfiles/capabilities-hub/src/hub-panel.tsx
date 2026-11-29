@@ -27,8 +27,16 @@ export interface CapabilitiesHubPanelProps {
 const ICONS = { skills: SparklesIcon, mcp: ServerIcon, plugins: PuzzleIcon } as const satisfies Record<HubSectionId, typeof SparklesIcon>
 const GROUP_LABEL = { project: 'project', user: 'your home', plugin: 'plugins', other: 'other' } as const satisfies Record<SkillGroup, string>
 
-const Status = (props: { readonly loading: boolean; readonly error: unknown; readonly ownerName: string; readonly children: ReactNode }): ReactNode => {
-  if (props.loading) return <span className="dshx:text-xs dshx:text-muted-foreground">Counting…</span>
+/**
+ * A section's count line. Unknown is not empty (DESIGN.md › Connection, loading and errors): until its list has loaded
+ * the line says Counting…, never a 0 from an absent list; `children` is only called with the loaded list.
+ */
+const Status = <Data,>(props: {
+  readonly data: Data | undefined
+  readonly error: unknown
+  readonly ownerName: string
+  readonly children: (data: Data) => ReactNode
+}): ReactNode => {
   if (props.error !== null && props.error !== undefined)
     return (
       <span className="dshx:text-xs dshx:text-muted-foreground">
@@ -37,7 +45,8 @@ const Status = (props: { readonly loading: boolean; readonly error: unknown; rea
           : 'Could not read the count. Open the manager to see it.'}
       </span>
     )
-  return <span className="dshx:text-xs dshx:text-muted-foreground">{props.children}</span>
+  if (props.data === undefined) return <span className="dshx:text-xs dshx:text-muted-foreground">Counting…</span>
+  return <span className="dshx:text-xs dshx:text-muted-foreground">{props.children(props.data)}</span>
 }
 
 const SectionCard = (props: {
@@ -118,6 +127,11 @@ const SkillsShBlock = (): ReactNode => {
   )
 }
 
+const skillLine = (list: readonly Parameters<typeof CapabilitiesHub.skillCounts>[0][number][]): string =>
+  `${String(list.length)} installed: ${CapabilitiesHub.skillCounts(list)
+    .map(count => `${String(count.count)} ${GROUP_LABEL[count.group]}`)
+    .join(', ')}`
+
 export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNode => {
   const registry = useApi(dshxRegistryApi)
   const mcp = useApi(mcpServersApi)
@@ -140,9 +154,6 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
   })
   const parts = useQuery({ queryKey: [...QUERY_ROOT, 'parts'], queryFn: props.countParts, retry: false })
 
-  const skillCounts = CapabilitiesHub.skillCounts(skills.data ?? [])
-  const skillTotal = skills.data?.length ?? 0
-  const enabledServers = (servers.data ?? []).filter(server => server.enabled).length
   const open = (section: HubSection) => () => props.openPanel(section.manager.panelId)
 
   return (
@@ -167,10 +178,8 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
                   onOpen={open(section)}
                   section={section}
                   status={
-                    <Status error={skills.error} loading={skills.isPending} ownerName="the skill registry">
-                      {skillTotal === 0
-                        ? 'No skills found for the current folder.'
-                        : `${String(skillTotal)} installed: ${skillCounts.map(count => `${String(count.count)} ${GROUP_LABEL[count.group]}`).join(', ')}`}
+                    <Status data={skills.data} error={skills.error} ownerName="the skill registry">
+                      {list => (list.length === 0 ? 'No skills found for the current folder.' : skillLine(list))}
                     </Status>
                   }
                 >
@@ -185,8 +194,8 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
                   onOpen={open(section)}
                   section={section}
                   status={
-                    <Status error={servers.error} loading={servers.isPending} ownerName="the MCP servers plugin">
-                      {`${String(servers.data?.length ?? 0)} configured, ${String(enabledServers)} enabled`}
+                    <Status data={servers.data} error={servers.error} ownerName="the MCP servers plugin">
+                      {list => `${String(list.length)} configured, ${String(list.filter(server => server.enabled).length)} enabled`}
                     </Status>
                   }
                 />
@@ -198,12 +207,16 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
                 onOpen={open(section)}
                 section={section}
                 status={
-                  <Status error={plugins.error} loading={plugins.isPending} ownerName="the plugin inventory">
-                    {plugins.data === undefined ? null : pluginCountLabel(plugins.data)}
-                    {parts.data === undefined ? null : (
-                      <span className="dshx:text-muted-foreground" data-hub-parts="">
-                        {` · ${pluginCountLabel({ ...parts.data, unit: 'parts' })}`}
-                      </span>
+                  <Status data={plugins.data} error={plugins.error} ownerName="the plugin inventory">
+                    {count => (
+                      <>
+                        {pluginCountLabel(count)}
+                        {parts.data === undefined ? null : (
+                          <span className="dshx:text-muted-foreground" data-hub-parts="">
+                            {` · ${pluginCountLabel({ ...parts.data, unit: 'parts' })}`}
+                          </span>
+                        )}
+                      </>
                     )}
                   </Status>
                 }

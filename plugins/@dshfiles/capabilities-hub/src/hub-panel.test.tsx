@@ -118,4 +118,16 @@ describe('CapabilitiesHubPanel', () => {
     expect(within(skills).getByRole('button', { name: 'Open Agent toolkit' }).hasAttribute('disabled')).toBe(true)
     expect(within(skills).getByText(/Add @dshfiles\/agent-toolkit to the profile and restart DSH/u)).toBeTruthy()
   })
+
+  it('shows no count while a list is still loading, never a 0 from a list that has not arrived (10b)', async () => {
+    mocks.registryList.mockImplementationOnce(() => new Promise(() => undefined))
+    mocks.mcpList.mockImplementationOnce(() => new Promise(() => undefined))
+    renderPanel()
+    const skills = await screen.findByRole('region', { name: 'Skills' })
+    const servers = screen.getByRole('region', { name: 'MCP servers' })
+    expect(within(skills).getByText('Counting…')).toBeTruthy()
+    expect(within(servers).getByText('Counting…')).toBeTruthy()
+    expect(servers.textContent).not.toContain('0 configured')
+    expect(skills.textContent).not.toContain('No skills found')
+  })
 })
