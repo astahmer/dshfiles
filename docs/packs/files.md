@@ -13,6 +13,7 @@ Pack id `files`. Back to [all packs](README.md).
 3. [`@dshfiles/thread-share`](../../plugins/@dshfiles/thread-share/README.md) — Share one DSH thread as a read-only live or snapshot page behind an unguessable link, optionally passphrase-protected, with expiry, revoke and view counts; plus a self-contained HTML export and an opt-in, time-bounded Tailscale Funnel / cloudflared publish helper.
 4. [`@dshfiles/thread-transfer`](../../plugins/@dshfiles/thread-transfer/README.md) — Export a thread to a portable .dshthread bundle (messages, tool calls, attachments, title, model) and import one as a new thread on another machine.
 5. [`@dshfiles/conversation-cleanup`](../../plugins/@dshfiles/conversation-cleanup/README.md) — Preview and permanently purge cold settled or archived local conversations under their native write locks.
+6. [`@dshfiles/open-in-ide`](../../plugins/@dshfiles/open-in-ide/README.md) — Open a thread's folder (its thread workspace when it moved into one) in Rider or another macOS IDE, from a header button, the command palette or an agent tool.
 
 ## Prerequisites
 
@@ -24,7 +25,7 @@ None.
 
 ## Features
 
-From the onboarding feature catalog: 14 features, the 0 curated ones first.
+From the onboarding feature catalog: 15 features, the 0 curated ones first.
 
 ### More
 
@@ -42,6 +43,7 @@ From the onboarding feature catalog: 14 features, the 0 curated ones first.
 12. **Export a thread to a file** (`thread-transfer`, threads) — Export a thread with its messages, tool calls and attachments to one file you can import elsewhere.
 13. **Import a thread from a file** (`thread-transfer`) — Import an exported thread file as a new thread after a preview of what it holds.
 14. **Permanently clean up done or archived threads** (`conversation-cleanup`, settings) — Preview done or archived threads and permanently delete their logs after you confirm.
+15. **Open a thread's folder in the IDE** (`open-in-ide`) — A header button, a palette action and an agent tool open the folder a thread works in, in your IDE on the Mac that runs DSH.
 
 ## Enable it
 

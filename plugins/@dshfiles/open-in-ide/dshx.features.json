@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "open-thread-in-ide",
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "open-in-ide open",
+          "file": "tests/host.spec.ts",
+          "testName": "records an open-in-ide open span"
+        }
+      ],
+      "title": "Open a thread's folder in the IDE",
+      "summary": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory) in the configured macOS IDE, Rider by default, with `open -a`. An IDE that already shows the folder brings that window to the front.",
+      "surfaces": ["client", "host", "tool", "api", "settings"],
+      "surface": "command",
+      "destination": "none",
+      "currentSurface": "thread header utilities: Open in Rider; palette: Open in Rider",
+      "configuration": [
+        {
+          "key": "application",
+          "defaultValue": "Rider",
+          "constraints": "Application name or .app path as `open -a` takes it.",
+          "coveredBy": ["open-in-ide.open-working-directory", "open-in-ide.launch-failure"]
+        },
+        {
+          "key": "headerButton",
+          "defaultValue": "true",
+          "constraints": "Boolean; off hides the header button, the palette action and the tool stay.",
+          "choices": ["true", "false"],
+          "coveredBy": ["open-in-ide.open-working-directory"]
+        }
+      ],
+      "states": ["working-directory", "thread-workspace", "opening"],
+      "failureModes": [
+        "A folder that no longer exists is refused before anything launches, with the reason.",
+        "An application name `open -a` cannot find is reported with the setting to fix.",
+        "A Host on another machine than the browser opens the IDE on the Host's machine."
+      ],
+      "externalDependencies": [
+        {
+          "id": "macos-open",
+          "boundary": "`open -a <application> <folder>` spawned through the Launcher service on the Host.",
+          "deterministicFake": "tests/host.spec.ts replaces the Launcher layer with one that records each launch; the browser journey never presses the button."
+        }
+      ],
+      "onboarding": {
+        "prerequisites": ["project"],
+        "firstAction": "Open a thread and click Open in Rider in its header.",
+        "doneWhen": "Rider shows the thread's folder."
+      },
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "open-in-ide.header-journey",
+          "featureFile": "tooling/dshx/e2e/features/open-in-ide.feature"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.open-working-directory",
+          "file": "tests/host.spec.ts",
+          "testName": "opens the thread’s working directory in Rider when it did not move into a thread workspace"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.missing-folder",
+          "file": "tests/host.spec.ts",
+          "testName": "refuses a folder that does not exist, and a call with no folder at all, without launching anything"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.launch-failure",
+          "file": "tests/host.spec.ts",
+          "testName": "reports an application that does not open, with where to fix its name"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.labels",
+          "file": "tests/host.spec.ts",
+          "testName": "names the application from its name or its .app path, and says when it opened a thread workspace"
+        }
+      ]
+    }
+  ]
+}

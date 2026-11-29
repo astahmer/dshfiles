@@ -381,6 +381,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 9
     },
     {
+      "name": "open-in-ide",
+      "description": "Open a thread's folder (its thread workspace when it moved into one) in Rider or another macOS IDE, from a header button, the command palette or an agent tool.",
+      "ui": true,
+      "features": 1
+    },
+    {
       "name": "opencode-compat",
       "description": "Load OpenCode v2 server plugins in the DSH Host.",
       "ui": false,
@@ -21311,6 +21317,24 @@ export const FEATURE_CATALOG: FeatureCatalog = {
             ]
           }
         }
+      }
+    },
+    {
+      "key": "open-in-ide#open-thread-in-ide",
+      "plugin": "open-in-ide",
+      "id": "open-thread-in-ide",
+      "title": "Open a thread's folder in the IDE",
+      "summary": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory) in the configured macOS IDE, Rider by default, with `open -a`. An IDE that already shows th…",
+      "destination": "none",
+      "currentSurface": "thread header utilities: Open in Rider; palette: Open in Rider",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": {
+        "prerequisites": [
+          "project"
+        ],
+        "firstAction": "Open a thread and click Open in Rider in its header.",
+        "doneWhen": "Rider shows the thread's folder."
       }
     },
     {
