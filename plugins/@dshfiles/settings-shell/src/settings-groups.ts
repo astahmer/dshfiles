@@ -346,8 +346,9 @@ export const PAGE_LINKS: readonly PageLink[] = [
     order: 0,
     entry: ['plugin:dshfiles-multi-host'],
   },
-  { panelId: 'plugins', group: 'plugins', label: 'Installed plugins', description: 'Every loaded plugin, its version and its own page.', order: 1 },
-  { panelId: 'dshfiles-agents', group: 'agents', label: 'Agent definitions', description: 'Configured agents, their instructions and routes.', order: 0 },
+  // Each link is named exactly as the page it opens is titled (round ten R4): Plugins, and Agents (its Directory tab).
+  { panelId: 'plugins', group: 'plugins', label: 'Plugins', description: 'Every loaded plugin, its version and its own page.', order: 1 },
+  { panelId: 'dshfiles-agents', group: 'agents', label: 'Agents', description: 'Configured agents, their instructions and routes.', order: 0 },
 ]
 
 /**

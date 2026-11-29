@@ -315,7 +315,7 @@ describe('settings groups: the default profile', () => {
   it('keeps every group short enough to read at a glance', () => {
     expect(entriesOf('general')).toEqual(['General', 'Appearance', 'Keyboard shortcuts', 'Thread list', 'Layout', 'Composer', 'Transcript', 'Editor'])
     expect(entriesOf('models')).toEqual(['AI accounts', 'Models', 'Model picker', 'DeepSeek account'])
-    expect(entriesOf('agents')).toEqual(['Agent definitions', 'Agent presets', 'Subagents', 'Background jobs', 'Memory'])
+    expect(entriesOf('agents')).toEqual(['Agents', 'Agent presets', 'Subagents', 'Background jobs', 'Memory'])
     expect(entriesOf('tools')).toEqual(['MCP servers', 'MCP endpoint', 'Web search and fetch'])
     expect(entriesOf('projects')).toEqual([
       'Projects',
