@@ -5,6 +5,7 @@ export default defineConfig({
   modules: {
     'conversation-contract': 'src/conversation-contract.ts',
     'thread-views': 'src/thread-views.ts',
+    'thread-view-details': 'src/thread-view-details.ts',
     'composer-more': 'src/composer-more.ts',
     'composer-send': 'src/composer-send.ts',
     'agent-mention-tones': 'src/agent-mention-tones.ts',

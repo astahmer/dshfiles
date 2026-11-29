@@ -28,6 +28,10 @@
       "types": "./src/thread-views.ts",
       "default": "./dist/thread-views.js"
     },
+    "./thread-view-details": {
+      "types": "./src/thread-view-details.ts",
+      "default": "./dist/thread-view-details.js"
+    },
     "./composer-send": {
       "types": "./src/composer-send.ts",
       "default": "./dist/composer-send.js"

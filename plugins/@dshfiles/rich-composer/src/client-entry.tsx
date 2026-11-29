@@ -27,10 +27,19 @@ import { RpcFailure } from './rpc-failure.ts'
 import { StagedAccess } from './staged-access.ts'
 import { threadHeaderMenuOf } from './thread-header-menu.ts'
 import { ThreadViewsModel } from './thread-views.ts'
+import { ThreadViewFacets } from './thread-view-facets.tsx'
+import { ThreadViewDetails } from './thread-view-details.ts'
+import { TRAJECTORY_VIEW_ID } from './native/view-selection.ts'
+import { FootprintsIcon } from '@dshfiles/plugin-ui/icons'
 
 type ComposerControls = SettingsValue<typeof composerControlsSettings.schema>
 
 const HiddenPermissionSelector = (): null => null
+
+/** Trajectory's guide glyph: the agent's steps. */
+const TrajectoryGlyph = (props: { readonly size?: number | undefined; readonly className?: string | undefined }) => (
+  <FootprintsIcon aria-hidden size={props.size ?? 18} strokeWidth={1.7} {...(props.className === undefined ? {} : { className: props.className })} />
+)
 const HiddenPlanChip = (): null => null
 
 export default defineClient({
@@ -38,6 +47,15 @@ export default defineClient({
   inject: [...inject, 'sessionDrafts'],
   setup(ctx, _decorate, metadata) {
     metadata?.plugin?.provide(PhoneThreadMenu, createPhoneThreadMenu())
+    // What each thread view says in the New tab chooser and "Choose a view" (thread-view-details.ts); Trajectory is the
+    // native view this composer fork hosts, so it describes it here.
+    const viewDetails = metadata?.plugin?.list(ThreadViewDetails)
+    if (viewDetails !== undefined) ctx.effect(() => ThreadViewFacets.bindDetails(viewDetails), 'rich-composer: thread view details')
+    metadata?.plugin?.add(ThreadViewDetails, {
+      viewId: TRAJECTORY_VIEW_ID,
+      description: () => "Every step this thread's agent took, as a timeline.",
+      icon: TrajectoryGlyph,
+    })
     metadata?.plugin?.provide(ConversationScope, { Scope: PhoneMenuScope })
     apply(ctx)
     const preparers = metadata?.plugin?.list(ComposerSendPreparers)
