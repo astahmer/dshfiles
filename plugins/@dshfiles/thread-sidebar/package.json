@@ -154,6 +154,7 @@
     "@deepseek-ai/dsh-workspace": "catalog:",
     "@dshfiles/dshx": "workspace:*",
     "@effect/vitest": "catalog:",
+    "@maple-dev/effect-prop": "0.0.0",
     "@testing-library/react": "catalog:",
     "@types/node": "22.20.5",
     "@types/react": "catalog:",
