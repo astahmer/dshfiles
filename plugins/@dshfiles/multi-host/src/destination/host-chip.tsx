@@ -2,7 +2,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Command, CommandGroup, CommandItem, CommandList, CommandSeparator } from '@dshfiles/plugin-ui/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { CheckIcon, ChevronDownIcon, LaptopIcon, PlusIcon, SearchIcon, ServerIcon, SettingsIcon, SparklesIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronDownIcon, LaptopIcon, PlusIcon, SearchIcon, ServerIcon, SettingsIcon, SparklesIcon } from '@dshfiles/plugin-ui/icons'
 import { queryOptions, useQueries, useQuery } from '@dshfiles/plugin-ui/query'
 import { useState } from 'react'
 import type { HostSummary, RuntimeSummary } from '../api.js'
@@ -17,6 +17,7 @@ import { hostTargetLabel } from './host-target.js'
 import { InventoryPoll } from './inventory-poll.js'
 import { multiHostQueries, type MultiHostClient } from './queries.js'
 import { hostDestination, openHostsPage, setHostDestination } from './state.js'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 const chipClassName = 'dshx:h-7 dshx:gap-1.5 dshx:px-2 dshx:text-sm dshx:font-medium'
 
@@ -38,7 +39,7 @@ const HostMenuRow = (props: {
         </span>
       </span>
       <StatusDot tone={state.tone} />
-      {props.selected ? <CheckIcon className="dshx:size-3.5" /> : null}
+      <span className="dshx:flex dshx:size-4 dshx:shrink-0">{props.selected ? <MenuCheckGlyph /> : null}</span>
     </CommandItem>
   )
 }
@@ -173,7 +174,7 @@ export const HostChip = (props: { readonly api: MultiHostClient; readonly unavai
                 >
                   <LaptopIcon className="dshx:size-3.5" />
                   <span className="dshx:flex-1">Local</span>
-                  {destination.kind === 'local' ? <CheckIcon className="dshx:size-3.5" /> : null}
+                  <span className="dshx:flex dshx:size-4 dshx:shrink-0">{destination.kind === 'local' ? <MenuCheckGlyph /> : null}</span>
                 </CommandItem>
                 {pickable.map(runtime => (
                   <HostMenuRow
