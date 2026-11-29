@@ -1365,8 +1365,8 @@ export const DestinationShell = (props: DestinationShellProps): JSX.Element => {
 export const PHONE_TABS = ['threads', 'inbox', 'land', 'more'] as const
 /**
  * The current phone tab's seat (council round 13 B2): one neutral pill on every tab, the secondary ink at 14% (what
- * Inbox already drew), so the selection never changes colour between tabs. The glyph on it carries the tab's tone;
- * Inbox and More, the neutral destinations, draw ink. Tone glyphs keep 3:1 on it (list-colour-contrast.test.ts).
+ * Inbox already drew), so the selection never changes colour between tabs. The glyph on it is ink on every tab (round
+ * ten R10: Land's teal glyph made one tab's selection look different).
  */
 export const PHONE_TAB_PILL = 'dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-secondary)_14%,transparent)]'
 type PhoneTab = (typeof PHONE_TABS)[number]
@@ -1549,14 +1549,15 @@ const PhoneNavigation = (
   }
   const stageOwner = Destinations.owning(props.destinations, props.activePanelId)?.id
   /**
-   * The highlighted tab: with the list closed, an Inbox or Land page in the stage, or More for Settings and any other
-   * destination's page (council round 3 B6: you reached it through More); with it open, the shown destination.
+   * The highlighted tab: with the list closed, an Inbox or Land page in the stage, More for Settings and any other
+   * destination's page (council round 3 B6: you reached it through More), and Threads for New thread or a thread, whose
+   * Back says "‹ Threads" (round ten R10: no tab was lit there); with the list open, the shown destination.
    */
-  const currentTab = (): PhoneTab | null => {
+  const currentTab = (): PhoneTab => {
     if (!listOpen) {
       if (stageOwner === 'inbox' || stageOwner === 'land') return stageOwner
       const morePage = props.activePanelId === SETTINGS_PANEL_ID || (stageOwner !== undefined && stageOwner !== 'threads')
-      return morePage ? 'more' : null
+      return morePage ? 'more' : 'threads'
     }
     if (moreOpen || !TABBED_DESTINATIONS.includes(props.destination.id)) return 'more'
     return props.destination.id === 'inbox' ? 'inbox' : props.destination.id === 'land' ? 'land' : 'threads'
@@ -1577,9 +1578,17 @@ const PhoneNavigation = (
       if (!listOpen) toggleSidebar()
       return
     }
-    // A second tap on the open tab goes back to the stage.
+    // A tap on the current tab returns to its root and never leaves it (round ten R10: tapping Threads on the Threads list
+    // used to flip to the New thread behind it). Its list is the root; for a destination with one page, that page is.
     if (current === tab) {
-      toggleSidebar()
+      if (listOpen) return
+      const target = props.destinations.find(candidate => candidate.id === tab)
+      if (target === undefined || soleSection(target) !== undefined) return
+      moveStack('pop', true, () => {
+        props.setDestination(tab)
+        setMoreOpen(false)
+        props.record({ destination: tab, surface: 'tab-bar' })
+      })
       return
     }
     open(tab)
@@ -1933,10 +1942,14 @@ const PhoneNavigation = (
             // Back and title read at 17px (council round 4 B3); the title adds the weight.
             'dshx:h-11 dshx:w-full dshx:min-w-0 dshx:items-center dshx:text-[17px] dshx:leading-[22px]',
             // A thread's title starts 12px after the chevron's glyph: the 44px seat ends 12px past it, so no gap.
-            centred ? 'dshx:grid dshx:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] dshx:gap-1' : 'dshx:flex',
+            // Round ten R10: each side keeps 88px (a chevron and a short Back label), so a long title truncates instead of
+            // running into "‹ Knowledge"; a long Back label truncates too, 8px clear of the title. Both sides reserve the
+            // same width, so the title stays centred.
+            centred ? 'dshx:grid dshx:grid-cols-[minmax(5.5rem,1fr)_minmax(0,max-content)_minmax(5.5rem,1fr)] dshx:gap-2' : 'dshx:flex',
           )}
         >
-          <div className={centred ? 'dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-self-start' : 'dshx:contents'}>
+          {/* The side cells fill their column (no justify-self), so a Back wider than its column shrinks into it. */}
+          <div data-phone-bar-leading="" className={centred ? 'dshx:flex dshx:min-w-0 dshx:items-center' : 'dshx:contents'}>
           {pageBack === null ? null : (
             <button
               type="button"
@@ -1982,11 +1995,11 @@ const PhoneNavigation = (
               aria-label={`Back to ${parentBack?.title ?? bar.back.label}`}
               onClick={parentBack === null ? back : backToParent}
               className={cn(
-                'dshx:relative dshx:flex dshx:h-11 dshx:shrink-0 dshx:items-center dshx:gap-0.5 dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent',
+                'dshx:relative dshx:flex dshx:h-11 dshx:items-center dshx:gap-0.5 dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent',
                 // The chevron sits in the leading seat (council round 17 B2.2), centred where the Threads and Inbox bars
                 // centre their gauge. On a thread the chevron alone goes back, as in other chat apps; a page's Back names
                 // where it goes after it.
-                bar.thread ? 'dshx:w-11 dshx:justify-center' : 'dshx:min-w-11 dshx:max-w-full dshx:pr-2 dshx:pl-3',
+                bar.thread ? 'dshx:w-11 dshx:shrink-0 dshx:justify-center' : 'dshx:min-w-11 dshx:max-w-full dshx:shrink dshx:pr-2 dshx:pl-3',
               )}
             >
               <ChevronLeftIcon className="dshx:size-5 dshx:shrink-0" aria-hidden="true" />
@@ -2060,7 +2073,7 @@ const PhoneNavigation = (
               {stageBar.title}
             </h1>
           )}
-          <div className={centred ? 'dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-self-end' : 'dshx:contents'}>
+          <div className={centred ? 'dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-end' : 'dshx:contents'}>
           {showNew && !drawer ? (
             <button
               type="button"
@@ -2137,20 +2150,17 @@ const PhoneNavigation = (
               onClick={() => select(tab)}
               className={cn(
                 'dshx:flex dshx:h-14 dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:items-center dshx:justify-center dshx:gap-0.5 dshx:text-(--dsw-alias-label-tertiary) dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:focus-visible:ring-inset dshx:active:text-foreground',
-                // Colour on the current tab only (council round 12 B3, reversing round nine B3): a tinted glyph reads as
-                // "selected" on a phone, so the others rest in tertiary ink. The current glyph takes its destination's tone
-                // on one neutral pill (round 13 B2), with an ink label at 600; Inbox and More draw ink. The
-                // desktop rail keeps its always-toned glyphs: a launcher, not a tab bar.
-                NAV_TONE[tab === 'more' ? 'settings' : tab],
+                // One current style on every tab (round ten R10, after council round 12 B3 and round 13 B2): an ink glyph
+                // on one neutral pill and an ink label at 600; the others rest in tertiary ink. Land's teal and Threads'
+                // blue made the selection change colour between tabs. The desktop rail keeps its always-toned glyphs: a
+                // launcher, not a tab bar.
                 current === tab && 'dshx:text-foreground',
               )}
             >
               <span
                 className={cn(
                   'dshx:inline-flex dshx:h-7 dshx:w-11 dshx:items-center dshx:justify-center dshx:rounded-full',
-                  current === tab
-                    ? cn(PHONE_TAB_PILL, tab === 'inbox' || tab === 'more' ? 'dshx:text-foreground' : 'dshx:text-nav-tone')
-                    : 'dshx:text-(--dsw-alias-label-tertiary)',
+                  current === tab ? cn(PHONE_TAB_PILL, 'dshx:text-foreground') : 'dshx:text-(--dsw-alias-label-tertiary)',
                 )}
                 aria-hidden="true"
                 data-phone-tab-seat=""

@@ -680,13 +680,12 @@ describe('DestinationShell', () => {
     expect(document.documentElement.hasAttribute('data-shell-phone-nav')).toBe(false)
   })
 
-  it('on a phone, lights the current tab with its tone tile and a 600 label, and More while Settings shows (council round 3 B6)', () => {
+  it('on a phone, lights the current tab with one ink style and a 600 label, and More while Settings shows (council round 3 B6, round ten R10)', () => {
     setPhone(true)
     renderShell({ collapsed: true, activePanelId: 'dshfiles-settings' })
     const bar = screen.getByRole('navigation', { name: 'Destinations' })
     const more = within(bar).getByRole('button', { name: 'More' })
     expect(more.getAttribute('aria-current')).toBe('page')
-    expect(more.className).toContain('dshx:nav-tone-settings')
     expect(more.querySelector('[data-phone-tab-seat]')?.className).toContain(PHONE_TAB_PILL)
     expect(within(more).getByText('More').className).toContain('dshx:font-semibold')
     const threads = within(bar).getByRole('button', { name: 'Threads' })
@@ -702,10 +701,9 @@ describe('DestinationShell', () => {
         expect(seat).toContain('dshx:text-(--dsw-alias-label-tertiary)')
       }
     }
-    expect(threads.className).toContain('dshx:nav-tone-threads')
     cleanup()
-    // One neutral selected pill on every current tab (council round 13 B2): the tone's own tile read blue on Threads and
-    // grey on Inbox. The glyph carries the tone; Inbox and More, the neutral destinations, draw ink.
+    // One neutral selected pill and an ink glyph on every current tab (council round 13 B2, round ten R10): Land's teal
+    // and Threads' blue glyphs made the selection change colour between tabs.
     const inboxPanels = [...panels, { id: 'attention-inbox', label: 'Activity Timeline: Inbox', order: 1 }]
     for (const destination of ['threads', 'inbox', 'more'] as const) {
       localStorage.clear()
@@ -717,12 +715,46 @@ describe('DestinationShell', () => {
       const seat = tab.querySelector('[data-phone-tab-seat]')?.className ?? ''
       expect(seat, destination).toContain(PHONE_TAB_PILL)
       expect(seat, destination).not.toContain('dshx:bg-nav-tile')
-      expect(seat, destination).toContain(destination === 'threads' ? 'dshx:text-nav-tone' : 'dshx:text-foreground')
+      expect(seat, destination).toContain('dshx:text-foreground')
+      expect(seat, destination).not.toContain('dshx:text-nav-tone')
       cleanup()
     }
     // Another destination's page reached through More keeps More lit too.
     renderShell({ collapsed: true, activePanelId: 'dshfiles-usage' })
     expect(within(screen.getByRole('navigation', { name: 'Destinations' })).getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('on a phone, lights Threads under New thread and keeps a tap on the current tab on its root (round ten R10)', () => {
+    setPhone(true)
+    // The Threads list is open: tapping Threads again used to flip to the New thread stage behind it.
+    const onList = renderShell({ collapsed: false })
+    const bar = (): HTMLElement => screen.getByRole('navigation', { name: 'Destinations' })
+    expect(within(bar()).getByRole('button', { name: 'Threads' }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Threads' }))
+    expect(onList.toggleSidebar).not.toHaveBeenCalled()
+    cleanup()
+    // New thread on the stage, whose Back says ‹ Threads: Threads is the lit tab, and a tap returns to its list.
+    const onStage = renderShell({ collapsed: true })
+    expect(within(bar()).getByRole('button', { name: 'Threads' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('button', { name: 'Back to Threads' })).toBeDefined()
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Threads' }))
+    expect(onStage.toggleSidebar).toHaveBeenCalledTimes(1)
+  })
+
+  it('on a phone, keeps 88px for Back on each side of a centred title, which truncates (round ten R10)', () => {
+    setPhone(true)
+    renderShell({ collapsed: true, activePanelId: 'dshfiles-usage' })
+    const layout = document.querySelector<HTMLElement>('[data-phone-bar-layout]')
+    expect(layout?.getAttribute('data-phone-bar-layout')).toBe('centred')
+    // "‹ Knowledge" ran into "Agent CLI threads": the title's column took the row. Checked in WebKit at 390px: the title
+    // truncates, Back keeps ≥ 88px and ends 8px before the title.
+    expect(layout?.className).toContain('dshx:grid-cols-[minmax(5.5rem,1fr)_minmax(0,max-content)_minmax(5.5rem,1fr)]')
+    const leading = document.querySelector<HTMLElement>('[data-phone-bar-leading]')
+    expect(leading?.className).not.toContain('justify-self')
+    const back = document.querySelector<HTMLElement>('[data-phone-back]')
+    expect(back?.className).toContain('dshx:shrink')
+    expect(back?.className).not.toContain('dshx:shrink-0')
+    expect(document.querySelector('[data-phone-title]')?.className).toContain('dshx:truncate')
   })
 
   it('on a phone, puts the status button in the Threads bar\'s leading seat, New thread trailing, and none without frame-layout (council round 3 B6, round 6 B1)', () => {
