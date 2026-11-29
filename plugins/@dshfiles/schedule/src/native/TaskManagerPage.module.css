@@ -488,7 +488,7 @@
   flex-direction: column;
   padding: 24px 20px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-md);
   text-align: center;
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
