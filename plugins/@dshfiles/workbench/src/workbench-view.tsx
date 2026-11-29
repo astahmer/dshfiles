@@ -336,14 +336,16 @@ export const WorkbenchView = (props: WorkbenchViewProps): JSX.Element => {
 
   useLayoutEffect(() => {
     // The retained API stays empty after auto-close. A manual reopen restores the
-    // view it last showed, unless another pane holds it now; with none it needs a
-    // chooser. An explicit resource admission already populated it first.
+    // view it last showed, unless another pane holds it now or its owner withdrew
+    // it (a closed native Terminal); with none it needs a chooser. An explicit
+    // resource admission already populated it first.
     if (api === null || region !== 'right' || props.visible === false || api.panels.length > 0) return
     const last = lastRightView.current
-    if (last === undefined || workbenchRegions().holds(last.id)) NewViewTabs.openPlaceholder(api)
+    if (last === undefined || workbenchRegions().holds(last.id) || registry.get(NewViewTabs.sourceId(last.params, last.id)) === undefined)
+      NewViewTabs.openPlaceholder(api)
     else if (last.params === undefined) api.addPanel({ id: last.id, title: last.title, component: WORKBENCH_COMPONENT })
     else api.addPanel({ id: last.id, title: last.title, component: WORKBENCH_COMPONENT, params: last.params })
-  }, [api, region, props.visible])
+  }, [api, region, props.visible, registry])
 
   // Admission is checked before native mutation too, not only after a drop.
   useEffect(() => {

@@ -583,6 +583,32 @@ describe('WorkbenchView', () => {
     expect(NewViewTabs.isChooser(api.panels[0]!.id)).toBe(true)
   })
 
+  it('reopens on a usable chooser, not an unavailable panel, after the owner closes the only native Terminal', async () => {
+    const { api, registry, onClose, setVisible } = renderRightWorkbench()
+    const terminal = createWorkbenchTerminalSource({ openPage: () => false, close: () => undefined }, registry)
+    registry.register(terminal.definition)
+    await flushLayoutChange()
+    act(() => api.panels[0]?.api.close())
+    const withdraw = registry.register({ id: 'terminal/session-a/1', title: 'Terminal', component: DraftPanel, hiddenFromAdd: true })
+    act(() => api.addPanel({ id: 'terminal/session-a/1', title: 'Terminal', component: WORKBENCH_COMPONENT }))
+    await flushLayoutChange()
+    expect(api.panels.map(panel => panel.id)).toEqual(['terminal/session-a/1'])
+    // The owner's close order (workbench client `release`): close the occurrence, then withdraw its registration.
+    act(() => {
+      api.getPanel('terminal/session-a/1')?.api.close()
+      withdraw()
+    })
+    await flushLayoutChange()
+    expect(onClose).toHaveBeenCalled()
+    setVisible(false)
+    setVisible(true)
+    await flushLayoutChange()
+    expect(api.panels).toHaveLength(1)
+    expect(NewViewTabs.isChooser(api.panels[0]!.id)).toBe(true)
+    expect(screen.queryByText(/missingPanel/u)).toBeNull()
+    expect(screen.getByText('Terminal', { selector: 'button span' })).toBeDefined()
+  })
+
   it('keeps the right pane open after a partial close and closes its final chooser too', async () => {
     const { api, onClose } = renderRightWorkbench('a', 'b')
     act(() => api.getPanel('a')?.api.close())
