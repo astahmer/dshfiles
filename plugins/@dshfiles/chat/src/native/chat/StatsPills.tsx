@@ -6,7 +6,7 @@
 
 import { DatabaseIcon, GaugeIcon } from '@dshfiles/plugin-ui/icons'
 import { formatDurationMs } from '@dshfiles/plugin-ui/lib/format-duration'
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -21,6 +21,7 @@ import { countsText } from './stats-counts.ts'
 import { assistantStepReading } from '../contract/turn-metrics.ts'
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.ts'
 import { useStatDialog } from './stat-dialog.ts'
+import { aboveComposerCard } from './stat-dialog-placement.ts'
 import type { SessionUsageCostPlacement } from '../../session-usage-cost.ts'
 import css from './StatsPills.module.css'
 import dialogCss from './stat-dialog.module.css'
@@ -193,6 +194,20 @@ function DialogPill({ stat, icon, label, text, title, titleValue, children }: Pi
   children: ReactNode
 }) {
   const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()
+  // Above the composer card, not above the pill: the pill sits under the card, and a panel above it covered the model
+  // chip and Send (unslop round ten).
+  const [bottom, setBottom] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    if (!open) return
+    const place = (): void => {
+      setBottom(aboveComposerCard(rootRef.current, window.innerHeight))
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('resize', place)
+    }
+  }, [open, rootRef])
   return (
     <span ref={rootRef} style={{ anchorName }} className={css.anchor} data-composer-stat={stat}>
       {/* The open dialog already shows every figure; a tooltip would cover it. */}
@@ -215,7 +230,7 @@ function DialogPill({ stat, icon, label, text, title, titleValue, children }: Pi
           className={dialogCss.panel}
           role="dialog"
           aria-label={title}
-          style={{ positionAnchor: anchorName }}
+          style={bottom === null ? { positionAnchor: anchorName } : { positionAnchor: anchorName, bottom: `${String(bottom)}px` }}
         >
           <div className={dialogCss.title}>
             <span className={dialogCss.titleLabel}>
@@ -242,7 +257,8 @@ export const ActivityPill = memo(function ActivityPill({ useChat, useProjection,
   const stats = useSessionStats(useChat, useProjection)
   // Composer follow-up b:gyk7: the speed is a live reading, shown only while an answer streams; the dialog keeps it.
   const streaming = useChat(s => s.legacy.partial !== null)
-  const sessionSpeed = stats.decodeMs > 0 ? decodeSpeed(stats, t) : null
+  // A turn that only ran tools streamed no tokens: no speed rather than "0 tok/s" (unslop round ten).
+  const sessionSpeed = stats.decodeMs > 0 && stats.decodeTokens > 0 ? decodeSpeed(stats, t) : null
   const speed = streaming ? sessionSpeed : null
   const icon = <GaugeIcon size={14} strokeWidth={1.5} />
   if (mode === 'compact') return speed === null ? null : <PlainPill stat="activity" icon={icon} {...reading(speed, null)} />
@@ -253,8 +269,8 @@ export const ActivityPill = memo(function ActivityPill({ useChat, useProjection,
   // stays a plain reading instead of a button opening an empty dialog.
   if (stats.llmMs <= 0 && stats.toolMs <= 0 && stats.ttftSteps <= 0 && sessionSpeed === null) return <PlainPill {...content} />
   return (
-    // The counts head the dialog, so a cut-off reading stays complete once the dialog opens.
-    <DialogPill {...content} title={t('stats.dialog.title')} titleValue={counts}>
+    // The pill already reads the counts; the dialog does not repeat them in its heading (unslop round ten).
+    <DialogPill {...content} title={t('stats.dialog.title')}>
       <dl className={dialogCss.details} data-session-stats-details>
         {stats.llmMs > 0 && (
           <>
