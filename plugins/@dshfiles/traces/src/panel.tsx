@@ -24,7 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dshfiles/plugin-ui/co
 import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { TooltipProvider } from '@dshfiles/plugin-ui/components/ui/tooltip'
 import { useDebouncedValue } from '@dshfiles/plugin-ui/hooks/debounced-value'
-import { ArrowLeftIcon, ChevronDownIcon, CopyIcon, RefreshCwIcon, ScrollTextIcon, Trash2Icon } from '@dshfiles/plugin-ui/icons'
+import { ArrowLeftIcon, ChartGanttIcon, ChevronDownIcon, CopyIcon, RefreshCwIcon, ScrollTextIcon, Trash2Icon } from '@dshfiles/plugin-ui/icons'
 import { errorMessage, keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import { useMemo, useState } from 'react'
 import { FiringAlertsBanner, FiringAlertsCount } from './alerts/alert-badges.js'
@@ -139,7 +139,10 @@ export const TracesPanel = (props: {
     <TooltipProvider>
       <Page
         scroll
+        width="wide"
         heading={t('title')}
+        mark={<ChartGanttIcon />}
+        markTone="observe"
         description={t('subtitle')}
         meta={
           status === undefined ? undefined : (
