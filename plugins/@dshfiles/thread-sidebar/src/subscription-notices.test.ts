@@ -45,11 +45,17 @@ type TestEventData =
     }
   | {
       readonly turn?: number
-      readonly reason?: { readonly kind: string }
+      readonly reason?: { readonly kind: string; readonly error?: { readonly message: string; readonly code?: string } }
       readonly step?: number
       readonly callId?: string
       readonly name?: string
       readonly arguments?: string
+    }
+  | {
+      readonly kind: 'goal/change'
+      readonly version: 1
+      readonly operation: string
+      readonly goal: { readonly objective: string; readonly phase: string; readonly blockedReason?: { readonly code: string; readonly message: string } }
     }
   | Readonly<Record<string, never>>
 
@@ -598,6 +604,74 @@ describe('thread subscription notices', () => {
         const sent = yield* Ref.get(delivered)
         expect(sent).toHaveLength(1)
         expect(sent[0]?.text).toContain('status: input-needed')
+      }),
+    )
+
+    it.effect('a failed turn notice quotes the error that ended it, at every level that hears failures', () =>
+      Effect.gen(function* () {
+        for (const level of ['all', 'outcomes', 'stuck'] as const) {
+          const { store } = yield* fakeEdges([edge('watcher', 'target', level)])
+          const { notices, delivered } = yield* fakeNotices({ states })
+          const tracker = yield* makeSubscriptionNoticeTracker({ notices, subscriptions: store })
+          yield* tracker.observe(at('target', 'turn/start'))
+          yield* tracker.observe(
+            at('target', 'turn/end', {
+              turn: 1,
+              reason: { kind: 'error', error: { message: 'You have hit your ChatGPT usage limit (plus plan). Try again in ~228 min.', code: 'PI_AI_ERROR' } },
+            }),
+          )
+          const sent = yield* Ref.get(delivered)
+          expect(sent).toHaveLength(1)
+          expect(sent[0]?.text).toContain('status: failed')
+          expect(sent[0]?.text).toContain('error: You have hit your ChatGPT usage limit (plus plan). Try again in ~228 min.')
+        }
+      }),
+    )
+
+    const goalChange = (sessionId: string, operation: string, phase: string, blockedReason?: { readonly code: string; readonly message: string }) =>
+      at(sessionId, 'goal/change', {
+        kind: 'goal/change',
+        version: 1,
+        operation,
+        goal: blockedReason === undefined ? { objective: 'Ship the parser', phase } : { objective: 'Ship the parser', phase, blockedReason },
+      })
+
+    it.effect('a goal that completes or blocks reaches its subscribers with the goal and the reason; other goal changes do not', () =>
+      Effect.gen(function* () {
+        const run = (level: SubscriptionNoticeLevel, event: ReturnType<typeof goalChange>) =>
+          Effect.gen(function* () {
+            const { store } = yield* fakeEdges([edge('watcher', 'target', level)])
+            const { notices, delivered } = yield* fakeNotices({ states })
+            const tracker = yield* makeSubscriptionNoticeTracker({ notices, subscriptions: store })
+            yield* tracker.observe(event)
+            return (yield* Ref.get(delivered)).map(entry => entry.text)
+          })
+        const completed = yield* run('outcomes', goalChange('target', 'complete', 'complete'))
+        expect(completed).toHaveLength(1)
+        expect(completed[0]).toContain('“Fix the parser” (target) completed its goal.')
+        expect(completed[0]).toContain('status: goal-complete')
+        expect(completed[0]).toContain('goal: Ship the parser')
+        const blocked = yield* run('stuck', goalChange('target', 'block', 'blocked', { code: 'round-limit', message: 'the round budget ran out' }))
+        expect(blocked).toHaveLength(1)
+        expect(blocked[0]).toContain('status: goal-blocked')
+        expect(blocked[0]).toContain('blocked: the round budget ran out')
+        expect(yield* run('stuck', goalChange('target', 'complete', 'complete'))).toEqual([])
+        expect(yield* run('all', goalChange('target', 'edit', 'active'))).toEqual([])
+      }),
+    )
+
+    it.effect('a thread auto-settled reaches its subscribers with the trigger and how to unsettle it', () =>
+      Effect.gen(function* () {
+        const { store } = yield* fakeEdges([edge('watcher', 'target', 'stuck')])
+        const { notices, delivered } = yield* fakeNotices({ states })
+        const tracker = yield* makeSubscriptionNoticeTracker({ notices, subscriptions: store })
+        yield* tracker.settled({ sessionId: 'target', reason: 'idle for 120 min', source: 'idle' })
+        const sent = yield* Ref.get(delivered)
+        expect(sent.map(entry => entry.sessionId)).toEqual(['watcher'])
+        expect(sent[0]?.text).toContain('“Fix the parser” (target) was settled automatically.')
+        expect(sent[0]?.text).toContain('status: settled')
+        expect(sent[0]?.text).toContain('reason: idle (idle for 120 min)')
+        expect(sent[0]?.text).toContain('thread_unsettle { "sessionId": "target" }')
       }),
     )
 

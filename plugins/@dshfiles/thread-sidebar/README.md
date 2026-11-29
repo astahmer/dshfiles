@@ -526,6 +526,18 @@ subagent tree still works (a running turn, a pending answer or a running
 background job below it), plus every thread holding an active reminder. The same scan settles rebased threads once `rebasedThreadSettleDelay`
 passes, reading jj-integration's thread workspaces through its Host API.
 
+**A lead never loses a thread.** No trigger (idle, rebased, subagent or another
+plugin's request) settles a thread while it, or a thread under it, has an
+`active` goal, a last turn that ended with an error (a usage limit, a provider
+failure), revisions in its jj workspace not landed yet, or a pending question.
+The last scan lists each thread it kept with that reason (`kept <id>: its goal
+is still active`), and `requestSettle` reports it as the skip reason
+(`active-goal`, `failed-turn`, `unlanded`, `pending-question`). The failed-turn
+hold is read from this Host's own event stream, so a failure from before a
+restart is only covered by the goal and unlanded holds. Subscribers of a thread
+that is settled automatically get one notice with the trigger and the
+`thread_unsettle` call that brings it back.
+
 **Finished subagents settle on their own.** Independently of the idle switch, the
 same Host scan settles a subagent thread (one with a parent) that stayed idle for
 `subagentSettleHours` (24 by default, 0 turns it off) and stops every background

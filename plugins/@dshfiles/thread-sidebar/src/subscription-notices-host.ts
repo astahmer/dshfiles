@@ -3,6 +3,7 @@ import { Api, DshxPlugin, HostContext } from '@dshfiles/dshx/effect'
 import { createHostApiClient } from '@dshfiles/dshx/host'
 import { sessionsApi } from '@dshfiles/session-controller/sessions-api'
 import { Clock, Effect, Layer, Option, Stream } from 'effect'
+import { AutoSettle } from './auto-settle-host.js'
 import { SessionEvents } from './session-events.js'
 import { SidebarHost } from './sidebar-host-promise.js'
 import { ThreadHostCallFailed } from './sidebar-errors.js'
@@ -123,6 +124,8 @@ export const subscriptionNoticer = Layer.effectDiscard(
     // A blocking question never ends its turn, so the turn end alone cannot report it: this sweep does.
     yield* Effect.forkScoped(Effect.forever(Effect.sleep(QUESTION_SWEEP_MS).pipe(Effect.andThen(tracker.announceParkedQuestions))))
     yield* DshxPlugin.worker(Stream.runForEach(events, tracker.observe))
+    const autoSettle = yield* AutoSettle
+    yield* DshxPlugin.worker(Stream.runForEach(autoSettle.settled, tracker.settled))
   }),
 )
 
