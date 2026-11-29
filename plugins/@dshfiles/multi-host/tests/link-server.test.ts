@@ -1,4 +1,6 @@
+import { once } from 'node:events'
 import { createServer, type Server } from 'node:http'
+import { createConnection } from 'node:net'
 import { afterEach, expect, test } from 'vitest'
 import { createLinkServer, type LinkServerOptions } from '../src/link-server.js'
 
@@ -24,10 +26,7 @@ afterEach(async () => {
   }
 })
 
-const startLink = async (
-  owner: Server,
-  overrides: Partial<Pick<LinkServerOptions, 'authenticate' | 'nativeCookie'>> = {},
-) => {
+const startLink = async (owner: Server, overrides: Partial<Pick<LinkServerOptions, 'authenticate' | 'nativeCookie'>> = {}) => {
   const link = createLinkServer({
     upstreamPort: await listen(owner),
     cookieName: 'link-test',
@@ -82,6 +81,27 @@ test('releases the native stream on each linked reader abort, without exhausting
   }
   expect(owner.active()).toBe(0)
   expect(await (await link.read('/normal')).text()).toBe('complete')
+})
+
+test('releases both native readers when their pipelined Link socket disconnects', async () => {
+  const owner = streamingOwner()
+  const link = await startLink(owner.server)
+  const address = link.server.address()
+  if (address === null || typeof address === 'string') throw new Error('Expected a loopback port')
+  const socket = createConnection({ host: '127.0.0.1', port: address.port })
+  try {
+    await once(socket, 'connect')
+    socket.resume()
+    const get = `GET /input-status HTTP/1.1\r\nHost: 127.0.0.1:${address.port}\r\nCookie: ${credentialCookie.cookie}\r\n\r\n`
+    socket.write(get + get)
+    await expect.poll(owner.active, { interval: 5, timeout: 500 }).toBe(2)
+    socket.destroy()
+    await expect.poll(owner.closed, { interval: 5, timeout: 500 }).toBe(2)
+    expect(owner.active()).toBe(0)
+    expect(await (await link.read('/normal')).text()).toBe('complete')
+  } finally {
+    socket.destroy()
+  }
 })
 
 test('does not open an upstream request after the linked reader closes during cookie mint', async () => {
