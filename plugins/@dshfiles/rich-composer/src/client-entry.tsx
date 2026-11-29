@@ -24,6 +24,7 @@ import { ComposerMoreMenu } from './composer-more-menu.tsx'
 import { ModeChip } from './mode-chip.tsx'
 import { ModeChipCatalog, type ModeChipHost } from './mode-chip-model.ts'
 import { RpcFailure } from './rpc-failure.ts'
+import { StagedAccess } from './staged-access.ts'
 import { threadHeaderMenuOf } from './thread-header-menu.ts'
 import { ThreadViewsModel } from './thread-views.ts'
 
@@ -131,6 +132,8 @@ export default defineClient({
       const Seat = (props: { readonly sessionId: string; readonly locked: boolean; readonly useProjection: UseProjection }) => (
         <ModeChip catalog={catalog} host={host} locked={props.locked} sessionId={props.sessionId} useProjection={props.useProjection} />
       )
+      // File access chosen on an unsent thread runs through the same command once its Host Session exists.
+      scope.effect(() => StagedAccess.bind(host.run), 'rich-composer: staged file access')
       scope.effect(() => {
         const disposeSeat = ctx.slots.register({ name: 'conversation.input.permission', priority: -1 }, Seat)
         // The native plan seat is a "Plan ×" exit button; the chip's Mode section replaces it. agent-plan still draws

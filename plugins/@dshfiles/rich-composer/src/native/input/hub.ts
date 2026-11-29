@@ -32,6 +32,7 @@ import { readConversationDraft } from '../stores.ts'
 import { AgentWarmup } from '../../agent-warmup.ts'
 import { observeSessionDraft } from '../../session-draft-tracking.ts'
 import { submitMaterializedDraft } from '../../draft-submission.ts'
+import { StagedAccess } from '../../staged-access.ts'
 import { ComposerSendPipeline } from '../../composer-send-pipeline.ts'
 import type {} from '@dshfiles/session-controller/draft-client'
 import { isRetainedScope } from '../../retained-scope.ts'
@@ -316,6 +317,13 @@ export class InputHub implements SessionInputResolver {
           await drafts.whenCreated(session.sessionId, waiterSignal)
         },
         send: async () => {
+          // File access chosen before the first message (staged-access.ts): applied before the prompt, or the send is
+          // refused and the draft kept, so the thread never starts with more access than was chosen.
+          const accessFailure = await StagedAccess.apply(session.sessionId)
+          if (accessFailure !== null) {
+            return { kind: 'error', text: `Could not set file access before sending: ${accessFailure}. Choose it again on the access chip, then send.` }
+          }
+          signal.throwIfAborted()
           const outgoing = firstMessage && text !== ''
             ? await ComposerSendPipeline.prepare({ sessionId: session.sessionId, text, signal })
             : text

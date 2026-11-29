@@ -10,6 +10,7 @@ import { InputHub } from './native/input/hub.ts'
 import type { DraftAttachmentId, InputTriggerController, SubmitOutcome } from './native/contract/input.ts'
 import { observeSessionDraft } from './session-draft-tracking.ts'
 import { ComposerSendPipeline } from './composer-send-pipeline.ts'
+import { StagedAccess } from './staged-access.ts'
 
 // Rendering is outside this routing test; keep the real Lexical nodes, facade and submit machine.
 vi.mock('./native/input/editor/ReferenceChip.tsx', () => ({ ReferenceChip: () => null }))
@@ -104,6 +105,40 @@ describe('new-thread send preparers', () => {
     await expect(outcome.promise).resolves.toEqual({ kind: 'success' })
     expect(prepare).not.toHaveBeenCalled()
     expect(send.mock.calls[0]?.[1]).toBe('Next step')
+  })
+})
+
+describe('file access staged before the first message (round ten R2)', () => {
+  it('applies it before the prompt', async () => {
+    const order: string[] = []
+    cleanups.push(StagedAccess.bind(async (_session, line) => {
+      order.push(line)
+      return null
+    }))
+    StagedAccess.stage('session-retry', 'read-only')
+    cleanups.push(() => void StagedAccess.stage('session-retry', undefined))
+    const { send, shell, outcome } = fixture()
+    send.mockImplementation(async () => {
+      order.push('prompt')
+      return { kind: 'success' }
+    })
+    shell.setDraft({ text: 'Look around', references: [] })
+    shell.submit()
+    await expect(outcome.promise).resolves.toEqual({ kind: 'success' })
+    expect(order).toEqual(['/permission read-only', 'prompt'])
+  })
+
+  it('refuses the send and keeps the draft when it cannot be applied', async () => {
+    cleanups.push(StagedAccess.bind(async () => 'session is not open'))
+    StagedAccess.stage('session-retry', 'read-only')
+    cleanups.push(() => void StagedAccess.stage('session-retry', undefined))
+    const { send, shell, outcome } = fixture()
+    shell.setDraft({ text: 'Look around', references: [] })
+    shell.submit()
+    await expect(outcome.promise).resolves.toMatchObject({ kind: 'error', text: expect.stringContaining('session is not open') })
+    expect(send).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(shell.snapshot.phase).toBe('plain'))
+    expect(shell.snapshot.draft).toBe('Look around')
   })
 })
 
