@@ -119,7 +119,10 @@ export class OpenFormAnswers extends Context.Service<
           const retract = new AbortController()
           const retractable = attachRetraction(input.request, retract)
           waiting.set(key, form)
-          const settled = yield* Effect.race(input.forwarded, Deferred.await(accepted)).pipe(
+          // raceFirst, not race: a card that times out, is cancelled or goes away rejects the rest of the chain, and that
+          // rejection must reach the Host at once (a timed call then returns pending). `race` waits for a success instead,
+          // so the call stayed open forever and its timed-out card had no channel left to submit through.
+          const settled = yield* Effect.raceFirst(input.forwarded, Deferred.await(accepted)).pipe(
             Effect.ensuring(
               Effect.sync(() => {
                 if (waiting.get(key) === form) waiting.delete(key)

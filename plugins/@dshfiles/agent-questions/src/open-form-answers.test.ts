@@ -164,6 +164,30 @@ describe('an open question form takes an Agent answer', () => {
     expect(outcome.late).toEqual({ kind: 'not-open' })
   })
 
+  it('passes the card timing out to the Host at once, so the timed call returns pending instead of waiting forever', async () => {
+    const timedOut = Object.assign(new Error('ask_user_question timed out before the user answered'), { name: 'UserQuestionError', code: 'ASK_TIMED_OUT' })
+    const outcome = await Effect.gen(function* () {
+      const { answers, card, joined } = yield* openForm('call-4')
+      // dshx hands the rest of the waterfall over as `Effect.promise`: the card's rejection arrives as a defect.
+      yield* Deferred.die(card, timedOut)
+      yield* Effect.yieldNow
+      yield* Effect.yieldNow
+      const settled = yield* Fiber.await(joined).pipe(Effect.timeoutOption('1 second'))
+      const late = yield* answers.answer({ sessionId: 'session-child', callId: 'call-4', answer: accepted })
+      return { settled, late }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome.settled._tag).toBe('Some')
+    expect(outcome.late).toEqual({ kind: 'not-open' })
+  })
+
+  it('says whether a form waits on this Host for an answer', async () => {
+    const outcome = await Effect.gen(function* () {
+      const { answers } = yield* openForm('call-5')
+      return { open: answers.holds({ sessionId: 'session-child', callId: 'call-5' }), other: answers.holds({ sessionId: 'session-child', callId: 'call-x' }) }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(outcome).toEqual({ open: true, other: false })
+  })
+
   it('reports a form that is not waiting on this Host', async () => {
     const outcome = await Effect.gen(function* () {
       const answers = yield* OpenFormAnswers

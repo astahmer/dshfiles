@@ -123,6 +123,24 @@ describe('question inbox projections', () => {
     })
   })
 
+  it('marks an open form past its deadline answerable by a root lead when this Host can still reach it', () => {
+    const input = {
+      sessionId: 'child-thread',
+      sessionLive: true,
+      sessionPersisted: true,
+      targetIsLiveRoot: true,
+      pending: { callId: ToolCallId('held-call'), state: 'open' as const, questions: [{ id: 'decision', question: 'Continue?' }] },
+      wait: { callId: ToolCallId('held-call'), waitMode: 'timed' as const, startedAt: 1_000, timeoutMs: 60_000, deadlineAt: 61_000 },
+      observedAt: 900_000,
+    }
+    expect(projectNativeQuestion({ ...input, openHeld: true })).toMatchObject({
+      canAnswer: true,
+      answerability: 'open-form-can-be-answered',
+      remainingMs: 0,
+    })
+    expect(projectNativeQuestion({ ...input, openHeld: false })).toMatchObject({ canAnswer: false, answerability: 'open-form-uses-native-waterfall' })
+  })
+
   it('marks the recommended child option and prevents answering expired requests', () => {
     const pending = projectParentQuestion(parentQuestion({ expired: false }))
     const expired = projectParentQuestion(parentQuestion({ expired: true }))
