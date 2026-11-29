@@ -2,7 +2,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { useSettings } from '../src/client/index.js'
 import { createHostPlugin } from '../src/host/runtime.js'
-import { defineSettings, type SettingsState, type SettingsValue } from '../src/settings/index.js'
+import { defineSettings, type SettingFieldTitle, type SettingsState, type SettingsValue } from '../src/settings/index.js'
 import { SettingsDefinitionModel } from '../src/settings/define.js'
 
 describe('defineSettings', () => {
@@ -41,6 +41,18 @@ describe('defineSettings', () => {
       void state.value?.token
     }
     expect(typecheck).toBeTypeOf('function')
+  })
+
+  it('names a field with its own title, carried in the serialized schema for the Settings form', () => {
+    const whatsNew = Schema.boolean().default(true).extra('title', 'What’s new')
+    const localized = Schema.boolean().default(false).extra('title', { en: 'Redact GenAI content', zh: '脱敏 GenAI 内容' })
+    const contract = defineSettings({ namespace: 'titled', schema: Schema.object({ whatsNew, redactGenAiContent: localized }) })
+    expectTypeOf<Schemastery.Meta['title']>().toEqualTypeOf<SettingFieldTitle | undefined>()
+    expect(whatsNew.meta.title).toBe('What’s new')
+    const serialized = JSON.parse(JSON.stringify(contract.schema.toJSON())) as { refs: Record<string, { meta?: { title?: unknown } }> }
+    const titles = Object.values(serialized.refs).flatMap(node => (node.meta?.title === undefined ? [] : [node.meta.title]))
+    expect(titles).toEqual(['What’s new', { en: 'Redact GenAI content', zh: '脱敏 GenAI 内容' }])
+    expect(contract.schema({})).toEqual({ whatsNew: true, redactGenAiContent: false })
   })
 
   it('keeps Host-only facets outside the portable contract', () => {
