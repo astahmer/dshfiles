@@ -98,6 +98,7 @@ describe.skipIf(!jjAvailable)('Update DSH', () => {
     expect(check).toMatchObject({ origin: 'diverged', canApply: false })
     expect(check.localOnly).toBeGreaterThan(0)
     expect(check.blocked).toContain('jj rebase -b main -d main@origin')
+    expect(DshUpdateModel.headline(check)).toBe('Cannot update: main has diverged from origin. Rebase or push your local work, then check again')
 
     await harness.api.updateApply({ confirm: true })
     await waitFor(async () => (await harness?.api.updateCheck({ fetch: false }))?.job?.state !== 'running')

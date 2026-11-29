@@ -116,6 +116,53 @@ const renderImpact = (impact: LandImpactView): string => {
 
 const quote = (value: string): string => (/^[\w@%+=:,./-]+$/u.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`)
 
+/** `~/dev/dshfiles` for a path inside a home folder: what DSH shows never names the account. */
+const displayPath = (path: string): string => path.replace(/^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(?=[/\\]|$)/u, '~')
+
+/** A path for a shell line: `~/` stays outside the quotes so the shell still expands it. */
+const shellPath = (path: string): string => {
+  const shown = displayPath(path)
+  if (shown === '~') return '~'
+  return shown.startsWith('~/') ? `~/${quote(shown.slice(2))}` : quote(shown)
+}
+
+/** One run of help text: backtick-quoted spans are commands, drawn as code. */
+export interface TextSegment {
+  readonly text: string
+  readonly code: boolean
+}
+
+/** Split text on backticks into plain and code runs; an unpaired backtick stays literal text. */
+const codeSegments = (value: string): readonly TextSegment[] => {
+  const parts = value.split('`')
+  if (parts.length < 3) return value === '' ? [] : [{ text: value, code: false }]
+  const paired = parts.length % 2 === 1 ? parts : [...parts.slice(0, -2), `${parts.at(-2) ?? ''}\`${parts.at(-1) ?? ''}`]
+  return paired.flatMap((text, index) => (text === '' ? [] : [{ text, code: index % 2 === 1 }]))
+}
+
+const relativeAge = (at: number, now: number): string => {
+  const minutes = Math.round((now - at) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${String(minutes)} min ago`
+  const hours = Math.round(minutes / 60)
+  return hours < 48 ? `${String(hours)} h ago` : `${String(Math.round(hours / 24))} d ago`
+}
+
+/**
+ * The facts under the headline, one item each so a line wraps between them, never inside a word: the workspace, the
+ * checkout with the home folder as `~`, when origin was last fetched and local revisions origin lacks.
+ */
+const statusFacts = (check: UpdateCheckView, now: number): readonly string[] => {
+  const checkout = check.checkout
+  if (checkout === null) return []
+  return [
+    `${checkout.workspace} workspace`,
+    displayPath(checkout.path),
+    check.fetch === null ? `${checkout.remote} not fetched since DSH started` : `${checkout.remote} fetched ${relativeAge(check.fetch.at, now)}`,
+    ...(check.localOnly > 0 ? [`${String(check.localOnly)} local revision${check.localOnly === 1 ? '' : 's'} not on ${checkout.remote}`] : []),
+  ]
+}
+
 /** The update as shell commands: fetch, fast-forward the bookmark when the remote is ahead, then the supported sync. */
 const commands = (input: {
   readonly path: string
@@ -125,10 +172,10 @@ const commands = (input: {
   readonly origin: OriginRelation
   readonly dshxBin: string
 }): readonly string[] => [
-  `cd ${quote(input.path)}`,
+  `cd ${shellPath(input.path)}`,
   `jj git fetch --remote ${quote(input.remote)}`,
   ...(input.origin === 'origin-ahead' ? [`jj bookmark set ${quote(input.bookmark)} -r ${quote(`${input.bookmark}@${input.remote}`)}`] : []),
-  `node ${quote(input.dshxBin)} checkout sync --workspace ${quote(input.workspace)} --bookmark ${quote(input.bookmark)} --cwd ${quote(input.path)}`,
+  `node ${shellPath(input.dshxBin)} checkout sync --workspace ${quote(input.workspace)} --bookmark ${quote(input.bookmark)} --cwd ${shellPath(input.path)}`,
 ]
 
 /** Whether Apply may run, and when not, why, in the order a person would fix it. */
@@ -143,16 +190,25 @@ const blocked = (input: {
 }): string | null => {
   if (input.running) return 'An update is already running; its progress is below.'
   if (input.origin === 'diverged')
-    return `${input.bookmark} and ${input.bookmark}@${input.remote} have diverged: ${String(input.localOnly)} local revision${input.localOnly === 1 ? '' : 's'} the remote lacks, and the remote has work ${input.bookmark} lacks. Update DSH moves only along one line of history, so it stops here and changes nothing. In ${input.path}, rebase the local work onto the remote (\`jj rebase -b ${input.bookmark} -d ${input.bookmark}@${input.remote}\`; when jj says ${input.bookmark} is conflicted, first pick your local revision with \`jj bookmark set ${input.bookmark} -r <commit>\`) or push it, then check again.`
+    return `${input.bookmark} and ${input.bookmark}@${input.remote} have diverged: ${String(input.localOnly)} local revision${input.localOnly === 1 ? '' : 's'} the remote lacks, and the remote has work ${input.bookmark} lacks. Update DSH moves only along one line of history, so it stops here and changes nothing. In ${displayPath(input.path)}, rebase the local work onto the remote (\`jj rebase -b ${input.bookmark} -d ${input.bookmark}@${input.remote}\`; when jj says ${input.bookmark} is conflicted, first pick your local revision with \`jj bookmark set ${input.bookmark} -r <commit>\`) or push it, then check again.`
   return null
 }
 
-/** One line for the status strip and the agent: "3 new revisions", "Up to date", "Updating…". */
+/**
+ * One line for the panel, the status strip and the agent: the real state and, when there is one, the next step. Never
+ * "up to date" while the history has diverged, the last fetch failed or origin has no copy of the bookmark.
+ */
 const headline = (check: UpdateCheckView): string => {
   if (check.job?.state === 'running') return check.job.phase === 'fetching' ? 'Updating DSH: fetching…' : 'Updating DSH: syncing and rebuilding…'
-  if (check.checkout === null) return 'Update DSH is unavailable'
-  if (check.incomingCount === 0) return 'DSH is up to date'
-  return `${String(check.incomingCount)} new revision${check.incomingCount === 1 ? '' : 's'} for DSH`
+  const checkout = check.checkout
+  if (checkout === null) return 'Update DSH is unavailable here: what to set is below'
+  const { bookmark, remote } = checkout
+  if (check.origin === 'diverged') return `Cannot update: ${bookmark} has diverged from ${remote}. Rebase or push your local work, then check again`
+  if (check.fetch?.status === 'failed') return `Could not fetch ${remote}: check the network, then check for updates again`
+  if (check.origin === 'no-remote') return `Nothing to update from: ${remote} has no ${bookmark}`
+  if (check.incomingCount > 0) return `${String(check.incomingCount)} new revision${check.incomingCount === 1 ? '' : 's'} for DSH: review them, then Update`
+  if (check.fetch === null) return `Up to date with the last fetch of ${remote}: check for updates to fetch now`
+  return 'DSH is up to date'
 }
 
 /** The tool text for `dsh_update_check` and `dsh_update_apply`: state, What's new, impact, and the next step. */
@@ -161,7 +217,7 @@ const render = (check: UpdateCheckView): string => {
   if (check.unavailable !== null) lines.push(check.unavailable)
   if (check.checkout !== null)
     lines.push(
-      `Checkout ${check.checkout.workspace} at ${check.checkout.path}; ${check.checkout.bookmark} vs ${check.checkout.bookmark}@${check.checkout.remote}: ${check.origin}.`,
+      `Checkout ${check.checkout.workspace} at ${displayPath(check.checkout.path)}; ${check.checkout.bookmark} vs ${check.checkout.bookmark}@${check.checkout.remote}: ${check.origin}.`,
     )
   if (check.fetch !== null) lines.push(`Fetch: ${check.fetch.status}${check.fetch.message === null ? '' : ` (${check.fetch.message})`}.`)
   for (const revision of check.incoming.slice(0, 20)) lines.push(`- ${revision.changeId} ${revision.description || '(no description)'} · ${revision.author}`)
@@ -215,6 +271,9 @@ export class DshUpdateModel {
   static readonly commands = commands
   static readonly blocked = blocked
   static readonly headline = headline
+  static readonly statusFacts = statusFacts
+  static readonly codeSegments = codeSegments
+  static readonly displayPath = displayPath
   static readonly render = render
   static readonly planView = planView
   static readonly impactGroups = impactGroups

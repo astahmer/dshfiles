@@ -100,7 +100,9 @@ const landResultSchema = Schema.Struct({
   agentAsked: Schema.Boolean,
 })
 export type LandResult = typeof landResultSchema.Type
-export type { CheckoutPlanView, LandImpactView, UpdateCheckView, UpdateJobView } from './dsh-update-model.js'
+export type { CheckoutPlanView, LandImpactView, TextSegment, UpdateCheckView, UpdateJobView } from './dsh-update-model.js'
+/** Update DSH's pure wording (headline, status facts, code runs) for the Settings section other plugins draw. */
+export { DshUpdateModel } from './dsh-update-model.js'
 
 export type WorkspaceSyncView = typeof workspaceSyncSchema.Type
 export type WorkspaceSetupTask = typeof workspaceSetupTaskSchema.Type
