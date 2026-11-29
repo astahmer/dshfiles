@@ -13,11 +13,21 @@ import { Fragment, useRef, useState, useSyncExternalStore, type ComponentType } 
 import { ComposerMoreItems, type ComposerBarPlacement, type ComposerMoreGroup, type ComposerMoreItem } from './composer-more.ts'
 
 /** Group names rows used before the three groups (composer-more.ts), read as one of them. */
-const LEGACY_GROUPS: Readonly<Record<string, ComposerMoreGroup>> = { add: 'compose', side: 'compose', mode: 'compose', send: 'compose', prompts: 'history' }
+const LEGACY_GROUPS: Readonly<Record<string, ComposerMoreGroup>> = {
+  add: 'compose',
+  side: 'compose',
+  mode: 'compose',
+  send: 'compose',
+  prompts: 'history',
+  destructive: 'turns',
+}
 
-/** Draw order: compose, history, any group this menu does not know, destructive last. */
-const GROUP_RANK: Readonly<Record<string, number>> = { compose: 0, history: 1, destructive: 3 }
+/** Draw order: compose, history, any group this menu does not know, turns last. */
+const GROUP_RANK: Readonly<Record<string, number>> = { compose: 0, history: 1, turns: 3 }
 const UNKNOWN_RANK = 2
+
+/** The verb throws work away; the legacy `destructive` group still says so. */
+const isDestructive = (item: ComposerMoreItem): boolean => item.destructive === true || item.group === 'destructive'
 
 const groupOf = (item: ComposerMoreItem): string => {
   const group = item.group ?? 'compose'
@@ -34,7 +44,7 @@ const KNOWN_ICONS: Readonly<Record<string, ComponentType<{ readonly className?: 
   '@dshfiles/agent-preset.choose': BotIcon,
 }
 
-/** The menu's groups in draw order, each sorted by `order`: compose, history, others, destructive. */
+/** The menu's groups in draw order, each sorted by `order`: compose, history, others, turns. */
 export const groupRows = (items: readonly ComposerMoreItem[]): readonly (readonly ComposerMoreItem[])[] => {
   const byGroup = new Map<string, ComposerMoreItem[]>()
   for (const item of items) {
@@ -101,18 +111,20 @@ export const ComposerMoreMenu = (props: { readonly sessionId: string; readonly p
             if (item !== null) window.setTimeout(() => item.select(props.sessionId), 0)
           }}
         >
-          {groupRows(items).map((group, index) => (
+          {groupRows(items.filter(item => item.visible?.(props.sessionId) !== false)).map((group, index) => (
             <Fragment key={group[0]?.id ?? String(index)}>
               {index === 0 ? null : <DropdownMenuSeparator />}
               {group.map(item => {
                 const Icon = item.icon ?? KNOWN_ICONS[item.id]
                 const keys = hintKeys(item.keys)
+                const disabled = item.available?.(props.sessionId) === false
                 return (
                   <DropdownMenuItem
                     data-composer-more-item={item.id}
-                    disabled={item.available?.(props.sessionId) === false}
+                    disabled={disabled}
                     key={item.id}
-                    variant={groupOf(item) === 'destructive' ? 'destructive' : 'default'}
+                    // A disabled row keeps the disabled look: a red row that cannot be picked reads as an error.
+                    variant={isDestructive(item) && !disabled ? 'destructive' : 'default'}
                     {...(keys.length === 0 ? {} : { keys })}
                     // Runs after the menu has unmounted, so the plugin's own popover or dialog opens on a settled page.
                     onSelect={() => {

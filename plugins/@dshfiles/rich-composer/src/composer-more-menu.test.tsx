@@ -61,7 +61,7 @@ beforeEach(() => {
   )
   const select = vi.fn()
   registry.items = [
-    { id: 'undo', group: 'destructive', order: 10, label: 'Undo last turn', available: sessionId => sessionId === 's1', select },
+    { id: 'undo', group: 'turns', destructive: true, order: 10, label: 'Undo last turn', available: sessionId => sessionId === 's1', select },
     { id: 'saved', group: 'prompts', order: 20, label: 'Saved prompts…', keys: ['/prompts'], select },
   ]
 })
@@ -81,7 +81,8 @@ describe('composer More menu', () => {
     const rows = [...document.querySelectorAll('[data-composer-more-item]')]
     expect(rows.map(row => row.textContent)).toEqual(['Saved prompts…', 'Undo last turn'])
     expect(rows[1]?.getAttribute('data-disabled')).toBe('')
-    expect(rows[1]?.getAttribute('data-variant')).toBe('destructive')
+    // Round 10b: a disabled destructive row keeps the disabled look, never red.
+    expect(rows[1]?.getAttribute('data-variant')).toBe('default')
     expect(document.querySelectorAll('[role="separator"]')).toHaveLength(1)
   })
 
@@ -96,9 +97,10 @@ describe('composer More menu', () => {
       { id: 'btw', group: 'side', order: 30, label: 'Ask a side question', keys: ['Mod+Alt+/'], icon: Glyph, select },
       { id: '@dshfiles/queue-reorder.send-later', group: 'send', order: 40, label: 'Send later…', select },
       { id: '@dshfiles/agent-preset.choose', group: 'mode', order: 50, label: 'Agent mode…', select },
-      { id: 'undo', group: 'destructive', order: 10, label: 'Undo last turn', icon: Glyph, select },
-      { id: 'rewind', group: 'destructive', order: 11, label: 'Rewind to an earlier turn…', icon: Glyph, select },
-      { id: 'redo', group: 'history', order: 12, label: 'Redo last turn', icon: Glyph, select },
+      { id: 'undo', group: 'turns', destructive: true, order: 10, label: 'Undo last turn', icon: Glyph, select },
+      { id: 'redo', group: 'turns', order: 11, label: 'Redo last turn', icon: Glyph, select },
+      { id: 'rewind', group: 'turns', destructive: true, order: 12, label: 'Rewind to an earlier turn…', icon: Glyph, select },
+      { id: 'hidden', group: 'history', order: 23, label: 'Nothing to act on', visible: () => false, select },
       { id: 'other', group: 'elsewhere', order: 1, label: 'Something else', select },
     ]
     const container = await render(<ComposerMoreMenu placement={placement(false)} sessionId="s1" />)
@@ -109,11 +111,11 @@ describe('composer More menu', () => {
       'btw',
       '@dshfiles/queue-reorder.send-later',
       '@dshfiles/agent-preset.choose',
-      'redo',
       'saved',
       'recent',
       'other',
       'undo',
+      'redo',
       'rewind',
     ])
     expect(document.querySelectorAll('[role="separator"]')).toHaveLength(3)
@@ -128,7 +130,12 @@ describe('composer More menu', () => {
     expect(document.querySelector('[data-composer-more-item="saved"] [data-slot="dropdown-menu-shortcut"]')).toBeNull()
     expect(document.querySelector('[data-composer-more-item="recent"] [data-slot="dropdown-menu-shortcut"]')).not.toBeNull()
     expect(document.querySelector('[data-composer-more-item="btw"] [data-slot="dropdown-menu-shortcut"]')).not.toBeNull()
+    // Round 10b: Undo, Redo and Rewind sit together, last; Undo and Rewind are destructive, Redo is not; a row with
+    // nothing to act on is left out.
     expect(document.querySelector('[data-composer-more-item="rewind"]')?.getAttribute('data-variant')).toBe('destructive')
+    expect(document.querySelector('[data-composer-more-item="undo"]')?.getAttribute('data-variant')).toBe('destructive')
+    expect(document.querySelector('[data-composer-more-item="redo"]')?.getAttribute('data-variant')).toBe('default')
+    expect(document.querySelector('[data-composer-more-item="hidden"]')).toBeNull()
   })
 
   it('hides while the user pins the controls back into the bar, and returns when unpinned', async () => {

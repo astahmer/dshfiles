@@ -9,7 +9,7 @@ import { BookmarkIcon, MessageSquareReplyIcon, SearchIcon } from '@dshfiles/plug
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { ComposerBar, ComposerMoreItems, type ComposerBarPlacement } from '@dshfiles/rich-composer/composer-more'
 import { useSyncExternalStore } from 'react'
-import { promptLibraryRequests } from './composer-rows.js'
+import { promptLibraryRequests, RecentPromptPresence } from './composer-rows.js'
 import { createDraftAttachmentKeeper } from './draft-attachment-retention.js'
 import { PromptHistoryTargets } from './prompt-history-targets.js'
 import PromptLibraryAction from './prompt-stash-action.js'
@@ -105,6 +105,8 @@ export default defineClientPlugin({
       order: 21,
       label: 'Reuse a message from this thread…',
       icon: MessageSquareReplyIcon,
+      // A new draft has no message to reuse: the row is left out until it does (round 10b).
+      visible: RecentPromptPresence.has,
       // The editor's own recall: ↑ in an empty composer brings back the previous message.
       keys: ['Up'],
       select: sessionId => promptLibraryRequests.send(sessionId, 'recent'),

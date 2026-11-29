@@ -38,6 +38,19 @@ const newestFirstNodes = (chat: ChatNodes): Iterable<ChatNodePayload | undefined
 
 export const selectRecentPrompts = (chat: ChatNodes): readonly RecentPrompt[] => projectRecentPrompts(newestFirstNodes(chat))
 
+/** One answer per node order: a streaming reply changes node contents, not the order, so it does not rescan. */
+const presence = new WeakMap<readonly string[], boolean>()
+
+/** Whether the thread has an earlier message to reuse; cheap enough to run on every snapshot while the popover is shut. */
+export const selectHasRecentPrompt = (chat: ChatNodes): boolean => {
+  if (chat.order.length === 0) return false
+  const known = presence.get(chat.order)
+  if (known !== undefined) return known
+  const present = selectRecentPrompts(chat).length > 0
+  presence.set(chat.order, present)
+  return present
+}
+
 /**
  * Subscribes to the Chat hook only while a Chat provider exists. The composer
  * also renders without a Session binding, where `useChat` is absent; a child

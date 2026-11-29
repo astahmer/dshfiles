@@ -7,16 +7,16 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@dshfile
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dshfiles/plugin-ui/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
 import { useMachine } from '@dshfiles/plugin-ui/machine'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { areRecentPromptsEqual, MAX_RECENT_PROMPTS, type RecentPrompt } from './recent-prompts.js'
-import { ChatSource, selectRecentPrompts, type PromptActionProps } from './recent-prompts-source.js'
+import { ChatSource, selectHasRecentPrompt, selectRecentPrompts, type PromptActionProps } from './recent-prompts-source.js'
 import { MAX_PROMPTS, MAX_PROMPT_TEXT_LENGTH, type SavedPrompt } from './library.js'
 import { usePromptLibrary, type PromptLibraryClient } from './library-client.js'
 import { PromptEditorForm, type PromptEditorSubmission } from './prompt-editor-form.js'
 import { promptLibraryMachine, type PromptLibraryWorkflowClient } from './prompt-library-machine.js'
 import { promptSearchFilter } from './prompt-search.js'
 import { useDraftAttachmentRetention, type DraftAttachmentKeeper } from './draft-attachment-retention.js'
-import { promptLibraryRequests } from './composer-rows.js'
+import { promptLibraryRequests, RecentPromptPresence } from './composer-rows.js'
 import { PromptHistoryTab } from './prompt-history-tab.js'
 import { PromptHistoryTargets } from './prompt-history-targets.js'
 
@@ -101,6 +101,10 @@ const PromptStashAction = (
   const openLibraryRef = useRef(openLibrary)
   openLibraryRef.current = openLibrary
   useEffect(() => promptLibraryRequests.on(props.sessionId, source => openLibraryRef.current(source)), [props.sessionId])
+  // Round 10b: the More menu leaves "Reuse a message from this thread…" out while this thread has none.
+  const sessionId = props.sessionId
+  const publishPresence = useCallback((present: boolean) => RecentPromptPresence.set(sessionId, present), [sessionId])
+  useEffect(() => () => RecentPromptPresence.set(sessionId, false), [sessionId])
 
   // The button, or the invisible anchor that stands in for it while the library lives in the composer's More menu: either
   // way it sits in the composer card, which Ctrl+R and the palette's prompt history find through it.
@@ -164,6 +168,7 @@ const PromptStashAction = (
 
   return (
     <Popover open={isOpen} onOpenChange={next => (next ? openLibrary() : closeLibrary())}>
+      {props.useChat === undefined ? null : <ChatSource useChat={props.useChat} selector={selectHasRecentPrompt} onChange={publishPresence} />}
       {props.pinned ? null : (
         // Opened from the More menu or /prompts: an invisible anchor where the button was keeps the popover above the bar.
         <PopoverAnchor asChild>

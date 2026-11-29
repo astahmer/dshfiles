@@ -70,22 +70,24 @@ export default defineClient({
     )
     if (plugin === undefined) return
     // Rows of the composer's More menu (polish pass b:r4et) and the same verbs in the palette for the composer on screen.
-    // Undo and Rewind throw turns away: the menu's destructive group, last. Redo brings them back: history.
+    // Undo, Redo and Rewind sit together in the menu's last group (turns); Undo and Rewind throw turns away, so they
+    // are drawn destructive while available, and Redo, which brings them back, is not.
     const rows: readonly {
       readonly verb: UndoVerb
       readonly label: string
       readonly order: number
-      readonly group: 'history' | 'destructive'
+      readonly destructive: boolean
       readonly icon: typeof Undo2Icon
     }[] = [
-      { verb: 'undo', label: translate('undo'), order: 10, group: 'destructive', icon: Undo2Icon },
-      { verb: 'rewind', label: translate('moreRewind'), order: 11, group: 'destructive', icon: HistoryIcon },
-      { verb: 'redo', label: translate('moreRedo'), order: 30, group: 'history', icon: Redo2Icon },
+      { verb: 'undo', label: translate('undo'), order: 10, destructive: true, icon: Undo2Icon },
+      { verb: 'redo', label: translate('moreRedo'), order: 11, destructive: false, icon: Redo2Icon },
+      { verb: 'rewind', label: translate('moreRewind'), order: 12, destructive: true, icon: HistoryIcon },
     ]
     for (const row of rows) {
       plugin.add(ComposerMoreItems, {
         id: `@dshfiles/session-undo.${row.verb}`,
-        group: row.group,
+        group: 'turns',
+        destructive: row.destructive,
         order: row.order,
         label: row.label,
         icon: row.icon,
