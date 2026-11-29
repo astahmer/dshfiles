@@ -4,6 +4,7 @@ import { defineDomain } from '@deepseek-ai/dsh-storage-domain'
 import { Clock, Context, Effect, Layer, PubSub, Schema, Stream, SynchronizedRef } from 'effect'
 import {
   attentionItemSchema,
+  REMOTE_INPUT_SOURCE_PREFIX,
   type AttentionCounts,
   type AttentionDraft,
   type AttentionItem,
@@ -65,6 +66,7 @@ export interface AttentionChange {
 interface InboxState {
   readonly items: ReadonlyMap<string, AttentionItem>
   readonly muted: ReadonlyMap<string, number>
+  readonly availableRemoteSources: ReadonlySet<string>
   readonly revision: number
 }
 
@@ -82,6 +84,7 @@ const make = Effect.gen(function* () {
   const startedAt = yield* Clock.currentTimeMillis
   const state = yield* SynchronizedRef.make<InboxState>({
     items: new Map(storedItems),
+    availableRemoteSources: new Set(),
     muted: new Map(storedMutes.map(([, record]) => [record.source, record.mutedAt])),
     // Monotone across restarts, so a client never mistakes an older list for a newer one.
     revision: startedAt,
@@ -89,6 +92,12 @@ const make = Effect.gen(function* () {
   const changes = yield* PubSub.sliding<AttentionChange>(64)
 
   const mutedSet = (current: InboxState): ReadonlySet<string> => new Set(current.muted.keys())
+
+  const visibleItems = (current: InboxState): readonly AttentionItem[] =>
+    [...current.items.values()].filter(
+      item =>
+        !item.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) || (item.subject.kind === 'remote-session' && current.availableRemoteSources.has(item.source)),
+    )
 
   /**
    * One change under the mirror's lock: plan against the current state, write durably, then move the mirror and
@@ -99,7 +108,12 @@ const make = Effect.gen(function* () {
     plan: (
       current: InboxState,
       now: number,
-    ) => { readonly result: A; readonly put: readonly AttentionItem[]; readonly mute?: { readonly source: string; readonly muted: boolean } },
+    ) => {
+      readonly result: A
+      readonly put: readonly AttentionItem[]
+      readonly mute?: { readonly source: string; readonly muted: boolean }
+      readonly availability?: { readonly source: string; readonly available: boolean }
+    },
   ) =>
     SynchronizedRef.modifyEffect(state, current =>
       Effect.gen(function* () {
@@ -107,7 +121,14 @@ const make = Effect.gen(function* () {
         const planned = plan(current, now)
         const mute = planned.mute
         const muteChanged = mute !== undefined && current.muted.has(mute.source) !== mute.muted
-        if (planned.put.length === 0 && !muteChanged) return [planned.result, current] as const
+        const availability = planned.availability
+        const availabilityChanged = availability !== undefined && current.availableRemoteSources.has(availability.source) !== availability.available
+        if (planned.put.length === 0 && !muteChanged && !availabilityChanged) return [planned.result, current] as const
+        const availableRemoteSources = new Set(current.availableRemoteSources)
+        if (availabilityChanged) {
+          if (availability.available) availableRemoteSources.add(availability.source)
+          else availableRemoteSources.delete(availability.source)
+        }
         const nextItems = new Map(current.items)
         for (const item of planned.put) nextItems.set(item.id, item)
         const pruned = AttentionModel.pruneIds([...nextItems.values()], now)
@@ -128,8 +149,8 @@ const make = Effect.gen(function* () {
             yield* mutes.delete(muteKeyOf(mute.source))
           }
         }
-        const next: InboxState = { items: nextItems, muted: nextMuted, revision: Math.max(current.revision + 1, now) }
-        yield* PubSub.publish(changes, { revision: next.revision, counts: AttentionModel.countsOf(nextItems.values(), mutedSet(next), now) })
+        const next: InboxState = { items: nextItems, muted: nextMuted, availableRemoteSources, revision: Math.max(current.revision + 1, now) }
+        yield* PubSub.publish(changes, { revision: next.revision, counts: AttentionModel.countsOf(visibleItems(next), mutedSet(next), now) })
         return [planned.result, next] as const
       }).pipe(Effect.mapError(cause => (cause instanceof AttentionStorageFailed ? cause : new AttentionStorageFailed({ operation, cause })))),
     )
@@ -138,12 +159,14 @@ const make = Effect.gen(function* () {
     const current = yield* SynchronizedRef.get(state)
     const now = yield* Clock.currentTimeMillis
     const muted = mutedSet(current)
+    const visible = visibleItems(current)
     const result: AttentionList = {
       revision: current.revision,
       view: input.view,
-      items: [...AttentionModel.listView({ items: current.items.values(), mutedSources: muted, view: input.view, limit: input.limit, now })],
-      counts: AttentionModel.countsOf(current.items.values(), muted, now),
+      items: [...AttentionModel.listView({ items: visible, mutedSources: muted, view: input.view, limit: input.limit, now })],
+      counts: AttentionModel.countsOf(visible, muted, now),
       mutedSources: [...muted].sort(),
+      availableRemoteInputSources: [...current.availableRemoteSources].sort(),
     }
     yield* Effect.annotateCurrentSpan({ 'attention.view': input.view, 'attention.items': result.items.length })
     return result
@@ -174,9 +197,15 @@ const make = Effect.gen(function* () {
   })
 
   /** State every open item of one source in one change: unlisted open items resolve. */
-  const reconcile = Effect.fn('attention reconcile')(function* (input: { readonly source: string; readonly items: ReadonlyArray<AttentionDraft> }) {
+  const reconcile = Effect.fn('attention reconcile')(function* (input: {
+    readonly source: string
+    readonly items: ReadonlyArray<AttentionDraft>
+    readonly unavailable?: true
+  }) {
     yield* Effect.annotateCurrentSpan({ 'attention.source': input.source, 'attention.items': input.items.length })
+    const availability = input.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) ? { source: input.source, available: input.unavailable !== true } : undefined
     return yield* apply('write', (current, now) => {
+      if (input.unavailable === true) return { result: { published: 0, resolved: 0 }, put: [], ...(availability !== undefined && { availability }) }
       const put: AttentionItem[] = []
       const listed = new Set<string>()
       for (const draft of input.items) {
@@ -191,7 +220,7 @@ const make = Effect.gen(function* () {
         put.push(AttentionModel.resolve(item, now).item)
         resolved += 1
       }
-      return { result: { published: put.length - resolved, resolved }, put }
+      return { result: { published: put.length - resolved, resolved }, put, ...(availability !== undefined && { availability }) }
     })
   })
 
@@ -274,6 +303,7 @@ export class AttentionInbox extends Context.Service<
     readonly reconcile: (input: {
       readonly source: string
       readonly items: ReadonlyArray<AttentionDraft>
+      readonly unavailable?: true
     }) => Effect.Effect<{ readonly published: number; readonly resolved: number }, StoreError>
     /** Close Ready items unseen for 72 hours (plan E2); Needs you and Failed never expire. Answers how many closed. */
     readonly expireUnseen: Effect.Effect<number, StoreError>

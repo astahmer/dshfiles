@@ -2,7 +2,15 @@ import { Api, DshxPlugin, HostContext, hostService } from '@dshfiles/dshx/effect
 import { Clock, Effect, Layer, Option, Schedule, Schema, Stream } from 'effect'
 import { workspaceActivity } from './adapters.js'
 import { ActivityTimeline } from './activity-timeline.js'
-import { attentionActOutcomeSchema, attentionApi, type AttentionActOutcome, type AttentionActRequest } from './attention-api.js'
+import {
+  attentionActOutcomeSchema,
+  attentionApi,
+  remoteInputSource,
+  REMOTE_INPUT_SOURCE_PREFIX,
+  type AttentionActOutcome,
+  type AttentionActRequest,
+  type AttentionSubject,
+} from './attention-api.js'
 import { serialAttentionAct } from './attention-act-promise.js'
 import { AttentionInbox } from './attention-store.js'
 import { threadHeaderOf } from './session-header-promise.js'
@@ -28,6 +36,14 @@ const decodeOutcome = Schema.decodeUnknownOption(attentionActOutcomeSchema)
 
 /** Publish, resolve and reconcile come from another plugin's Host half, never from a browser or an agent. */
 const providerOnly = (call: Api.ApiCall, method: string) => (call.caller.kind === 'plugin' ? Effect.void : Effect.fail(new AttentionProviderOnly({ method })))
+
+const sourceOwner = (call: Api.ApiCall, source: string, method: string) =>
+  !source.startsWith(REMOTE_INPUT_SOURCE_PREFIX) || (call.caller.kind === 'plugin' && call.caller.packageId === '@dshfiles/multi-host')
+    ? Effect.void
+    : Effect.fail(new AttentionProviderOnly({ method }))
+
+const subjectMatchesSource = (source: string, subject: AttentionSubject): boolean =>
+  subject.kind === 'remote-session' ? source === remoteInputSource(subject.runtimeId) : !source.startsWith(REMOTE_INPUT_SOURCE_PREFIX)
 
 const unhandled = (source: string): AttentionActOutcome => ({
   ok: false,
@@ -63,14 +79,18 @@ export const attentionHandlers = Api.handlers(attentionApi, {
       const persistence = yield* Effect.option(hostService('sessionPersistence'))
       if (Option.isNone(persistence)) return list
       const items = yield* ThreadLineageModel.withParentSubjects({
-        items: list.items,
+        items: list.items.filter(item => !item.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX)),
         rootOf: sessionId => ThreadLineageModel.rootOf({ sessionId, headerOf: id => threadHeaderOf({ persistence: persistence.value, sessionId: id }) }),
       })
-      return { ...list, items: [...items] }
+      // An id from another runtime never acquires this Host's local lineage, even if the bare ids are equal.
+      const local = new Map(items.map(item => [item.id, item]))
+      return { ...list, items: list.items.map(item => local.get(item.id) ?? item) }
     }),
   publish: (input, call) =>
     Effect.gen(function* () {
       yield* providerOnly(call, 'publish')
+      yield* sourceOwner(call, input.source, 'publish')
+      if (!subjectMatchesSource(input.source, input.subject)) return yield* new AttentionProviderOnly({ method: 'publish' })
       if (input.severity === 'info') {
         // Info never reaches the inbox (plan §4.8): it is one Activity log entry.
         const at = yield* Clock.currentTimeMillis
@@ -96,12 +116,20 @@ export const attentionHandlers = Api.handlers(attentionApi, {
   resolve: (input, call) =>
     Effect.gen(function* () {
       yield* providerOnly(call, 'resolve')
+      yield* sourceOwner(call, input.source, 'resolve')
       return { resolved: yield* AttentionInbox.use(inbox => inbox.resolve(input)) }
     }),
   reconcile: (input, call) =>
     Effect.gen(function* () {
       yield* providerOnly(call, 'reconcile')
-      return yield* AttentionInbox.use(inbox => inbox.reconcile({ source: input.source, items: input.items.filter(item => item.severity !== 'info') }))
+      yield* sourceOwner(call, input.source, 'reconcile')
+      if (
+        (input.unavailable === true && !input.source.startsWith(REMOTE_INPUT_SOURCE_PREFIX)) ||
+        input.items.some(item => !subjectMatchesSource(input.source, item.subject))
+      ) {
+        return yield* new AttentionProviderOnly({ method: 'reconcile' })
+      }
+      return yield* AttentionInbox.use(inbox => inbox.reconcile({ ...input, items: input.items.filter(item => item.severity !== 'info') }))
     }),
   done: input =>
     Effect.gen(function* () {

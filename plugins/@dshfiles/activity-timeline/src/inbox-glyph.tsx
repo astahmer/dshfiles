@@ -19,7 +19,9 @@ export const InboxGlyph = (props: { readonly size?: number; readonly navigation:
   InboxNotifications.useBlockingAlerts(
     items,
     item => {
-      if (!openSubject(item.subject)) props.openInbox?.()
+      void openSubject(item.subject).then(opened => {
+        if (!opened) props.openInbox?.()
+      })
     },
     sessionLabel,
   )

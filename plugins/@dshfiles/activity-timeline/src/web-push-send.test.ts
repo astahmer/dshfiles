@@ -58,7 +58,9 @@ describe('WebPushSend', () => {
     const ready = item({ id: 'item-3', severity: 'ready' })
     expect(WebPushSend.fresh(null, [question, failure, ready])).toEqual([])
     const known = new Set([WebPushSend.occurrenceKey(question)])
-    expect(WebPushSend.fresh(known, [question, failure, ready])).toEqual([failure])
+    const remote = item({ id: 'remote-item', subject: { kind: 'remote-session', runtimeId: 'other-owner', id: question.subject.id } })
+    expect(WebPushSend.fresh(known, [question, failure, ready, remote])).toEqual([failure])
+    expect(WebPushSend.payloadOf(remote).path).toBe('')
     // The same item reopened later is a new occurrence.
     expect(WebPushSend.fresh(known, [{ ...question, openedAt: 2_000 }])).toHaveLength(1)
   })

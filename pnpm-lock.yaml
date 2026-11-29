@@ -5690,6 +5690,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-workspace':
         specifier: '>=0.2.2-rc.2 <0.3.0-0'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
+      '@dshfiles/activity-timeline':
+        specifier: workspace:*
+        version: link:../activity-timeline
       '@dshfiles/plugin-ui':
         specifier: workspace:*
         version: link:../plugin-ui
@@ -5721,6 +5724,15 @@ importers:
       '@deepseek-ai/dsh-agent-loop':
         specifier: 0.2.2-rc.2
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.2)(@deepseek-ai/dsh-llm@0.2.2-rc.2)(@deepseek-ai/dsh-scope@0.2.2-rc.2)(@deepseek-ai/dsh-session-persistence@0.2.2-rc.2)(@deepseek-ai/dsh-session-projection@0.2.2-rc.2)(@deepseek-ai/dsh-session@0.2.2-rc.2)(@deepseek-ai/dsh-system-prompt@0.2.2-rc.2)(@deepseek-ai/dsh-tools@0.2.2-rc.2)
+      '@deepseek-ai/dsh-api-gateway':
+        specifier: 'catalog:'
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
+      '@deepseek-ai/dsh-api-remote-access':
+        specifier: 0.2.2-rc.2
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: 'catalog:'
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-scope@0.2.2-rc.2)
       '@deepseek-ai/dsh-api-session-controller':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(1f43b3d9dd1e6635893db5959cc68ec6)
@@ -5754,12 +5766,18 @@ importers:
       '@deepseek-ai/dsh-cordis-host-runner':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.2)(@deepseek-ai/dsh-brand@0.2.2-rc.2)(@deepseek-ai/dsh-llm@0.2.2-rc.2)(@deepseek-ai/dsh-scope@0.2.2-rc.2)(@deepseek-ai/dsh-session@0.2.2-rc.2)(@deepseek-ai/dsh-tools@0.2.2-rc.2)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.2)
+      '@deepseek-ai/dsh-credentials-local':
+        specifier: 0.2.2-rc.2
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-atomic-write@0.2.2-rc.2)(@deepseek-ai/dsh-credentials@0.2.2-rc.2)(@deepseek-ai/dsh-home-paths@0.2.2-rc.2)(@deepseek-ai/dsh-launch-environment@0.2.2-rc.2)
       '@deepseek-ai/dsh-host-webserver':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
       '@deepseek-ai/dsh-llm':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.2)
+      '@deepseek-ai/dsh-scope':
+        specifier: 0.2.2-rc.2
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
       '@deepseek-ai/dsh-session':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-error@0.2.2-rc.2)(@deepseek-ai/dsh-scope@0.2.2-rc.2)
@@ -5787,6 +5805,15 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.2)(@deepseek-ai/dsh-llm@0.2.2-rc.2)(@deepseek-ai/dsh-scope@0.2.2-rc.2)(@deepseek-ai/dsh-session@0.2.2-rc.2)(@deepseek-ai/dsh-system-prompt@0.2.2-rc.2)(@deepseek-ai/dsh-user-approval@0.2.2-rc.2)
+      '@deepseek-ai/dsh-typert-registry':
+        specifier: 0.2.2-rc.2
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
+      '@deepseek-ai/dsh-user-approval':
+        specifier: 'catalog:'
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.2)(@deepseek-ai/dsh-brand@0.2.2-rc.2)(@deepseek-ai/dsh-llm@0.2.2-rc.2)(@deepseek-ai/dsh-scope@0.2.2-rc.2)(@deepseek-ai/dsh-session-projection@0.2.2-rc.2)(@deepseek-ai/dsh-session@0.2.2-rc.2)(@deepseek-ai/dsh-system-prompt@0.2.2-rc.2)
+      '@deepseek-ai/dsh-user-questions':
+        specifier: 0.2.2-rc.2
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.2)(@deepseek-ai/dsh-llm@0.2.2-rc.2)(@deepseek-ai/dsh-scope@0.2.2-rc.2)(@deepseek-ai/dsh-session-projection@0.2.2-rc.2)(@deepseek-ai/dsh-session@0.2.2-rc.2)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.2)
       '@dshfiles/dshx':
         specifier: workspace:*
         version: link:../../../tooling/dshx/packages/dshx

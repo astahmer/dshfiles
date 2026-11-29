@@ -12,7 +12,20 @@ export interface AttentionSubjectOpener {
   /** Sentence case, lower case first letter: names what opens in the item's menu and tooltip ("backlog item"). */
   readonly label: string
   /** Open the subject's own page; false when it is gone, so the inbox can say what to do instead. */
-  readonly open: (subject: AttentionSubject) => boolean
+  readonly open: (subject: AttentionSubject) => boolean | Promise<boolean>
 }
 
 export const AttentionSubjectOpeners = defineRegistry<AttentionSubjectOpener>('@dshfiles/activity-timeline.subject-opener')
+
+/** Never pass a remote subject's bare Session ID to native local navigation. */
+export const openAttentionSubject = async (
+  subject: AttentionSubject,
+  openThread: (sessionId: string) => boolean,
+  openers: ReadonlyMap<AttentionSubjectKind, AttentionSubjectOpener>,
+): Promise<boolean> => {
+  try {
+    return subject.kind === 'session' ? openThread(subject.id) : ((await openers.get(subject.kind)?.open(subject)) ?? false)
+  } catch {
+    return false
+  }
+}

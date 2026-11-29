@@ -77,6 +77,31 @@ export const createLinkServer = (options: LinkServerOptions) => {
   const authority = `127.0.0.1:${options.upstreamPort}`
   const nativeOrigin = `http://${authority}`
   const active = new Map<string, Set<{ destroy: () => void }>>()
+  const disconnects = new WeakMap<Duplex, { readonly listeners: Set<() => void>; readonly close: () => void }>()
+
+  // A pipelined ServerResponse may not yet own the socket and never emit close. Keep one listener per socket.
+  const onDisconnect = (socket: Duplex, listener: () => void): (() => void) => {
+    let group = disconnects.get(socket)
+    if (group === undefined) {
+      const listeners = new Set<() => void>()
+      const close = () => {
+        disconnects.delete(socket)
+        for (const notify of listeners) notify()
+        listeners.clear()
+      }
+      group = { listeners, close }
+      disconnects.set(socket, group)
+      socket.once('close', close)
+    }
+    const { listeners, close } = group
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+      if (listeners.size !== 0) return
+      socket.off('close', close)
+      if (disconnects.get(socket)?.listeners === listeners) disconnects.delete(socket)
+    }
+  }
 
   const track = (credential: string, socket: { destroy: () => void }): (() => void) => {
     const sockets = active.get(credential) ?? new Set()
@@ -105,6 +130,11 @@ export const createLinkServer = (options: LinkServerOptions) => {
   const authorised = (request: http.IncomingMessage): string | undefined => {
     const credential = credentialOf({ header: request.headers.cookie, name: options.cookieName })
     return credential !== undefined && options.authenticate(credential) !== undefined ? credential : undefined
+  }
+
+  const refuseLink = (response: http.ServerResponse): void => {
+    response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+    response.end('This machine is not linked here. Pair it again from Hosts → Pair a machine.\n')
   }
 
   const server = http.createServer((request, response) => {
@@ -146,14 +176,14 @@ export const createLinkServer = (options: LinkServerOptions) => {
     }
 
     const credential = authorised(request)
-    if (credential === undefined) {
-      response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
-      response.end('This machine is not linked here. Pair it again from Hosts → Pair a machine.\n')
-      return
-    }
+    if (credential === undefined) return refuseLink(response)
 
+    const downstream = request.socket
     const proxyRequest = async (): Promise<void> => {
       const cookie = await options.nativeCookie()
+      if (response.destroyed || downstream.destroyed) return
+      // The credential could have been revoked while no native request was yet registered to close.
+      if (options.authenticate(credential) === undefined) return refuseLink(response)
       if (cookie === undefined) return json(response, 503, { reason: 'no-runtime', message: 'DSH on this machine is not serving yet.' })
       const outgoing = http.request(
         { hostname: '127.0.0.1', port: options.upstreamPort, method: request.method, path: request.url, headers: rewrite(request.headers, cookie) },
@@ -162,14 +192,26 @@ export const createLinkServer = (options: LinkServerOptions) => {
           const headers = { ...incoming.headers }
           delete headers['set-cookie']
           response.writeHead(incoming.statusCode ?? 502, headers)
+          // Pipe only forwards normal EOF. An upstream abort (including Link revocation) must end the reader too.
+          incoming.once('error', () => response.destroy())
           incoming.pipe(response)
         },
       )
       const untrack = track(credential, outgoing)
-      response.once('close', untrack)
-      outgoing.on('error', () => {
-        if (!response.headersSent) response.writeHead(502, { 'content-type': 'text/plain' })
-        response.end('upstream unavailable')
+      const abort = () => {
+        if (!response.writableEnded) outgoing.destroy()
+      }
+      const unlisten = onDisconnect(downstream, abort)
+      response.once('close', abort)
+      outgoing.once('close', () => {
+        untrack()
+        unlisten()
+        response.off('close', abort)
+      })
+      outgoing.once('error', () => {
+        if (response.destroyed || downstream.destroyed) return
+        if (response.headersSent) response.destroy()
+        else response.writeHead(502, { 'content-type': 'text/plain' }).end('upstream unavailable')
       })
       request.pipe(outgoing)
     }

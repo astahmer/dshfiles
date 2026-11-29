@@ -68,6 +68,7 @@ import { RemoteDelegation, type DelegationProgress } from './remote-delegation.j
 import { RemoteDoctor, type RemoteFacts } from './remote-doctor.js'
 import { RemoteExec } from './remote-exec.js'
 import { RemoteIdentity } from './remote-identity.js'
+import { remoteInputAttention } from './remote-input-attention.js'
 import { interactionGone, RemoteInteractions } from './remote-interactions.js'
 import { RemoteJjScope } from './remote-jj-scope.js'
 import { RemotePromptGuard } from './remote-prompt-guard.js'
@@ -1931,6 +1932,7 @@ const runtimeLayer = Layer.mergeAll(RuntimeStatus.layer, ResourcePool.layer, Vie
 
 const pluginLayer = (config: Schema.Schema.Type<typeof configSchema>) =>
   Layer.mergeAll(RemoteSessionsLive, LaunchFilePublisher, InteractionEvents, InventoryEvents, LinkGatewayRefresh, referenceMiddlewareLayer).pipe(
+    Layer.merge(remoteInputAttention),
     Layer.provideMerge(runtimeLayer),
     Layer.provideMerge(LinkGateway.layer({ nativeLaunchUrl: launchUrlOf }).pipe(Layer.provide(FetchHttpClient.layer))),
     Layer.provideMerge(SessionOwners.layer),

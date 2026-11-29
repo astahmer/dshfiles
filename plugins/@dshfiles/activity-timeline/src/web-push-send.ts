@@ -34,7 +34,8 @@ const occurrenceKey = (item: Pick<AttentionItem, 'id' | 'openedAt'>): string => 
  * restart never replays the open items.
  */
 const fresh = (known: ReadonlySet<string> | null, items: readonly AttentionItem[]): readonly AttentionItem[] =>
-  known === null ? [] : items.filter(item => alerts(item) && !known.has(occurrenceKey(item)))
+  // A service worker has no owning-runtime connection; do not turn a remote status into a local deep link.
+  known === null ? [] : items.filter(item => item.subject.kind !== 'remote-session' && alerts(item) && !known.has(occurrenceKey(item)))
 
 /** The notification for one item: its subject as title, the question or failure (with its recovery) as body. */
 const payloadOf = (item: AttentionItem): PushPayload => {
