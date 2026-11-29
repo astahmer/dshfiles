@@ -33,14 +33,13 @@ const asked = [
 ]
 
 describe('pending approvals in the inbox', () => {
-  it('publishes one blocking Review item per pending approval, naming the command', () => {
+  it('publishes one blocking Review item per pending approval, naming only its tool', () => {
     const drafts = FinishedTurnAttention.approvalDraftsOf(PendingApprovalsModel.listOf(fold(asked)))
     expect(drafts).toEqual([
       {
         dedupeKey: 'thread-a:approval:ask-1',
         subject: { kind: 'session', id: 'thread-a' },
-        reason: 'Approve: Clear the cache and force-push main',
-        detail: 'git push --force origin main',
+        reason: 'Approve: bash',
         severity: 'blocking',
         verbs: ['Open', 'Snooze', 'MuteSource'],
       },

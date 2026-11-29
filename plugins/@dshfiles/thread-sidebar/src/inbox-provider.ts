@@ -190,23 +190,23 @@ const acknowledgeFailure = Effect.fn('thread-sidebar attention failure done')(fu
 /** Inbox reasons and details cap at 500 and 2000 characters. */
 const cap = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text)
 
+/** A tool name is an identifier; anything longer is cut before it reaches a reason. */
+const MAX_TOOL_NAME = 80
+
 /**
- * One blocking item per pending approval (D4): the reason names what it asks (`Approve: Clear the cache and force-push
- * main`), the detail holds the whole command, and its only action opens the thread at the approval card, where it is
- * decided; the Inbox labels it Review. It resolves when the approval settles or the turn ends.
+ * One blocking item per pending approval (D4): the reason names only the tool that asks (`Approve: bash`), and its only
+ * action opens the thread at the approval card, where it is decided; the Inbox labels it Review. It resolves when the
+ * approval settles or the turn ends. The call's command, path, description and the asker's reason stay on that scoped
+ * card: an Inbox item is stored, listed to every Session (attention_list, Closed included) and pushed to devices.
  */
 const approvalDraftsOf = (approvals: readonly PendingApproval[]): readonly AttentionDraft[] =>
-  approvals.map(approval => {
-    const subject = approval.description ?? approval.command ?? approval.reason ?? approval.toolName
-    const draft: AttentionDraft = {
-      dedupeKey: cap(`${approval.sessionId}:approval:${approval.id}`, 256),
-      subject: { kind: 'session', id: approval.sessionId },
-      reason: cap(`Approve: ${subject.replace(/\s+/g, ' ').trim()}`, 500),
-      severity: 'blocking',
-      verbs: ['Open', 'Snooze', 'MuteSource'],
-    }
-    return approval.command === undefined || approval.command.trim() === '' ? draft : { ...draft, detail: cap(approval.command, 2000) }
-  })
+  approvals.map(approval => ({
+    dedupeKey: cap(`${approval.sessionId}:approval:${approval.id}`, 256),
+    subject: { kind: 'session', id: approval.sessionId },
+    reason: `Approve: ${cap(approval.toolName.replace(/\s+/g, ' ').trim(), MAX_TOOL_NAME) || 'a tool call'}`,
+    severity: 'blocking',
+    verbs: ['Open', 'Snooze', 'MuteSource'],
+  }))
 
 /**
  * Subagent records to clear because their parent thread was read: the parent had a record at the previous reconcile
