@@ -11,7 +11,17 @@ export class MemoryCopy {
     return 'What your agents remember, where it comes from, and how it is used.'
   }
 
-  static readonly emptyNotes = 'No notes yet. Agents save one when you correct them.'
+  /** The empty list's next step: how notes arrive, and the header's Add memory for one of your own (no second button). */
+  static readonly emptyNotes = 'No notes yet. Agents save one when you correct them, or use Add memory to save one yourself.'
+
+  static readonly noMatchingNotes = 'No notes match these filters.'
+  static readonly clearNoteFilters = 'Clear filters'
+
+  /**
+   * With no note at all the list is one card as tall as its sentence, with no detail pane beside it: a full-height
+   * empty card ran under the phone tab bar with a scroll bar of its own, and the detail hint sat at mid-height.
+   */
+  static readonly emptyLayout = (input: { readonly loaded: boolean; readonly hasNotes: boolean }): 'empty' | 'list' => (input.loaded && !input.hasNotes ? 'empty' : 'list')
 
   /**
    * How search ranks is a setting, not a page fact, so a search that works as asked shows nothing. Only the fallback

@@ -644,10 +644,30 @@ export const NotesTab = (props: {
   const filtered = search.trim().length > 0 || type !== '' || status !== 'valid' || origin !== ''
   const noteTotal = counts.data === undefined ? 0 : counts.data.active + counts.data.archived + counts.data.superseded + counts.data.forgotten
   const hasNotes = filtered || noteTotal > 0 || visibleNotes.length > 0
+  const layout = MemoryCopy.emptyLayout({ loaded: notes.isSuccess, hasNotes })
+  const clearFilters = (): void => {
+    setSearch('')
+    setType('')
+    setStatus('valid')
+    setOrigin('')
+  }
   return (
     <TooltipProvider delayDuration={500}>
-      <div className="dshx:flex dshx:min-h-0 dshx:flex-1 dshx:gap-4 dshx:overflow-hidden dshx:@max-pane-compact:flex-col dshx:@max-pane-compact:overflow-auto dshx:@max-[64rem]:flex-col dshx:@max-[64rem]:overflow-auto">
-        <section className="dshx:flex dshx:min-h-0 dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:overflow-hidden dshx:rounded-xl dshx:border dshx:border-border dshx:bg-card/40 dshx:@max-[64rem]:h-[28rem] dshx:@max-[64rem]:flex-none">
+      <div
+        data-notes-layout={layout}
+        className={cn(
+          'dshx:flex dshx:min-h-0 dshx:gap-4 dshx:@max-pane-compact:flex-col dshx:@max-[64rem]:flex-col',
+          layout === 'empty'
+            ? 'dshx:flex-none'
+            : 'dshx:flex-1 dshx:overflow-hidden dshx:@max-pane-compact:overflow-auto dshx:@max-[64rem]:overflow-auto',
+        )}
+      >
+        <section
+          className={cn(
+            'dshx:flex dshx:min-w-0 dshx:flex-col dshx:overflow-hidden dshx:rounded-xl dshx:border dshx:border-border dshx:bg-card/40',
+            layout === 'empty' ? 'dshx:flex-none' : 'dshx:min-h-0 dshx:flex-1 dshx:@max-[64rem]:h-[28rem] dshx:@max-[64rem]:flex-none',
+          )}
+        >
           {/* Search, filters and counters have nothing to act on until a note exists. */}
           {!hasNotes ? null : (
             <div className="dshx:flex dshx:flex-col dshx:gap-2 dshx:border-b dshx:border-border dshx:p-3">
@@ -852,10 +872,17 @@ export const NotesTab = (props: {
               {errorMessage(notes.error, 'Notes are unavailable. Switch to another tab and back to reload them.')}
             </p>
           ) : null}
-          {notes.isSuccess && visibleNotes.length === 0 ? <EmptyState>{filtered ? 'No notes match these filters.' : MemoryCopy.emptyNotes}</EmptyState> : null}
+          {notes.isSuccess && visibleNotes.length === 0 ? (
+            filtered ? (
+              <EmptyState action={{ label: MemoryCopy.clearNoteFilters, onSelect: clearFilters }}>{MemoryCopy.noMatchingNotes}</EmptyState>
+            ) : (
+              <EmptyState>{MemoryCopy.emptyNotes}</EmptyState>
+            )
+          ) : null}
           <div
             className={cn(
-              'dshx:min-h-0 dshx:flex-1 dshx:overflow-auto',
+              'dshx:min-h-0 dshx:overflow-auto',
+              layout === 'empty' ? 'dshx:hidden' : 'dshx:flex-1',
               view === 'list' ? 'dshx:divide-y dshx:divide-border' : 'dshx:grid dshx:grid-cols-2 dshx:gap-2 dshx:p-3',
             )}
           >
@@ -899,10 +926,10 @@ export const NotesTab = (props: {
             </div>
           )}
         </section>
-        {selected === undefined ? (
+        {layout === 'empty' ? null : selected === undefined ? (
           <aside
             aria-label="Note detail"
-            className="dshx:flex dshx:w-80 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-xl dshx:border dshx:border-dashed dshx:border-border dshx:p-6 dshx:text-center dshx:text-xs dshx:text-muted-foreground dshx:@max-pane-compact:hidden dshx:@max-[64rem]:hidden"
+            className="dshx:flex dshx:w-80 dshx:shrink-0 dshx:items-start dshx:justify-center dshx:rounded-xl dshx:border dshx:border-dashed dshx:border-border dshx:p-6 dshx:pt-10 dshx:text-center dshx:text-xs dshx:text-muted-foreground dshx:@max-pane-compact:hidden dshx:@max-[64rem]:hidden"
           >
             Select a memory to see where it came from, edit it, or forget it.
           </aside>
