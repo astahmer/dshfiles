@@ -46,6 +46,7 @@ import { registerSidebarWorkbenchPanels } from './workbench-panels.js'
 import { ThreadAsideOpenProvider, ThreadSidebar, type ThreadSidebarStandardProps } from './client.js'
 import { ThreadListNavigationModel } from './thread-list-navigation.js'
 import { HeaderThreadActions } from './header-actions.js'
+import { BoardPanelGlyph } from './board-glyph.js'
 import { HeaderLiveActivity } from './header-live-activity.js'
 import { SubagentCatalogAction, SubagentHeaderLineage, type SubagentCatalogInjected } from './subagent-provenance/SubagentHeaderLineage.js'
 import type { SubagentPreviewBindings } from './subagent-provenance/subagent-live-preview.js'
@@ -1525,22 +1526,6 @@ export default defineClient({
 })
 
 /** Columns of a board: the panel list's glyph for the thread board page. */
-const BoardPanelGlyph = (props: { readonly size?: number }): JSX.Element => (
-  <svg
-    aria-hidden
-    width={props.size ?? 18}
-    height={props.size ?? 18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-  >
-    <rect x="3.5" y="4" width="5" height="16" rx="1.5" />
-    <rect x="10" y="4" width="5" height="11" rx="1.5" />
-    <rect x="16.5" y="4" width="4" height="7" rx="1.5" />
-  </svg>
-)
 
 /** A thread with its attention mark: the Inbox › Waiting threads page. */
 const WaitingThreadsGlyph = (props: { readonly size?: number }): JSX.Element => (

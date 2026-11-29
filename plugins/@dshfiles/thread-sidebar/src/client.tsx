@@ -140,6 +140,8 @@ import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { PhoneLayout } from './phone-layout.js'
 import { ThreadMenu, type ThreadMenuEntries, type ThreadMenuKit } from './thread-menu.js'
 import { ThreadMenuModel } from './thread-menu-model.js'
+import { BoardPanelGlyph } from './board-glyph.js'
+import { PageHeader } from '@dshfiles/plugin-ui/components/ui/page-header'
 import {
   createContext,
   memo,
@@ -6989,6 +6991,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         // fill everywhere, which its sticky group headers match (T1.3).
         className={cn(
           'dshx-root dshx:relative dshx:flex dshx:h-full dshx:w-full dshx:min-h-0 dshx:min-w-0 dshx:flex-col dshx:bg-(--dsw-specific-sidebar-fill)',
+          // The board is a page: its header and columns size by its own width (round ten).
+          isBoard && 'dshx:@container',
           shiftPressed && 'dshx:select-none',
         )}
         aria-label={props.tSidebar(isBoard ? 'threadSidebarBoardTitle' : 'threadSidebarTitle')}
@@ -6997,8 +7001,19 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         onContextMenuCapture={handleSelectionContextMenuCapture}
       >
         {isBoard ? (
-          <header className={cn('dshx:px-2 dshx:py-1', isBoard && 'dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:border-b dshx:px-4 dshx:py-2.5')}>
-            {isBoard ? <h1 className="dshx:text-base dshx:font-semibold">{props.tSidebar('threadSidebarBoardTitle')}</h1> : null}
+          // The kit page header with the board's glyph in the Threads tone, as other pages (round ten: a bare 16px h1 in
+          // the toolbar); the project, view and filter controls sit under it, at the page's inset.
+          <div
+            data-thread-board-header=""
+            className="dshx:flex dshx:shrink-0 dshx:flex-col dshx:gap-3 dshx:border-b dshx:px-6 dshx:pt-6 dshx:pb-3 dshx:@max-pane-narrow:px-3 dshx:@max-pane-narrow:pt-3"
+          >
+          <PageHeader
+            mark={<BoardPanelGlyph size={16} />}
+            markTone="threads"
+            heading={props.tSidebar('threadSidebarBoardTitle')}
+            description={props.tSidebar('threadSidebarBoardDescription')}
+          />
+          <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-thread-board-toolbar="">
             <div className={cn('dshx:flex dshx:items-center dshx:gap-1', isBoard && 'dshx:shrink-0')}>
               <Combobox
                 contentClassName="dshx:w-(--radix-popover-trigger-width) dshx:min-w-56"
@@ -7261,7 +7276,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
                 ) : null}
               </div>
             ) : null}
-          </header>
+          </div>
+          </div>
         ) : (
           // Productivity pass Q5 (T5.3): above the first row the list keeps the project picker and one Filter menu; the
           // views, grouping, status and source filters, the Threads pages (Board) and both settings live in that menu.
@@ -7578,7 +7594,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
             // A selected row inside the fade zone switches the fade off (`ListFade`, round nine B6).
             'dshx:data-[fade-off]:[mask-image:none]',
             // The board's columns fill the page's height (round ten: they stopped at a fixed 24rem, ~490px down).
-            isBoard && 'dshx:flex dshx:flex-col dshx:p-4 dshx:[mask-image:none]',
+            isBoard && 'dshx:flex dshx:flex-col dshx:px-6 dshx:pt-4 dshx:pb-6 dshx:[mask-image:none] dshx:@max-pane-narrow:p-3',
           )}
           onKeyDown={event => {
             if (!isBoard) navigateThreadList(event.nativeEvent)

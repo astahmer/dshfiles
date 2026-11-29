@@ -30,4 +30,12 @@ describe('Threads › Board (round ten)', () => {
     expect(steps.indexOf('click tab \\"Threads\\"')).toBeLessThan(steps.indexOf('expect region \\"Threads\\"'))
     expect(steps).toContain('expect region \\"Board\\"')
   })
+
+  it('heads the board with the kit page header and its glyph in the Threads tone, not a bare 16px h1 (round ten 10b)', () => {
+    const header = client.slice(client.indexOf('data-thread-board-header=""'), client.indexOf('data-thread-board-toolbar=""'))
+    expect(header).toContain('<PageHeader')
+    expect(header).toContain('mark={<BoardPanelGlyph size={16} />}')
+    expect(header).toContain('markTone="threads"')
+    expect(client).not.toContain("<h1 className=\"dshx:text-base dshx:font-semibold\">{props.tSidebar('threadSidebarBoardTitle')}</h1>")
+  })
 })
