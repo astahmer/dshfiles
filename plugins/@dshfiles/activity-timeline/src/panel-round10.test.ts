@@ -36,3 +36,19 @@ describe('Activity page (round ten)', () => {
     expect(subtitle.length).toBeLessThanOrEqual(72)
   })
 })
+
+describe('Activity filter row on a phone (round ten 10b)', () => {
+  it('wraps the row and keeps every chip as wide as its label, so no label overlaps a neighbour', async () => {
+    const { FILTER_ROW_CLASS, FILTER_CHIP_CLASS } = await import('./panel.js')
+    expect(FILTER_ROW_CLASS).toContain('dshx:flex-wrap')
+    expect(FILTER_ROW_CLASS).not.toContain('overflow-x-auto')
+    expect(FILTER_CHIP_CLASS).toContain('dshx:shrink-0')
+    expect(FILTER_CHIP_CLASS).toContain('dshx:whitespace-nowrap')
+    const panel = read('panel.tsx')
+    expect(panel.match(/<Toggle (?:key=\{source\} )?className=\{FILTER_CHIP_CLASS\}/gu)?.length).toBe(4)
+  })
+
+  it('draws its own title glyph, not Processes\' list mark', () => {
+    expect(read('panel-glyph.tsx')).toContain('ListCollapseIcon')
+  })
+})

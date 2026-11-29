@@ -36,6 +36,10 @@ const FEED_PAGE_LIMIT = 80
  * The kit feed draws an initials tile before each row. Here it carried the source ("AG" on every agent row), which
  * says nothing the filter does not: hide it, and mark only the rows that need attention, with the Failed glyph.
  */
+/** The filter row wraps; each chip is as wide as its label and never shrinks under it. */
+export const FILTER_ROW_CLASS = 'dshx:flex dshx:min-w-0 dshx:max-w-full dshx:flex-wrap dshx:items-center dshx:gap-2'
+export const FILTER_CHIP_CLASS = 'dshx:shrink-0 dshx:whitespace-nowrap'
+
 export const HIDE_FEED_TILE = 'dshx:[&_span[aria-hidden]:has(+[data-slot=activity-feed-sentence])]:hidden'
 
 const formatDay = (at: number): string => new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -249,7 +253,8 @@ export const ActivityTimelinePanel = (props: {
         { id: 'refresh', label: t('refresh'), icon: <RefreshCwIcon aria-hidden />, disabled: feedQuery.isFetching, onSelect: () => void feedQuery.refetch() },
       ]}
     >
-      {/* Below the compact tier the search takes its own line and the filters scroll sideways instead of wrapping. */}
+      {/* Below the compact tier the search takes its own line; the filter chips wrap (round ten 10b: on a phone the chips
+          shrank below their labels and overlapped inside a sideways scroller). */}
       <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:@max-pane-compact:flex-col dshx:@max-pane-compact:items-stretch">
         <SearchInput
           className="dshx:min-w-56 dshx:flex-1 dshx:@max-pane-compact:min-w-0"
@@ -258,21 +263,21 @@ export const ActivityTimelinePanel = (props: {
           value={search}
           onChange={event => setSearch(event.currentTarget.value)}
         />
-        <div className="dshx:flex dshx:min-w-0 dshx:max-w-full dshx:items-center dshx:gap-2 dshx:@max-pane-compact:overflow-x-auto dshx:@max-pane-compact:pb-1">
+        <div className={FILTER_ROW_CLASS} data-activity-filters="">
           {/* With no source picked every source shows: All reads pressed, so the row always shows what it filters (10b). */}
-          <Toggle size="sm" variant="quiet" pressed={sources.length === 0} onPressedChange={() => setSources([])}>
+          <Toggle className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={sources.length === 0} onPressedChange={() => setSources([])}>
             {t('allSources')}
           </Toggle>
           {(['session', 'communication', 'integration'] as const).map(source => (
-            <Toggle key={source} size="sm" variant="quiet" pressed={sources.includes(source)} onPressedChange={() => toggleSource(source)}>
+            <Toggle key={source} className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={sources.includes(source)} onPressedChange={() => toggleSource(source)}>
               {t(source)}
             </Toggle>
           ))}
-          <span aria-hidden className="dshx:mx-1 dshx:h-4 dshx:w-px dshx:shrink-0 dshx:bg-border" />
-          <Toggle size="sm" variant="quiet" pressed={attentionOnly} onPressedChange={setAttentionOnly}>
+          <span aria-hidden className="dshx:mx-1 dshx:h-4 dshx:w-px dshx:shrink-0 dshx:self-center dshx:bg-border" />
+          <Toggle className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={attentionOnly} onPressedChange={setAttentionOnly}>
             {t('attentionOnly')}
           </Toggle>
-          <Toggle size="sm" variant="quiet" pressed={detailed} onPressedChange={setDetailed}>
+          <Toggle className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={detailed} onPressedChange={setDetailed}>
             {t('detailed')}
           </Toggle>
         </div>
