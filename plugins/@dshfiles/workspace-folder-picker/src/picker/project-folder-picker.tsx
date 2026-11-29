@@ -406,7 +406,9 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
               : 'Search registered projects, or type an absolute or ~/ path to browse folders. A unique match opens automatically.'}
           </DialogDescription>
           <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:border-b dshx:p-2" data-picker-header="">
-            <div className="dshx:relative dshx:min-w-0 dshx:flex-1 dshx:@max-pane-narrow:basis-full">
+            {/* The search keeps at least 20rem (round ten): the scope, Browse and the add buttons wrap to the next line
+                instead of squeezing it to a word. A narrow sheet gives it the whole first line. */}
+            <div className="dshx:relative dshx:min-w-[min(100%,20rem)] dshx:flex-1 dshx:@max-pane-narrow:basis-full" data-picker-search="">
               <SearchIcon
                 aria-hidden
                 className="dshx:pointer-events-none dshx:absolute dshx:top-1/2 dshx:left-2.5 dshx:size-4 dshx:-translate-y-1/2 dshx:text-muted-foreground"
@@ -766,7 +768,9 @@ const PickerAddMenu = (props: { readonly actions: readonly PickerAddAction[] }):
 
 /**
  * A folder path that gives way in the middle (council round 34 A1): the parent folders truncate first, the folder's own
- * name stays whole as long as it fits the row, so `/private/var/fo…/web-app` still says which folder it is.
+ * name stays whole as long as it fits the row. The parents give way from their start (`…/k0xz2zs57/web-app`): the
+ * ellipsis then sits at the row's start, and the parents run flush into the folder's name. Cut at their end, the
+ * clipped character left a gap before the name that read as a stray space (round ten: `480000gn/… /sample`).
  */
 const PickerPath = (props: { readonly path: string; readonly machineName: string | undefined }): JSX.Element => {
   const cut = Math.max(props.path.lastIndexOf('/'), props.path.lastIndexOf('\\'))
@@ -774,9 +778,10 @@ const PickerPath = (props: { readonly path: string; readonly machineName: string
   const tail = cut > 0 ? props.path.slice(cut) : props.path
   return (
     <span className="dshx:flex dshx:min-w-0 dshx:text-xs dshx:text-muted-foreground" data-picker-path="">
-      <span className="dshx:min-w-0 dshx:truncate">
-        {props.machineName === undefined ? null : `${props.machineName} · `}
-        <span className="dshx:font-mono">{head}</span>
+      {props.machineName === undefined ? null : <span className="dshx:shrink-0">{`${props.machineName} · `}</span>}
+      {/* Right-to-left only to put the cut at the start; the path itself stays left-to-right inside its isolate. */}
+      <span className="dshx:min-w-0 dshx:truncate dshx:font-mono dshx:[direction:rtl]" data-picker-path-head="">
+        <bdi dir="ltr">{head}</bdi>
       </span>
       <span className="dshx:max-w-full dshx:shrink-0 dshx:truncate dshx:font-mono" data-picker-path-tail="">
         {tail}

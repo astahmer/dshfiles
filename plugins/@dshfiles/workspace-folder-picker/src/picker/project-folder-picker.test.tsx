@@ -70,6 +70,26 @@ describe('the project picker sheet', () => {
     expect(option.querySelector('[data-picker-path]')?.textContent).toBe(projects[0]!.canonicalPath)
   })
 
+  it('cuts the parent folders at their start, so no clipped gap reads as a space before the folder name (round ten)', () => {
+    open()
+    const head = screen.getByRole('option', { name: /^web-app/u }).querySelector('[data-picker-path-head]')
+    expect(head?.className).toContain('dshx:[direction:rtl]')
+    expect(head?.className).toContain('dshx:font-mono')
+    expect(head?.querySelector('bdi')?.getAttribute('dir')).toBe('ltr')
+  })
+
+  it('keeps the search at least 20rem wide; the scope and add buttons wrap instead of squeezing it (round ten)', () => {
+    open({
+      addActions: [
+        { id: 'add', label: 'Add project…', icon: null, onSelect: vi.fn() },
+        { id: 'create', label: 'Create project…', icon: null, onSelect: vi.fn() },
+        { id: 'clone', label: 'Clone repository…', icon: null, onSelect: vi.fn() },
+      ],
+    })
+    expect(document.querySelector('[data-picker-search]')?.className).toContain('dshx:min-w-[min(100%,20rem)]')
+    expect(document.querySelector('[data-picker-header]')?.className).toContain('dshx:flex-wrap')
+  })
+
   it('keeps one shrinkable column, so nothing widens the sheet past a phone screen', () => {
     open()
     const sheet = document.querySelector('[data-slot="dialog-content"]')

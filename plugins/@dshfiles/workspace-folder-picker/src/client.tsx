@@ -196,9 +196,9 @@ export default defineClient({
         { id: 'new-project', label: 'Create project…', view: 'create', aliases: ['New project', 'Add project', 'Initialize repository', 'New repository'] },
         {
           id: 'add-folder',
-          label: 'Add folder…',
+          label: 'Add project…',
           view: 'browse',
-          aliases: ['Add existing folder', 'Add folder as project', 'Open folder', 'Add workspace', 'Register project'],
+          aliases: ['Add folder', 'Add existing folder', 'Add folder as project', 'Open folder', 'Add workspace', 'Register project'],
         },
         { id: 'clone-repository', label: 'Clone repository…', view: 'clone', aliases: ['git clone', 'Clone project'] },
       ] as const)

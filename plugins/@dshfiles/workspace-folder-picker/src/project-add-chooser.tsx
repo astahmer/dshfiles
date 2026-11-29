@@ -42,7 +42,7 @@ export const ProjectAddChooser = (props: {
         <ChoiceRow
           hint="A folder that already exists on this machine. Its colour is picked next."
           icon={<FolderOpenIcon aria-hidden size={16} />}
-          label="Add folder"
+          label="Existing folder"
           onClick={props.onBrowse}
         />
         <ChoiceRow
