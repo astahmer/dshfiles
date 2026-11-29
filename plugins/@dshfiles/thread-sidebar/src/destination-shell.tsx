@@ -1518,7 +1518,9 @@ const PhoneNavigation = (
     const changed = !caughtUp && (shown.current.thread !== props.selectedThreadId || shown.current.panel !== props.activePanelId)
     const from = shown.current.panel
     const owned = (panelId: string | null): boolean => panelId !== null && Destinations.owning(props.destinations, panelId) !== undefined
-    if (changed) setOrigin(!listOpen && owned(from) && !owned(props.activePanelId) && from !== null ? { panelId: from } : undefined)
+    // A page opened from the Settings page (its rows that open another page) remembers Settings the same way.
+    const fromSettings = from === SETTINGS_PANEL_ID && props.activePanelId !== null && props.activePanelId !== SETTINGS_PANEL_ID
+    if (changed) setOrigin(!listOpen && from !== null && ((owned(from) && !owned(props.activePanelId)) || fromSettings) ? { panelId: from } : undefined)
     shown.current = { thread: props.selectedThreadId, panel: props.activePanelId, stage: props.stageThreadId ?? null, session: props.stageSessionId ?? null }
     if (changed && listOpen) {
       setMoreOpen(false)
@@ -1664,10 +1666,15 @@ const PhoneNavigation = (
   }, [parentStrip])
   // Drawer mode keeps one Back: a thread opened from a page on the stage (an Inbox item's Open) returns to that page.
   const pageBack = drawer && stageBar.back?.to === 'page' ? stageBar.back : null
+  /** Settings opens through its own request (settings-shell), every other page by its panel id. */
+  const showPage = (panelId: string): void => {
+    if (panelId === SETTINGS_PANEL_ID && openSettingsPage()) return
+    props.selectPanel(panelId)
+  }
   const backToPage = (): void => {
     if (pageBack === null) return
     setOrigin(undefined)
-    props.selectPanel(pageBack.panelId)
+    showPage(pageBack.panelId)
   }
   const openDrawer = (): void => {
     setDrawerMounted(true)
@@ -1709,7 +1716,7 @@ const PhoneNavigation = (
     if (target.to === 'page') {
       runStackMotion('pop', () => {
         setOrigin(undefined)
-        props.selectPanel(target.panelId)
+        showPage(target.panelId)
       })
       return
     }

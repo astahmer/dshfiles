@@ -61,6 +61,18 @@ describe('PhoneTopBarModel', () => {
     })
   })
 
+  it('returns a page opened from the Settings page to Settings, not More (round ten R4)', () => {
+    // AI accounts is a Settings-listed page; without an origin its Back is More, as before.
+    const page = { ...base, activePanelId: 'ai-accounts' }
+    expect(PhoneTopBarModel.resolve(page).back?.to).not.toBe('page')
+    const fromSettings = { ...page, origin: { panelId: SETTINGS_PANEL_ID } }
+    expect(PhoneTopBarModel.resolve(fromSettings).back).toEqual({ to: 'page', panelId: SETTINGS_PANEL_ID, label: 'Settings' })
+    // Back to Settings, then Settings' own Back to More: two levels.
+    expect(PhoneTopBarModel.depth(fromSettings)).toBe(2)
+    // On the Settings page itself the origin is stale: Back stays More.
+    expect(PhoneTopBarModel.resolve({ ...fromSettings, activePanelId: SETTINGS_PANEL_ID }).back).toEqual({ to: 'more', label: 'More' })
+  })
+
   it('calls a draft New thread and offers no panels until it is a thread', () => {
     expect(PhoneTopBarModel.resolve(base)).toEqual({ title: 'New thread', back: { to: 'threads', label: 'Threads' }, thread: false })
     expect(PhoneTopBarModel.resolve({ ...base, selectedThreadId: 'session-1', stageTitle: '  ' }).title).toBe('Thread')

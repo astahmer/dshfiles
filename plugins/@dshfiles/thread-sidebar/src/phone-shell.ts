@@ -90,6 +90,10 @@ export const PhoneTopBarModel = {
     // The Inbox page is the Inbox tab's root: it is named after the tab, not its first section ("Needs you").
     if (owner.id === 'inbox') return { title: owner.label, back: null, thread: false }
     const title = owner.id === 'settings' && section === undefined ? owner.label : (section?.label ?? owner.label)
+    // A page opened from the Settings page (Agent definitions, Hosts, Plugin market…) goes back to Settings, where it
+    // came from (round ten R4: Back said More and left Settings).
+    if (input.origin?.panelId === SETTINGS_PANEL_ID && input.activePanelId !== SETTINGS_PANEL_ID)
+      return { title, back: { to: 'page', panelId: SETTINGS_PANEL_ID, label: PhoneTopBarModel.settingsLabel(input.destinations) }, thread: false }
     // A destination with one page (or Settings, one page in the stage) has no list of its own to return to.
     const single = owner.id === 'settings' || owner.sections.length <= 1
     return { title, back: single ? { to: 'more', label: 'More' } : { to: owner.id, label: owner.label }, thread: false }
@@ -110,10 +114,16 @@ export const PhoneTopBarModel = {
 
   /** A page's name as Back shows it: the Inbox by its tab name, any other page by its section label. */
   pageLabel(destinations: readonly ResolvedDestination[], panelId: string): string | undefined {
+    if (panelId === SETTINGS_PANEL_ID) return PhoneTopBarModel.settingsLabel(destinations)
     const owner = Destinations.owning(destinations, panelId)
     if (owner === undefined) return undefined
     if (owner.id === 'inbox') return owner.label
     return owner.sections.find(section => section.panelId === panelId)?.label ?? owner.label
+  },
+
+  /** The Settings page is named after its destination ("Settings"). */
+  settingsLabel(destinations: readonly ResolvedDestination[]): string {
+    return destinations.find(candidate => candidate.id === 'settings')?.label ?? 'Settings'
   },
 } as const
 

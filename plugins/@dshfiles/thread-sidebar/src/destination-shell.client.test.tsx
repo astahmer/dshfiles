@@ -741,6 +741,24 @@ describe('DestinationShell', () => {
     expect(onStage.toggleSidebar).toHaveBeenCalledTimes(1)
   })
 
+  it('on a phone, a page opened from the Settings page goes back to Settings (round ten R4)', () => {
+    setPhone(true)
+    const shell = props({ collapsed: true, activePanelId: 'dshfiles-settings' })
+    const view = render(
+      <TooltipProvider>
+        <DestinationShell {...shell} />
+      </TooltipProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Back to More' })).toBeDefined()
+    // A Settings row opens Usage, another destination's page: Back used to say More and leave Settings.
+    view.rerender(
+      <TooltipProvider>
+        <DestinationShell {...shell} activePanelId="dshfiles-usage" />
+      </TooltipProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Back to Settings' })).toBeDefined()
+  })
+
   it('on a phone, keeps 88px for Back on each side of a centred title, which truncates (round ten R10)', () => {
     setPhone(true)
     renderShell({ collapsed: true, activePanelId: 'dshfiles-usage' })
