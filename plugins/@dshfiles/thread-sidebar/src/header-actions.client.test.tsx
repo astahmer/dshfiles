@@ -54,7 +54,7 @@ const labels = {
   threadSidebarMoreThreadActions: 'More thread actions',
   threadSidebarReferencedBy: 'Referenced by',
   threadSidebarFindInThread: 'Find in thread',
-  threadSidebarTurns: 'Turns',
+  threadSidebarTurns: 'Jump to a turn…',
   threadSidebarRenameThread: 'Rename',
   threadSidebarRenameThreadTitle: 'Rename thread',
   threadSidebarThreadName: 'Thread name',
@@ -185,7 +185,7 @@ describe('HeaderThreadActions', () => {
     // key hints), then one row per submenu.
     expect(rows.map(row => row.textContent)).toEqual([
       'Find in threadCtrlF',
-      'Turns',
+      'Jump to a turn…',
       'PinP',
       'DoneE',
       'SnoozeH',
@@ -261,7 +261,7 @@ describe('HeaderThreadActions', () => {
     openMoreMenu()
     expect(screen.queryByRole('menuitem', { name: 'Pin' })).toBeNull()
     // Find in thread (with its ⌘F / Ctrl+F keycap) leads the menu, archived or not: a reading tool, not a lifecycle verb.
-    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Find in threadCtrlF', 'Turns', 'Restore', 'Rename', 'Copy thread link', 'Copy', 'More'])
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Find in threadCtrlF', 'Jump to a turn…', 'Restore', 'Rename', 'Copy thread link', 'Copy', 'More'])
     openSubmenu('More')
     expect(screen.queryByRole('menuitem', { name: 'Archive' })).toBeNull()
     cleanup()

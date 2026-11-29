@@ -100,3 +100,7 @@ test('a thread without a project says No project, and adding one says project, n
   expect(english).toContain("threadSidebarCloneRepository: 'Clone repository…',")
   expect(values(english).filter(value => /\bunassigned\b|add folder/iu.test(value))).toEqual([])
 })
+
+test('the thread menu says what Turns does, a verb among verbs (round ten 10b)', () => {
+  expect(english).toContain("threadSidebarTurns: 'Jump to a turn…',")
+})
