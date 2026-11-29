@@ -99,7 +99,7 @@ Then('an existing Git checkout reports its repository and offers Jujutsu before 
   }
 })
 
-When('the command palette Add folder action is opened', async ({ page }: { page: Page }) => {
+When('the command palette Add project action is opened', async ({ page }: { page: Page }) => {
   await dismissGetStarted(page)
   const palette = page.getByRole('dialog', { name: 'Command palette' })
   // The palette's shortcut listener mounts with its client bundle, after the shell is already visible.
@@ -107,8 +107,8 @@ When('the command palette Add folder action is opened', async ({ page }: { page:
     await page.keyboard.press('Meta+Shift+P')
     await expect(palette).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 30_000 })
-  await palette.getByRole('combobox').fill('Add folder')
-  await palette.getByRole('option', { name: /^Add folder…/u }).click()
+  await palette.getByRole('combobox').fill('Add project')
+  await palette.getByRole('option', { name: /^Add project…/u }).click()
 })
 
 // The palette opens the flow in the picker's own dialog, which has no native owner to adopt the folder: Add project

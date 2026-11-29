@@ -32,7 +32,7 @@ Feature: Workspace folder picker
   @scenario:workspace-folder-picker.palette-add-folder
   Scenario: Add an existing folder from the command palette
     Given the isolated plugin composition of "@dshfiles/command-palette, @dshfiles/jujutsu, @dshfiles/workspace-folder-picker" is booted
-    When the command palette Add folder action is opened
+    When the command palette Add project action is opened
     Then an existing Git checkout chosen there is registered as a project
 
   @scenario:workspace-folder-picker.publish-entry
