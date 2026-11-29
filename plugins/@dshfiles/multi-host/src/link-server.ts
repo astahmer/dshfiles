@@ -107,6 +107,11 @@ export const createLinkServer = (options: LinkServerOptions) => {
     return credential !== undefined && options.authenticate(credential) !== undefined ? credential : undefined
   }
 
+  const refuseLink = (response: http.ServerResponse): void => {
+    response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+    response.end('This machine is not linked here. Pair it again from Hosts → Pair a machine.\n')
+  }
+
   const server = http.createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://link.invalid')
 
@@ -146,14 +151,13 @@ export const createLinkServer = (options: LinkServerOptions) => {
     }
 
     const credential = authorised(request)
-    if (credential === undefined) {
-      response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
-      response.end('This machine is not linked here. Pair it again from Hosts → Pair a machine.\n')
-      return
-    }
+    if (credential === undefined) return refuseLink(response)
 
     const proxyRequest = async (): Promise<void> => {
       const cookie = await options.nativeCookie()
+      if (response.destroyed) return
+      // The credential could have been revoked while no native request was yet registered to close.
+      if (options.authenticate(credential) === undefined) return refuseLink(response)
       if (cookie === undefined) return json(response, 503, { reason: 'no-runtime', message: 'DSH on this machine is not serving yet.' })
       const outgoing = http.request(
         { hostname: '127.0.0.1', port: options.upstreamPort, method: request.method, path: request.url, headers: rewrite(request.headers, cookie) },
@@ -162,14 +166,20 @@ export const createLinkServer = (options: LinkServerOptions) => {
           const headers = { ...incoming.headers }
           delete headers['set-cookie']
           response.writeHead(incoming.statusCode ?? 502, headers)
+          // Pipe only forwards normal EOF. An upstream abort (including Link revocation) must end the reader too.
+          incoming.once('error', () => response.destroy())
           incoming.pipe(response)
         },
       )
       const untrack = track(credential, outgoing)
-      response.once('close', untrack)
-      outgoing.on('error', () => {
-        if (!response.headersSent) response.writeHead(502, { 'content-type': 'text/plain' })
-        response.end('upstream unavailable')
+      outgoing.once('close', untrack)
+      response.once('close', () => {
+        if (!response.writableEnded) outgoing.destroy()
+      })
+      outgoing.once('error', () => {
+        if (response.destroyed) return
+        if (response.headersSent) response.destroy()
+        else response.writeHead(502, { 'content-type': 'text/plain' }).end('upstream unavailable')
       })
       request.pipe(outgoing)
     }
