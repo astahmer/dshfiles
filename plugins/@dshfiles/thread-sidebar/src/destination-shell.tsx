@@ -235,6 +235,9 @@ export interface DestinationShellProps {
 }
 
 const NO_RAIL_ACTIONS: readonly RailAction[] = []
+/** Without settings-shell there is no Settings navigation to read. */
+const NO_SUBSCRIBE = (): (() => void) => () => undefined
+const NO_SETTINGS_STATE = (): SettingsNavigationState | undefined => undefined
 
 /** "The column is folded because the stage page asked": the frame persists the collapse, so this persists too. */
 const stageFoldMarker = createStoredValue({ key: 'dshfiles.thread-sidebar.stage-fold.v1', schema: Schema.Boolean, fallback: false })
@@ -1642,6 +1645,20 @@ const PhoneNavigation = (
   // The status control (council round 3 B6, frame-layout C2): a 44px button in the Threads bar opens the status sheet,
   // instead of a permanent band above the tab bar. Without frame-layout the bar shows none.
   const phoneStatus = useContract(PhoneStatus)
+  // One header on a phone Settings page (round ten R4): while Settings is on the stage the bar carries Settings' Back and
+  // names the category the page drilled into, and settings-shell drops its own Back row. A shell without the phone bar
+  // contract keeps its row and the bar keeps "‹ More · Settings".
+  const settingsNavigation = props.settingsNavigation
+  const settingsState = useSyncExternalStore(
+    settingsNavigation?.state.subscribe ?? NO_SUBSCRIBE,
+    settingsNavigation?.state.get ?? NO_SETTINGS_STATE,
+    settingsNavigation?.state.get ?? NO_SETTINGS_STATE,
+  )
+  const settingsOnStage = props.activePanelId === SETTINGS_PANEL_ID && (drawer || !listOpen)
+  const attachPhoneBar = settingsNavigation?.attachPhoneBar
+  const settingsBack = settingsNavigation?.back
+  const carriesSettingsBack = settingsOnStage && attachPhoneBar !== undefined && settingsBack !== undefined
+  useLayoutEffect(() => (carriesSettingsBack ? attachPhoneBar?.() : undefined), [carriesSettingsBack, attachPhoneBar])
   const stack = {
     listOpen,
     moreOpen,
@@ -1653,6 +1670,7 @@ const PhoneNavigation = (
     stageTitle: props.stageMeta?.title ?? props.stageTitle,
     pendingTitle: props.pendingTitle,
     origin,
+    settingsCategory: carriesSettingsBack ? settingsState?.drilled?.label : undefined,
   }
   const bar = PhoneTopBarModel.resolve(stack)
   // The drawer never covers the stage, so its top bar always names what the stage shows.
@@ -1684,7 +1702,7 @@ const PhoneNavigation = (
     }
   }, [parentStrip])
   // Drawer mode keeps one Back: a thread opened from a page on the stage (an Inbox item's Open) returns to that page.
-  const pageBack = drawer && stageBar.back?.to === 'page' ? stageBar.back : null
+  const pageBack = drawer && (stageBar.back?.to === 'page' || stageBar.back?.to === 'settings-list') ? stageBar.back : null
   /** Settings opens through its own request (settings-shell), every other page by its panel id. */
   const showPage = (panelId: string): void => {
     if (panelId === SETTINGS_PANEL_ID && openSettingsPage()) return
@@ -1692,6 +1710,10 @@ const PhoneNavigation = (
   }
   const backToPage = (): void => {
     if (pageBack === null) return
+    if (pageBack.to === 'settings-list') {
+      settingsBack?.()
+      return
+    }
     setOrigin(undefined)
     showPage(pageBack.panelId)
   }
@@ -1732,6 +1754,10 @@ const PhoneNavigation = (
   const back = (): void => {
     const target = bar.back
     if (target === null) return
+    if (target.to === 'settings-list') {
+      runStackMotion('pop', () => settingsBack?.())
+      return
+    }
     if (target.to === 'page') {
       runStackMotion('pop', () => {
         setOrigin(undefined)

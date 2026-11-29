@@ -73,6 +73,13 @@ describe('PhoneTopBarModel', () => {
     expect(PhoneTopBarModel.resolve({ ...fromSettings, activePanelId: SETTINGS_PANEL_ID }).back).toEqual({ to: 'more', label: 'More' })
   })
 
+  it('names a drilled Settings category and goes back to the category list, then More (round ten R4)', () => {
+    const drilled = { ...base, activePanelId: SETTINGS_PANEL_ID, settingsCategory: 'AI accounts' }
+    expect(PhoneTopBarModel.resolve(drilled)).toEqual({ title: 'AI accounts', back: { to: 'settings-list', label: 'Settings' }, thread: false })
+    expect(PhoneTopBarModel.depth(drilled)).toBe(2)
+    expect(PhoneTopBarModel.resolve({ ...drilled, settingsCategory: undefined }).back).toEqual({ to: 'more', label: 'More' })
+  })
+
   it('calls a draft New thread and offers no panels until it is a thread', () => {
     expect(PhoneTopBarModel.resolve(base)).toEqual({ title: 'New thread', back: { to: 'threads', label: 'Threads' }, thread: false })
     expect(PhoneTopBarModel.resolve({ ...base, selectedThreadId: 'session-1', stageTitle: '  ' }).title).toBe('Thread')

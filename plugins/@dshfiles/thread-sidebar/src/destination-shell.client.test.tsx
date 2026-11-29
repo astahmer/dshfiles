@@ -759,6 +759,47 @@ describe('DestinationShell', () => {
     expect(screen.getByRole('button', { name: 'Back to Settings' })).toBeDefined()
   })
 
+  it('on a phone, carries Settings\' Back in the one top bar and names the drilled category (round ten R4)', () => {
+    setPhone(true)
+    let state: SettingsNavigationState = { ...settingsState, drilled: { id: 'ai-accounts', label: 'AI accounts' } }
+    const listeners = new Set<() => void>()
+    const release = vi.fn()
+    const navigation = {
+      ...navigationOf(state),
+      state: {
+        get: () => state,
+        subscribe: (listener: () => void) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
+      back: vi.fn(() => {
+        state = { ...state, drilled: undefined }
+        listeners.forEach(listener => listener())
+      }),
+      attachPhoneBar: vi.fn(() => release),
+    }
+    renderShell({ collapsed: true, activePanelId: 'dshfiles-settings', settingsNavigation: navigation })
+    // settings-shell drops its own "‹ Settings · AI accounts" row while the bar carries it: one header, not two.
+    expect(navigation.attachPhoneBar).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-phone-title]')?.textContent).toBe('AI accounts')
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' })))
+    expect(navigation.back).toHaveBeenCalledTimes(1)
+    // At the category list the bar is Settings' own, with Back to More.
+    expect(document.querySelector('[data-phone-title]')?.textContent).toBe('Settings')
+    expect(screen.getByRole('button', { name: 'Back to More' })).toBeDefined()
+    cleanup()
+    expect(release).toHaveBeenCalledTimes(1)
+  })
+
+  it('on a phone, keeps "‹ More · Settings" with a Settings shell that has no phone bar contract', () => {
+    setPhone(true)
+    const navigation = navigationOf({ ...settingsState, drilled: { id: 'ai-accounts', label: 'AI accounts' } })
+    renderShell({ collapsed: true, activePanelId: 'dshfiles-settings', settingsNavigation: navigation })
+    expect(document.querySelector('[data-phone-title]')?.textContent).toBe('Settings')
+    expect(screen.getByRole('button', { name: 'Back to More' })).toBeDefined()
+  })
+
   it('on a phone, keeps 88px for Back on each side of a centred title, which truncates (round ten R10)', () => {
     setPhone(true)
     renderShell({ collapsed: true, activePanelId: 'dshfiles-usage' })
