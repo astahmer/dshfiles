@@ -154,17 +154,17 @@ const sourceFiles = (directory: string): readonly string[] =>
     .filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name))
     .map(entry => join(entry.parentPath, entry.name))
 
-const astMatches = (text: string, pattern: string): number => {
+const astMatches = (text: string, pattern: string, selector?: string): readonly string[] => {
   let output: string
   try {
-    output = execFileSync(join(repositoryRoot, 'node_modules/.bin/ast-grep'), ['run', '--lang', 'ts', '--pattern', pattern, '--json=compact', '--stdin'], { input: text, encoding: 'utf8' })
+    output = execFileSync(join(repositoryRoot, 'node_modules/.bin/ast-grep'), ['run', '--lang', 'ts', '--pattern', pattern, ...(selector === undefined ? [] : ['--selector', selector]), '--json=compact', '--stdin'], { input: text, encoding: 'utf8' })
   } catch (cause) {
-    if (cause instanceof Error && 'status' in cause && cause.status === 1) return 0
+    if (cause instanceof Error && 'status' in cause && cause.status === 1) return []
     throw cause
   }
-  const decoded = ScriptJson.decodeJsonSafe(Schema.Array(Schema.Unknown), output)
+  const decoded = ScriptJson.decodeJsonSafe(Schema.Array(Schema.Struct({ text: Schema.String })), output)
   if (!decoded.success) throw new Error('Cannot decode subprocess contract AST matches.')
-  return decoded.data.length
+  return decoded.data.map(match => match.text)
 }
 
 /** Explicit SDK optionalLayer calls own their failed-start fallback; comments/strings and mixed direct use do not qualify. */
@@ -172,14 +172,25 @@ export const subprocessInjectProblems = (directory: string): string[] => {
   const source = join(directory, 'src')
   if (!existsSync(source)) return []
   const texts = sourceFiles(source).map(file => readFileSync(file, 'utf8'))
-  const consumers = texts.filter(text => text.includes("'@dshfiles/dshx/effect/child-process-spawner'"))
+  const module = '@dshfiles/dshx/effect/child-process-spawner'
+  const consumers = texts.filter(text => text.includes(module))
   const spawns = consumers.some(text => {
-    const optionalCalls = astMatches(text, 'DshChildProcessSpawner.optionalLayer()')
-    // One identifier belongs to the explicit import. Every remaining use must be this SDK call.
-    return optionalCalls === 0 || astMatches(text, 'DshChildProcessSpawner') !== optionalCalls + 1
+    const optionalCalls = astMatches(text, 'DshChildProcessSpawner.optionalLayer()').length
+    const imports = ["'", '"'].reduce((count, quote) => count + astMatches(text, `import $$$IMPORTS from ${quote}${module}${quote}`).length, 0)
+    const canonicalImports = ["'", '"'].reduce((count, quote) => count + astMatches(text, `import { DshChildProcessSpawner } from ${quote}${module}${quote}`).length, 0)
+    // Only a single canonical SDK binding qualifies. Unknown aliases/namespace imports fail closed.
+    // A local shadow or another direct/escaped identifier adds a use and cannot borrow the allowance.
+    return imports !== 1 || canonicalImports !== 1 || optionalCalls === 0 || astMatches(text, 'DshChildProcessSpawner').length !== optionalCalls + 1
   })
-  // `DshxPlugin.make({ inject: [...] })` or a raw Cordis plugin's `export const inject = [...]`.
-  const injects = texts.some(text => /inject\s*[:=]\s*\[[^\]]*'subprocess'/.test(text))
+  // Parse real injection declarations, not comments or strings saying "inject: ['subprocess']".
+  const injects = texts.some(text => {
+    if (!text.includes('inject') || !text.includes('subprocess')) return false
+    const declarations = [
+      ...astMatches(text, '({ inject: $VALUE })', 'pair').filter(value => /^inject\s*:\s*\[/.test(value)),
+      ...astMatches(text, 'const inject = $VALUE').filter(value => /^const inject\s*=\s*\[/.test(value)),
+    ]
+    return declarations.some(value => astMatches(value, "'subprocess'").length > 0 || astMatches(value, '"subprocess"').length > 0)
+  })
   return spawns && !injects ? ["uses DshChildProcessSpawner without inject: ['subprocess'] — add it to DshxPlugin.make so Cordis waits for the service."] : []
 }
 

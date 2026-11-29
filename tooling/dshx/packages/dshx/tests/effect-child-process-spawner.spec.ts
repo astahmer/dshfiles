@@ -87,8 +87,17 @@ describe('optional subprocess contract', () => {
         ['// DshChildProcessSpawner.optionalLayer()\nconst x = DshChildProcessSpawner.layer', false],
         ["const note = 'DshChildProcessSpawner.optionalLayer()'; const x = DshChildProcessSpawner.layer", false],
         ['const x = DshChildProcessSpawner.optionalLayer(); const alias = DshChildProcessSpawner; const y = alias.layer', false],
+        ["import * as sdk from '@dshfiles/dshx/effect/child-process-spawner'; const DshChildProcessSpawner = { optionalLayer: () => null }; const fallback = DshChildProcessSpawner.optionalLayer(); const required = sdk.layer;", false],
+        [header + "import * as sdk from '@dshfiles/dshx/effect/child-process-spawner'; const x = DshChildProcessSpawner.optionalLayer(); const required = sdk.layer;", false],
+        ["import { DshChildProcessSpawner, layer as direct } from '@dshfiles/dshx/effect/child-process-spawner'; const x = DshChildProcessSpawner.optionalLayer(); const required = direct;", false],
+        ['import { DshChildProcessSpawner } from "@dshfiles/dshx/effect/child-process-spawner"; const x = DshChildProcessSpawner.layer;', false],
+        ['import { DshChildProcessSpawner } from "@dshfiles/dshx/effect/child-process-spawner"; const x = DshChildProcessSpawner.optionalLayer();', true],
+        ["// inject: ['subprocess']\nconst x = DshChildProcessSpawner.layer", false],
+        ['const note = "inject: [\'subprocess\']"; const x = DshChildProcessSpawner.layer', false],
+        ['const p = DshxPlugin.make({ name: "fixture", inject: ["llm", "subprocess"] }); const x = DshChildProcessSpawner.layer', true],
+        ["const p = DshxPlugin.make({ inject: [/* 'subprocess' */] }); const x = DshChildProcessSpawner.layer", false],
       ] as const) {
-        await writeFile(join(source, 'host.ts'), header + body)
+        await writeFile(join(source, 'host.ts'), body.startsWith('import ') ? body : header + body)
         expect(subprocessInjectProblems(directory).length === 0, body).toBe(passes)
       }
     } finally {
