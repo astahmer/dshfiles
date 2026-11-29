@@ -169,8 +169,11 @@ export class SettledStore extends Context.Service<
       const migrateOnce = Effect.gen(function* () {
         const snapshot = yield* settings.snapshot
         if (!hasLegacy(snapshot.value)) return
-        const legacy = legacyOf(snapshot.value)
-        yield* update(status => ({ status: mergeLegacy(status, legacy), result: undefined }))
+        // Filtered under the lock: a thread unsettled while this move waited for it stays unsettled.
+        const legacy = yield* update(status => {
+          const moved = legacyOf(snapshot.value)
+          return { status: mergeLegacy(status, moved), result: moved }
+        })
         // Clear the fields only once every id reads back from storage, so a failed write leaves them in Settings.
         const readBack = new Set((yield* table.read.pipe(Effect.mapError(cause => new SidebarSettingsWriteFailed({ cause })))).settledSessionIds)
         const missing = legacy.settledSessionIds.filter(sessionId => !readBack.has(sessionId) && !dropped.has(sessionId))

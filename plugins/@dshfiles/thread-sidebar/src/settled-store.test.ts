@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node'
 import { Settings } from '@dshfiles/dshx/effect/settings'
 import { describe, expect, it } from '@effect/vitest'
-import { Context, Effect, FileSystem, Layer, Ref } from 'effect'
+import type { Context as CordisContext } from '@deepseek-ai/cordis'
+import { Context, Effect, Fiber, FileSystem, Layer, Ref } from 'effect'
 import { TestClock } from 'effect/testing'
 import { threadSidebarSettings } from './settings.js'
-import { SettledStore } from './settled-store.js'
+import { SettledStore, settledThreadsDomain } from './settled-store.js'
 import { SidebarSettings, ThreadSidebarSettings, type SidebarSettingsValue } from './sidebar-settings.js'
 import { jsonStorageDomain } from './storage.test-support.js'
 
@@ -38,15 +39,48 @@ const settingsWithFaults = (initial: SidebarSettingsValue) =>
     }),
   ).pipe(Layer.provide(Settings.layerTest<SidebarSettingsValue>('thread-sidebar', initial)), Layer.provideMerge(Faults.layer))
 
+/** Holds every write of the settled record until opened: a slow write keeping the store's lock while others queue. */
+const makeWriteGate = () => {
+  let release = (): void => undefined
+  const opened = new Promise<void>(resolve => {
+    release = resolve
+  })
+  const gate = { held: 0, opened, open: () => release() }
+  return gate
+}
+type WriteGate = ReturnType<typeof makeWriteGate>
+
+const holdSettledWrites = (gate: WriteGate) => (ctx: CordisContext) => {
+  const facility = ctx.get('storageDomain')
+  if (facility === undefined) throw new Error('the storage-domain facility is not up')
+  const open = facility.open.bind(facility)
+  facility.open = async spec => {
+    const domain = await open(spec)
+    if (spec.name !== settledThreadsDomain.name) return domain
+    const table = domain.table.bind(domain)
+    domain.table = name => {
+      const kv = table(name)
+      const put = kv.put.bind(kv)
+      kv.put = async (key, value) => {
+        gate.held += 1
+        await gate.opened
+        return put(key, value)
+      }
+      return kv
+    }
+    return domain
+  }
+}
+
 /** One Host start: the sidebar settings service (and its settled store) over a durable root and a settings value. */
-const hostStart = (root: string, settings: SidebarSettingsValue, options: { readonly failUpdates?: boolean } = {}) =>
+const hostStart = (root: string, settings: SidebarSettingsValue, options: { readonly failUpdates?: boolean; readonly gate?: WriteGate } = {}) =>
   SidebarSettings.layer.pipe(
     Layer.provideMerge(
       Layer.effectDiscard(Effect.flatMap(Faults, faults => Ref.set(faults.failUpdates, options.failUpdates === true))).pipe(
         Layer.provideMerge(settingsWithFaults(settings)),
       ),
     ),
-    Layer.provideMerge(jsonStorageDomain(root)),
+    Layer.provideMerge(jsonStorageDomain(root, options.gate === undefined ? undefined : holdSettledWrites(options.gate))),
   )
 
 const legacy = (): SidebarSettingsValue => ({
@@ -135,6 +169,32 @@ describe('SettledStore', () => {
         yield* waitUntil(Effect.map(readBoth, read => read.settingsIds.length === 0))
         return yield* readBoth
       }).pipe(Effect.provide(hostStart(root, legacy())))
+      expect(after.settledSessionIds).toEqual(['session-c', 'session-b'])
+      const restarted = yield* readBoth.pipe(Effect.provide(hostStart(root, after.value)))
+      expect(restarted.settledSessionIds).toEqual(['session-c', 'session-b'])
+    }),
+  )
+
+  // Live clock: the second move meets a Settings conflict and retries on a real schedule.
+  it.live('keeps a Restore that ran while a legacy move waited for the lock', () =>
+    Effect.gen(function* () {
+      const root = yield* temporaryRoot
+      const gate = makeWriteGate()
+      const after = yield* Effect.gen(function* () {
+        const sidebar = yield* SidebarSettings
+        const store = yield* SettledStore
+        // The start-up move holds the lock in its write; a Restore queues, then a second move reads the legacy ids.
+        yield* waitUntil(Effect.sync(() => gate.held >= 1))
+        const restore = yield* Effect.forkChild(sidebar.unsettle(['session-a']))
+        yield* Effect.promise(() => new Promise(resolve => setTimeout(resolve, 20)))
+        const move = yield* Effect.forkChild(store.migrate)
+        yield* Effect.promise(() => new Promise(resolve => setTimeout(resolve, 20)))
+        gate.open()
+        yield* Fiber.join(restore)
+        yield* Fiber.join(move)
+        yield* waitUntil(Effect.map(readBoth, read => read.settingsIds.length === 0))
+        return yield* readBoth
+      }).pipe(Effect.provide(hostStart(root, legacy(), { gate })))
       expect(after.settledSessionIds).toEqual(['session-c', 'session-b'])
       const restarted = yield* readBoth.pipe(Effect.provide(hostStart(root, after.value)))
       expect(restarted.settledSessionIds).toEqual(['session-c', 'session-b'])
