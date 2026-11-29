@@ -371,6 +371,7 @@ export class SessionInputShell implements SessionInput {
     const next = this.attachmentIds.filter(candidate => candidate !== id)
     if (next.length === this.attachmentIds.length) return false
     this.attachmentIds = next
+    this.draftEditor.removeImageReferences(id)
     this.publish()
     return true
   }
