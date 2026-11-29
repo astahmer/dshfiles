@@ -1122,6 +1122,7 @@ export class SessionManager {
         && prev.parentSessionId === entry.parentSessionId && prev.cwd === entry.cwd
         && prev.origin === entry.origin && prev.title === entry.title && prev.depth === entry.depth
         && prev.formatStatus === entry.formatStatus
+        && prev.mirroredRuntimeId === entry.mirroredRuntimeId
         && prev.projectionValues === entry.projectionValues
       ) {
         this.recordEntryInputs(prev, summaryById.get(prev.sessionId))
@@ -1157,8 +1158,9 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
     case 'placeholder': {
       const existing = summaries.find(summary => summary.sessionId === mutation.summary.sessionId)
       if (existing === undefined) return [mutation.summary, ...summaries]
+      const { mirroredRuntimeId: _mirroredRuntimeId, ...withoutMirror } = existing
       const filled: SessionSummary = {
-        ...existing,
+        ...(mutation.kind === 'upsert' ? withoutMirror : existing),
         // Blank only lowers: a stale true (session-added racing the local
         // first send) never re-hides an already-surfaced session.
         blank: existing.blank && mutation.summary.blank,
@@ -1166,6 +1168,7 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
           agentAvailable: mutation.summary.agentAvailable,
           running: mutation.summary.running,
           ...(mutation.summary.formatStatus === undefined ? {} : { formatStatus: mutation.summary.formatStatus }),
+          ...(mutation.summary.mirroredRuntimeId === undefined ? {} : { mirroredRuntimeId: mutation.summary.mirroredRuntimeId }),
         } : {}),
         ...(existing.cwd === undefined && mutation.summary.cwd !== undefined ? { cwd: mutation.summary.cwd } : {}),
         ...(existing.parentSessionId === undefined && mutation.summary.parentSessionId !== undefined
@@ -1177,6 +1180,7 @@ function applyMutation(summaries: readonly SessionSummary[], mutation: SessionLi
         && filled.origin === existing.origin && filled.blank === existing.blank
         && filled.agentAvailable === existing.agentAvailable && filled.running === existing.running
         && filled.formatStatus === existing.formatStatus
+        && filled.mirroredRuntimeId === existing.mirroredRuntimeId
       ) return [...summaries]
       return summaries.map(summary => summary.sessionId === mutation.summary.sessionId ? filled : summary)
     }

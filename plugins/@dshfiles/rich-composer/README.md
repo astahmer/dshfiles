@@ -1,5 +1,9 @@
 # @dshfiles/rich-composer
 
+![Pending annotations restored after refresh, in the composer popover](docs/screenshots/pending-annotations.png)
+
+![Pending annotations in the phone sheet](docs/screenshots/pending-annotations-phone.png)
+
 ![The original header and child-view navigation hosted inside fixed Workbench conversations](docs/screenshots/conversation-header.png)
 
 ![Paste thread mentions as chips](docs/screenshots/paste-session-mentions.png)
@@ -13,6 +17,16 @@
 ![Run row, send states and meter line: the new thread’s pickers inside the composer card, a calm headline and a suggestion card](docs/screenshots/composer-run-row.png)
 
 Owned fork of DSH's native Conversation client plugin. It preserves the full native shell, services, Slots and composer, while recognizing canonical session-reference wire text on paste and inserting it as a structured reference chip. Plain text is preferred; when only HTML is available, session-link anchors are converted to canonical mention text and other markup is reduced to safe text.
+
+## Pending annotations
+
+Conversation annotations and comments are stored by this plugin on the Host, under a versioned per-thread key, not in browser storage. Reopening or refreshing the thread restores the same annotation identities and source locators. Conversation occurrences for the same thread share the existing resident editor; other threads remain isolated. Closing a pane does not delete its draft.
+
+Edits are queued and retried with the annotation chip’s **retry** action if storage is unavailable. A Host with this version and the standard storage-domain row is required; deploying Host changes requires a user-controlled restart. Wait for pending writes before closing the browser. An unavailable/old Host shows an unsaved notice rather than silently claiming durability.
+
+Accepted sends and explicit removal delete only the known annotation IDs; an empty record is deleted. Concurrent additions from another browser are not cleared. Pending drafts have no age-based expiry, so an inactive thread does not silently lose work. Existing sent-annotation history is unchanged.
+
+Browser proof: launch a scratch profile with `rich-composer`, `chat`, `session-controller`, `workbench` and `ai-accounts`; run `dshx dev open chat/folded-work`, then `node plugins/@dshfiles/rich-composer/docs/capture-pending-annotations.mjs <scratch-state.json>`. This uses a synthetic local provider, annotates through the real UI, reloads, checks restoration, and captures desktop/390px evidence. It does not use private account state.
 
 ## Conversation header in Workbench
 

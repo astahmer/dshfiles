@@ -6,6 +6,8 @@ import { agentWarmupApi } from './agent-warmup-api.ts'
 import { composerControlsSettings } from './composer-controls-settings.ts'
 import { sentAnnotationHandlers } from './sent-annotations-host.ts'
 import { sentAnnotationsApi } from './sent-annotations-api.ts'
+import { draftAnnotationsApi } from './draft-annotations-api.ts'
+import { draftAnnotationHandlers } from './draft-annotations-host.ts'
 
 class AgentWarmupFailure extends Schema.TaggedError<AgentWarmupFailure>()(
   'AgentWarmupFailure',
@@ -47,5 +49,6 @@ export default DshxPlugin.make({
   apis: [
     Api.bind(agentWarmupApi, { warm: input => AgentWarmups.use(warmups => warmups.warm(SessionId(input.sessionId))) }),
     Api.bind(sentAnnotationsApi, sentAnnotationHandlers),
+    Api.bind(draftAnnotationsApi, draftAnnotationHandlers),
   ],
 })

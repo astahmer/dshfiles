@@ -1445,9 +1445,9 @@
       "summary": "A done or archived thread with an active reminder wakes before the reminder is due, so the reminder is never dropped.",
       "details": "A reminder is a prompt that comes back to its thread, but a settled thread rejects the step it proposes and the Schedule service refuses an archived target outright, so the reminder would be dropped. The Host never settles a thread holding an active reminder, however far out its next occurrence is, and a separate pass once a minute lifts the status one interval before the reminder is due: settled becomes unsettled, archived is restored, and an occurrence that already passed is delivered at once. The settled pre-step gate is the second line: a schedule-sourced step that still finds a settled owner lifts it and runs. `remindersWakeEnabled` (on by default) switches the behavior off; without the Schedule service the pass reads nothing.",
       "surfaces": ["host", "settings"],
-      "surface": "settingsSection",
-      "destination": "settings",
-      "currentSurface": "settings: Thread sidebar › Reminder wake",
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "host: reminder wake timer and settled-step gate; generic Thread sidebar settings control",
       "configuration": [
         {
           "key": "remindersWakeEnabled",
@@ -1499,8 +1499,8 @@
         },
         {
           "kind": "not-applicable",
-          "id": "thread-sidebar.reminder-wake-browser",
-          "reason": "Host-only: the wake pass changes a thread's stored status on a timer and draws nothing; the Host tests drive it against a fake Schedule service, and the toggle is a generated Settings row."
+          "id": "thread-sidebar.reminder-wake-no-custom-browser-surface",
+          "reason": "Host timer and settled-step admission only; remindersWakeEnabled is a generic defineSettings boolean, not a custom client screen. Existing Host tests drive disabled behavior, reminder timing, unarchive, delivery, and the gate."
         }
       ],
       "telemetry": [

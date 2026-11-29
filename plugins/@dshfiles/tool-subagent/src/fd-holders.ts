@@ -7,8 +7,8 @@
  * and a cap on how many processes it reports.
  */
 
-import { withSpan } from '@dshfiles/dshx/tracing'
 import { execFile } from 'node:child_process'
+import { withSpan } from '@dshfiles/dshx/tracing'
 import { readFile, readdir, readlink } from 'node:fs/promises'
 import { promisify } from 'node:util'
 
@@ -132,17 +132,15 @@ const cwdsOf = async (pids: readonly number[]): Promise<ReadonlyMap<number, stri
  * @returns the top holders, largest first, with their working directories when
  *   the platform reports them. Empty when the platform has no process listing.
  */
-const top = async (limit: number): Promise<readonly FileHolder[]> =>
-  withSpan('file holders list', { attributes: { 'os.type': process.platform, 'dshx.fd.limit': limit } }, async span => {
-    const holders = await holdersOf()
-    const leaders = [...holders].sort((left, right) => right.openFiles - left.openFiles).slice(0, Math.max(1, limit))
-    const cwds = await cwdsOf(leaders.map(holder => holder.pid))
-    span.setAttribute('dshx.fd.holders', leaders.length)
-    return leaders.map(holder => {
-      const cwd = cwds.get(holder.pid)
-      return cwd === undefined ? holder : { ...holder, cwd }
-    })
+const top = async (limit: number): Promise<readonly FileHolder[]> => {
+  const holders = await holdersOf()
+  const leaders = [...holders].sort((left, right) => right.openFiles - left.openFiles).slice(0, Math.max(1, limit))
+  const cwds = await cwdsOf(leaders.map(holder => holder.pid))
+  return leaders.map(holder => {
+    const cwd = cwds.get(holder.pid)
+    return cwd === undefined ? holder : { ...holder, cwd }
   })
+}
 
 /** The host's process listing and its parsers: one subject, so one namespace. */
 export class FileHolders {
@@ -166,5 +164,5 @@ export class FileHolders {
    * @returns the top holders, largest first, with their working directories when
    *   the platform reports them. Empty when the platform has no process listing.
    */
-  static readonly top = top
+  static readonly top = (limit: number): Promise<readonly FileHolder[]> => withSpan('file holders read', () => top(limit))
 }

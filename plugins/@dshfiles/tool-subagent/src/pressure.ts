@@ -9,8 +9,8 @@
  * delegation gate and the fd watchdog use.
  */
 
-import { withSpan } from '@dshfiles/dshx/tracing'
 import { execFile } from 'node:child_process'
+import { withSpan } from '@dshfiles/dshx/tracing'
 import { readFile } from 'node:fs/promises'
 import { cpus, loadavg } from 'node:os'
 import { promisify } from 'node:util'
@@ -79,19 +79,16 @@ const readCounters = async (): Promise<FileCounters | undefined> => {
   return undefined
 }
 
-// The delegation gate reads inside an agent-tool span, the fd watchdog on its own timer outside any: one span each.
-const read = async (): Promise<HostPressureReading | undefined> =>
-  withSpan('host pressure read', { attributes: { 'os.type': process.platform } }, async span => {
-    const counters = await readCounters()
-    span.setAttribute('dshx.pressure.read', counters !== undefined)
-    if (counters === undefined) return undefined
-    const oneMinute = loadavg().at(0)
-    return {
-      ...counters,
-      loadAverage: oneMinute ?? 0,
-      cpuCount: cpus().length,
-    }
-  })
+const read = async (): Promise<HostPressureReading | undefined> => {
+  const counters = await readCounters()
+  if (counters === undefined) return undefined
+  const oneMinute = loadavg().at(0)
+  return {
+    ...counters,
+    loadAverage: oneMinute ?? 0,
+    cpuCount: cpus().length,
+  }
+}
 
 const verdict = (pressure: HostPressureReading, limits: PressureLimits): PressureVerdict => {
   if (pressure.maxFiles <= 0) return { blocked: false }
@@ -136,7 +133,7 @@ export class HostPressure {
    *   counter (Windows) or the counter could not be read; an unknown reading
    *   never blocks work.
    */
-  static readonly read = read
+  static readonly read = (): Promise<HostPressureReading | undefined> => withSpan('host pressure read', read)
 
   /**
    * Judge one reading against its limits.

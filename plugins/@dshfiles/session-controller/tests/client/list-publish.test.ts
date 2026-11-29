@@ -27,6 +27,20 @@ afterEach(async () => {
 })
 
 describe('session list publication', () => {
+  it('preserves mirrored runtime provenance through list publication and row reuse', async () => {
+    const sessions = fixture()
+    const id = SessionId('session-mirror')
+    sessions.handleSessionAdded({ sessionId: id, agentAvailable: true, updatedAt: 1, running: true, blank: false, mirroredRuntimeId: 'runtime-a' })
+    await tick()
+    expect(sessions.list.getSnapshot().byId[id]?.mirroredRuntimeId).toBe('runtime-a')
+    sessions.handleSessionAdded({ sessionId: id, agentAvailable: true, updatedAt: 1, running: true, blank: false, mirroredRuntimeId: 'runtime-b' })
+    await tick()
+    expect(sessions.list.getSnapshot().byId[id]?.mirroredRuntimeId).toBe('runtime-b')
+    sessions.handleSessionAdded({ sessionId: id, agentAvailable: true, updatedAt: 1, running: true, blank: false })
+    await tick()
+    expect(sessions.list.getSnapshot().byId[id]?.mirroredRuntimeId).toBeUndefined()
+  })
+
   it('coalesces activity-only row changes and publishes structural ones at once', async () => {
     const sessions = fixture()
     const id = SessionId('session-streaming')

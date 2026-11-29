@@ -21,7 +21,7 @@ Do not add `@tanstack/*`, `xstate` or `zod` UI deps to a plugin directly — plu
 
 A lifecycle split across flags, refs and timers is the bug, even before it fires: every reachable bad
 combination eventually is. The rules, and the reasoning, live in
-[state ownership](../../@dshfiles/plugin-ui/docs/state-ownership.md#one-owner-per-flow):
+[state ownership](../../../plugins/@dshfiles/plugin-ui/docs/state-ownership.md#one-owner-per-flow):
 
 - Pick the smallest owner that makes the bad state unrepresentable: a union for two or three states with no
   timers, a machine for three or more tangled states or any timer/cancellation/child work, Query for Host data,

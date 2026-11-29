@@ -6,7 +6,7 @@ Where every catalog feature lands in the unified shell of [the ADE plan](README.
 classification is the `surface`, `destination` and `currentSurface` fields of each feature in
 `plugins/@dshfiles/*/dshx.features.json`; `features:check` validates them. Fix a row there, then regenerate.
 
-602 features from 126 plugins.
+603 features from 126 plugins.
 
 ## Counts
 
@@ -19,11 +19,11 @@ classification is the `surface`, `destination` and `currentSurface` fields of ea
 | Agents |  |  |  |  | 8 |  | 1 |  |  |  |  |  |  |  | 9 |
 | Observe |  |  |  |  | 23 | 2 |  |  | 3 |  |  | 1 |  |  | 29 |
 | Knowledge |  |  |  |  | 7 | 4 | 1 |  | 2 |  |  |  |  |  | 14 |
-| Settings |  |  |  |  | 3 |  |  |  | 1 |  | 71 |  |  |  | 75 |
+| Settings |  |  |  |  | 3 |  |  |  | 1 |  | 70 |  |  |  | 74 |
 | Thread panel |  |  |  |  |  |  |  |  |  |  |  |  | 32 |  | 32 |
 | Composer |  |  |  | 72 |  |  |  |  |  |  |  |  |  |  | 72 |
 | Transcript |  |  |  |  |  |  |  |  |  |  |  |  |  | 44 | 44 |
-| No place of its own | 31 |  | 22 |  |  |  | 1 | 146 |  |  |  | 10 |  |  | 210 |
+| No place of its own | 31 |  | 22 |  |  |  | 1 | 148 |  |  |  | 10 |  |  | 212 |
 
 ## By current left-nav entry
 
@@ -83,7 +83,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | client | 17 | No place of its own 17 |
 | command palette | 1 | No place of its own 1 |
 | command palette and New tab page | 1 | Inbox 1 |
-| composer | 65 | Composer 62, Settings 1, Thread panel 1, Transcript 1 |
+| composer | 66 | Composer 62, No place of its own 1, Settings 1, Thread panel 1, Transcript 1 |
 | composer ⋯ | 1 | Composer 1 |
 | composer and transcript | 1 | Threads 1 |
 | composer dock | 1 | Composer 1 |
@@ -94,7 +94,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | conversation.chat.assistant-actions | 1 | Work 1 |
 | dialog | 5 | Settings 3, No place of its own 1, Thread panel 1 |
 | empty thread view (first run); palette | 1 | Threads 1 |
-| host | 82 | No place of its own 82 |
+| host | 83 | No place of its own 83 |
 | host and client | 1 | No place of its own 1 |
 | Host contract | 1 | Inbox 1 |
 | Hosts › Add folder (directory-only picker) | 1 | Composer 1 |
@@ -114,7 +114,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | rail | 13 | Knowledge 6, Settings 4, No place of its own 1, Threads 1, Work 1 |
 | right sidebar | 1 | Threads 1 |
 | right-pane | 10 | Thread panel 8, No place of its own 2 |
-| settings | 43 | Settings 40, No place of its own 3 |
+| settings | 42 | Settings 39, No place of its own 3 |
 | Settings | 1 | Settings 1 |
 | Settings › General › Appearance; agent tools theme_get / theme_set | 1 | Settings 1 |
 | Settings › General › Status bar | 1 | Settings 1 |
@@ -359,7 +359,7 @@ rail destination; 14 features.
 
 ### Settings
 
-rail destination (bottom); 75 features.
+rail destination (bottom); 74 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
@@ -430,7 +430,6 @@ rail destination (bottom); 75 features.
 | thread-sidebar/layout-mode: One sidebar layout: the rail and list as a movable pane | settingsSection | sidebar: the rail and list (Workbench Sidebar pane) |
 | thread-sidebar/navigation-layout: Customize sidebar navigation and sections | settingsSection | thread-list: Sidebar settings › Customize sidebar |
 | thread-sidebar/notification-delivery: Configure per-category thread notifications | settingsSection | settings: Notifications › Thread notifications |
-| thread-sidebar/reminder-wake: Wake a done or archived thread for its reminder | settingsSection | settings: Thread sidebar › Reminder wake |
 | thread-sidebar/settled-auto-archive: Archive a done thread once its delay passes | settingsSection | settings: Thread sidebar › settled archive delay |
 | ui-styles/appearance-theme: Appearance theme: presets, palette and fonts | settingsSection | Settings › General › Appearance; agent tools theme_get / theme_set |
 | ui-styles/saved-themes: Saved and gallery themes | settingsSection | Agent tools theme_define / theme_set (customTheme) / theme_remove / theme_get; Settings › General › Appearance (Custom theme id, Dracula preset) |
@@ -610,7 +609,7 @@ cards inline in the active thread; 44 features.
 
 ### No place of its own
 
-palette commands, status items, agent tools, infrastructure; 210 features.
+palette commands, status items, agent tools, infrastructure; 212 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
@@ -759,6 +758,7 @@ palette commands, status items, agent tools, infrastructure; 210 features.
 | request-messages/dispatch-request-messages: Let plugins adjust each model request | infrastructure | host: no UI |
 | rich-composer/composer-contract: Composer contract for other plugins | infrastructure | client: Composer contract |
 | rich-composer/conversation-header: Keep the thread header compact | infrastructure | conversation header |
+| rich-composer/draft-annotations: Keep pending annotations after refresh | infrastructure | composer: annotation chip |
 | rich-composer/sent-annotations: Keep sent annotations across browsers | infrastructure | host: plugin storage per Session · client: Composer annotations |
 | rich-composer/workbench-conversation-views: Dock a thread view | infrastructure | workbench: docked Conversation views |
 | session-controller/drive-threads: Drive threads from another plugin | infrastructure | host: sessions API |
@@ -781,6 +781,7 @@ palette commands, status items, agent tools, infrastructure; 210 features.
 | storage-domain/lazy-domain-hydration: Load stored records one at a time | infrastructure | host: no UI |
 | storage-json/lazy-per-record-reads: Read one stored JSON record without loading the whole unit | infrastructure | host: no UI |
 | subprocess-local/group-exit-backoff: Wait for background processes cheaply | infrastructure | host: no UI |
+| thread-sidebar/reminder-wake: Wake a done or archived thread for its reminder | infrastructure | host: reminder wake timer and settled-step gate; generic Thread sidebar settings control |
 | thread-sidebar/sidebar-folders: Folders of plugin panels on the rail | infrastructure | sidebar: the rail's folders (agent tools sidebar_*) |
 | thread-sidebar/thread-inventory-reads: Read workspaces only while the list is visible | infrastructure | thread-list: inventory reads |
 | thread-sidebar/workbench-sidebar-assemblies: Dock sidebar views as tabs | infrastructure | main-tabs: New tab › Thread Sidebar views |

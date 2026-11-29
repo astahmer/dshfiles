@@ -5,6 +5,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { MessageSquareTextIcon, PencilIcon, Trash2Icon, XIcon } from '@dshfiles/plugin-ui/icons'
 import type { ComposerBarProps } from '../contract/slots.ts'
 import type { DraftAnnotation, DraftAnnotations } from '../input/draft-annotations.ts'
+import { annotationSaveRecovery } from '../../draft-annotations-api.ts'
 
 /** Chat answers this with a scroll to the quoted passage and a short highlight; the detail is `text` and `source` as URL search params. */
 const REVEAL_EVENT = 'dshfiles:reveal-annotation'
@@ -53,9 +54,9 @@ const AnnotationList = (props: {
     }
   }
   return (
-    <ol className="dshx:m-0 dshx:flex dshx:max-h-80 dshx:list-none dshx:flex-col dshx:gap-1 dshx:overflow-y-auto dshx:p-0" data-annotations-list="">
+    <ol className="dshx:m-0 dshx:flex dshx:max-h-80 dshx:list-none dshx:flex-col dshx:gap-2 dshx:overflow-y-auto dshx:p-0" data-annotations-list="">
       {list.map((annotation, index) => (
-        <li key={annotation.id} className="dshx:flex dshx:items-start dshx:gap-2 dshx:rounded-md dshx:p-2 dshx:hover:bg-muted">
+        <li key={annotation.id} className="dshx:flex dshx:items-start dshx:gap-2 dshx:rounded-md dshx:border dshx:border-border dshx:p-3">
           <span className="dshx:min-w-3.5 dshx:flex-none dshx:text-sm dshx:leading-5 dshx:text-muted-foreground dshx:tabular-nums">{index + 1}.</span>
           <div className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-2">
             <button
@@ -127,9 +128,10 @@ const AnnotationList = (props: {
  */
 export const AnnotationsPill = ({ annotations, t }: { readonly annotations: DraftAnnotations; readonly t: Translate }) => {
   const list = useSyncExternalStore(annotations.subscribe, annotations.snapshot)
+  const saveError = useSyncExternalStore(annotations.saveError.subscribe, annotations.saveError.getSnapshot)
   const phone = useSyncExternalStore(phoneWidth.subscribe, phoneWidth.snapshot, () => false)
   const [open, setOpen] = useState(false)
-  if (list.length === 0) return null
+  if (list.length === 0 && !saveError) return null
 
   const reveal = (annotation: DraftAnnotation): void => {
     setOpen(false)
@@ -141,7 +143,7 @@ export const AnnotationsPill = ({ annotations, t }: { readonly annotations: Draf
   const chip = (
     <button
       type="button"
-      className="dshx:inline-flex dshx:h-7 dshx:min-w-0 dshx:items-center dshx:gap-1.5 dshx:rounded-l-full dshx:border-0 dshx:bg-transparent dshx:py-0 dshx:pr-1 dshx:pl-2.5 dshx:text-xs dshx:text-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50 dshx:pointer-coarse:h-11"
+      className="dshx:inline-flex dshx:h-7 dshx:min-w-0 dshx:items-center dshx:gap-1.5 dshx:rounded-l-md dshx:border-0 dshx:bg-transparent dshx:py-0 dshx:pr-1 dshx:pl-2.5 dshx:text-xs dshx:text-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50 dshx:pointer-coarse:h-11"
       aria-haspopup="dialog"
       aria-expanded={open}
       onMouseDown={keepEditorFocus}
@@ -153,8 +155,9 @@ export const AnnotationsPill = ({ annotations, t }: { readonly annotations: Draf
   )
 
   return (
-    <div className="dshx-root dshx:flex dshx:px-3 dshx:pt-2" data-annotations-pill="">
-      <span className="dshx:inline-flex dshx:max-w-full dshx:min-w-0 dshx:items-center dshx:rounded-full dshx:border dshx:border-border dshx:bg-muted">
+    <div className="dshx-root dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:px-3 dshx:pt-2" data-annotations-pill="">
+      {saveError ? <Button variant="outline" size="sm" className="dshx:h-auto dshx:max-w-full dshx:whitespace-normal dshx:text-left" onClick={annotations.retry} role="status">{annotationSaveRecovery[saveError]}</Button> : null}
+      <span className="dshx:inline-flex dshx:max-w-full dshx:min-w-0 dshx:items-center dshx:rounded-md dshx:border dshx:border-border dshx:bg-background">
         {phone ? (
           <>
             {chip}
