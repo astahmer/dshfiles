@@ -39,7 +39,8 @@ export default defineClient({
     const countPlugins = async () => {
       const result = await ctx.remote.pluginInventory.list()
       if (!result.ok) throw new Error(result.error.message)
-      return { total: result.value.entries.length, enabled: result.value.entries.filter(entry => entry.enabled).length }
+      // Loader rows, not packages: called parts until settings-shell publishes its package count (see PluginCount).
+      return { total: result.value.entries.length, enabled: result.value.entries.filter(entry => entry.enabled).length, unit: 'parts' as const }
     }
 
     ctx.slots.inject('sidebar.panellist', () =>

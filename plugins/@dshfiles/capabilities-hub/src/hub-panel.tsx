@@ -8,14 +8,11 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { CopyIcon, ExternalLinkIcon, PuzzleIcon, ServerIcon, SparklesIcon } from '@dshfiles/plugin-ui/icons'
 import { useQuery } from '@dshfiles/plugin-ui/query'
 import { useState, type ReactNode } from 'react'
-import { CapabilitiesHub, type HubSection, type HubSectionId, type SkillGroup } from './hub-model.js'
+import { CapabilitiesHub, pluginCountLabel, type HubSection, type HubSectionId, type PluginCount, type SkillGroup } from './hub-model.js'
+
+export type { PluginCount } from './hub-model.js'
 
 const QUERY_ROOT = ['capabilities-hub'] as const
-
-export interface PluginCount {
-  readonly total: number
-  readonly enabled: number
-}
 
 export interface CapabilitiesHubPanelProps {
   /** Whether a manager page is registered in this composition; an absent owner keeps its card but names the fix. */
@@ -189,7 +186,7 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
                 section={section}
                 status={
                   <Status error={plugins.error} loading={plugins.isPending} ownerName="the plugin inventory">
-                    {`${String(plugins.data?.total ?? 0)} loaded, ${String(plugins.data?.enabled ?? 0)} enabled`}
+                    {plugins.data === undefined ? null : pluginCountLabel(plugins.data)}
                   </Status>
                 }
               />
