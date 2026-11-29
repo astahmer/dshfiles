@@ -170,7 +170,7 @@ Then('the Editor tab shows the editor again', async ({ page }: { page: Page }) =
 /** Opening belongs to the main pane's menu; closing belongs to the right pane itself. */
 const setRightPaneVisible = async (page: Page, shown: boolean): Promise<void> => {
   const surface = surfaceOf(dockRegion(page))
-  if (shown && !(await surface.isVisible())) await paneAction(page, mainPane(page), 'Open right pane')
+  if (shown && !(await surface.isVisible())) await paneAction(page, mainPane(page), 'Open thread panel')
   if (!shown && (await surface.isVisible())) await paneRoot(page, 'right').getByRole('button', { name: 'Close pane', exact: true }).first().click()
   if (shown) await expect(surface).toBeVisible()
   else await expect(surface).toBeHidden()
@@ -236,7 +236,7 @@ Then('the main view shows the Jujutsu page and the dock no longer shows it', asy
 })
 
 When('the bottom panel is shown from Pane options', async ({ page }: { page: Page }) => {
-  await paneAction(page, mainPane(page), 'Toggle the bottom panel')
+  await paneAction(page, mainPane(page), 'Show bottom panel')
 })
 
 Then('the bottom panel is open below the columns', async ({ page }: { page: Page }) => {
@@ -249,7 +249,7 @@ Then('the bottom panel is open below the columns', async ({ page }: { page: Page
 })
 
 When('the Jujutsu panel is moved to the bottom panel', async ({ page }: { page: Page }) => {
-  await movePanel(page, paneRoot(page, 'right'), 'Move to the bottom panel')
+  await movePanel(page, paneRoot(page, 'right'), 'Move to bottom panel')
 })
 
 Then('the bottom panel shows the Jujutsu panel and the dock no longer does', async ({ page }: { page: Page }) => {
@@ -334,7 +334,7 @@ Then('the keyboard shortcut closes the bottom panel', async ({ page }: { page: P
   })
 })
 
-const BOTTOM_PANEL_COMMAND_TITLE = 'Toggle the bottom panel'
+const BOTTOM_PANEL_COMMAND_TITLE = 'Toggle bottom panel'
 
 When('the bottom-panel shortcut is rebound to primary+Shift+J in Keyboard shortcuts', async ({ page }: { page: Page }) => {
   const primary = await primaryModifierFor(page)
@@ -397,7 +397,7 @@ Then('the dock took the dragged Jujutsu panel back and the bottom row lost it', 
 })
 
 When('the bottom panel is hidden again from Pane options', async ({ page }: { page: Page }) => {
-  await paneAction(page, mainPane(page), 'Hide the bottom panel')
+  await paneAction(page, mainPane(page), 'Hide bottom panel')
   await expect(bottomRegion(page)).toHaveCount(0)
   await finishJourneyAssertions(page)
 })
@@ -406,7 +406,7 @@ When('the bottom panel is hidden again from Pane options', async ({ page }: { pa
 const layoutsDialog = (page: Page) => page.getByRole('dialog')
 
 When('the current layout is saved as {string}', async ({ page }: { page: Page }, name: string) => {
-  await paneAction(page, mainPane(page), 'Layouts')
+  await paneAction(page, mainPane(page), 'Manage layouts…')
   await layoutsDialog(page).getByLabel('Layout name').fill(name)
   await layoutsDialog(page).getByRole('button', { name: 'Save current layout', exact: true }).click()
   await layoutsDialog(page).getByRole('button', { name: 'Done', exact: true }).click()
@@ -414,14 +414,14 @@ When('the current layout is saved as {string}', async ({ page }: { page: Page },
 })
 
 When('the {string} layout is applied', async ({ page }: { page: Page }, name: string) => {
-  await paneAction(page, mainPane(page), 'Layouts')
+  await paneAction(page, mainPane(page), 'Manage layouts…')
   await layoutsDialog(page)
     .getByRole('button', { name: `Apply ${name}`, exact: true })
     .click()
 })
 
 When('the Jujutsu panel is moved back to the right column', async ({ page }: { page: Page }) => {
-  await movePanel(page, paneRoot(page, 'bottom'), 'Move to the dock')
+  await movePanel(page, paneRoot(page, 'bottom'), 'Move to thread panel')
 })
 
 Then('the dock shows the Jujutsu panel and the bottom panel does not', async ({ page }: { page: Page }) => {
@@ -1310,7 +1310,7 @@ When('the main workbench opens an empty dock and bottom row', async ({ page }: {
       .click()
     await addRegisteredPanel(page, mainPane(page), 'Jujutsu')
   }
-  await paneAction(page, mainPane(page), 'Toggle the bottom panel')
+  await paneAction(page, mainPane(page), 'Show bottom panel')
   await expect(surfaceOf(bottomRegion(page))).toBeVisible()
 })
 
@@ -1366,7 +1366,7 @@ Then('the Dockview thread tab is kept and pinned', async ({ page }: { page: Page
 })
 When('the pinned Workbench thread is moved aside from its real tab menu', async ({ page }: { page: Page }) => {
   await threadDockTab(page, 'second').click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Open in side panel', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Show in thread panel', exact: true }).click()
 })
 Then('the right dock alone holds the same pinned Workbench thread', async ({ page }: { page: Page }) => {
   await recordAssertion(page, acceptanceId(page, 'thread-aside-preserves-semantic-identity'), async () => {
@@ -1611,7 +1611,7 @@ Then('the native resource panels restore with their real contents', async ({ pag
   await StartupDialogs.reloadPastProviderSetup(page)
   await recordAssertion(page, acceptanceId(page, 'resources-closed-reload'), async () => {
     await paneOptions(page)
-    await expect(page.getByRole('menuitem', { name: 'Open right pane', exact: true })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Open thread panel', exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(surfaceOf(dockRegion(page))).toBeHidden()
     await expect(dockRegion(page).locator('[data-sidebar-resource-panel]')).toHaveCount(3)
@@ -1779,7 +1779,7 @@ When('a plugin view is moved into the collapsed left pane', async ({ page }: { p
   await dockTab(mainDock(page), 'Jujutsu').click()
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
   await expect(page.locator('[data-workbench-region="left"]')).toBeHidden()
-  await movePanel(page, mainPane(page), 'Move to the left pane')
+  await movePanel(page, mainPane(page), 'Move to sidebar')
 })
 Then('the left pane reveals the explicitly moved plugin view', async ({ page }: { page: Page }) => {
   await recordAssertion(page, acceptanceId(page, 'left-move-reveals-collapsed-pane'), async () => {
@@ -1845,7 +1845,7 @@ Given('an isolated Workbench profile with saved legacy native preferences is boo
   // Pane options belong to Free docking's tab rows (productivity pass Q5: the Fixed layout hides the main ones).
   await ThreadSidebarJourney.useFreeDocking(page)
   await paneOptions(page)
-  await expect(page.getByRole('menuitem', { name: 'Open right pane', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Open thread panel', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('dshfiles.workbench.right-pane-visible.v1'))).toBe('false')
 })
@@ -1882,7 +1882,7 @@ Then('the migrated right pane visibility survives the reload', async ({ page }: 
 const retainedFixedRightInputs = new WeakMap<Page, ElementHandle<SVGElement | HTMLElement>>()
 When('the second fixed conversation is moved into the right pane', async ({ page }: { page: Page }) => {
   await threadDockTab(page, 'second').click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Open in side panel', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Show in thread panel', exact: true }).click()
   await expect(dockTab(dockRegion(page), threadPrompt('second'))).toBeVisible()
   await expect(threadDockTab(page, 'second')).toHaveCount(0)
 })
@@ -1921,7 +1921,7 @@ const RIGHT_DRAFT = 'Draft retained across hiding the full-height right pane'
 
 When('the original right sidebar shortcut opens the Workbench pane', async ({ page }: { page: Page }) => {
   await paneOptions(page)
-  await expect(page.getByRole('menuitem', { name: 'Open right pane', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Open thread panel', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   // Use the same platform source as the native shortcut registry, not the browser user agent.
   // Keep focus on the page, outside any editable or terminal-owned shortcut region.
@@ -1970,7 +1970,7 @@ When('a Scratchpad view in the right pane receives a draft', async ({ page }: { 
   retainedRightDrafts.set(page, { element, mounts: await dockRegion(page).getByTestId('mounts').innerText() })
 })
 When('the bottom panel is shown from the main Pane options', async ({ page }: { page: Page }) => {
-  await paneAction(page, mainPane(page), 'Toggle the bottom panel')
+  await paneAction(page, mainPane(page), 'Show bottom panel')
   await expect(surfaceOf(bottomRegion(page))).toBeVisible()
 })
 Then('the right Workbench pane stays full height and the bottom ends at its left edge', async ({ page }: { page: Page }) => {
@@ -2056,7 +2056,7 @@ Then('the quiet pane tab strips fit at 360 480 768 and 1024 pixels', async ({ pa
       }
       await expect(mainPane(page).locator(':scope > header')).toHaveCount(0)
       await paneOptions(page)
-      for (const label of ['Open right pane', 'Toggle the bottom panel', 'Layouts', 'Move tab to', 'Split right', 'Split down', 'Reset layout'])
+      for (const label of ['Open thread panel', 'Show bottom panel', 'Move tab to', 'Split right', 'Split down', 'Manage layouts…', 'Reset layout'])
         await expect(page.getByRole('menuitem', { name: label, exact: true })).toBeVisible()
       await page.keyboard.press('Escape')
       await page.screenshot({ path: test.info().outputPath(`workbench-main-${width}.png`), animations: 'disabled' })
@@ -2256,10 +2256,10 @@ Then('pane chrome has one tab strip with local actions and no duplicate toolbar'
   await recordAssertion(page, acceptanceId(page, 'quiet-pane-chrome'), async () => {
     await assertQuietPaneChrome(page)
     await paneOptions(page)
-    for (const label of ['Split right', 'Split down', 'Reset layout', 'Hide the bottom panel', 'Layouts'])
+    for (const label of ['Split right', 'Split down', 'Reset layout', 'Hide bottom panel', 'Manage layouts…'])
       await expect(page.getByRole('menuitem', { name: label, exact: true })).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'Open right pane', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('menuitem', { name: 'Close right pane', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: 'Open thread panel', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: 'Close thread panel', exact: true })).toHaveCount(0)
     await page.keyboard.press('Escape')
     await assertTabPlusAlignment(page)
     await page.screenshot({ path: test.info().outputPath('quiet-workbench-pane-chrome.png'), animations: 'disabled' })
@@ -2275,9 +2275,9 @@ When('the bottom pane is closed with its local Close pane control', async ({ pag
 Then('the main Pane options offers opening but never closing the right pane', async ({ page }: { page: Page }) => {
   await recordAssertion(page, acceptanceId(page, 'pane-open-close-ownership'), async () => {
     await paneOptions(page)
-    await expect(page.getByRole('menuitem', { name: 'Open right pane', exact: true })).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'Close right pane', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('menuitem', { name: 'Toggle the bottom panel', exact: true })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Open thread panel', exact: true })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Close thread panel', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: 'Show bottom panel', exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(mainPane(page).getByRole('button', { name: 'Close pane', exact: true })).toHaveCount(0)
   })

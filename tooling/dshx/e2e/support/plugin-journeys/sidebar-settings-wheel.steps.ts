@@ -75,7 +75,7 @@ Then('that same sidebar preference survives reload and can be restored through t
 })
 When('the Threads panel is moved right and its tab row is hidden', async ({ page }: { page: Page }) => {
   await page.locator('[data-workbench-region="main"]').getByRole('button', { name: 'Pane options', exact: true }).first().click()
-  await page.getByRole('menuitem', { name: 'Open right pane', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open thread panel', exact: true }).click()
   const source = left(page).getByRole('tab', { name: THREADS, exact: true })
   const destination = right(page).locator('[data-workbench-surface]').first()
   const from = await source.boundingBox()

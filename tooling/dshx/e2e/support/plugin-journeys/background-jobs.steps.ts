@@ -187,7 +187,7 @@ Then('its RAM tab shows the process memory that was its own page', async ({ page
 
 Then("the thread's Jobs facet lists only that thread's running job", async ({ page }: { page: Page }) => {
   const entry = page.locator('[data-sidebar-right-guide-entry]').filter({ hasText: /^Jobs/ }).first()
-  if (!(await entry.isVisible())) await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
+  if (!(await entry.isVisible())) await page.getByRole('button', { name: 'Open thread panel', exact: true }).click()
   await entry.click()
   const facet = page.locator('[data-thread-facet="jobs"]')
   await recordAssertion(page, 'background-jobs-thread-facet-lists-its-jobs', async () => {

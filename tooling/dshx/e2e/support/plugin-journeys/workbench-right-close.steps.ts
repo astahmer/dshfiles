@@ -6,7 +6,7 @@ import { recordAssertion, finishJourneyAssertions } from '../steps.js'
 const right = (page: Page): Locator => page.locator('[data-workbench-region="right"]').first()
 const openRight = async (page: Page): Promise<void> => {
   await page.locator('[data-workbench-region="main"]').getByRole('button', { name: 'Pane options', exact: true }).first().click()
-  await page.getByRole('menuitem', { name: 'Open right pane', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open thread panel', exact: true }).click()
   await expect(right(page)).toBeVisible()
 }
 const choose = async (page: Page, name: string): Promise<void> => {

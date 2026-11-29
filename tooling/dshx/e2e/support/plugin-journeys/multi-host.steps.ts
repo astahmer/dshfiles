@@ -878,7 +878,7 @@ Then('the revision panel shows that thread from its owner', async ({ page }: { r
   await page.goto(new URL(`/?thread=${journey.sessionId}`, page.url()).href)
   await expect(page.getByText('Ready.', { exact: true })).toBeVisible({ timeout: 45_000 })
   await recordAssertion(page, 'multi-host-remote-jj-panel', async () => {
-    await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
+    await page.getByRole('button', { name: 'Open thread panel', exact: true }).click()
     await page
       .getByRole('button', { name: /^Jujutsu/u })
       .first()
@@ -1140,7 +1140,7 @@ Then('a host without the repository plugins says so', async ({ page }: { readonl
 })
 
 When('a terminal is opened on the remote thread', async ({ page }: { readonly page: Page }) => {
-  await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
+  await page.getByRole('button', { name: 'Open thread panel', exact: true }).click()
   await page
     .getByRole('button', { name: /^New terminal/u })
     .first()

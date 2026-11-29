@@ -84,7 +84,7 @@ const railLocations = new Map<string, { readonly destination: string; readonly s
   ['Schedule: Schedules', { destination: 'Work', section: 'Schedules' }],
   ['Agents: Directory', { destination: 'Agents', section: 'Directory' }],
   ['Agent Communication: Messages', { destination: 'Agents', section: 'Messages' }],
-  ['Agent Toolkit: Capabilities', { destination: 'Agents', section: 'Capabilities' }],
+  ['Agent Toolkit: Capabilities', { destination: 'Agents', section: 'Agent toolkit' }],
   ['Usage: Analytics', { destination: 'Observe', section: 'Usage' }],
   ['Activity Timeline: Activity', { destination: 'Observe', section: 'Activity' }],
   ['Traces: Explorer', { destination: 'Observe', section: 'Traces' }],

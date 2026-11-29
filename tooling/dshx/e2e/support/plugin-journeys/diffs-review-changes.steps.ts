@@ -163,7 +163,7 @@ When(
 )
 
 When('the revision graph is opened in the thread panel', async ({ page }: { page: Page }) => {
-  await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
+  await page.getByRole('button', { name: 'Open thread panel', exact: true }).click()
   await page.locator('[data-sidebar-right-guide-entry]').filter({ hasText: 'Jujutsu' }).first().click()
   await expect(page.getByRole('region', { name: 'Revisions', exact: true }).filter({ visible: true })).toBeVisible({ timeout: 30_000 })
 })

@@ -21,7 +21,7 @@ When('the {string} pane opens the {string} thread facet from its view chooser', 
   const target = pane(page, region)
   if (region === 'right' && !(await target.isVisible())) {
     await pane(page, 'main').getByRole('button', { name: 'Pane options', exact: true }).filter({ visible: true }).first().click()
-    await page.getByRole('menuitem', { name: 'Open right pane', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Open thread panel', exact: true }).click()
     await expect(target).toBeVisible()
   }
   let chooser = target.getByRole('region', { name: 'Choose a view', exact: true }).filter({ visible: true })

@@ -481,7 +481,7 @@ Then('the read image tool path opens in a navigable gallery rather than a side p
     await expect(lightbox.getByRole('img', { name: 'blue.png', exact: true })).toBeVisible()
     await expect(lightbox.getByRole('button', { name: 'Image 1 of 2', exact: true })).toBeVisible()
     await expect(lightbox.getByRole('button', { name: 'Image 2 of 2', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Open right sidebar', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Open thread panel', exact: true })).toBeVisible()
   })
   await lightbox.getByRole('button', { name: 'Next image', exact: true }).click()
   await expect(lightbox.getByRole('img', { name: 'red.png', exact: true })).toBeVisible()
@@ -495,7 +495,7 @@ Then('the read image tool path opens in a navigable gallery rather than a side p
 Then('the image link opens in the gallery rather than a side panel', async ({ page }: { page: Page }) => {
   const lightbox = page.getByRole('dialog', { name: 'Image preview', exact: true })
   const backToBottom = page.getByRole('button', { name: 'Back to bottom', exact: true })
-  const rightSidebar = page.getByRole('button', { name: 'Open right sidebar', exact: true })
+  const rightSidebar = page.getByRole('button', { name: 'Open thread panel', exact: true })
   const leftSidebarGroup = page.getByRole('treeitem', { name: 'Ungrouped', exact: true })
   const composer = page.getByRole('textbox', { name: /^Message or run a task, \/ commands, @ files or (?:threads|sessions)$/u })
   const pointIsInsideLightbox = async (element: Locator): Promise<boolean> =>

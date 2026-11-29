@@ -277,7 +277,7 @@ When('the account preview tab row is hidden and shown again', async ({ page }: {
 })
 When('the account preview is moved into the right pane', async ({ page }: { page: Page }) => {
   await regions(page, 'main').getByRole('button', { name: 'Pane options', exact: true }).first().click()
-  await page.getByRole('menuitem', { name: 'Open right pane', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open thread panel', exact: true }).click()
   await drag(page, tab(page, PREVIEW), regions(page, 'right').locator('[data-workbench-surface]').first())
   await expect(regions(page, 'right').getByRole('tab', { name: PREVIEW, exact: true })).toBeVisible()
 })

@@ -286,7 +286,7 @@ Then('the thread tab context menu copies its ID and clean link', async ({ page }
 
 Then('that menu reports an unavailable side panel while no plugin offers one', async ({ page }: { page: Page }) => {
   await strip(page).locator('[data-tab-id^="thread:"]').first().click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Open in side panel', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Show in thread panel', exact: true }).click()
   await recordAssertion(page, 'main-tabs-tab-menu-reports-a-missing-side-panel', async () => {
     await expect(page.getByRole('status').filter({ hasText: /^The side panel is not available here\.$/ })).toHaveText('The side panel is not available here.')
     await expect(page.locator('[data-dshfiles-thread-aside]')).toHaveCount(0)
@@ -396,7 +396,7 @@ Then('its tab stays open beside the next preview tab', async ({ page }: { page: 
 When("a thread tab's context menu opens it in the side panel", async ({ page }: { page: Page }) => {
   const sessionId = await startSidebarThread(page, 'tab aside thread')
   await threadTab(page, sessionId).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Open in side panel', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Show in thread panel', exact: true }).click()
 })
 
 Then('the side panel hosts that thread beside the main view', async ({ page }: { page: Page }) => {
@@ -464,7 +464,7 @@ When('a second thread tab is dragged onto the side panel', async ({ page }: { pa
   await threadTab(page, keptSessionId).dblclick()
   const currentSessionId = await startSidebarThread(page, 'moved aside thread')
   await threadTab(page, currentSessionId).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Open in side panel', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Show in thread panel', exact: true }).click()
   await expect(page.locator('[data-dshfiles-thread-aside]')).toHaveCount(1)
   movedAsideSessions.set(page, keptSessionId)
   await threadTab(page, keptSessionId).dragTo(page.locator('[data-slot="rightbar"] [data-dockkit-surface]').first())
@@ -500,7 +500,7 @@ When('the Jujutsu panel tab is dragged onto the side panel', async ({ page }: { 
   await threadTab.dblclick()
   await expect(threadTab).not.toHaveAttribute('data-preview')
   // Keep the real native guide as the drop target; no Workbench renderer is installed.
-  await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
+  await page.getByRole('button', { name: 'Open thread panel', exact: true }).click()
   await expect(page.locator('[data-slot="rightbar"] [data-dockkit-surface]').first()).toBeVisible()
   await openGlobalPanel(page, 'Jujutsu')
   await expect(tab(page, 'Jujutsu')).toHaveAttribute('aria-selected', 'true')
@@ -587,7 +587,7 @@ When('a thread is started and the right panel is opened beside it', async ({ pag
   await openGlobalPanel(page, 'Plugins')
   await tab(page, 'Plugins').dblclick()
   await startNativeThread(page, 'look thread')
-  await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
+  await page.getByRole('button', { name: 'Open thread panel', exact: true }).click()
   await page.locator('[data-sidebar-right-guide-entry]').filter({ hasText: 'Editor' }).click()
   await page.locator('[data-dockkit-add-tab]').click()
   await expect(page.locator(`${DOCK_TAB}[aria-selected="true"]`)).toBeVisible()

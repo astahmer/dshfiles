@@ -259,7 +259,7 @@ const openThreadFacet = async (page: Page, title: string): Promise<void> => {
     .locator('[data-sidebar-right-guide-entry]')
     .filter({ hasText: new RegExp(`^${title}`) })
     .first()
-  if (!(await entry.isVisible())) await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
+  if (!(await entry.isVisible())) await page.getByRole('button', { name: 'Open thread panel', exact: true }).click()
   await entry.click()
 }
 
