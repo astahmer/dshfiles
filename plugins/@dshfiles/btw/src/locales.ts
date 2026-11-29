@@ -3,7 +3,8 @@ import { defineLocale } from '@dshfiles/dshx/client'
 export const BTW_LOCALE_NAMESPACE = 'dshfiles.btw'
 
 const en = {
-  description: 'Ask a side question about this thread without touching it',
+  description: 'About this thread, which stays untouched',
+  section: 'This thread',
   hint: 'Ask about this thread. The answer opens in a side panel',
   empty: 'Type a question after /btw.',
   thinking: 'Asking…',
@@ -23,7 +24,8 @@ const en = {
 } as const
 
 const zh = {
-  description: '就当前对话提一个旁支问题，不影响主对话',
+  description: '关于当前对话，主对话保持不变',
+  section: '当前对话',
   hint: '就当前对话提问；回答在侧边面板中打开',
   empty: '请在 /btw 后输入问题。',
   thinking: '提问中…',

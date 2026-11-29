@@ -85,6 +85,11 @@ const isShortcutCommandId = (value: string): value is ShortcutCommandId => /^[a-
 /** Live side chats of this page, by fork id: the tab's close and the panel header find their flow here. */
 const sideChats = new Map<string, SideChatActor>()
 
+/** The side question's glyph in the `/` menu, at the menu's numeric icon size. */
+const BtwMenuIcon = (props: { readonly size?: number | undefined; readonly className?: string | undefined }): ReactNode => (
+  <MessageCircleQuestionIcon aria-hidden size={props.size ?? 14} strokeWidth={1.5} {...(props.className === undefined ? {} : { className: props.className })} />
+)
+
 const FixedChatView = (props: ConversationViewsProps): ReactNode => props.renderSlot('conversation.session', { view: 'chat' })
 
 const SideChatConversation = (props: PropsRuntime<typeof CONVERSATION_SLOT> & PropsRenderFactories): ReactNode =>
@@ -372,7 +377,15 @@ export default defineClient({
       'dshfiles-btw: composer chip',
     )
 
-    const source: InputTriggerSource = createBtwSource({ description: t('description'), claimFor })
+    // Round 10b: a titled row under a "This thread" heading with its icon, and no row while there is no thread yet.
+    const source: InputTriggerSource = createBtwSource({
+      label: t('composerChip'),
+      description: t('description'),
+      section: t('section'),
+      icon: BtwMenuIcon,
+      available: sessionId => listedThread(sessionId) !== undefined,
+      claimFor,
+    })
     ctx.effect(() => ctx.inputTriggers.registerSource(source), 'dshfiles-btw: /btw command')
 
     ctx.effect(
