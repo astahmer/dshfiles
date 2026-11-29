@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import { readFileSync, mkdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+const root = fileURLToPath(new URL('../../../../', import.meta.url))
+const { chromium, expect } = await import(`${root}tooling/dshx/packages/dshx/node_modules/playwright/test.mjs`)
+const state = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+assert(state.origin.startsWith('http://127.0.0.1:'), 'Scratch only')
+const browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.browser.cdpPort}`)
+try {
+  const page = browser.contexts()[0].pages().find(page => page.url().startsWith(state.origin))
+  assert(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.reload()
+  const clear = page.getByRole('button', { name: 'Remove all annotations', exact: true })
+  if (await clear.isVisible()) await clear.click()
+  await page.getByText('Tool finished.', { exact: true }).evaluate(element => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+  await page.getByRole('button', { name: 'Annotate', exact: true }).click()
+  await page.getByPlaceholder('Add a comment, Enter to save').fill('Explain why this is finished.')
+  await page.getByRole('button', { name: 'Annotate', exact: true }).click()
+  const chip = page.locator('[data-annotations-pill]')
+  await expect(chip).toContainText('1 annotation')
+  // A concrete reload verifies Host hydration, not just a resident React store.
+  await page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('draft-annotations'), { timeout: 3000 }).catch(() => undefined)
+  await page.reload()
+  await expect(chip).toContainText('1 annotation')
+  await chip.getByRole('button', { name: '1 annotation', exact: true }).click()
+  const output = `${root}plugins/@dshfiles/rich-composer/docs/screenshots`
+  mkdirSync(output, { recursive: true })
+  await page.mouse.move(1300, 600)
+  await page.screenshot({ path: `${output}/pending-annotations.png`, animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await chip.getByRole('button', { name: '1 annotation', exact: true }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  await page.screenshot({ path: `${output}/pending-annotations-phone.png`, animations: 'disabled' })
+  console.log('Verified: real Annotate action → browser refresh → restored chip; desktop popover and 390px sheet captured without overflow')
+} finally { await browser.close() }
