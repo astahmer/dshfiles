@@ -52,20 +52,39 @@ describe('inspecting a model never changes the thread (council picker S1)', () =
   it('stages account and effort changes on a model the thread does not use', () => {
     const inspected = { provider: 'cc2', model: 'gemini-3.8-flash' }
     expect(ModelPickerModel.isDraft({ inspected, current })).toBe(true)
-    expect(ModelPickerModel.detailsChange({ inspected, current, change: { reasoningEffort: 'high' } })).toEqual({ kind: 'stage' })
-    expect(ModelPickerModel.detailsChange({ inspected, current, change: { provider: 'cc1' } })).toEqual({ kind: 'stage' })
+    expect(ModelPickerModel.detailsChange({ inspected, current, groups, change: { reasoningEffort: 'high' } })).toEqual({ kind: 'stage' })
+    expect(ModelPickerModel.detailsChange({ inspected, current, groups, change: { provider: 'cc1' } })).toEqual({ kind: 'stage' })
   })
 
   it('applies changes in place on the thread own model, on any of its accounts, without switching the model', () => {
     const inspected = { provider: 'cc1', model: 'gpt-6-luna' }
     expect(ModelPickerModel.isDraft({ inspected, current })).toBe(false)
-    expect(ModelPickerModel.detailsChange({ inspected, current, change: { reasoningEffort: 'high' } })).toEqual({
+    expect(ModelPickerModel.detailsChange({ inspected, current, groups, change: { reasoningEffort: 'high' } })).toEqual({
       kind: 'apply',
       selection: { provider: 'cc1', model: 'gpt-6-luna', reasoningEffort: 'high' },
     })
-    expect(ModelPickerModel.detailsChange({ inspected, current: { ...current, reasoningEffort: 'low' }, change: { provider: 'cc2' } })).toEqual({
+    // Both accounts advertise the thread's effort on this model: it carries over.
+    const shared = { provider: 'cc1', model: 'gemini-3.8-flash', reasoningEffort: 'high' }
+    expect(ModelPickerModel.detailsChange({ inspected: shared, current: shared, groups, change: { provider: 'cc2' } })).toEqual({
       kind: 'apply',
-      selection: { provider: 'cc2', model: 'gpt-6-luna', reasoningEffort: 'low' },
+      selection: { provider: 'cc2', model: 'gemini-3.8-flash', reasoningEffort: 'high' },
+    })
+  })
+
+  it("falls back to the target account's effort when its copy of the model does not offer the thread's (PR #271 review)", () => {
+    // Account A runs the model at High; account B serves the same model id at Low only.
+    const lowOnly = [
+      ...groups.slice(0, 1),
+      {
+        id: 'cc2',
+        name: 'Command Code 2',
+        models: [{ id: 'gemini-3.8-flash', name: 'gemini-3.8-flash', description: '', reasoning: { efforts: efforts.slice(0, 1), defaultEffort: 'low' } }],
+      },
+    ]
+    const onA = { provider: 'cc1', model: 'gemini-3.8-flash', reasoningEffort: 'high' }
+    expect(ModelPickerModel.detailsChange({ inspected: onA, current: onA, groups: lowOnly, change: { provider: 'cc2' } })).toEqual({
+      kind: 'apply',
+      selection: { provider: 'cc2', model: 'gemini-3.8-flash', reasoningEffort: 'low' },
     })
   })
 

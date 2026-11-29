@@ -74,17 +74,23 @@ export class ModelPickerModel {
   static isDraft = (input: { readonly inspected: InspectedRoute | null; readonly current: ModelSelection | null }): boolean =>
     input.inspected !== null && input.current?.model !== input.inspected.model
 
-  /** A change in the details pane: staged on a draft, applied to the thread on its own model. */
+  /**
+   * A change in the details pane: staged on a draft, applied to the thread on its own model. Another account keeps the
+   * effort only when its copy of the model advertises it, else that account's default applies.
+   */
   static detailsChange = (input: {
     readonly inspected: InspectedRoute
     readonly current: ModelSelection | null
+    readonly groups: readonly ModelGroup[]
     readonly change: { readonly provider: string } | { readonly reasoningEffort: string | undefined }
   }): DetailsChange => {
     if (ModelPickerModel.isDraft(input)) return { kind: 'stage' }
     const base = { provider: input.inspected.provider, model: input.inspected.model }
     if ('provider' in input.change) {
-      const effort = input.current?.reasoningEffort
-      return { kind: 'apply', selection: { ...base, provider: input.change.provider, ...(effort !== undefined && { reasoningEffort: effort }) } }
+      const provider = input.change.provider
+      const target = input.groups.find(group => group.id === provider)?.models.find(model => model.id === input.inspected.model)
+      const effort = ModelPickerModel.effortOn(target, input.current?.reasoningEffort)
+      return { kind: 'apply', selection: { ...base, provider, ...(effort !== undefined && { reasoningEffort: effort }) } }
     }
     const effort = input.change.reasoningEffort
     return { kind: 'apply', selection: { ...base, ...(effort !== undefined && { reasoningEffort: effort }) } }
@@ -359,10 +365,13 @@ export class ModelPickerModel {
     return [...list].sort((left, right) => Number(right.active) - Number(left.active))
   }
 
+  /** The effort a route on `model` keeps: `effort` when the model advertises it (or none was chosen), else its default. */
+  private static effortOn = (model: CatalogModel | undefined, effort: string | undefined): string | undefined =>
+    effort === undefined || model?.reasoning?.efforts.some(entry => entry.id === effort) === true ? effort : model?.reasoning?.defaultEffort
+
   /** The same model on another account, keeping the effort when that account advertises it, else its default. */
   private static selectionOn = (group: ModelGroup, model: CatalogModel, current: ModelSelection): ModelSelection => {
-    const keepsEffort = current.reasoningEffort === undefined || model.reasoning?.efforts.some(effort => effort.id === current.reasoningEffort) === true
-    const reasoningEffort = keepsEffort ? current.reasoningEffort : model.reasoning?.defaultEffort
+    const reasoningEffort = ModelPickerModel.effortOn(model, current.reasoningEffort)
     const route: ModelSelection = { provider: group.id, model: model.id }
     return reasoningEffort === undefined ? route : { ...route, reasoningEffort }
   }

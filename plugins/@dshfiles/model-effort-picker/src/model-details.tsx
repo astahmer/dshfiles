@@ -108,7 +108,7 @@ export const ModelDetails = (props: {
   /** Effort: staged on a draft, applied in place on the thread's model, never a model switch. */
   const changeEffort = (reasoningEffort: string | undefined): void => {
     if (props.inspected === null) return
-    const change = ModelPickerModel.detailsChange({ inspected: props.inspected, current: props.current, change: { reasoningEffort } })
+    const change = ModelPickerModel.detailsChange({ inspected: props.inspected, current: props.current, groups: props.groups, change: { reasoningEffort } })
     if (change.kind === 'stage') setStagedEffort({ value: reasoningEffort })
     else if (!props.busy) props.onSelect(change.selection)
   }
@@ -116,7 +116,12 @@ export const ModelDetails = (props: {
   const changeAccount = (account: CatalogGroup): void => {
     if (props.inspected === null || model === undefined) return
     props.onInspect({ model: model.id, provider: account.id })
-    const change = ModelPickerModel.detailsChange({ inspected: props.inspected, current: props.current, change: { provider: account.id } })
+    const change = ModelPickerModel.detailsChange({
+      inspected: props.inspected,
+      current: props.current,
+      groups: props.groups,
+      change: { provider: account.id },
+    })
     if (change.kind === 'apply') props.onSelect(change.selection)
   }
 
