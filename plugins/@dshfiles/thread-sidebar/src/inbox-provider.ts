@@ -173,17 +173,19 @@ const failedSessionOfItem = (item: Pick<AttentionItem, 'source' | 'dedupeKey' | 
 
 /**
  * Done on a failure item clears that failure, compared under the failed store's lock: a later failure of the thread,
- * recorded after the item was shown, stays. The thread's unread record goes with it unless it is newer than the failure.
- * Resolves to whether the failure was still the stored one.
+ * recorded after the item was shown, stays. The thread's finished turn is acknowledged with it unless it is newer than
+ * the failure; a hand-made unread mark is the user's own and stays. Resolves to whether the failure was still the stored
+ * one.
  */
 const acknowledgeFailure = Effect.fn('thread-sidebar attention failure done')(function* (failure: { readonly sessionId: string; readonly failedAt: number }) {
   const cleared = yield* (yield* FailedTurns).clear(failure)
   if (!cleared) return false
   const attention = yield* ThreadAttention
   const view = (yield* attention.snapshot).sessions.find(candidate => candidate.sessionId === failure.sessionId)
-  // The version bounds the clear: a record written after this read is newer and stays.
-  if (view !== undefined && (view.finishedAt === null || view.finishedAt <= failure.failedAt))
-    yield* attention.clearUnread({ sessionId: view.sessionId, version: view.version })
+  // The version bounds the acknowledgement: a record written after this read is newer and stays. A record with no
+  // finished turn is a manual mark alone, which Done does not own.
+  if (view !== undefined && view.finishedAt !== null && view.finishedAt <= failure.failedAt)
+    yield* attention.acknowledge({ sessionId: view.sessionId, version: view.version })
   return true
 })
 

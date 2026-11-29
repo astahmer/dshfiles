@@ -40,6 +40,12 @@ const state = Effect.gen(function* () {
   return { failedAt: failed.map(turn => turn.failedAt), unreadAt: unread.map(view => view.finishedAt) }
 })
 
+/** The thread's unread records: whether each still carries a finished turn, and whether the user marked it by hand. */
+const manualMarks = Effect.gen(function* () {
+  const unread = (yield* (yield* ThreadAttention).snapshot).sessions
+  return unread.map(view => ({ finishedAt: view.finishedAt, manuallyUnread: view.manuallyUnread }))
+})
+
 describe('Done on a failure item', () => {
   it.effect('clears that failure and its unread record', () =>
     withStores(
@@ -72,6 +78,36 @@ describe('Done on a failure item', () => {
         yield* finish(9, 2_000, 'completed')
         expect(yield* FinishedTurnAttention.acknowledgeFailure(shown)).toBe(false)
         expect(yield* state).toEqual({ failedAt: [], unreadAt: [2_000] })
+      }),
+    ),
+  )
+
+  it.effect('keeps an unread mark made by hand after the failed thread was opened', () =>
+    withStores(
+      Effect.gen(function* () {
+        yield* finish(5, 1_000, 'error')
+        const shown = yield* shownFailure
+        const attention = yield* ThreadAttention
+        // Opening the thread reads its finish; the failure stays in Needs you. The user then marks it unread by hand.
+        const [opened] = (yield* attention.snapshot).sessions
+        yield* attention.clearUnread({ sessionId: THREAD, version: opened?.version ?? 0 })
+        yield* attention.markUnread({ sessionId: THREAD })
+        expect(yield* FinishedTurnAttention.acknowledgeFailure(shown)).toBe(true)
+        expect((yield* state).failedAt).toEqual([])
+        expect(yield* manualMarks).toEqual([{ finishedAt: null, manuallyUnread: true }])
+      }),
+    ),
+  )
+
+  it.effect('keeps an unread mark made by hand over the failure, dropping only its finished turn', () =>
+    withStores(
+      Effect.gen(function* () {
+        yield* finish(5, 1_000, 'error')
+        const shown = yield* shownFailure
+        yield* (yield* ThreadAttention).markUnread({ sessionId: THREAD })
+        expect(yield* FinishedTurnAttention.acknowledgeFailure(shown)).toBe(true)
+        expect((yield* state).failedAt).toEqual([])
+        expect(yield* manualMarks).toEqual([{ finishedAt: null, manuallyUnread: true }])
       }),
     ),
   )
