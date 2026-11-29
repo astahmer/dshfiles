@@ -59,9 +59,12 @@ const withWiring = <A, E>(
         : Settings.layerTest<SidebarSettingsValue>('thread-sidebar', stored)
     const reported = yield* Ref.make<ReadonlyArray<AutoResumeOutcome>>([])
     const pauseAfterReport = options.pauseAfterReport ?? Effect.void
-    const reportLayer = Layer.succeed(AutoResumeReport, AutoResumeReport.of({
-      publish: outcome => Ref.update(reported, all => [...all, outcome]).pipe(Effect.andThen(pauseAfterReport)),
-    }))
+    const reportLayer = Layer.succeed(
+      AutoResumeReport,
+      AutoResumeReport.of({
+        publish: outcome => Ref.update(reported, all => [...all, outcome]).pipe(Effect.andThen(pauseAfterReport)),
+      }),
+    )
     const consumers =
       options.boot === true
         ? Layer.mergeAll(attentionRecorder, inflightTracker, bootRecovery.pipe(Layer.provide(reportLayer)))
@@ -222,15 +225,20 @@ describe('thread-sidebar Host event wiring', () => {
   it.effect('records one automatic resume span with its counts', () => {
     const recorder = recordSpans()
     const resumePublish = Promise.withResolvers<void>()
-    return withWiring({ boot: true, resumeAfterRestart: true, seed: seedRestartRows, pauseAfterReport: Effect.promise(() => resumePublish.promise) }, ({ reported }) =>
-      Effect.gen(function* () {
-        yield* eventually(Effect.andThen(TestClock.adjust('10 seconds'), Ref.get(reported)), sent => sent.length > 0)
-        // A visible outcome is not the end of the report effect or of its enclosing span.
-        resumePublish.resolve()
-        const spans = yield* eventually(Effect.sync(() => recorder.named('recoveries auto resume')), ended => ended.length > 0)
-        expect(spans).toHaveLength(1)
-        expect(spans[0]?.attributes).toMatchObject({ 'recoveries.auto.resumed': 4, 'recoveries.auto.skipped': 0 })
-      }),
+    return withWiring(
+      { boot: true, resumeAfterRestart: true, seed: seedRestartRows, pauseAfterReport: Effect.promise(() => resumePublish.promise) },
+      ({ reported }) =>
+        Effect.gen(function* () {
+          yield* eventually(Effect.andThen(TestClock.adjust('10 seconds'), Ref.get(reported)), sent => sent.length > 0)
+          // A visible outcome is not the end of the report effect or of its enclosing span.
+          resumePublish.resolve()
+          const spans = yield* eventually(
+            Effect.sync(() => recorder.named('recoveries auto resume')),
+            ended => ended.length > 0,
+          )
+          expect(spans).toHaveLength(1)
+          expect(spans[0]?.attributes).toMatchObject({ 'recoveries.auto.resumed': 4, 'recoveries.auto.skipped': 0 })
+        }),
     ).pipe(Effect.provide(DshxEffect.tracerLayer), Effect.ensuring(Effect.sync(() => recorder[Symbol.dispose]())))
   })
 
