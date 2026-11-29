@@ -508,6 +508,8 @@ const SectionButton = (props: {
   readonly place?: { readonly tone: PlaceTone } | { readonly color: string } | undefined
   /** The destination the row's page opens in when picking it leaves the current one: a trailing ↗ and its name. */
   readonly opensIn?: string | undefined
+  /** A phone landing row: 44px, centred, and a trailing ›, since it pushes a page. */
+  readonly phone?: boolean
 }): JSX.Element => {
   const descriptionId = useId()
   const opensInId = useId()
@@ -549,6 +551,8 @@ const SectionButton = (props: {
           // starts 12px past the parent's text edge (council round 6 B3): 22px inset, 16px seat, 8px gap.
           props.nested === true && 'dshx:pl-5.5',
           props.count === 0 && 'dshx:opacity-45',
+          // A phone landing (round ten): 44px rows, not the column's 32px ones 3px apart.
+          props.phone === true && 'dshx:min-h-11 dshx:items-center dshx:py-2 dshx:active:bg-accent',
           // A row whose glyph carries a count keeps room for it at its trailing edge, before the row's own menu.
           SECTION_ROW_BADGE_ROOM,
           // The open page (round five T3, A1; council round 3 B2): the neutral selected wash and its leading marker, which
@@ -611,7 +615,8 @@ const SectionButton = (props: {
           <span className={cn('dshx:truncate dshx:text-sm', props.selected && 'dshx:font-selected')}>{props.label}</span>
           {props.description === undefined ? null : (
             // One line at most (round five T4): the row is a destination, the page itself says the rest.
-            <span id={descriptionId} className="dshx:line-clamp-1 dshx:text-xs dshx:text-muted-foreground">
+            // A phone landing row wraps to two lines: one line only truncated at 390px.
+            <span id={descriptionId} className={cn('dshx:text-xs dshx:text-muted-foreground', props.phone === true ? 'dshx:line-clamp-2' : 'dshx:line-clamp-1')}>
               {props.description}
             </span>
           )}
@@ -621,6 +626,9 @@ const SectionButton = (props: {
             {props.count}
           </span>
         )}
+        {props.phone === true && props.opensIn === undefined ? (
+          <ChevronRightIcon aria-hidden="true" data-section-push="" className="dshx:size-4 dshx:shrink-0 dshx:self-center dshx:text-muted-foreground" />
+        ) : null}
         {props.opensIn === undefined ? null : (
           // A row that leaves the current destination (Settings › Agent definitions opens Agents): a muted ↗ at its end,
           // and its destination for a screen reader, so picking it is not a surprise (review 2026-11-29).
@@ -655,6 +663,11 @@ const EntryRows = (props: {
   readonly descriptions?: boolean
   /** In the Settings column: the group whose tone the rows' own icons take (council round 8 B4, no grey group). */
   readonly toneGroup?: 'pages' | 'developer' | undefined
+  /**
+   * A phone landing (round ten): each row pushes its page, so it says what the page is and ends in ›; no row stays lit
+   * for the page last shown under the list, and no hover-only ⋯ (a touch screen has no hover).
+   */
+  readonly phone?: boolean
 }): JSX.Element => (
   <>
     {props.entries.map(entry => {
@@ -673,13 +686,18 @@ const EntryRows = (props: {
           key={entry.viewId}
           panelId={entry.viewId}
           label={entry.title}
-          description={props.descriptions === false ? undefined : entry.description}
+          description={props.descriptions === false && props.phone !== true ? undefined : entry.description}
           icon={props.toneGroup === undefined ? icon : <SettingsToneMark group={props.toneGroup}>{icon}</SettingsToneMark>}
           place={placeOf(props.folder, props.toneGroup)}
-          selected={props.activePanelId === entry.viewId}
+          selected={props.phone !== true && props.activePanelId === entry.viewId}
           onSelect={() => props.openEntry(entry)}
-          menu={props.folderUi === undefined ? undefined : <EntryMenu entry={entry} folderId={props.folder.id} ui={props.folderUi} />}
-          drag={props.folderUi === undefined ? undefined : { onDropBefore: viewId => props.folderUi?.actions.movePanel(viewId, props.folder.id, entry.viewId) }}
+          menu={props.folderUi === undefined || props.phone === true ? undefined : <EntryMenu entry={entry} folderId={props.folder.id} ui={props.folderUi} />}
+          drag={
+            props.folderUi === undefined || props.phone === true
+              ? undefined
+              : { onDropBefore: viewId => props.folderUi?.actions.movePanel(viewId, props.folder.id, entry.viewId) }
+          }
+          phone={props.phone === true}
         />
       )
     })}
@@ -893,6 +911,7 @@ const FolderIndex = (props: {
       folderUi={folderUi}
       descriptions={false}
       toneGroup={toneGroup}
+      phone={props.phone === true}
     />
   )
   return (
@@ -1786,37 +1805,41 @@ const PhoneNavigation = (
               else next.add(candidate.id)
               return next
             })
+          const leading = (
+            <span className="dshx:inline-flex dshx:size-5 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:text-muted-foreground">
+              {folderIcon(props, candidate, false)}
+            </span>
+          )
+          // One affordance per row (round ten, More page): a destination's row opens its landing, which lists its pages
+          // (one ›); a user folder has no landing, so its whole row is the labelled control that shows its pages (one ⌄).
+          // Each row used to carry both a › and a separate ⌄.
+          const destinationId = candidate.builtIn && isDestinationId(candidate.id) ? candidate.id : undefined
           return (
             <div key={candidate.id} role="listitem">
-              <div className="dshx:flex dshx:items-center">
-                <div className="dshx:min-w-0 dshx:flex-1">
-                  <EntityRow
-                    data-destination={candidate.id}
-                    leading={
-                      <span className="dshx:inline-flex dshx:size-5 dshx:items-center dshx:justify-center dshx:text-muted-foreground">
-                        {folderIcon(props, candidate, false)}
-                      </span>
-                    }
-                    heading={candidate.label}
-                    description={candidate.description}
-                    trailing={candidate.builtIn ? <ChevronRightIcon className="dshx:size-4 dshx:text-muted-foreground" aria-hidden="true" /> : null}
-                    onSelect={() => (candidate.builtIn && isDestinationId(candidate.id) ? open(candidate.id) : toggle())}
-                  />
-                </div>
-                {candidate.entries.length === 0 ? null : (
-                  <button
-                    type="button"
-                    aria-label={`${shown ? 'Hide' : 'Show'} ${candidate.label} pages`}
-                    aria-expanded={shown}
-                    aria-controls={rowsId}
-                    data-more-expand={candidate.id}
-                    onClick={toggle}
-                    className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
-                  >
-                    <ChevronDownIcon className={cn('dshx:size-4 dshx:transition-transform', shown && 'dshx:rotate-180')} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+              {destinationId !== undefined || candidate.entries.length === 0 ? (
+                <EntityRow
+                  data-destination={candidate.id}
+                  leading={leading}
+                  heading={candidate.label}
+                  description={candidate.description}
+                  trailing={destinationId === undefined ? null : <ChevronRightIcon className="dshx:size-4 dshx:text-muted-foreground" aria-hidden="true" />}
+                  {...(destinationId === undefined ? {} : { onSelect: () => open(destinationId) })}
+                />
+              ) : (
+                <button
+                  type="button"
+                  data-destination={candidate.id}
+                  aria-label={`${shown ? 'Hide' : 'Show'} ${candidate.label} pages`}
+                  aria-expanded={shown}
+                  aria-controls={rowsId}
+                  onClick={toggle}
+                  className="dshx:flex dshx:min-h-11 dshx:w-full dshx:min-w-0 dshx:items-center dshx:gap-2 dshx:rounded-md dshx:px-3 dshx:py-2 dshx:text-left dshx:text-sm dshx:outline-none dshx:hover:bg-accent/60 dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
+                >
+                  {leading}
+                  <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{candidate.label}</span>
+                  <ChevronDownIcon className={cn('dshx:size-4 dshx:shrink-0 dshx:text-muted-foreground dshx:transition-transform', shown && 'dshx:rotate-180')} aria-hidden="true" />
+                </button>
+              )}
               {shown ? (
                 <nav
                   id={rowsId}

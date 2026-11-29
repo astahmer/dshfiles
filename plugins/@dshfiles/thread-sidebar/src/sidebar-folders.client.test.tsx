@@ -196,6 +196,18 @@ describe('Sidebar folders on the rail (b:952m)', () => {
     expect(screen.getByText('Thread list')).toBeTruthy()
   })
 
+  it('on a phone, lights no landing row for the page left under the list and draws no hover-only row menu (round ten)', () => {
+    setPhone(true)
+    const ui = folderUi(EMPTY_SIDEBAR_TREE)
+    renderShell({ collapsed: false, activePanelId: 'dshfiles-usage', folderUi: ui })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Destinations' })).getByRole('button', { name: 'More' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Observe/u }))
+    const usage = screen.getByRole('button', { name: 'Usage' })
+    // Automations stayed lit with its orange tile on the Work landing after its page was left.
+    expect(usage.getAttribute('aria-current')).toBeNull()
+    expect(usage.parentElement?.querySelector('[aria-label^="Options"]')).toBeNull()
+  })
+
   it('on a phone, More lists every folder without a tab, user folders included, each expanding to its rows', () => {
     setPhone(true)
     const ui = folderUi(reviewTree())

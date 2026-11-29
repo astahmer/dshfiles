@@ -917,17 +917,34 @@ describe('DestinationShell', () => {
     cleanup()
   })
 
-  it('on a phone, drops the page description and row descriptions in a destination list', () => {
+  it('on a phone, drops the destination description and draws each landing row as a 44px push row (round ten)', () => {
     setPhone(true)
     renderShell({
       collapsed: false,
       panels: [...panels, { id: 'jj-integration', label: 'Workspaces', order: 1 }, { id: 'diffs-review', label: 'Review', order: 2 }],
     })
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Destinations' })).getByRole('button', { name: 'Land' }))
-    // The top bar already names the destination; the two lines of copy only truncated at 390px.
+    // The top bar already names the destination: its line of copy goes.
     expect(screen.queryByText('Workspaces ready to land, and repository history.')).toBeNull()
-    expect(screen.queryByText('Thread workspaces ready, blocked or behind.')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Workspaces' })).toBeTruthy()
+    // Each row says what its page is (two lines at most), ends in › and is 44px: the landing rows were 35px apart with
+    // neither (round ten, phone 130-133).
+    const row = screen.getByRole('button', { name: 'Workspaces' })
+    expect(within(row).getByText('Thread workspaces ready, blocked or behind.').className).toContain('dshx:line-clamp-2')
+    expect(row.className).toContain('dshx:min-h-11')
+    expect(row.querySelector('[data-section-push]')).not.toBeNull()
+  })
+
+  it('on a phone, gives each More row one affordance: a destination opens its landing, with no second expander (round ten)', () => {
+    setPhone(true)
+    const shell = renderShell({ collapsed: false })
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Destinations' })).getByRole('button', { name: 'More' }))
+    const more = screen.getByRole('navigation', { name: 'More destinations' })
+    const work = more.querySelector<HTMLElement>('[data-destination=work]')
+    if (work === null) throw new Error('More lists Work')
+    expect(within(work).getAllByRole('button')).toHaveLength(1)
+    expect(within(more).queryByRole('button', { name: /^Show .* pages$/u })).toBeNull()
+    fireEvent.click(within(work).getByRole('button'))
+    expect(shell.record).toHaveBeenCalledWith(expect.objectContaining({ destination: 'work', surface: 'tab-bar' }))
   })
 
   it('on a phone, starts a thread from the + in the Threads list header and lists Land outside More', () => {
