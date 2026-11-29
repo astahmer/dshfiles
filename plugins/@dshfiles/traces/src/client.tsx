@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { ChatTurnActionExtras } from '@dshfiles/chat/chat-focus'
 import { defineClient } from '@dshfiles/dshx/client'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
+import { ThreadViewDetails } from '@dshfiles/rich-composer/thread-view-details'
 import { WorkbenchMainNavigation, workbenchPanels } from '@dshfiles/workbench/registry'
 import { AlertNotifier } from './alerts/alert-notifier.js'
 import { TRACES_ALERTS_LOCALE_NAMESPACE, tracesAlertsLocale } from './alerts/alerts-locale.js'
@@ -19,6 +20,7 @@ import { lazyView } from '@dshfiles/plugin-ui/components/lazy-view'
 import { ThreadLinks } from './thread-links.js'
 import { TurnTraceButton } from './turn-trace-button.js'
 import { panelStores } from './panel-stores.js'
+import { REQUESTS_VIEW_ID, traceViewDetails } from './view-details.js'
 
 /** The Traces page and the thread's Traces and Requests views load when one first opens, not at page boot. */
 const views = () => import('./lazy-views.js')
@@ -35,14 +37,17 @@ const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
   </svg>
 )
 
+
 type SessionViewProps = { readonly sessionId: string } & Partial<Pick<ConvViewOwnerProps, 'viewRequest' | 'openView' | 'completeViewRequest'>>
 
 export default defineClient({
   name: '@dshfiles/traces',
   locales: [tracesLocale, tracesAlertsLocale],
   inject: ['slots', 'layout', 'sessions', 'uiWorkspace', 'workspaces'],
-  setup(ctx, decorate) {
+  setup(ctx, decorate, metadata) {
     const translate = ctx.locale.bind(TRACES_LOCALE_NAMESPACE)
+    // What the thread's Traces and Requests views say about themselves where views are chosen (rich-composer's facets).
+    for (const detail of traceViewDetails(translate)) metadata?.plugin?.add(ThreadViewDetails, detail)
     const label = (): string => translate('title')
     const translateAlerts = ctx.locale.bind(TRACES_ALERTS_LOCALE_NAMESPACE)
     // The slot ledger erases the brand; an id is a MainPanelId exactly when `main` registers it.
@@ -83,7 +88,7 @@ export default defineClient({
       ctx.slots.register(
         {
           name: 'conversation.view',
-          id: 'dshfiles-traces-requests',
+          id: REQUESTS_VIEW_ID,
           order: 12,
           label: () => translate('tabRequests'),
           locale: TRACES_LOCALE_NAMESPACE,
