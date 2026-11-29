@@ -1998,10 +1998,13 @@ const PhoneNavigation = (
             // Back and title read at 17px (council round 4 B3); the title adds the weight.
             'dshx:h-11 dshx:w-full dshx:min-w-0 dshx:items-center dshx:text-[17px] dshx:leading-[22px]',
             // A thread's title starts 12px after the chevron's glyph: the 44px seat ends 12px past it, so no gap.
-            // Round ten R10: each side keeps 88px (a chevron and a short Back label), so a long title truncates instead of
-            // running into "‹ Knowledge"; a long Back label truncates too, 8px clear of the title. Both sides reserve the
-            // same width, so the title stays centred.
-            centred ? 'dshx:grid dshx:grid-cols-[minmax(5.5rem,1fr)_minmax(0,max-content)_minmax(5.5rem,1fr)] dshx:gap-2' : 'dshx:flex',
+            // Round ten R10: each side is at least as wide as what it holds, so the Back label is whole ("‹ Settings", not
+            // "‹ Settin…" in a fixed 88px) and a long title truncates 8px clear of it instead of running into "‹ Knowledge".
+            // The sides share what is left equally, so the title is centred whenever a centred title clears Back; else it
+            // moves over just enough. Back is capped (below) so the title keeps 120px; only a longer label truncates.
+            centred
+              ? 'dshx:@container dshx:grid dshx:grid-cols-[minmax(min-content,1fr)_minmax(0,max-content)_minmax(min-content,1fr)] dshx:gap-2'
+              : 'dshx:flex',
           )}
         >
           {/* The side cells fill their column (no justify-self), so a Back wider than its column shrinks into it. */}
@@ -2055,7 +2058,9 @@ const PhoneNavigation = (
                 // The chevron sits in the leading seat (council round 17 B2.2), centred where the Threads and Inbox bars
                 // centre their gauge. On a thread the chevron alone goes back, as in other chat apps; a page's Back names
                 // where it goes after it.
-                bar.thread ? 'dshx:w-11 dshx:shrink-0 dshx:justify-center' : 'dshx:min-w-11 dshx:max-w-full dshx:shrink dshx:pr-2 dshx:pl-3',
+                // The cap is the bar's width less 120px of title and the two 8px gaps; a percentage would not cap the
+                // column's min-content, a container width does.
+                bar.thread ? 'dshx:w-11 dshx:shrink-0 dshx:justify-center' : 'dshx:min-w-11 dshx:max-w-[calc(100cqw-8.5rem)] dshx:shrink dshx:pr-2 dshx:pl-3',
               )}
             >
               <ChevronLeftIcon className="dshx:size-5 dshx:shrink-0" aria-hidden="true" />

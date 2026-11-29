@@ -806,14 +806,19 @@ describe('DestinationShell', () => {
     expect(screen.getByRole('button', { name: 'Back to More' })).toBeDefined()
   })
 
-  it('on a phone, keeps 88px for Back on each side of a centred title, which truncates (round ten R10)', () => {
+  it('on a phone, sizes Back by its label up to a cap that leaves the title 120px, and truncates the title (round ten R10)', () => {
     setPhone(true)
     renderShell({ collapsed: true, activePanelId: 'dshfiles-usage' })
     const layout = document.querySelector<HTMLElement>('[data-phone-bar-layout]')
     expect(layout?.getAttribute('data-phone-bar-layout')).toBe('centred')
-    // "‹ Knowledge" ran into "Agent CLI threads": the title's column took the row. Checked in WebKit at 390px: the title
-    // truncates, Back keeps ≥ 88px and ends 8px before the title.
-    expect(layout?.className).toContain('dshx:grid-cols-[minmax(5.5rem,1fr)_minmax(0,max-content)_minmax(5.5rem,1fr)]')
+    // "‹ Knowledge" ran into "Agent CLI threads" (the title's column took the row), then a fixed 88px cut "‹ Settin…".
+    // Checked in WebKit at 390px: "‹ Settings" and "‹ Knowledge" are whole, a title clear of them stays centred, a
+    // long one truncates 8px after Back, and only a Back label longer than the bar less 136px truncates.
+    expect(layout?.className).toContain('dshx:grid-cols-[minmax(min-content,1fr)_minmax(0,max-content)_minmax(min-content,1fr)]')
+    expect(layout?.className).not.toContain('5.5rem')
+    // The cap needs a container width: a percentage does not cap a column's min-content.
+    expect(layout?.className).toContain('dshx:@container')
+    expect(document.querySelector<HTMLElement>('[data-phone-back]')?.className).toContain('dshx:max-w-[calc(100cqw-8.5rem)]')
     const leading = document.querySelector<HTMLElement>('[data-phone-bar-leading]')
     expect(leading?.className).not.toContain('justify-self')
     const back = document.querySelector<HTMLElement>('[data-phone-back]')
