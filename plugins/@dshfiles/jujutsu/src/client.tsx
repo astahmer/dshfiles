@@ -125,6 +125,7 @@ import { LandLabels } from './land-labels.js'
 import { LOCKED_HINT, LOCKED_LABEL, NO_CHANGES, NO_DESCRIPTION, revisionTitle, showsNoChangesNote } from './revision-words.js'
 import { useJujutsuApi } from './use-jujutsu-api.js'
 import { TOUCH_HIT_AREA } from './touch-hit-area.js'
+import { PanelGlyph, SourceControlGlyph } from './panel-glyph.js'
 
 type View = 'graph' | 'source'
 
@@ -2310,6 +2311,8 @@ export const JujutsuPanel = (props: JujutsuPanelProps): JSX.Element => {
           const pageView: View = props.view ?? view
           return (
             <Page
+              mark={pageView === 'source' ? <SourceControlGlyph /> : <PanelGlyph />}
+              markTone="land"
               bodyClassName="dshx:gap-0 dshx:overflow-hidden dshx:rounded-lg dshx:border dshx:border-border"
               data-jujutsu-page={pageView}
               description={HistoryPage.descriptions[pageView]}
