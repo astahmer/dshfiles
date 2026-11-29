@@ -7,7 +7,7 @@ import { useChatNavigation, type ChatNavigation, type ChatNavigationInput } from
 import { useChatReading, type ChatReadingState } from './use-chat-reading.ts'
 import { useChatViewport } from './use-chat-viewport.ts'
 import type { FlowMotionRows } from './flow-motion.ts'
-import { ownInputOf } from './follow-policy.ts'
+import { AnswerGestures, ownInputOf } from './follow-policy.ts'
 
 /** Committed content and Session operations used to reconcile scroll ownership. */
 export interface ChatScrollInput extends ChatNavigationInput {
@@ -72,6 +72,13 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const content = useRef<{ input: ChatScrollInput; applied: ChatScrollInput | null; opened: boolean; layoutChanged: boolean }>({
     input, applied: null, opened: false, layoutChanged: false,
   })
+  // dshfiles (PR #271 review): the waiting question is shared Session status, so only the occurrence whose reader
+  // answered it follows its reply; another window or pane answering leaves this reader in place.
+  const [answers] = useState(() => new AnswerGestures(() => content.current.input.pendingInteraction))
+  useEffect(() => {
+    const root = listRef.current?.closest('[data-conversation-scroll]') ?? null
+    return root === null ? undefined : answers.watch(root)
+  }, [answers, listRef])
   // A fold batch owns layout and scrolling until it lands: at the tail for own input or a following
   // reader, otherwise with the reader's content still. Growth consumes any room the landing installed.
   const cancelPendingFollow = useCallback(() => { viewport.motion.cancelInput() }, [viewport])
@@ -92,9 +99,11 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     if (!current.isOpen && !content.current.opened) return
     const previous = content.current.applied
     // dshfiles (round three F6): an answered question is own input too, so its reply comes into view.
-    const { own: ownInput, steering: steeringInput, submission: submissionInput } = ownInputOf(previous, current)
+    const answeredHere = answers.answeredHere(previous?.pendingInteraction ?? null)
+    const { own: ownInput, steering: steeringInput, submission: submissionInput } = ownInputOf(previous, current, answeredHere)
     if (reading.pending && !ownInput) return
     content.current.applied = current
+    answers.settle(current.pendingInteraction)
     if (current.isOpen && !content.current.opened) {
       content.current.opened = true
       navigation.reset()
@@ -124,7 +133,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
       if (current.deferCompletedTurns && reading.followInputFold(false)) return
       reading.followTail()
     } else navigation.reconcile()
-  }, [reading, navigation, viewport, landAtUnreadAnswer])
+  }, [reading, navigation, viewport, landAtUnreadAnswer, answers])
 
   // Reaching the end of a settled thread is reading its answer.
   const seenAnswer = unread.seenAnswer
