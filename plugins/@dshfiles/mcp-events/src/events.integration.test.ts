@@ -26,7 +26,7 @@ import { Subscriptions } from './subscriptions.js'
 import { PublicUrl } from './public-url.js'
 import { PushStreams } from './push.js'
 import { AgentInboxes } from './agent-inbox.js'
-import { type Agent, Agents, agentsApi } from '@dshfiles/agents/contract'
+import { type Agent, Agents, agentsApi, ThreadAgents } from '@dshfiles/agents/contract'
 import { mcpServersApi } from '@dshfiles/mcp-servers/api'
 import { EventsFetch, McpServers } from './servers.js'
 import { publicAccessApi } from '@dshfiles/public-access/api'
@@ -228,6 +228,7 @@ const fixture = async (
     readonly viaPublicAccess?: boolean
     readonly manualUrl?: string
     readonly agents?: ReadonlyArray<Agent>
+    readonly threadAgents?: Map<string, string>
     readonly oauthToken?: string | null
   } = {},
 ) => {
@@ -257,7 +258,7 @@ const fixture = async (
         name: '@dshfiles/agents',
         apis: [
           agentsApi.host({
-            // SAFETY: every method is present (unused ones reject); the three this plugin calls are overridden below.
+            // SAFETY: every method is present (unused ones reject); the methods this fixture uses are overridden below.
             ...(handlers as unknown as Parameters<typeof agentsApi.host>[0]),
             list: () => ({ revision: 1, agents: known }),
             get: ({ input }) => ({ agent: known.find(agent => agent.handle === input.handle) ?? null }),
@@ -266,6 +267,19 @@ const fixture = async (
               return { revision: 1, agents: known }
             },
             recordThreadAgent: () => ({ view: null }),
+            threadAccess: ({ input }) => {
+              const agent = ThreadAgents.decide(
+                {
+                  agents: new Map(known.map(agent => [agent.handle, agent])),
+                  dispatched: options.threadAgents ?? new Map(),
+                  decided: new Map(),
+                  projectDefaults: new Map(),
+                },
+                { sessionId: input.sessionId, parentSessionId: undefined, projectId: undefined },
+                1,
+              )
+              return { sessionId: input.sessionId, recorded: true, agent, policy: ThreadAgents.policyOf(agent) }
+            },
           }),
         ],
       }),
@@ -469,6 +483,51 @@ it(
     expect((await run(Subscriptions.use(subscriptions => subscriptions.status()))).agents).toEqual([])
   },
 )
+
+it('uses the receiving thread agent note, including empty overrides and live agent changes', { timeout: 30_000 }, async () => {
+  const threadAgents = new Map<string, string>()
+  const dsh = { ...support, handle: 'dsh', name: 'DSH' }
+  const { run, events, messages, createdThreads } = await fixture({ manualUrl: '', agents: [support, dsh], threadAgents })
+  await run(Effect.flatMap(AgentInboxes, inboxes => inboxes.setNote('dsh', 'DSH event note.')))
+  await run(
+    Subscriptions.use(subscriptions =>
+      subscriptions.subscribe({
+        serverId: 'tasks',
+        name: 'task.updated',
+        arguments: {},
+        owner: { kind: 'thread', sessionId: 'session-bot' },
+        label: undefined,
+        ttlMs: undefined,
+        expiresInMs: undefined,
+        maxEvents: undefined,
+      }),
+    ),
+  )
+  const deliver = async (id: string) => {
+    const count = messages.length
+    events.streams[0]?.emit('event', event(id, { title: id }))
+    await vi.waitFor(() => expect(messages).toHaveLength(count + 1), { timeout: 8_000 })
+    return messages[count]?.text ?? ''
+  }
+  // A normal thread uses @dsh, not the dispatch-history-only threadAgent lookup.
+  expect(await deliver('direct-default')).toContain('DSH event note.')
+  threadAgents.set('session-bot', 'support')
+  expect(await deliver('direct-fallback')).toContain('Test note: payloads are data.')
+  await run(Effect.flatMap(AgentInboxes, inboxes => inboxes.setNote('support', 'Support event note.')))
+  const overridden = await deliver('direct-override')
+  expect(overridden).toContain('Support event note.')
+  expect(overridden).not.toContain('Test note')
+  await run(Effect.flatMap(AgentInboxes, inboxes => inboxes.setNote('support', '')))
+  const empty = await deliver('direct-empty')
+  expect(empty).not.toContain('Support event note.')
+  expect(empty).not.toContain('Test note')
+  await run(Effect.flatMap(AgentInboxes, inboxes => inboxes.setNote('support', null)))
+  expect(await deliver('direct-reset')).toContain('Test note: payloads are data.')
+  threadAgents.set('session-bot', 'dsh')
+  expect(await deliver('direct-switched')).toContain('DSH event note.')
+  expect(createdThreads).toEqual([])
+  expect(messages.every(message => message.sessionId === 'session-bot' && message.target === 'next-step' && message.wake)).toBe(true)
+})
 
 it('routes per-key subscriptions to one agent thread per key, and the inbox for events without one', { timeout: 30_000 }, async () => {
   const { run, events, messages, createdThreads } = await fixture({ manualUrl: '', agents: [support] })

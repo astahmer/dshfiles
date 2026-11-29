@@ -56,7 +56,8 @@ export class Deliverer extends Context.Service<
           const owner = first.owner ?? { kind: 'thread' as const, sessionId: first.sessionId }
           const defaultNote = (yield* settingsService.get).eventNote
           if (owner.kind === 'thread') {
-            yield* sessions.message({ sessionId: owner.sessionId, text: renderBatch(batch, defaultNote), target: 'next-step', wake: true })
+            const note = (yield* inboxes.noteForThread(owner.sessionId)) ?? defaultNote
+            yield* sessions.message({ sessionId: owner.sessionId, text: renderBatch(batch, note), target: 'next-step', wake: true })
           } else {
             const target = yield* inboxes.targetFor(owner, owner.routing === 'per-key' ? (first.routeKey ?? null) : null)
             const body = renderBatch(batch, (yield* inboxes.noteOf(owner.handle)) ?? defaultNote)

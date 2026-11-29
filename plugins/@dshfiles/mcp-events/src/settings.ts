@@ -20,7 +20,7 @@ export const mcpEventsSettings = defineSettings({
       .role('textarea')
       .default(DEFAULT_EVENT_NOTE)
       .description(
-        'Text shown before the events in each event message, for threads and for agents without their own note (Agents › Events). Empty shows no note.',
+        'Default text shown before events. The receiving agent’s note (Agents › Events) overrides it, including in existing threads. Empty shows no default note.',
       ),
     inboxRolloverEvents: Schema.natural()
       .default(0)

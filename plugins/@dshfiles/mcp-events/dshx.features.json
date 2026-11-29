@@ -161,7 +161,7 @@
       "externalDependencies": [
         {
           "id": "@dshfiles/agents",
-          "boundary": "agents.get, agents.list, agents.recordUse and agents.recordThreadAgent, called as @dshfiles/mcp-events.",
+          "boundary": "agents.get, agents.list, agents.recordUse, agents.recordThreadAgent and agents.threadAccess (receiving thread identity for event-note overrides), called as @dshfiles/mcp-events.",
           "deterministicFake": "src/events.integration.test.ts mounts an agents API owner with one agent."
         },
         {
@@ -191,6 +191,12 @@
           "id": "mcp-events.agent-inbox-host",
           "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
           "testName": "delivers an agent's standing subscription to its inbox thread, created as the agent and introduced once, and rolls over on request"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.thread-agent-note",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "uses the receiving thread agent note, including empty overrides and live agent changes"
         },
         {
           "kind": "host-test",

@@ -73,6 +73,8 @@ export class AgentInboxes extends Context.Service<
     readonly choices: Effect.Effect<ReadonlyArray<{ readonly handle: string; readonly name: string; readonly enabled: boolean }>>
     /** The agent's own event note, or null when it uses the default from Settings › MCP events. */
     readonly noteOf: (handle: string) => Effect.Effect<string | null>
+    /** The receiving thread's current agent override, or null for the global default. */
+    readonly noteForThread: (sessionId: string) => Effect.Effect<string | null>
     readonly setNote: (handle: string, note: string | null) => Effect.Effect<void>
   }
 >()('@dshfiles/mcp-events/AgentInboxes') {
@@ -226,7 +228,13 @@ export class AgentInboxes extends Context.Service<
       const setNote = (handle: string, note: string | null) =>
         (note === null ? storage.delete(`note/${handle}`) : storage.set(`note/${handle}`, { note })).pipe(Effect.ignore)
 
-      return AgentInboxes.of({ targetFor, rollover, list, requireAgent, choices, noteOf, setNote })
+      const noteForThread = (sessionId: string) =>
+        agents.threadAccess({ sessionId }).pipe(
+          Effect.flatMap(view => noteOf(view.agent.handle)),
+          Effect.orElseSucceed((): string | null => null),
+        )
+
+      return AgentInboxes.of({ targetFor, rollover, list, requireAgent, choices, noteOf, noteForThread, setNote })
     }),
   ).pipe(Layer.provide(PluginStorage.layerFor(NAMESPACE)))
 }
