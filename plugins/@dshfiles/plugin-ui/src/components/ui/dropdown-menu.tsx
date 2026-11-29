@@ -4,7 +4,8 @@ import * as React from 'react'
 import { cn } from '../../lib/utils.js'
 import { useViewportClamp } from '../../hooks/viewport-clamp.js'
 import { KeyHint, keysAria } from './kbd.js'
-import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
+import { MENU_CHECK_INDICATOR_CLASS, MENU_CHECK_ROW_CLASS, MENU_CHECK_SEAT_CLASS, MenuCheckGlyph } from './menu-check.js'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
@@ -76,17 +77,18 @@ function DropdownMenuCheckboxItem({ className, children, ...props }: React.Compo
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       className={cn(
-        'dshx:relative dshx:flex dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:pr-2 dshx:pl-8 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4',
+        'dshx:relative dshx:flex dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4',
+        MENU_CHECK_ROW_CLASS,
         className,
       )}
       {...props}
     >
-      <span className="dshx:pointer-events-none dshx:absolute dshx:left-2 dshx:flex dshx:size-3.5 dshx:items-center dshx:justify-center">
-        <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon className="dshx:size-4" />
+      {children}
+      <span data-slot="dropdown-menu-item-indicator" className={MENU_CHECK_SEAT_CLASS}>
+        <DropdownMenuPrimitive.ItemIndicator className={MENU_CHECK_INDICATOR_CLASS}>
+          <MenuCheckGlyph />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
-      {children}
     </DropdownMenuPrimitive.CheckboxItem>
   )
 }
@@ -100,17 +102,18 @@ function DropdownMenuRadioItem({ className, children, ...props }: React.Componen
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        'dshx:relative dshx:flex dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:pr-2 dshx:pl-8 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4',
+        'dshx:relative dshx:flex dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4',
+        MENU_CHECK_ROW_CLASS,
         className,
       )}
       {...props}
     >
-      <span className="dshx:pointer-events-none dshx:absolute dshx:left-2 dshx:flex dshx:size-3.5 dshx:items-center dshx:justify-center">
-        <DropdownMenuPrimitive.ItemIndicator>
-          <CircleIcon className="dshx:size-2 dshx:fill-current" />
+      {children}
+      <span data-slot="dropdown-menu-item-indicator" className={MENU_CHECK_SEAT_CLASS}>
+        <DropdownMenuPrimitive.ItemIndicator className={MENU_CHECK_INDICATOR_CLASS}>
+          <MenuCheckGlyph />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
-      {children}
     </DropdownMenuPrimitive.RadioItem>
   )
 }
@@ -142,8 +145,13 @@ function DropdownMenuSeparator({ className, ...props }: React.ComponentProps<typ
   )
 }
 
+/**
+ * The row's shortcut slot: always the one hint form, `KeyHint` (round ten). Prefer the item's `keys`; a plain string
+ * child (`<DropdownMenuShortcut>1</DropdownMenuShortcut>`) is read as a key spec too, so no menu types its own keycaps.
+ */
 function DropdownMenuShortcut({ className, keys, children, ...props }: React.ComponentProps<'span'> & { keys?: string | readonly string[] }) {
-  if (keys !== undefined) return <KeyHint keys={keys} className={cn('dshx:ml-auto dshx:pl-4', className)} data-slot="dropdown-menu-shortcut" {...props} />
+  const spec = keys ?? (typeof children === 'string' && children.trim().length > 0 ? children.trim() : undefined)
+  if (spec !== undefined) return <KeyHint keys={spec} className={cn('dshx:ml-auto dshx:pl-4', className)} data-slot="dropdown-menu-shortcut" {...props} />
   return (
     <span data-slot="dropdown-menu-shortcut" className={cn('dshx:ml-auto dshx:text-xs dshx:tracking-widest dshx:text-muted-foreground', className)} {...props}>
       {children}

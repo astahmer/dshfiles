@@ -3,7 +3,8 @@
 import * as React from 'react'
 import { cn } from '../../lib/utils.js'
 import { triggerLook } from './input.js'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
+import { MENU_CHECK_INDICATOR_CLASS, MENU_CHECK_ROW_CLASS, MENU_CHECK_SEAT_CLASS, MenuCheckGlyph } from './menu-check.js'
 import { Select as SelectPrimitive } from 'radix-ui'
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -92,14 +93,15 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        'dshx:relative dshx:flex dshx:w-full dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:pr-8 dshx:pl-2 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground dshx:*:[span]:last:flex dshx:*:[span]:last:items-center dshx:*:[span]:last:gap-2',
+        'dshx:relative dshx:flex dshx:w-full dshx:cursor-default dshx:items-center dshx:gap-2 dshx:rounded-sm dshx:py-1.5 dshx:text-sm dshx:outline-hidden dshx:select-none dshx:focus:bg-accent dshx:focus:text-accent-foreground dshx:data-[disabled]:pointer-events-none dshx:data-[disabled]:opacity-50 dshx:[&_svg]:pointer-events-none dshx:[&_svg]:shrink-0 dshx:[&_svg:not([class*=size-])]:size-4 dshx:[&_svg:not([class*=text-])]:text-muted-foreground dshx:*:[span]:last:flex dshx:*:[span]:last:items-center dshx:*:[span]:last:gap-2',
+        MENU_CHECK_ROW_CLASS,
         className,
       )}
       {...props}
     >
-      <span data-slot="select-item-indicator" className="dshx:absolute dshx:right-2 dshx:flex dshx:size-3.5 dshx:items-center dshx:justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="dshx:size-4" />
+      <span data-slot="select-item-indicator" className={MENU_CHECK_SEAT_CLASS}>
+        <SelectPrimitive.ItemIndicator className={MENU_CHECK_INDICATOR_CLASS}>
+          <MenuCheckGlyph />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

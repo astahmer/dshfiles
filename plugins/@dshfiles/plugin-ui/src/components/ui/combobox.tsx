@@ -1,6 +1,7 @@
 'use client'
 
-import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
+import { MENU_CHECK_INDICATOR_CLASS, MenuCheckGlyph } from './menu-check.js'
 import * as React from 'react'
 
 import { cn } from '../../lib/utils.js'
@@ -135,7 +136,10 @@ export const Combobox = (props: {
                         )}
                       </>
                     )}
-                    {selected === option ? <CheckIcon aria-hidden className="dshx:size-3.5 dshx:shrink-0" /> : null}
+                    {/* The one selected-item mark (menu-check): a reserved trailing seat, so picking never moves a label. */}
+                    <span data-slot="combobox-item-indicator" className={cn(MENU_CHECK_INDICATOR_CLASS, 'dshx:shrink-0')}>
+                      {selected === option ? <MenuCheckGlyph /> : null}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

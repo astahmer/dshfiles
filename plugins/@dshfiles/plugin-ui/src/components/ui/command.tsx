@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils.js'
 import { SearchIcon } from 'lucide-react'
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js'
+import { KeyHint } from './kbd.js'
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
@@ -106,8 +107,15 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
   )
 }
 
-function CommandShortcut({ className, ...props }: React.ComponentProps<'span'>) {
-  return <span data-slot="command-shortcut" className={cn('dshx:ml-auto dshx:text-xs dshx:tracking-widest dshx:text-muted-foreground', className)} {...props} />
+/** The row's shortcut slot: always `KeyHint` for `keys` or a plain string child (a key spec), like the menu slots. */
+function CommandShortcut({ className, keys, children, ...props }: React.ComponentProps<'span'> & { keys?: string | readonly string[] }) {
+  const spec = keys ?? (typeof children === 'string' && children.trim().length > 0 ? children.trim() : undefined)
+  if (spec !== undefined) return <KeyHint keys={spec} className={cn('dshx:ml-auto dshx:pl-4', className)} data-slot="command-shortcut" {...props} />
+  return (
+    <span data-slot="command-shortcut" className={cn('dshx:ml-auto dshx:text-xs dshx:tracking-widest dshx:text-muted-foreground', className)} {...props}>
+      {children}
+    </span>
+  )
 }
 
 export { Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator }

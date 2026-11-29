@@ -5,6 +5,9 @@
  */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { CommandShortcut } from '../src/components/ui/command.js'
+import { ContextMenuShortcut } from '../src/components/ui/context-menu.js'
+import { DropdownMenuShortcut } from '../src/components/ui/dropdown-menu.js'
 import { KeyHint } from '../src/components/ui/kbd.js'
 
 afterEach(cleanup)
@@ -33,6 +36,21 @@ describe('KeyHint (unslop R7)', () => {
     expect(hint.querySelectorAll('[data-slot="key-joiner"]')).toHaveLength(0)
     expect(hint.querySelectorAll('[data-slot="kbd-group"]')).toHaveLength(1)
     expect(visible(hint)).toBe('⌘ ⌥ K')
+  })
+
+  it('is the one form in every kit shortcut slot, for `keys` and for a plain string child', () => {
+    const view = render(
+      <>
+        <DropdownMenuShortcut data-testid="dropdown">1</DropdownMenuShortcut>
+        <ContextMenuShortcut data-testid="context">G T</ContextMenuShortcut>
+        <CommandShortcut data-testid="command" keys={['?', 'Mod+/']} />
+      </>,
+    )
+    expect(view.getByTestId('dropdown').getAttribute('data-slot')).toBe('dropdown-menu-shortcut')
+    expect(view.getByTestId('dropdown').querySelectorAll('[data-slot="kbd"]')).toHaveLength(1)
+    expect(view.getByTestId('context').getAttribute('aria-label')).toBe('G then T')
+    expect(view.getByTestId('command').getAttribute('data-slot')).toBe('command-shortcut')
+    expect(view.getByTestId('command').getAttribute('aria-label')).toMatch(/^\? or /u)
   })
 
   it('reads a mixed list as alternatives of chords and sequences', () => {

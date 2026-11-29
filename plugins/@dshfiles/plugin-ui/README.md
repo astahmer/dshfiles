@@ -258,6 +258,17 @@ tabular numerals, in `--dshx-kbd-font`: the UI sans with the platform symbol fac
 never fall to a serif face. The palette footer, a row's `KeyHint` and a menu shortcut all use it. A palette the kit does not draw adds `dshx:border
 dshx:surface-dialog` to its own card.
 
+**One shortcut-hint form.** `KeyHint keys={…}` draws a binding from its dshx key spec: one chord's keys sit together
+(`⌘` `⇧` `K`), alternatives are joined by a visible "or" (`?` or `⌘` `/`) and the steps of a sequence by "then" (`G`
+then `T`), so neither reads as one chord (unslop R7). A menu row passes its spec as the item's `keys` (`DropdownMenuItem
+keys="E"`, `ContextMenuItem keys=…`), which renders `KeyHint` in the shortcut slot and sets `aria-keyshortcuts`; never
+type keycaps into `DropdownMenuShortcut` children.
+
+**One selected-item mark.** A menu or list marks the chosen item one way: a 16px check in the `control-on` ink on the
+row's trailing edge, centred on the row, its seat reserved so a label never moves (`components/ui/menu-check`).
+`DropdownMenuRadioItem`, `DropdownMenuCheckboxItem`, the context-menu twins, `SelectItem` and `Combobox` options draw it;
+a hand-rolled picker row uses `MenuCheckGlyph` in a trailing seat instead of a left check, a dot or a pill.
+
 **One field look.** Text-entry fields, `Input`, `Textarea` and `InputGroup` (so `SearchInput`), share `fieldLook`
 (`components/ui/input`): a 1px `border-field-border` boundary (`--dshx-field-border`, light `#89847f`, dark `#746f6a`:
 3:1 on bg, panel, raised, the nav column and the dark dialog fill, WCAG 1.4.11; council round 6 A2), the page fill
