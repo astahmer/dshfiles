@@ -3,6 +3,7 @@ import { AgentRoster, type RosterAgent } from '@dshfiles/plugin-ui/components/mo
 import { Badge } from '@dshfiles/plugin-ui/components/ui/badge'
 import { EmptyState, Page } from '@dshfiles/plugin-ui/components/page'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@dshfiles/plugin-ui/components/ui/card'
 import { SearchInput } from '@dshfiles/plugin-ui/components/ui/search-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
@@ -557,26 +558,17 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
                       />
                       <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
                         <span className="dshx:text-xs dshx:text-muted-foreground">{t('intent')}</span>
-                        <Button
-                          type="button"
+                        <ToggleGroup
+                          type="single"
                           size="sm"
-                          variant={draftIntent === 'notice' ? 'secondary' : 'outline'}
-                          aria-pressed={draftIntent === 'notice'}
+                          aria-label={t('intent')}
                           disabled={sendMutation.isPending}
-                          onClick={() => setDraftIntent('notice')}
+                          value={draftIntent}
+                          onValueChange={next => (next === 'notice' || next === 'request' ? setDraftIntent(next) : undefined)}
                         >
-                          {t('notice')}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={draftIntent === 'request' ? 'secondary' : 'outline'}
-                          aria-pressed={draftIntent === 'request'}
-                          disabled={sendMutation.isPending}
-                          onClick={() => setDraftIntent('request')}
-                        >
-                          {t('request')}
-                        </Button>
+                          <ToggleGroupItem value="notice">{t('notice')}</ToggleGroupItem>
+                          <ToggleGroupItem value="request">{t('request')}</ToggleGroupItem>
+                        </ToggleGroup>
                       </div>
                       <p className="dshx:text-xs dshx:text-muted-foreground">{t('intentHint')}</p>
                       <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-2">
