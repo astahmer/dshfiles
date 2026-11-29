@@ -386,8 +386,16 @@
       ],
       "telemetry": [
         {
-          "kind": "not-applicable",
-          "reason": "Runs on one 30 s Host timer outside any agent turn and starts no span of its own; it logs through the Host logger and posts a Session message."
+          "kind": "custom",
+          "span": "host pressure read",
+          "file": "plugins/@dshfiles/tool-subagent/src/pressure-telemetry.test.ts",
+          "testName": "records pressure and holder reads without process details"
+        },
+        {
+          "kind": "custom",
+          "span": "file holders read",
+          "file": "plugins/@dshfiles/tool-subagent/src/pressure-telemetry.test.ts",
+          "testName": "records pressure and holder reads without process details"
         }
       ],
       "surface": "infrastructure",
