@@ -5,12 +5,19 @@ import { NO_CHANGES, NO_DESCRIPTION, revisionTitle, showsNoChangesNote } from '.
 const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
 
 describe('revision words', () => {
-  it('says "No changes" or "No description" in place of jj\'s "(empty) (no description)"', () => {
-    expect(revisionTitle({ description: '', empty: true })).toEqual({ text: NO_CHANGES, placeholder: true })
+  it('says "No description" for an undescribed revision and keeps "No changes" for an empty one (10b)', () => {
+    expect(revisionTitle({ description: '', empty: true })).toEqual({ text: NO_DESCRIPTION, placeholder: true })
     expect(revisionTitle({ description: '\n', empty: false })).toEqual({ text: NO_DESCRIPTION, placeholder: true })
     expect(revisionTitle({ description: 'Sample project\nbody', empty: false })).toEqual({ text: 'Sample project', placeholder: false })
     expect(showsNoChangesNote({ description: 'Bump', empty: true })).toBe(true)
-    expect(showsNoChangesNote({ description: '', empty: true })).toBe(false)
+    expect(showsNoChangesNote({ description: '', empty: true })).toBe(true)
+    expect(showsNoChangesNote({ description: 'Bump', empty: false })).toBe(false)
+    expect(NO_CHANGES).toBe('No changes')
+  })
+
+  it('keeps change ids out of the rows: Source control puts them in the hover, History shows them on hover only', () => {
+    expect(read('source-control-view.tsx')).not.toContain('data-revision-change-id')
+    expect(read('client.tsx')).toMatch(/dshx:opacity-0 dshx:transition-opacity dshx:group-hover\/row:opacity-100[^"]*"\s+data-revision-change-id/u)
   })
 
   it('leaves no jj placeholder, italic parenthesis or "immutable" chip in History and Source control', () => {

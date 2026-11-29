@@ -240,13 +240,11 @@ export const SourceControlView = (props: SourceControlViewProps): JSX.Element =>
                           {LOCKED_LABEL}
                         </Badge>
                       )}
-                      <span className="dshx:flex-none dshx:font-mono dshx:text-2xs dshx:text-muted-foreground/60" data-revision-change-id="">
-                        {revision.shortestChangeId}
-                      </span>
                     </button>
                   </TooltipTrigger>
                   <TooltipContent className="dshx-root" side="bottom">
                     {revision.description || revisionTitle(revision).text}
+                    {` · change ${revision.shortestChangeId}`}
                     {revision.immutable ? ` · ${LOCKED_HINT}` : ''}
                   </TooltipContent>
                 </Tooltip>

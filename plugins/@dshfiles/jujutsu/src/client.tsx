@@ -2839,7 +2839,7 @@ const RevisionRow = (props: RevisionRowProps): JSX.Element => {
                   >
                     {props.reviewSelected && <span className="dshx:sr-only">Selected for review:</span>}
                     {revision.conflict && <span className="dshx:sr-only">Conflict:</span>}
-                    {/* Plain words, upright: "No changes" or "No description" in place of jj's "(empty) (no description)". */}
+                    {/* Plain words, upright: "No description" in place of jj's "(no description)"; an empty revision adds "· No changes". */}
                     <span
                       className={cn(
                         'dshx:min-w-0 dshx:truncate',
@@ -2890,7 +2890,12 @@ const RevisionRow = (props: RevisionRowProps): JSX.Element => {
               <Tooltip>
                 <TooltipTrigger asChild>
                   {/* The change id is a reference, not content: faint mono with no chip, its unique prefix one step darker. */}
-                  <span aria-hidden className="dshx:w-12 dshx:flex-none dshx:text-right" data-revision-change-id="">
+                  {/* Shown only while the row is hovered or focused: a column of one-letter ids read as content (round ten 10b). */}
+                  <span
+                    aria-hidden
+                    className="dshx:w-12 dshx:flex-none dshx:text-right dshx:opacity-0 dshx:transition-opacity dshx:group-hover/row:opacity-100 dshx:group-focus-within/row:opacity-100"
+                    data-revision-change-id=""
+                  >
                     <span className="dshx:font-mono dshx:text-2xs">
                       <span className="dshx:text-muted-foreground">{changeId.slice(0, revision.shortestChangeId.length)}</span>
                       <span className="dshx:text-muted-foreground/50">{changeId.slice(revision.shortestChangeId.length)}</span>
