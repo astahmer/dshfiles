@@ -310,31 +310,37 @@ describe('fixed Conversation content factory composition', () => {
     expect(widthFallbacks.get('embedded')).not.toBe(ConversationWidthControls)
   })
 
-  it('keeps the title editor responsive after a rename fails', async () => {
+  it('does not repeat the tab title or offer inline renaming in the header', () => {
     const { header } = fixture('rename-a')
-    const rename = vi.fn<ConversationSessionHeaderSlotProps['rename']>().mockRejectedValueOnce(new Error('Host refused')).mockResolvedValue(undefined)
     const element = document.createElement('div')
     document.body.append(element)
     const root = createRoot(element)
     dispose.push(() => act(() => root.unmount()))
-    act(() => root.render(<ConversationSessionHeader {...header} rename={rename} />))
-    const titleButton = Array.from(element.querySelectorAll('button')).find(button => button.textContent === 'rename-a')
-    act(() => titleButton?.click())
-    const titleInput = () => element.querySelector<HTMLInputElement>('input[aria-label="session.renameTitle"]')
-    const type = (value: string) =>
-      act(() => {
-        const input = titleInput()
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
-        input?.dispatchEvent(new Event('input', { bubbles: true }))
-      })
-    const press = (key: string) => act(async () => void titleInput()?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
-    type('first try')
-    await press('Enter')
-    expect(element.querySelector('[role="alert"]')?.textContent).toBe('session.renameFailed')
-    type('second try')
-    await press('Enter')
-    expect(rename).toHaveBeenNthCalledWith(2, header.sessionId, 'second try')
-    expect(titleInput()).toBeNull()
+    act(() => root.render(<ConversationSessionHeader {...header} />))
+    expect(element.textContent).not.toContain('rename-a')
+    expect(element.querySelector('input')).toBeNull()
+    expect(header.rename).not.toHaveBeenCalled()
+    expect(header.renderSlot).toHaveBeenCalledWith('conversation.session.header.actions', {})
+    expect(header.renderSlot).toHaveBeenCalledWith('conversation.session.header.utilities', {})
+    expect(header.renderSlot).toHaveBeenCalledWith(
+      'conversation.session.header.lineage',
+      expect.objectContaining({ lineageSessionId: header.sessionId }),
+      { fallback: null },
+    )
+  })
+
+  it('renders a single owned header menu instead of a second native launcher', () => {
+    const { header } = fixture('menu-a')
+    const element = document.createElement('div')
+    const root = createRoot(element)
+    dispose.push(() => act(() => root.unmount()))
+    const renderFactorySlot = vi.fn(() => <button>Native menu</button>)
+    const renderSlot: typeof header.renderSlot = (name, _owner, options) =>
+      name === 'conversation.session.header.menu' ? <button>Combined menu</button> : options?.fallback ?? null
+    act(() => root.render(<ConversationSessionHeader {...header} renderSlot={renderSlot} renderFactorySlot={renderFactorySlot} />))
+    expect(element.querySelectorAll('button')).toHaveLength(3) // Combined menu and the Chat / Other view tabs.
+    expect(element.textContent).toContain('Combined menu')
+    expect(element.textContent).not.toContain('Native menu')
   })
 
   it('keeps Chat on the stage of two fixed Sessions, whatever view a Session stored, with no view tabs in the header', () => {

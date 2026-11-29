@@ -9297,6 +9297,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-chat':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
+      '@deepseek-ai/dsh-client-ui-context-menu':
+        specifier: 0.2.2-rc.2
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
       '@deepseek-ai/dsh-client-ui-conversation':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)

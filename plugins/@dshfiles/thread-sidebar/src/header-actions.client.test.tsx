@@ -5,6 +5,8 @@ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-sess
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { HeaderThreadActions } from './header-actions.js'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { MenuActionView } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { storedPreferences, PREFERENCES_STORAGE_KEY } from './preferences.js'
 import { SidebarStateProvider } from './sidebar-state.js'
 import { DEFAULT_PREFERENCES } from './organization.js'
@@ -85,8 +87,12 @@ const mount = (options?: { archived?: boolean; blank?: boolean; running?: boolea
     if (options?.failPin === true) throw new Error('pin failed')
   })
   const unpinSession = vi.fn(async () => {})
+  const source = createSnapshotStore<readonly MenuActionView[]>([])
+  const resolution = { source, ready: Promise.resolve(), select: vi.fn(), dispose: vi.fn() }
+  const contextMenus = { resolve: vi.fn(() => resolution) }
   const headerActionProps: Parameters<typeof HeaderThreadActions>[0] = {
     sessionId,
+    contextMenus,
     useSessions: select => select(sessions),
     useWorkspaces: select => select(workspaces),
     archiveSession: vi.fn(async () => {}),
@@ -116,7 +122,7 @@ const mount = (options?: { archived?: boolean; blank?: boolean; running?: boolea
       actions
     ),
   )
-  return { ...view, pinSession, unpinSession }
+  return { ...view, pinSession, unpinSession, contextMenus, resolution, source }
 }
 
 const openMoreMenu = (): void => {
@@ -135,6 +141,19 @@ afterEach(() => {
 })
 
 describe('HeaderThreadActions', () => {
+  it('merges live native header contributions into the same menu and disposes them on close', () => {
+    const header = mount()
+    expect(header.contextMenus.resolve).not.toHaveBeenCalled()
+    openMoreMenu()
+    expect(header.contextMenus.resolve).toHaveBeenCalledWith({ kind: 'sessionHeader', value: { sessionId: 's1' } })
+    act(() => header.source.set([{ id: 'native-action', label: 'Native header action' }, { id: 'disabled', label: 'Unavailable', disabled: true }]))
+    expect(screen.getByRole('menuitem', { name: 'Park' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Unavailable' }).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Native header action' }))
+    expect(header.resolution.select).toHaveBeenCalledWith('native-action')
+    expect(header.resolution.dispose).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps Pin as an icon button and moves Park into the More menu', () => {
     const header = mount()
     expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Copy thread link', 'Pin', 'More thread actions'])

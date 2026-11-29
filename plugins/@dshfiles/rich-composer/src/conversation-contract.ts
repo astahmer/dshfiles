@@ -1,4 +1,13 @@
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+
+declare module '@deepseek-ai/dsh-client-ui-context-menu/client' {
+  interface ContextMenuTargetMap {
+    /** Header menu contributions, also resolved by the owned thread menu. */
+    sessionHeader: { readonly sessionId: SessionId }
+  }
+}
 import type { DraftInitializationResult } from './native/contract/input.ts'
 import type { DraftInput } from './native/contract/draft-editor.ts'
 import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -8,6 +17,12 @@ export type { DraftInput, DraftReference, DraftSnapshot } from './native/contrac
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
+    /** One header menu owner; the default launcher exposes native context-menu contributions. */
+    'conversation.session.header.menu': {
+      kind: 'single'
+      scope: 'session'
+      owner: { children?: never }
+    }
     /**
      * One compact status pill about the thread's work (the jujutsu Changes pill, visual refresh T3.2): before the
      * header utilities on desktop and before `⋯` in the phone top bar, where the utilities fold into the sheet. Only

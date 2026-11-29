@@ -13,6 +13,7 @@ import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { SidebarPanelMetadata, SidebarRootInjected } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import { rankByName } from '@deepseek-ai/dsh-client-ui-primitives'
 import { BellIcon, LayoutGridIcon } from '@dshfiles/plugin-ui/icons'
@@ -44,7 +45,6 @@ import { registerSidebarWorkbenchPanels } from './workbench-panels.js'
 import { ThreadAsideOpenProvider, ThreadSidebar, type ThreadSidebarStandardProps } from './client.js'
 import { ThreadListNavigationModel } from './thread-list-navigation.js'
 import { HeaderThreadActions } from './header-actions.js'
-import { HeaderLiveActivity } from './header-live-activity.js'
 import { SubagentCatalogAction, SubagentHeaderLineage, type SubagentCatalogInjected } from './subagent-provenance/SubagentHeaderLineage.js'
 import type { SubagentPreviewBindings } from './subagent-provenance/subagent-live-preview.js'
 import { SubagentPreviewDock } from './subagent-provenance/subagent-preview-dock.js'
@@ -155,6 +155,7 @@ export default defineClient({
   // failing the boot.
   inject: [
     'slots',
+    'contextMenus',
     'shortcuts',
     'layout',
     'uiWorkspace',
@@ -1068,29 +1069,13 @@ export default defineClient({
       ),
     )
 
-    // The working signal sits before the header's actions, so it reads beside the title (polish pass b:r4et).
-    ctx.slots.inject('conversation.session.header.utilities', () =>
+    ctx.slots.inject('conversation.session.header.menu', () =>
       ctx.slots.register(
         {
-          name: 'conversation.session.header.utilities',
-          id: 'thread-sidebar-live-activity',
-          order: 10,
-          label: () => ctx.locale.bind(THREAD_SIDEBAR_LOCALE_NAMESPACE)('threadSidebarWorking'),
-          locale: THREAD_SIDEBAR_LOCALE_NAMESPACE,
-        },
-        decorate(HeaderLiveActivity),
-      ),
-    )
-
-    ctx.slots.inject('conversation.session.header.utilities', () =>
-      ctx.slots.register(
-        {
-          name: 'conversation.session.header.utilities',
-          id: 'thread-sidebar-thread-actions',
-          order: 100,
-          label: () => ctx.locale.bind(THREAD_SIDEBAR_LOCALE_NAMESPACE)('threadSidebarThreadActions'),
+          name: 'conversation.session.header.menu',
           locale: THREAD_SIDEBAR_LOCALE_NAMESPACE,
           inject: () => ({
+            contextMenus: ctx.contextMenus,
             archiveSession,
             unarchiveSession,
             pinSession,
