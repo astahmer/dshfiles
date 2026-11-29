@@ -637,7 +637,7 @@ const en = {
   threadSidebarArrowKeysSwitch: 'Switch immediately',
   threadSidebarArrowKeysFocus: 'Move focus only',
   threadSidebarChordHint:
-    "These chords are claimed before the browser, so ⌘K and ⌘P work on the web. DSH's own commands (Search threads ⌥⌘K, Command palette ⇧⌘P) are edited under Settings › Keyboard shortcuts.",
+    "These chords are claimed before the browser, so ⌘K and ⌘P work on the web. DSH's own commands (Search threads ⌥⌘K, Command palette ⇧⌘P) are edited under Settings › General; Settings › Keyboard shortcuts lists them all.",
   threadSidebarPaletteChord: 'Command palette',
   threadSidebarThreadSearchChord: 'Search threads',
   threadSidebarFileSearchChord: 'Go to file',
@@ -1310,7 +1310,7 @@ const zh = {
   threadSidebarArrowKeysHint: '选中会话行后立即切换，或只移动焦点，直到按 Enter 或点击才打开。',
   threadSidebarArrowKeysSwitch: '立即切换',
   threadSidebarArrowKeysFocus: '仅移动焦点',
-  threadSidebarChordHint: '这些快捷键在浏览器之前被捕获，因此 ⌘K 和 ⌘P 在网页中可用。DSH 自带的命令（搜索会话 ⌥⌘K、命令面板 ⇧⌘P）在 设置 › 快捷键 中编辑。',
+  threadSidebarChordHint: '这些快捷键在浏览器之前被捕获，因此 ⌘K 和 ⌘P 在网页中可用。DSH 自带的命令（搜索会话 ⌥⌘K、命令面板 ⇧⌘P）在 设置 › 通用 中编辑；设置 › 快捷键 列出全部。',
   threadSidebarPaletteChord: '命令面板',
   threadSidebarThreadSearchChord: '搜索会话',
   threadSidebarFileSearchChord: '转到文件',

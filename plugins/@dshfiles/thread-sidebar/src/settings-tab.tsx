@@ -26,6 +26,14 @@ const CHORD_KEYS = ['paletteChord', 'fileSearchChord', 'threadSearchChord', 'bac
 type ChordKey = (typeof CHORD_KEYS)[number]
 
 /** Its own Settings section so the Notifications group holds it; the thread list section keeps rows and keys. */
+
+/**
+ * A row puts its label beside its control; under 28rem (a phone, a narrow pane) the label stacks over it (round ten R9:
+ * an ~80px label column beside a cut segmented control), as Settings' own form does.
+ */
+const ROW = 'dshx:items-center dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:items-stretch'
+const ROW_TOP = 'dshx:items-start dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:items-stretch'
+
 export const NotificationSettingsTab = (props: { readonly t: Translate }): JSX.Element => {
   const { preferences, updatePreferences, storageWarning } = usePreferences()
   return (
@@ -54,7 +62,7 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
     const hostOwned = chord !== null && hostShortcuts.some(entry => KeyboardShortcutModel.sameAsHostBinding(chord, entry.binding, mac))
     const duplicate = chord !== null && CHORD_KEYS.slice(0, CHORD_KEYS.indexOf(key)).some(earlier => preferences[earlier] === preferences[key])
     return (
-      <Field orientation="horizontal" className="dshx:items-start">
+      <Field orientation="horizontal" className={ROW_TOP}>
         <FieldContent>
           <FieldLabel className="dshx:font-normal">{label}</FieldLabel>
           {hostOwned ? <FieldDescription className="dshx:text-warning">{props.t('threadSidebarChordHostConflict')}</FieldDescription> : null}
@@ -124,7 +132,7 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
       <FieldSet>
         <FieldLegend>{props.t('threadSidebarRowSection')}</FieldLegend>
         <FieldGroup className="dshx:gap-4">
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarMaxChildren')}</FieldLabel>
             </FieldContent>
@@ -140,7 +148,7 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
               }}
             />
           </Field>
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarNavigationDensity')}</FieldLabel>
             </FieldContent>
@@ -160,7 +168,7 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
               <ToggleGroupItem value="comfortable">{props.t('threadSidebarNavigationComfortable')}</ToggleGroupItem>
             </ToggleGroup>
           </Field>
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarExcludedSessions')}</FieldLabel>
             </FieldContent>
@@ -180,7 +188,7 @@ export const SettingsTab = (props: SettingsTabProps): JSX.Element => {
         <FieldLegend>{props.t('threadSidebarKeyboardSection')}</FieldLegend>
         <FieldDescription>{props.t('threadSidebarChordHint')}</FieldDescription>
         <FieldGroup className="dshx:gap-4">
-          <Field orientation="horizontal" className="dshx:items-center">
+          <Field orientation="horizontal" className={ROW}>
             <FieldContent>
               <FieldLabel className="dshx:font-normal">{props.t('threadSidebarArrowKeys')}</FieldLabel>
               <FieldDescription>{props.t('threadSidebarArrowKeysHint')}</FieldDescription>
