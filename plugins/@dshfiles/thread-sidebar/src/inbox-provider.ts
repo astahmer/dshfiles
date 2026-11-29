@@ -157,11 +157,35 @@ const failedDraftsOf = (failed: readonly FailedTurn[], roots: RootOf = new Map()
     ]
   })
 
+/** The failure an inbox item stands for (its thread and when it failed), when it is one of {@link failedDraftsOf}'s items. */
+const failureOfItem = (
+  item: Pick<AttentionItem, 'source' | 'dedupeKey' | 'subject'>,
+): { readonly sessionId: string; readonly failedAt: number } | undefined => {
+  if (item.source !== FINISHED_TURN_SOURCE || item.subject.kind !== 'session') return undefined
+  const prefix = `${item.subject.id}${FAILED_KEY}`
+  if (!item.dedupeKey.startsWith(prefix)) return undefined
+  const failedAt = Number(item.dedupeKey.slice(prefix.length))
+  return Number.isFinite(failedAt) ? { sessionId: item.subject.id, failedAt } : undefined
+}
+
 /** The thread whose failure an inbox item stands for, when it is one of {@link failedDraftsOf}'s items. */
-const failedSessionOfItem = (item: Pick<AttentionItem, 'source' | 'dedupeKey' | 'subject'>): string | undefined =>
-  item.source === FINISHED_TURN_SOURCE && item.subject.kind === 'session' && item.dedupeKey.startsWith(`${item.subject.id}${FAILED_KEY}`)
-    ? item.subject.id
-    : undefined
+const failedSessionOfItem = (item: Pick<AttentionItem, 'source' | 'dedupeKey' | 'subject'>): string | undefined => failureOfItem(item)?.sessionId
+
+/**
+ * Done on a failure item clears that failure, compared under the failed store's lock: a later failure of the thread,
+ * recorded after the item was shown, stays. The thread's unread record goes with it unless it is newer than the failure.
+ * Resolves to whether the failure was still the stored one.
+ */
+const acknowledgeFailure = Effect.fn('thread-sidebar attention failure done')(function* (failure: { readonly sessionId: string; readonly failedAt: number }) {
+  const cleared = yield* (yield* FailedTurns).clear(failure)
+  if (!cleared) return false
+  const attention = yield* ThreadAttention
+  const view = (yield* attention.snapshot).sessions.find(candidate => candidate.sessionId === failure.sessionId)
+  // The version bounds the clear: a record written after this read is newer and stays.
+  if (view !== undefined && (view.finishedAt === null || view.finishedAt <= failure.failedAt))
+    yield* attention.clearUnread({ sessionId: view.sessionId, version: view.version })
+  return true
+})
 
 /** Inbox reasons and details cap at 500 and 2000 characters. */
 const cap = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text)
@@ -253,12 +277,13 @@ const make = Effect.gen(function* () {
    * and the next reconcile resolves the item.
    */
   const acknowledgeDone = Effect.fn('thread-sidebar attention done')(function* (item: AttentionItem) {
-    const failedSessionId = failedSessionOfItem(item)
-    if (failedSessionId !== undefined) {
-      // Done on a failure clears it in the list too; the unread record of the same thread goes with it.
-      const cleared = yield* failedTurns.clear(failedSessionId)
-      const view = (yield* attention.snapshot).sessions.find(candidate => candidate.sessionId === failedSessionId)
-      if (view !== undefined) yield* attention.clearUnread({ sessionId: view.sessionId, version: view.version })
+    const failure = failureOfItem(item)
+    if (failure !== undefined) {
+      // Done on a failure clears it in the list too; the unread record of the same turn goes with it.
+      const cleared = yield* acknowledgeFailure(failure).pipe(
+        Effect.provideService(FailedTurns, failedTurns),
+        Effect.provideService(ThreadAttention, attention),
+      )
       yield* Effect.annotateCurrentSpan({ 'attention.matched': cleared })
       yield* Api.publish({ contract: threadSidebarAttentionApi, event: 'changed', payload: { revision: (yield* attention.snapshot).revision } }).pipe(
         Effect.catchTag('PublishEventError', error => Effect.logWarning('thread-sidebar: attention change event refused', error.message)),
@@ -320,6 +345,8 @@ export class FinishedTurnAttention {
   static readonly draftsOf = draftsOf
   static readonly failedDraftsOf = failedDraftsOf
   static readonly failedSessionOfItem = failedSessionOfItem
+  static readonly failureOfItem = failureOfItem
+  static readonly acknowledgeFailure = acknowledgeFailure
   static readonly approvalDraftsOf = approvalDraftsOf
   static readonly staleChildren = staleChildren
   static readonly viewForDoneItem = viewForDoneItem
