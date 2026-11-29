@@ -308,7 +308,7 @@
       "surfaces": ["client"],
       "surface": "threadFacet",
       "destination": "thread-panel",
-      "currentSurface": "workbench: Choose a view › Thread panels › Jobs",
+      "currentSurface": "workbench: Choose a view › This thread › Jobs",
       "configuration": [],
       "states": ["loading", "empty", "running", "finished", "stop-armed"],
       "failureModes": ["Stopping a job goes through the registry's owner fence, as on the board."],

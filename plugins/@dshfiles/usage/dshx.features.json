@@ -514,7 +514,7 @@
       "surfaces": ["client"],
       "surface": "threadFacet",
       "destination": "thread-panel",
-      "currentSurface": "workbench: Choose a view › Thread panels › Cost",
+      "currentSurface": "workbench: Choose a view › This thread › Cost",
       "configuration": [],
       "states": ["loading", "empty", "per-turn", "family", "unpriced", "read-failed"],
       "failureModes": [
