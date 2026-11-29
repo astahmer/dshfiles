@@ -6,25 +6,25 @@
       "id": "browser-panel",
       "title": "See the browser agents drive",
       "summary": "See whether the browse relay runs, which browsers are connected and which tabs your agents hold.",
-      "details": "Agents › Browser (browse), also in the command palette and the New tab view chooser, reads `browse status --json` on the Host: CLI version, whether the relay runs, the extension and connected browsers, and the agent tabs. It never starts the relay, refreshes every pollIntervalMs while open, and says how to install browse when the CLI is missing. Agents read the same status with browse_status.",
+      "details": "Agents › Browser, also in the command palette and the New tab view chooser, reads `browse status --json` on the Host: CLI version, whether the relay runs, the extension and connected browsers, and the agent tabs. It never starts the relay, refreshes every pollIntervalMs while open, and says how to install browse when the CLI is missing. Agents read the same status with browse_status.",
       "reach": [
         "click button \"Open command palette\"",
-        "fill combobox \"Search the command palette\" \"Browser (browse)\"",
-        "click option \"Browser (browse)*\"",
-        "expect heading \"Browser (browse)\""
+        "fill combobox \"Search the command palette\" \"Browser\"",
+        "click option \"Browser*\"",
+        "expect heading \"Browser\""
       ],
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Agents Configured agents and their messages.\"",
-        "click button \"Browser (browse)\"",
-        "expect heading \"Browser (browse)\""
+        "click button \"Browser\"",
+        "expect heading \"Browser\""
       ],
       "surfaces": ["client", "host", "api", "tool", "settings"],
       "surface": "destinationSection",
       "destination": "agents",
-      "currentSurface": "Agents › Browser (browse); command palette and New tab › Browser (browse)",
+      "currentSurface": "Agents › Browser; command palette and New tab › Browser",
       "onboarding": {
-        "firstAction": "Open Browser (browse) from the command palette to see whether the relay and your browser are connected.",
+        "firstAction": "Open Browser from the command palette to see whether the relay and your browser are connected.",
         "doneWhen": "The panel shows the browse version and your browser as connected.",
         "open": {
           "command": "@dshfiles/browse.open"
@@ -112,20 +112,20 @@
       "details": "Pair a browser runs `browse pair --wait-seconds 600` on the Host and shows its one-time code large with a copy button and where to enter it (Extensions → browse → Options). The process keeps waiting Host-side; the panel then shows paired, expired, failed or cancelled. One pairing runs at a time: starting again returns the same code, Cancel stops it. Paired browsers are listed from `browse pair --list` and can be unpaired after a confirmation. Agents get browse_pair_start, browse_pair_cancel, browse_pairings and browse_pairing_revoke (confirm: true required).",
       "reach": [
         "click button \"Open command palette\"",
-        "fill combobox \"Search the command palette\" \"Browser (browse)\"",
-        "click option \"Browser (browse)*\"",
+        "fill combobox \"Search the command palette\" \"Browser\"",
+        "click option \"Browser*\"",
         "expect text \"Pair a browser\""
       ],
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Agents Configured agents and their messages.\"",
-        "click button \"Browser (browse)\"",
+        "click button \"Browser\"",
         "expect text \"Pair a browser\""
       ],
       "surfaces": ["client", "host", "api", "tool"],
       "surface": "destinationSection",
       "destination": "agents",
-      "currentSurface": "Agents › Browser (browse) › Pair a browser and Paired browsers",
+      "currentSurface": "Agents › Browser › Pair a browser and Paired browsers",
       "configuration": [],
       "states": ["idle", "pending", "paired", "expired", "failed", "cancelled", "unpaired"],
       "failureModes": [
@@ -215,7 +215,7 @@
       "surfaces": ["host", "integration", "settings"],
       "surface": "attentionProvider",
       "destination": "inbox",
-      "currentSurface": "Inbox › Needs you (source browse.handoff); Browser (browse) header badge",
+      "currentSurface": "Inbox › Needs you (source browse.handoff); Browser header badge",
       "configuration": [
         {
           "key": "notifyHandoffs",

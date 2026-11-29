@@ -9,7 +9,7 @@ browsers and tells you when an agent's tab waits on you.
 
 ## What it does
 
-- **Browser (browse) panel**: Agents › Browser (browse), the command palette (**Browser (browse)**) and the New tab
+- **Browser panel**: Agents › Browser, the command palette (**Browser**) and the New tab
   view chooser. It reads `browse status --json` on the Host: the CLI version, whether the relay runs, the extension
   state and its next step, connected browsers, and agent tabs with the ones that wait on you first. Reading status
   never starts the relay. While the panel is open it refreshes every `pollIntervalMs`.

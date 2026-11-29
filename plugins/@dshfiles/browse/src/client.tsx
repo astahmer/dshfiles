@@ -8,11 +8,11 @@ import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { DestinationSections } from '@dshfiles/thread-sidebar/destinations'
 import { useMemo } from 'react'
 import { browseApi } from './api.js'
-import { BrowsePanel, type BrowsePanelServices } from './browse-panel.js'
+import { BROWSE_PAGE_DESCRIPTION, BROWSE_PAGE_TITLE, BrowsePanel, type BrowsePanelServices } from './browse-panel.js'
 import { BROWSE_SETTINGS_DEFAULTS, browseSettings } from './settings.js'
 
 export const BROWSE_PANEL_ID = 'dshfiles-browse'
-const PANEL_LABEL = 'Browser (browse)'
+const PANEL_LABEL = BROWSE_PAGE_TITLE
 
 const PanelGlyph = (props: { readonly size?: number }): JSX.Element => <GlobeIcon aria-hidden size={props.size ?? 18} strokeWidth={1.6} />
 
@@ -42,7 +42,7 @@ export default defineClient({
       panelId: BROWSE_PANEL_ID,
       destination: 'agents',
       label: PANEL_LABEL,
-      description: 'The browser agents drive: relay, pairing and tabs waiting on you.',
+      description: BROWSE_PAGE_DESCRIPTION,
       order: 40,
     })
     plugin?.add(Command, {
