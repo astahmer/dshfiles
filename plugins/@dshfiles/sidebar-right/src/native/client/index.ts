@@ -247,11 +247,17 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-sidebar-right: dictionaries')
   ctx.effect(
     () =>
-      registerSidebarShortcuts(ctx.shortcuts, controller, t, () => {
-        void ctx.shortcuts.closeWindow().catch((error: unknown) => {
-          console.error('Window close failed', error)
-        })
-      }),
+      registerSidebarShortcuts(
+        ctx.shortcuts,
+        controller,
+        t,
+        () => {
+          void ctx.shortcuts.closeWindow().catch((error: unknown) => {
+            console.error('Window close failed', error)
+          })
+        },
+        workbenchMode,
+      ),
     'ui-sidebar-right: shortcuts',
   )
   if (typeof document !== 'undefined') ctx.effect(() => SidebarFocus.observe(document), 'ui-sidebar-right: focus')

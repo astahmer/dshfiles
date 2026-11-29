@@ -8,12 +8,32 @@ import type { SidebarRightController } from './service.ts'
 import type { SidebarRightTarget } from './focus.ts'
 import type {} from './locales.ts'
 
+/** The original per-Session toggle, kept for deployments without Workbench. */
+export const SIDEBAR_TOGGLE_ID = 'sidebar.right.toggle'
+/**
+ * `@dshfiles/workbench`'s "Toggle thread panel" command. While Workbench owns the thread panel it is the only toggle,
+ * with this package's chord, so the palette lists one row; both drove the same registered dock actions.
+ */
+export const THREAD_PANEL_TOGGLE_ID = 'workbench.toggleSidePanel'
+
+/** The toggle a control should name for its shortcut hint: Workbench's while it owns the panel. */
+export const toggleShortcutId = (workbench: boolean): string => (workbench ? THREAD_PANEL_TOGGLE_ID : SIDEBAR_TOGGLE_ID)
+
+/** Whether Workbench presents the thread panel, observed so the toggle steps aside while it does. */
+export interface WorkbenchModeSource {
+  getSnapshot(): boolean
+  subscribe(listener: () => void): () => void
+}
+
+const nativeMode: WorkbenchModeSource = { getSnapshot: () => false, subscribe: () => () => {} }
+
 /**
  * Register the sidebar commands over the controller used by its visible controls.
  * @param shortcuts - effective-binding registry for this window.
  * @param sidebar - current Session and page owner.
  * @param t - current localized command and unavailable labels.
  * @param closeWindow - private native close operation using the current configuration revision.
+ * @param workbenchMode - while true, Workbench's own thread panel command is the toggle and this one is not registered.
  * @returns release callback for the commands.
  */
 export function registerSidebarShortcuts(
@@ -21,6 +41,7 @@ export function registerSidebarShortcuts(
   sidebar: SidebarRightController,
   t: TranslateNS<'sidebarRight'>,
   closeWindow: () => void,
+  workbenchMode: WorkbenchModeSource = nativeMode,
 ): () => void {
   const reason = (kind: 'split' | 'fullscreen', target: SidebarRightTarget): string | null => {
     if (kind === 'split') {
@@ -30,11 +51,11 @@ export function registerSidebarShortcuts(
     if (target.host === 'float') return t('command.float')
     return null
   }
-  const disposers = [
+  const registerToggle = (): (() => void) =>
     shortcuts.register({
-      id: 'sidebar.right.toggle' as ShortcutCommandId,
+      id: SIDEBAR_TOGGLE_ID as ShortcutCommandId,
       label: () => t('command.toggle'),
-      aliases: ['right sidebar', 'toggle right panel'],
+      aliases: ['thread panel', 'right sidebar', 'toggle right panel'],
       defaults: {
         'desktop:macos': { code: 'KeyB', modifiers: ['primary', 'alt'] },
         'desktop:windows': { code: 'KeyB', modifiers: ['primary', 'alt'] },
@@ -63,7 +84,23 @@ export function registerSidebarShortcuts(
           },
         }
       },
-    }),
+    })
+  // Two commands toggling one panel listed twice in the palette and fought over one chord: register this one only
+  // while Workbench does not own the panel.
+  let releaseToggle: (() => void) | undefined
+  const syncToggle = (): void => {
+    if (workbenchMode.getSnapshot()) {
+      releaseToggle?.()
+      releaseToggle = undefined
+    } else releaseToggle ??= registerToggle()
+  }
+  syncToggle()
+  const disposers = [
+    workbenchMode.subscribe(syncToggle),
+    () => {
+      releaseToggle?.()
+      releaseToggle = undefined
+    },
   ]
   for (const kind of ['split', 'fullscreen'] as const) {
     const binding: ShortcutBinding = kind === 'split' ? { code: 'Backslash', modifiers: ['primary'] } : { code: 'Enter', modifiers: ['primary', 'alt'] }

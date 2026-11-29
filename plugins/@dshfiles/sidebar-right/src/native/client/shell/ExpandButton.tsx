@@ -26,6 +26,7 @@ import { Button, isMobileDevice, Tooltip } from '@deepseek-ai/dsh-client-ui-prim
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { createSidebarRightStore } from '../stores.ts'
+import { toggleShortcutId } from '../shortcuts.ts'
 import css from './ExpandButton.module.css'
 
 /** The button's props: the header corner seat, the shared store, and copy. */
@@ -52,9 +53,11 @@ export function ExpandButton({
 }: Pick<ExpandButtonProps, 'sessionId' | 'useStore' | 'actions' | 't' | 'useShortcuts' | 'useWorkbenchMode' | 'dock'>): ReactNode {
   // A session with no surface yet is collapsed: the panel seat materializes the
   // surface on its own mount, and until then there is nothing expanded.
-  const shortcut = useShortcuts(entries => entries.find(entry => entry.id === 'sidebar.right.toggle'))
-  const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
   const workbench = useWorkbenchMode(value => value, Object.is)
+  // Workbench's "Toggle thread panel" is the one toggle while it owns the panel (shortcuts.ts).
+  const toggleId = toggleShortcutId(workbench)
+  const shortcut = useShortcuts(entries => entries.find(entry => entry.id === toggleId))
+  const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
   const dockActions = workbench ? dock() : undefined
   const dockOpen = useSyncExternalStore(dockActions?.subscribe ?? subscribeNothing, dockActions?.isOpen ?? closed, closed)
   const shown = workbench ? dockOpen : expanded
