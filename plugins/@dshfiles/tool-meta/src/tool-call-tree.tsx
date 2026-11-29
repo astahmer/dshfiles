@@ -170,10 +170,12 @@ const ToolCallFrame = (props: { readonly card: ReactNode; readonly meta: ReactNo
       {props.inFlow ? (
         <div className="dshx-root dshx:flex dshx:justify-end dshx:pr-2 dshx:pb-2">{props.meta}</div>
       ) : (
+        // Anchored, the label inherits its visibility instead of forcing `visible`: a forced `visible` shows through a
+        // hidden ancestor, so a thread kept mounted in a hidden workbench tab painted its call times over the open one.
         <span
           ref={labelRef}
           data-dshfiles-tool-meta-label=""
-          className="dshx-root dshx:pointer-events-none dshx:invisible dshx:absolute dshx:top-0 dshx:right-0 dshx:flex dshx:h-7 dshx:items-center dshx:pr-2 dshx:data-[dshfiles-tool-meta-disclosure]:h-6 dshx:data-[dshfiles-tool-meta-anchored]:visible dshx:@max-pane-narrow/tool-frame:hidden"
+          className="dshx-root dshx:pointer-events-none dshx:invisible dshx:absolute dshx:top-0 dshx:right-0 dshx:flex dshx:h-7 dshx:items-center dshx:pr-2 dshx:data-[dshfiles-tool-meta-disclosure]:h-6 dshx:data-[dshfiles-tool-meta-anchored]:[visibility:inherit] dshx:@max-pane-narrow/tool-frame:hidden"
         >
           {props.meta}
         </span>

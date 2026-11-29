@@ -200,7 +200,15 @@ describe('installToolCallTreeWrapper', () => {
       expect(labels.map(label => label.hasAttribute(ANCHORED_ATTRIBUTE))).toEqual([true, true])
       // Hidden until anchored: the class pair is what keeps an unanchored label off a card's own header.
       expect(labels[0]?.className).toContain('dshx:invisible')
-      expect(labels[0]?.className).toContain('dshx:data-[dshfiles-tool-meta-anchored]:visible')
+      expect(labels[0]?.className).toContain('dshx:data-[dshfiles-tool-meta-anchored]:[visibility:inherit]')
+    })
+
+    it('stays hidden inside a hidden thread tab once anchored', () => {
+      // `visibility: visible` overrides a hidden ancestor: the workbench keeps other threads' tabs mounted under
+      // `visibility: hidden`, so their running calls' times showed over the open thread. `inherit` follows the tab.
+      renderNesting()
+      const label = document.querySelector<HTMLElement>('[data-dshfiles-tool-meta-label]')
+      expect(label?.className.split(/\s+/)).not.toContain('dshx:data-[dshfiles-tool-meta-anchored]:visible')
     })
 
     it('takes the 24 px height of a disclosure header, so the time sits on its centre line (council round 22, item 9)', () => {
