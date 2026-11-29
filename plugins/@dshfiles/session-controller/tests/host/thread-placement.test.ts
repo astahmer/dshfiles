@@ -16,7 +16,7 @@ afterEach(async () => {
 })
 const contract = VcsProviders.contract('@test/placement-vcs')
 type Provision = ApiHostInput<typeof contract.methods.provision>
-const fixture = async (provision?: (input: Provision) => { workspaceId: string; isolated: boolean }) => {
+const fixture = async (provision?: (input: Provision) => { workspaceId: string; isolated: boolean }, duringNativeCreate?: () => Promise<void>) => {
   const host = await createTestHost()
   cleanups.push(() => host.dispose())
   const created: Array<Parameters<SessionCommandController['create']>[0]> = []
@@ -29,6 +29,7 @@ const fixture = async (provision?: (input: Provision) => { workspaceId: string; 
   host.ctx.provide('sessionController', {
     create: async (input: Parameters<SessionCommandController['create']>[0]) => {
       created.push(input)
+      await duringNativeCreate?.()
       return { sessionId: SessionId('created') }
     },
     prompt: async () => {
@@ -130,6 +131,26 @@ it('does not create after cancellation during provisioning even if the provider 
   expect(f.created).toEqual([])
   expect(f.prompts).toEqual([])
 })
+it('characterizes the residual native-create boundary rather than promising cancellation after native entry', async () => {
+  const entered = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const minted = Promise.withResolvers<void>()
+  const abort = new AbortController()
+  const f = await fixture(undefined, async () => {
+    entered.resolve()
+    await release.promise
+    minted.resolve()
+  })
+  const response = f.sessions.create({ cwd: '/plain' }, { signal: abort.signal }).catch(() => undefined)
+  await entered.promise
+  abort.abort()
+  release.resolve()
+  await minted.promise
+  await response
+  expect(f.created).toHaveLength(1)
+  expect(f.detected).toEqual([])
+})
+
 it('does not discover or provision for a request already cancelled', async () => {
   const abort = new AbortController()
   abort.abort()

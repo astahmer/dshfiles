@@ -1,6 +1,7 @@
 import { defineApi, method } from '@dshfiles/dshx/api'
 import { folderInspectionSchema } from '@dshfiles/workspace-folder-picker/project-lifecycle-api'
 import * as Schema from 'effect/Schema'
+import { ThreadPlacement } from '@dshfiles/session-controller/thread-placement'
 
 const sessionIdSchema = Schema.String.check(Schema.isMinLength(1)).check(Schema.isMaxLength(256))
 const projectIdSchema = Schema.String.check(Schema.isMinLength(1)).check(Schema.isMaxLength(256))
@@ -235,6 +236,7 @@ export const threadActionsApi = defineApi({
         agentPreset: Schema.optional(Schema.String.check(Schema.isMinLength(1)).check(Schema.isMaxLength(128))),
         text: Schema.optional(Schema.String.check(Schema.isMinLength(1)).check(Schema.isMaxLength(20_000))),
         notifyCreator: Schema.optional(Schema.Boolean),
+        placement: Schema.optional(ThreadPlacement.intent),
       }),
       output: Schema.Struct({
         sessionId: Schema.String,
@@ -245,7 +247,7 @@ export const threadActionsApi = defineApi({
         notify: notifyOutcomeSchema,
         notifyError: Schema.optional(Schema.String),
       }),
-      description: `Start a new thread in a project (projectId) or in a directory (cwd), which uses the project that owns it so the thread groups correctly, and optionally hand it its first message (text) in the same call: the thread's turn starts with that text instead of sitting idle, so no separate prompt call is needed. title applies when given; with only text the Host's automatic title stands, derived from that first message. Omitted text creates a blank thread, as before. Started by an Agent, the new thread reports back: each of its turn ends (finished, failed, or stopped on a question) sends the calling thread one compact notice with the status and an answer preview, waking it when idle, and a question the new thread was left waiting on is noticed on its own after 20 seconds with the question and its options, so a lead learns that a thread it started is blocked; pass notifyCreator: false to opt out, thread_unsubscribe to stop later. A refused first message still returns the new thread id with prompt: 'refused' and the reason, so the created thread is never hidden. ${ONLY_WHEN_ASKED}`,
+      description: `Explicit placement may require isolation and an exact base through the Session owner; a refusal creates no thread. Omitted placement preserves existing workspace selection. Start a new thread in a project (projectId) or in a directory (cwd), which uses the project that owns it so the thread groups correctly, and optionally hand it its first message (text) in the same call: the thread's turn starts with that text instead of sitting idle, so no separate prompt call is needed. title applies when given; with only text the Host's automatic title stands, derived from that first message. Omitted text creates a blank thread, as before. Started by an Agent, the new thread reports back: each of its turn ends (finished, failed, or stopped on a question) sends the calling thread one compact notice with the status and an answer preview, waking it when idle, and a question the new thread was left waiting on is noticed on its own after 20 seconds with the question and its options, so a lead learns that a thread it started is blocked; pass notifyCreator: false to opt out, thread_unsubscribe to stop later. A refused first message still returns the new thread id with prompt: 'refused' and the reason, so the created thread is never hidden. ${ONLY_WHEN_ASKED}`,
       tool: {
         name: 'thread_create',
         render: output => {

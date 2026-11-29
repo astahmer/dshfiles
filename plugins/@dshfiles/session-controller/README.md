@@ -21,9 +21,17 @@ passes its exact workspace id and base, and creates the Session only after the
 provider returns `isolated: true`. Missing providers, refused/ambiguous bases
 and non-isolating results fail closed with `placement-*` codes and recovery;
 they never silently start a Session in the shared checkout. Cancellation is
-checked before discovery and after provisioning, before native creation.
-A cancelled provider may already have prepared a workspace; this slice does
-not add cleanup, retry deduplication or a second metadata owner.
+checked before discovery and after provisioning, before native creation starts.
+Cancellation after native create has started can still allow asynchronous preset
+resolution to finish and mint a Session; cancellable native creation is a residual
+for the next phase, not guaranteed here. A cancelled provider may already have
+prepared a workspace; this slice adds no cleanup, retry deduplication or second
+metadata owner.
+
+The `thread_create` agent tool exposes the same placement schema and forwards
+explicit intent without the legacy workspace preselection. Omitted intent keeps
+its existing selection behavior. The MCP endpoint's `create_thread` publishes
+the canonical Session create input and forwards it unchanged.
 
 The published `@dshfiles/session-controller/thread-placement` module owns the
 intent/result schemas; it imports no provider implementation. Repository work

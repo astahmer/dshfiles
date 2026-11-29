@@ -1,6 +1,6 @@
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js'
 import type { Api } from '@dshfiles/dshx/effect'
-import type { sessionsApi } from '@dshfiles/session-controller/sessions-api'
+import { sessionCreateInput, type sessionsApi } from '@dshfiles/session-controller/sessions-api'
 import { Context, Effect, Schema } from 'effect'
 
 export interface ProjectRow {
@@ -129,15 +129,9 @@ export const mcpTools: ReadonlyArray<McpTool> = [
   }),
   defineTool({
     name: 'create_thread',
-    description: 'Start a DSH thread in a project (projectId) or a directory (cwd), optionally with a title, a model and a first prompt that starts its turn.',
-    input: Schema.Struct({
-      projectId: Schema.optionalKey(text(256)),
-      cwd: Schema.optionalKey(text(4096).annotate({ description: 'Absolute directory; give either projectId or cwd.' })),
-      prompt: Schema.optionalKey(text(100_000)),
-      title: Schema.optionalKey(text(200)),
-      agentPreset: Schema.optionalKey(text(200)),
-      model: Schema.optionalKey(Schema.Struct({ provider: text(200), model: text(400), reasoningEffort: Schema.optionalKey(text(64)) })),
-    }),
+    description:
+      'Start a DSH thread in a project (projectId) or directory (cwd), optionally with a title, model and first prompt. Explicit isolated placement requires a registered project and available isolation provider; base selects its exact starting destination. Omitted placement keeps the existing directory. Refusal never falls back to shared placement.',
+    input: sessionCreateInput,
     handle: args => McpSessions.use(sessions => sessions.create(args)),
   }),
   defineTool({

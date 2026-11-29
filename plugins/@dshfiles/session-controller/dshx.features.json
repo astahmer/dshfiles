@@ -165,7 +165,7 @@
       ],
       "failureModes": [
         "A native refusal (unknown thread, busy agent) reaches the caller with its own message and a session-* code.",
-        "Explicit isolated placement requires a project and an available VCS provider returning isolated:true; refusal or cancellation creates no Session and never falls back to a shared checkout. Omitted/existing placement performs no VCS discovery.",
+        "Explicit isolation requires a project and a provider returning isolated:true. Refusal or cancellation before native creation starts creates no Session; cancellation during native asynchronous creation may still mint one. No fallback to a shared checkout. Omitted/existing placement makes no VCS discovery.",
         "A command the thread does not offer fails with command-unavailable instead of running nothing.",
         "Keyed instructions need the profile's storage-domain row; without it setInstruction fails with storage-unavailable."
       ],

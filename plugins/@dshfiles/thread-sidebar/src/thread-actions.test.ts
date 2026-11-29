@@ -1,4 +1,6 @@
 import { PluginApiError, type ApiCaller } from '@dshfiles/dshx/api'
+import { defineHost } from '@dshfiles/dshx/host'
+import { createTestHost } from '@dshfiles/dshx/testing'
 import { Effect } from 'effect'
 import * as Schema from 'effect/Schema'
 import { describe, expect, test } from 'vitest'
@@ -1076,5 +1078,94 @@ describe('thread actions: tool exposure', () => {
       .filter(method => method.tool?.readOnly === true)
       .map(method => method.tool?.name)
     expect(readOnly).toEqual(['thread_list', 'thread_status', 'thread_references', 'project_list'])
+  })
+})
+
+describe('registered thread_create placement parity', () => {
+  test('publishes and dispatches explicit placement without legacy workspace preselection', async () => {
+    const host = await createTestHost()
+    const received: Array<Parameters<ThreadActionDeps['create']>[0]> = []
+    let preselected = 0
+    let unavailable = false
+    const minted: string[] = []
+    const actions = createEffectActions(
+      effectDeps(
+        createDeps({
+          ownWorkspaceFor: async id => {
+            preselected += 1
+            return `${id}-legacy`
+          },
+          create: async input => {
+            received.push(input)
+            if (unavailable) throw new PluginApiError('No available workspace provider', { code: 'placement-provider-unavailable' })
+            minted.push('created')
+            return { sessionId: 'created' }
+          },
+        }),
+      ),
+    )
+    const unused = () => {
+      throw new Error('unused fixture method')
+    }
+    try {
+      await host.mount(
+        defineHost({
+          name: '@dshfiles/thread-sidebar',
+          apis: [
+            threadActionsApi.host({
+              list: unused,
+              status: unused,
+              references: unused,
+              archive: unused,
+              unarchive: unused,
+              settle: unused,
+              unsettle: unused,
+              pin: unused,
+              unpin: unused,
+              rename: unused,
+              fork: unused,
+              continueIn: unused,
+              prompt: unused,
+              stop: unused,
+              selectModel: unused,
+              fanOut: unused,
+              projectList: unused,
+              projectRegister: unused,
+              projectRename: unused,
+              projectDelete: unused,
+              projectReorder: unused,
+              move: unused,
+              create: context => Effect.runPromise(actions.create(context)),
+            }),
+          ],
+        }),
+        { packageId: '@dshfiles/thread-sidebar' },
+      )
+      const described = host.tools.get('thread_create')
+      expect(described?.parameters).toMatchObject({
+        properties: {
+          placement: { oneOf: [{ properties: { kind: { enum: ['existing'] } } }, { properties: { kind: { enum: ['isolated'] }, base: { type: 'string' } } }] },
+        },
+      })
+      await host.runTool({
+        name: 'thread_create',
+        arguments: { projectId: 'original', placement: { kind: 'isolated', base: 'exact/base' }, notifyCreator: false },
+      })
+      expect(received).toEqual([{ projectId: 'original', placement: { kind: 'isolated', base: 'exact/base' } }])
+      expect(preselected).toBe(0)
+      await host.runTool({ name: 'thread_create', arguments: { projectId: 'original', notifyCreator: false } })
+      expect(received[1]).toEqual({ projectId: 'original-legacy' })
+      expect(preselected).toBe(1)
+      unavailable = true
+      const refused = await host.runTool({
+        name: 'thread_create',
+        arguments: { projectId: 'original', placement: { kind: 'isolated', base: 'exact/base' }, notifyCreator: false },
+      })
+      expect(JSON.stringify(refused)).toContain('No available workspace provider')
+      expect(minted).toHaveLength(2)
+      expect(preselected).toBe(1)
+    } finally {
+      await host.dispose()
+    }
   })
 })
