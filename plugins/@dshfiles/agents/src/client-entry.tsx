@@ -25,6 +25,7 @@ import { lazyView } from '@dshfiles/plugin-ui/components/lazy-view'
 import { registerComposerAgent } from './composer-wiring.js'
 import { agentsApi } from './api.js'
 import { AgentDispatch, type AgentDispatchRequest, type AgentModelSelection, type AgentThreadCreation } from './dispatch.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 /** The Agents page and its editor load when the page first opens, not at page boot. */
 const AgentsPanel = lazyView(() => import('./agents-panel.js').then(module => module.AgentsPanel), { label: 'Agents' })
@@ -165,20 +166,3 @@ export default defineClient({
   },
 })
 
-const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
-  <svg
-    aria-hidden
-    width={props.size ?? 18}
-    height={props.size ?? 18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.6"
-    strokeLinecap="round"
-  >
-    <circle cx="9" cy="8" r="3" />
-    <path d="M3.5 19c0-2.8 2.5-5 5.5-5s5.5 2.2 5.5 5" />
-    <circle cx="17" cy="9.5" r="2.2" />
-    <path d="M15.5 14.6c2.6-.4 5 1.5 5 4.4" />
-  </svg>
-)

@@ -41,6 +41,7 @@ import { AgentStartDialog } from './agent-start-dialog.js'
 import { agentLimits, Agents, AGENTS_QUERY_ROOT, type Agent, type AgentDraft, type AgentThread } from './agent.js'
 import { agentsApi, type AgentPresetRow } from './api.js'
 import type { AgentCatalog, AgentDispatchRequest, AgentThreadTarget } from './dispatch.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 export interface AgentsPanelProject {
   readonly id: WorkspaceId
@@ -391,6 +392,8 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
   return (
     <main className="dshx-root dshx:h-full dshx:min-h-0 dshx:bg-background dshx:text-foreground">
       <Page
+        mark={<PanelGlyph />}
+        markTone="agents"
         heading="Agents"
         description="Saved @handles with a brief, a model and tools. Mention one where a thread starts, or start a thread from here."
         {...(list.isPending ? {} : { count: agents.length })}
