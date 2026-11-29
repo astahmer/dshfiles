@@ -8,6 +8,7 @@
  */
 
 import { execFile } from 'node:child_process'
+import { withSpan } from '@dshfiles/dshx/tracing'
 import { readFile, readdir, readlink } from 'node:fs/promises'
 import { promisify } from 'node:util'
 
@@ -163,5 +164,5 @@ export class FileHolders {
    * @returns the top holders, largest first, with their working directories when
    *   the platform reports them. Empty when the platform has no process listing.
    */
-  static readonly top = top
+  static readonly top = (limit: number): Promise<readonly FileHolder[]> => withSpan('file holders read', () => top(limit))
 }

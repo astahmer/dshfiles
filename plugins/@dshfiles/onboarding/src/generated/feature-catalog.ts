@@ -25616,8 +25616,8 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "id": "reminder-wake",
       "title": "Wake a settled or archived thread for its reminder",
       "summary": "A reminder is a prompt that comes back to its thread, but a settled thread rejects the step it proposes and the Schedule service refuses an archived target outright, so the reminder would be dropped. The Host never settles a thread holding an active reminder, however far out its…",
-      "destination": "settings",
-      "currentSurface": "settings: Thread sidebar › Reminder wake",
+      "destination": "none",
+      "currentSurface": "host: reminder wake timer and settled-step gate; generic Thread sidebar settings control",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null

@@ -10,6 +10,7 @@
  */
 
 import { execFile } from 'node:child_process'
+import { withSpan } from '@dshfiles/dshx/tracing'
 import { readFile } from 'node:fs/promises'
 import { cpus, loadavg } from 'node:os'
 import { promisify } from 'node:util'
@@ -132,7 +133,7 @@ export class HostPressure {
    *   counter (Windows) or the counter could not be read; an unknown reading
    *   never blocks work.
    */
-  static readonly read = read
+  static readonly read = (): Promise<HostPressureReading | undefined> => withSpan('host pressure read', read)
 
   /**
    * Judge one reading against its limits.
