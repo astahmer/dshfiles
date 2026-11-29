@@ -70,6 +70,10 @@ without repeating itself, quotes the last 200 characters, and names any tool cal
 drops such calls, so nothing ran; the model is told to resend them smaller. Past the bound the turn ends with
 `max-tokens`, as before. Volatile, read at each cut.
 
+## Codex Terra partial answers
+
+The owned loop recognizes the process-local completion cue from [AI Accounts](../ai-accounts/README.md#gpt-61-terra-partial-answers) before the stock stream accumulator clones the terminal chunk. It reuses normal same-turn step admission, checks the existing goal and selection again after awaits, and never writes the cue or a continuation prompt to Session history. The behavior is limited to that provider's explicit nonterminal completion signal; the `ai-accounts.codexPartialAnswerFollowups` setting controls its bounded count.
+
 ## Delta
 
 | File                                              | Change                                                                                                                                                                                                                             |
@@ -82,7 +86,7 @@ drops such calls, so nothing ran; the model is told to resend them smaller. Past
 | `src/native/agent.ts` (3), `index.ts`             | `maxOutputLimitContinuations`: on a `max-tokens` finish within the bound, queue the continuation note on `next-step` and return a non-final step instead of `max-tokens`                                                           |
 | `src/native/output-limit-continuation.ts` (added) | watches the attempt for the text tail and cut tool calls, and builds the note                                                                                                                                                      |
 
-`src/host.ts` is ours: it hosts the native plugin class unchanged, like the other vendor forks.
+The `codex-partial-answer` module is ours and process-local. The native `agent.ts` delta reads its cue at chunk ingress, applies the same-turn budget and fences, and uses the existing next-step lane. `src/host.ts` hosts the forked native plugin class.
 
 ## Verification
 

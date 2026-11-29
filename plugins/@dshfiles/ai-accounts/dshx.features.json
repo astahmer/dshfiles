@@ -2,6 +2,55 @@
   "schemaVersion": 1,
   "features": [
     {
+      "id": "codex-terra-partial-answer",
+      "title": "Finish an explicitly unfinished Codex Terra response",
+      "summary": "A successful managed GPT-6.1 Terra Codex Responses stream with end_turn:false can request up to two extra steps in the same turn. The owned Agent loop preserves provider phase and history and uses ordinary account admission and accounting, without adding a user message or a goal round.",
+      "surfaces": ["host"],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "host: managed Codex HTTP/SSE and owned Agent loop",
+      "configuration": [
+        {
+          "key": "codexPartialAnswerFollowups",
+          "defaultValue": "2",
+          "constraints": "Integer 0–2; a cap on extra steps, not ordinary retries. 0 disables the correction. Requires the owned Agent loop.",
+          "coveredBy": ["ai-accounts.codex-terra-partial-answer", "ai-accounts.codex-terra-partial-bound"]
+        }
+      ],
+      "states": ["partial-answer", "same-turn-follow-up", "completed", "capped"],
+      "failureModes": [
+        "A missing or true end_turn is ordinary completion. A stale goal, cancelled turn, disabled feature, unowned loop or non-Terra wire model never adopts the cue.",
+        "At the cap the turn stops. Send a normal follow-up if the answer is incomplete."
+      ],
+      "externalDependencies": [
+        {
+          "id": "codex-responses",
+          "boundary": "Codex SSE terminal response and assistant replay phase",
+          "deterministicFake": "Use canned SSE frames through the installed Pi-Ai adapter with network and credential refresh disabled."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "host-test",
+          "id": "ai-accounts.codex-terra-partial-answer",
+          "file": "plugins/@dshfiles/ai-accounts/src/codex-partial-answer.test.ts",
+          "testName": "continues Terra with an exact nonterminal cue, through admission, once in the same turn"
+        },
+        {
+          "kind": "host-test",
+          "id": "ai-accounts.codex-terra-partial-bound",
+          "file": "plugins/@dshfiles/ai-accounts/src/codex-partial-answer.test.ts",
+          "testName": "stops after at most two same-turn samples even if the cue is repeated"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "ai-accounts.codex-terra-partial-answer.no-ui",
+          "reason": "Host-only protocol fix; the browser receives ordinary streamed assistant steps and no new surface. The fixture verifies the actual provider wire and Session events."
+        }
+      ],
+      "telemetry": [{ "kind": "automatic", "source": "model-stream" }]
+    },
+    {
       "id": "disabled-account-preview",
       "title": "Keep disabled accounts visible and toggle routing from the usage popover",
       "summary": "Disabled saved accounts keep their measured quota percentage and reset time in muted grey, with a compact OFF label beneath the name, without increasing the preview row height. Clicking still opens the usage popover, where each account has an Enable account toggle using the same Switch component as Settings and sharing the existing saved-account operation. Explicit Hide is separate. Disabled accounts cannot be selected for thread routing or counted as the most critical enabled account. Missing measurements remain unavailable rather than invented; pending and failed saves stay visible without optimistic routing changes.",

@@ -188,6 +188,14 @@ maximum is saved as that maximum. Agents read the windows with
 only when the user asks. Accounts in one fail-over pool must use the same
 window for a model, or they stop counting as compatible for it.
 
+### GPT-6.1 Terra partial answers
+
+On the managed Codex HTTP/SSE route, a successful `response.completed` with explicit `end_turn: false` means Codex needs another sample, even when it emitted no tool call. AI Accounts preserves that signal and the provider's `partial_answer` replay phase. With the owned `@dshfiles/agent-loop`, the next request is an ordinary step in the **same** turn: no fake user message, tool replay, or extra goal round. A paused, disarmed, cleared or replaced goal cannot authorize a stale follow-up. `true`, a missing flag, errors, other models and responses from Luna Reserve keep their existing behavior.
+
+Set `ai-accounts.codexPartialAnswerFollowups` to **0–2** (default **2**). It caps extra steps requested by this explicit cue, not all HTTP calls: normal managed retry limits and account/quota checks still apply. Each call is counted normally. At the cap, no new step is added; use a normal follow-up message if the answer is incomplete. With the stock or older Agent loop this setting has no effect.
+
+Compatibility against Codex CLI `0.171.0-alpha.13.2` ([native partial-answer fixture](https://github.com/openai/codex/blob/ad9d659a8491fc5169a00dcf7b7e6ca8a87adf69/codex-rs/core/tests/suite/scenarios_partial_answers.rs#L13-L82)) and Pi-Ai `1.6.0` is tested using synthetic SSE, not live Terra. Recheck this adapter seam when upgrading DSH/Pi-Ai; remove it once the managed route and loop carry both the completion cue and replay phase natively. This does not fix or diagnose every [premature final answer](https://github.com/openai/codex/issues/60133).
+
 The plugin reads Claude Code's login but never refreshes it. When that token
 expires, run Claude Code once on the account. Quota needs the interactive
 login, because a setup token cannot read usage.

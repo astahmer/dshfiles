@@ -72,7 +72,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "ai-accounts",
       "description": "Per-account Codex, Claude, Antigravity, Mistral Vibe CLI, OpenCode Go and Command Code provider instances, plus Cursor quota, for DeepSeek Harness, in the spirit of T3 Code.",
       "ui": true,
-      "features": 23
+      "features": 24
     },
     {
       "name": "annotations",
@@ -3158,6 +3158,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "panel": "dshfiles-agentsview"
         }
       }
+    },
+    {
+      "key": "ai-accounts#codex-terra-partial-answer",
+      "plugin": "ai-accounts",
+      "id": "codex-terra-partial-answer",
+      "title": "Finish an explicitly unfinished Codex Terra response",
+      "summary": "A successful managed GPT-6.1 Terra Codex Responses stream with end_turn:false can request up to two extra steps in the same turn. The owned Agent loop preserves provider phase and history and uses ordinary account admission and accounting, without adding a user message or a goal…",
+      "destination": "none",
+      "currentSurface": "host: managed Codex HTTP/SSE and owned Agent loop",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
     },
     {
       "key": "ai-accounts#disabled-account-preview",

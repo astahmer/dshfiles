@@ -68,6 +68,8 @@ export const aiAccountsSettings = defineSettings({
     fastModeDefault: Schema.boolean().default(false),
     /** Send a Codex account's requests to Luna Reserve while its weekly limit is spent and the reserve lasts. */
     codexLunaReserve: Schema.boolean().default(true),
+    codexPartialAnswerFollowups: Schema.natural().max(2).default(2)
+      .description('Extra steps for an explicit unfinished GPT-6.1 Terra Codex response (0–2). Requires the owned Agent loop.'),
     /** Default for resuming a quota-blocked turn one minute after its known reset, or on a growing backoff when the provider names none. */
     autoRetryQuotaDefault: Schema.boolean().default(true),
     /** Show a per-turn automatic-retry checkbox beside exhausted-limit errors. */
@@ -155,6 +157,7 @@ const liveSettingsSchema = EffectSchema.Struct({
   pricingOverrides: EffectSchema.optional(EffectSchema.Unknown),
   fastModeDefault: EffectSchema.optional(EffectSchema.Unknown),
   codexLunaReserve: EffectSchema.optional(EffectSchema.Unknown),
+  codexPartialAnswerFollowups: EffectSchema.optional(EffectSchema.Unknown),
   failureRecovery: EffectSchema.optional(EffectSchema.Unknown),
   stalledStreamFallback: EffectSchema.optional(EffectSchema.Unknown),
   hiddenUsageAccounts: EffectSchema.optional(EffectSchema.Unknown),
@@ -206,6 +209,7 @@ export interface AccountSettingsSnapshot {
   /** Enable Codex Fast mode for supported routes unless a Session changes that route. */
   readonly fastModeDefault: boolean
   readonly lunaReserveRouting: boolean
+  readonly codexPartialAnswerFollowups: number
   readonly recovery: {
     readonly policy: typeof recoveryPolicySchema.Type
     readonly usageOrder: readonly string[]
@@ -229,6 +233,7 @@ const fromLive = (live: AiAccountsSettingsValue): AccountSettingsSnapshot => {
     promptCacheRetention: decodeSetting(EffectSchema.Record(EffectSchema.String, EffectSchema.Literals(['short', 'long'])), fields.promptCacheRetention, {}),
     fastModeDefault: decodeSetting(EffectSchema.Boolean, fields.fastModeDefault, false),
     lunaReserveRouting: decodeSetting(EffectSchema.Boolean, fields.codexLunaReserve, true),
+    codexPartialAnswerFollowups: decodeSetting(EffectSchema.Literals([0, 1, 2]), fields.codexPartialAnswerFollowups, 2),
     // Preserve the Host call shape without letting an old cosmetic list override canonical route priority.
     recovery: {
       policy: decodeSetting(recoveryPolicySchema, fields.failureRecovery, DEFAULT_RECOVERY_POLICY),

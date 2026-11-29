@@ -29,6 +29,7 @@ import { aiAccountsSettings, type AccountSettingsSnapshot } from './settings.js'
 import { AccountSettings } from './account-settings-service.js'
 import { shouldUseLunaReserve, withLunaReserve } from './codex-luna-reserve.js'
 import { FastModeService, isCodexFastModeModel, withCodexFastMode } from './codex-fast-mode.js'
+import { CodexPartialAnswers, loadCodexPartialAnswerLoop } from './codex-partial-answer.js'
 import { createFastModeUsageHistoryService } from './fast-mode-usage-history.js'
 import { modelFastModeHostApi } from './model-fast-mode-host.js'
 import { DEFAULT_PRICING_PATH } from './pricing-catalog.js'
@@ -139,6 +140,7 @@ interface AccountsHostActivation {
 const startAccountsHost = (input: {
   readonly ctx: Context
   readonly readSettings: () => AccountSettingsSnapshot
+  readonly codexPartialAnswerLoop: Awaited<ReturnType<typeof loadCodexPartialAnswerLoop>>
   readonly store: AccountStorePromise
   readonly pool: AccountPool['Service']
   readonly routing: RequestRouting['Service']
@@ -321,7 +323,8 @@ const startAccountsHost = (input: {
   runtime.copilotLogin = copilotLogin
 
   const codexUpstream = openaiCodexProvider()
-  const codexFastUpstream = withCodexFastMode({ upstream: codexUpstream, fastMode })
+  const codexPartialAnswers = new CodexPartialAnswers(input.codexPartialAnswerLoop, () => readSettings().codexPartialAnswerFollowups)
+  const codexFastUpstream = withCodexFastMode({ upstream: codexPartialAnswers.wrapProvider(codexUpstream), fastMode })
   const opencodeUpstream = opencodeGoProvider()
   // Mistral plan and pay-as-you-go keys share one transport: `api.mistral.ai/v1/chat/completions` with x-affinity.
   const mistralUpstream = createMistralProvider()
@@ -721,6 +724,7 @@ const startAccountsHost = (input: {
     {
       reasoningDefaults,
       fastMode,
+      codexPartialAnswers,
       routeFor: accountForRequest,
       declaredRetryAfter,
       imageRequestPricing: (provider, model) =>
@@ -989,6 +993,7 @@ const AccountsHostLive = Layer.effectDiscard(
     const pricing = PricingCatalogPromiseModel.facade(pricingService, services)
     // The imperative Host reads preferences synchronously; this mirror follows every committed change.
     const live = { settings: yield* accountSettings.current }
+    const codexPartialAnswerLoop = yield* Effect.promise(loadCodexPartialAnswerLoop)
     yield* DshxPlugin.worker(
       Stream.runForEach(accountSettings.changes, next =>
         Effect.sync(() => {
@@ -1003,6 +1008,7 @@ const AccountsHostLive = Layer.effectDiscard(
           started: startAccountsHost({
             ctx: host.ctx,
             readSettings: () => live.settings,
+            codexPartialAnswerLoop,
             store,
             pool,
             routing,

@@ -117,6 +117,7 @@
     "@deepseek-ai/dsh-cordis-host-runner": "catalog:",
     "@deepseek-ai/dsh-credentials": "catalog:",
     "@deepseek-ai/dsh-credentials-local": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-goal": "0.2.2-rc.2",
     "@deepseek-ai/dsh-llm": "catalog:",
     "@deepseek-ai/dsh-llm-pi-ai": "catalog:",
     "@deepseek-ai/dsh-llm-retry": "0.2.2-rc.2",
@@ -129,11 +130,14 @@
     "@deepseek-ai/dsh-storage": "catalog:",
     "@deepseek-ai/dsh-storage-domain": "catalog:",
     "@deepseek-ai/dsh-storage-json": "catalog:",
+    "@deepseek-ai/dsh-system-prompt": "catalog:",
     "@deepseek-ai/dsh-token-meter": "0.2.2-rc.2",
     "@deepseek-ai/dsh-tool-cordis": "catalog:",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.2-rc.2",
     "@deepseek-ai/dsh-tools": "catalog:",
     "@deepseek-ai/dsh-typert-registry": "0.2.2-rc.2",
     "@deepseek-ai/dsh-workspace": "catalog:",
+    "@dshfiles/agent-loop": "workspace:*",
     "@dshfiles/chat": "workspace:*",
     "@dshfiles/dshx": "workspace:*",
     "@dshfiles/request-messages": "workspace:*",
@@ -179,10 +183,12 @@
     "@deepseek-ai/dsh-workspace": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/schemastery": "~3.19.0",
     "@dshfiles/activity-timeline": ">=0.1.0 <0.2.0-0",
+    "@dshfiles/agent-loop": "workspace:*",
     "@dshfiles/context-compaction": ">=0.1.0",
     "@dshfiles/session-controller": "workspace:*"
   },
   "peerDependenciesMeta": {
+    "@dshfiles/agent-loop": { "optional": true },
     "@dshfiles/session-controller": {
       "optional": true
     },
