@@ -13,19 +13,7 @@ const concurrency = process.env.TURBO_CONCURRENCY ?? (inCi ? '1' : String(Math.m
 // outside the Nix dev shell; a thread workspace with its own empty cache rebuilds everything once.
 // Windows only has turbo.cmd/.ps1 shims, which spawn cannot run without a shell; run the package's JS entry instead.
 const [command, prefix] = process.platform === 'win32' ? [process.execPath, [createRequire(import.meta.url).resolve('turbo/bin/turbo')]] : ['turbo', []]
-
-// A wrapper package's build (dshfiles-plugins, dshx-workspace) starts its own turbo over packages an unfiltered outer
-// `turbo run build` already builds. Inside that outer task (turbo sets TURBO_HASH) the nested run would build dshx a
-// second time into the same dist/ at once, and one of them failed. --skip-inside-turbo leaves the work to the outer run;
-// called directly (`pnpm --dir plugins run build`, checkout sync) it builds as before.
-const args = process.argv.slice(2)
-const skipInside = args[0] === '--skip-inside-turbo'
-if (skipInside) args.shift()
-if (skipInside && (process.env.TURBO_HASH ?? '') !== '') {
-  console.log('turbo: the outer turbo run builds these packages; skipping the nested run.')
-  process.exit(0)
-}
-const child = spawn(command, [...prefix, ...args], {
+const child = spawn(command, [...prefix, ...process.argv.slice(2)], {
   stdio: 'inherit',
   env: { ...process.env, TURBO_CACHE_DIR: turboCacheDir(), TURBO_CONCURRENCY: concurrency },
 })

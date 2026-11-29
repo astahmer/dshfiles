@@ -11,7 +11,6 @@ import { withUnknownProperties } from '../schema.js'
 import { parse } from 'yaml'
 import { CORDIS_IDENTITY_DEPENDENCIES } from 'create-dshx/capabilities'
 import { spawnOwnedProcess, stopOwnedProcess } from './owned-process.js'
-import { ScratchProfileRuntime } from './scratch-profile.js'
 import { seedRowsComposingNestedBundles, seedRowsSwappingNestedForks, type NestedForkSwap } from './seed-nested-rows.js'
 import { BundleSuppliers } from './bundle-suppliers.js'
 
@@ -87,9 +86,8 @@ const runPnpm = async (profileRoot: string, homeRoot: string, args: readonly str
       child.once('close', handleClose)
     })
     if (status !== 0) {
-      // The cause (an unreachable git dependency, a lockfile mismatch) is in pnpm's last lines; without them the error is
-      // a dead end. URLs are redacted and the scratch home is named, never printed.
-      const tail = ScratchProfileRuntime.redactHostOutput(output.trim().split('\n').slice(-12).join('\n')).replaceAll(homeRoot, '[scratch-home]')
+      // The last lines say why (a peer or lockfile error, a missing package); without them the failure has no next step.
+      const tail = output.trim().split('\n').slice(-8).join('\n').replaceAll(homeRoot, '[scratch-home]')
       throw new Error(`pnpm ${args[0] ?? 'command'} exited with code ${String(status)}.${tail === '' ? '' : `\n${tail}`}`)
     }
     return output.trim()
@@ -226,6 +224,7 @@ const prepareBootProfiles = async (
   let disposed = false
   try {
     await mkdir(profileRoot, { recursive: true })
+    const dependencies = Object.fromEntries(Object.entries(sourceManifest.dependencies).filter(([name]) => !name.startsWith('@dshfiles/')))
     const localPackageIds = new Set(packageIds)
     const profileBundles = sourceManifest.dsh.profile.bundles.filter(bundleId => bundleId.startsWith('@dshfiles/'))
     if (options.includeSourceProfileBundles === true) {
@@ -236,12 +235,6 @@ const prepareBootProfiles = async (
     }
     const bundles =
       options.includeSourceProfileBundles === true ? [...new Set(sourceManifest.dsh.profile.bundles)] : [...new Set([...BASE_BUNDLES, ...expectedBundles])]
-    // A registry bundle the scratch does not load is not installed either: a fresh install resolves it again, and one
-    // whose source is gone (a deleted git repository) would fail every scratch boot that never asked for it.
-    const unloaded = new Set(sourceManifest.dsh.profile.bundles.filter(bundleId => !bundles.includes(bundleId)))
-    const dependencies = Object.fromEntries(
-      Object.entries(sourceManifest.dependencies).filter(([name]) => !name.startsWith('@dshfiles/') && !unloaded.has(name)),
-    )
     for (const bundle of composedBundles) dependencies[bundle.packageId] = `link:${resolve(bundle.projectRoot)}`
     const manifest = {
       name: 'dshx-boot-profile',

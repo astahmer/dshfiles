@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --dir ../.. exec node scripts/turbo.mjs --skip-inside-turbo run build --filter=@dshfiles/dshx",
+    "build": "pnpm --dir ../.. exec node scripts/turbo.mjs run build --filter=@dshfiles/dshx",
     "lint": "pnpm --dir ../.. run lint",
     "format:check": "pnpm --dir ../.. run fmt:check",
     "deps:check": "knip --directory ../.. --config \"$PWD/../../knip.jsonc\" --no-config-hints --workspace tooling/dshx --workspace tooling/dshx/packages/dshx --workspace tooling/dshx/packages/create-dshx",

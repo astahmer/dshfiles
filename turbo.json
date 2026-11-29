@@ -147,14 +147,6 @@
     "//#test:scripts": {
       "cache": false,
       "inputs": ["scripts/**"]
-    },
-    "dshfiles-plugins#build": {
-      "cache": false,
-      "outputs": []
-    },
-    "dshx-workspace#build": {
-      "cache": false,
-      "outputs": []
     }
   }
 }
