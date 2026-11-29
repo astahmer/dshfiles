@@ -1,8 +1,9 @@
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { Popover, PopoverAnchor, PopoverContent } from '@dshfiles/plugin-ui/components/ui/popover'
-import { CheckIcon, ChevronDown } from '@dshfiles/plugin-ui/icons'
+import { ChevronDown } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 
 interface BaseOption {
   /** `''` is the default: no override, the Host picks the project's main branch. */
@@ -128,7 +129,7 @@ export const BaseCombobox = (props: {
           >
             <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{option.label}</span>
             {option.value === '' ? <span className="dshx:text-xs dshx:text-muted-foreground">default</span> : null}
-            <CheckIcon aria-hidden className={cn('dshx:size-3.5 dshx:shrink-0', option.value === chosen ? 'dshx:opacity-100' : 'dshx:opacity-0')} />
+            <span className="dshx:flex dshx:size-4 dshx:shrink-0">{option.value === chosen ? <MenuCheckGlyph /> : null}</span>
           </div>
         ))}
       </PopoverContent>
