@@ -536,7 +536,7 @@ const en = {
   threadSidebarRestartWaitingIdle: 'Restart pending: restarting now that no turn is running',
   threadSidebarRestartCancelPending: 'Cancel pending restart',
   threadSidebarRestartIdleDescription:
-    'Restart when idle waits until no turn is running. Threads still working after 30 minutes are restarted anyway and continue on their own.',
+    'Restart when idle waits until every running turn, including subagents, finishes. It never forces a restart after a time limit. You can cancel the pending restart.',
   threadSidebarUpdatesPending: 'Restart DSH to apply updates',
   threadSidebarUpdatesPlugin: 'plugin',
   threadSidebarUpdatesPlugins: 'plugins',

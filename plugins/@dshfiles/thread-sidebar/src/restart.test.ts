@@ -180,11 +180,12 @@ describe('restart when idle', () => {
     ),
   )
 
-  it.effect('restarts anyway past the wait limit, and a canceled wait restarts nothing', () =>
+  it.effect('protects a running child while its parent is idle, even past 30 minutes, then drains after completion', () =>
     withRestart({}, ({ fake, requestPath }) =>
       Effect.gen(function* () {
         const drain = yield* RestartDrain
-        yield* Ref.set(fake.running, ['working'])
+        // Only the child is running; its idle parent is absent from the live running set.
+        yield* Ref.set(fake.running, ['child'])
         yield* drain.request
         expect(yield* drain.cancel).toEqual({ canceled: true })
         expect(yield* drain.cancel).toEqual({ canceled: false })
@@ -192,7 +193,15 @@ describe('restart when idle', () => {
         expect(yield* exists(requestPath)).toBe(false)
 
         yield* drain.request
-        yield* TestClock.adjust('30 minutes')
+        yield* TestClock.adjust('31 minutes')
+        expect(yield* exists(requestPath)).toBe(false)
+        expect(yield* drain.pending).toMatchObject({ running: 1 })
+        expect(yield* fake.exits).toEqual([])
+
+        yield* Ref.set(fake.running, [])
+        yield* TestClock.adjust('2 seconds')
+        expect(yield* exists(requestPath)).toBe(false)
+        yield* TestClock.adjust('2 seconds')
         expect(yield* eventually(exists(requestPath), present => present)).toBe(true)
       }),
     ),
