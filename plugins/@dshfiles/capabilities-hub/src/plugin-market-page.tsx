@@ -1,6 +1,7 @@
 import { EmptyState, Page } from '@dshfiles/plugin-ui/components/page'
 import { useEffect, useSyncExternalStore } from 'react'
 import { dispatchOpenSettings } from '@dshfiles/settings-shell/open-settings'
+import { StoreIcon } from '@dshfiles/plugin-ui/icons'
 
 /** The settings section dshmarket registers for its catalog. */
 export const MARKET_SECTION_ID = 'market'
@@ -26,7 +27,7 @@ export const createPluginMarketPanel = (presence: {
     const openPlugins = presence.openPlugins
     return (
       <main aria-label="Plugin market" className="dshx-root dshx:h-full" data-dshfiles-plugin-market="">
-        <Page scroll heading="Plugin market">
+        <Page scroll mark={<StoreIcon />} markTone="settings" heading="Plugin market">
           <EmptyState {...(openPlugins === undefined ? undefined : { action: { label: 'Open Plugins', onSelect: openPlugins } })}>
             The community catalog is not installed in this profile. Add the market plugin from the Plugins page to browse it here.
           </EmptyState>
