@@ -49,8 +49,11 @@ import { SettledThreadsModel } from './settled-threads.js'
 import { useStableValue } from './stable-value.js'
 import { useRegistry } from '@dshfiles/dshx/client'
 import { ThreadMenuSections } from './thread-menu-sections.js'
+import type { ContextMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
+import { HeaderContextActions } from './header-context-actions.js'
 
 interface HeaderThreadActionsInjected {
+  readonly contextMenus: Pick<ContextMenus, 'resolve'>
   archiveSession: (sessionId: SessionSummary['id']) => Promise<void>
   unarchiveSession: (sessionId: SessionSummary['id']) => Promise<void>
   pinSession: (sessionId: SessionSummary['id']) => Promise<void>
@@ -63,7 +66,7 @@ interface HeaderThreadActionsInjected {
 }
 
 // Only the slot props this component reads, so a test can supply them without the whole runtime surface.
-type HeaderThreadActionsProps = Pick<PropsRuntime<'conversation.session.header.utilities'>, 'sessionId' | 'useSessions' | 'useWorkspaces'> &
+type HeaderThreadActionsProps = Pick<PropsRuntime<'conversation.session.header.menu'>, 'sessionId' | 'useSessions' | 'useWorkspaces'> &
   Pick<PropsLocale<typeof THREAD_SIDEBAR_LOCALE_NAMESPACE>, 't'> &
   HeaderThreadActionsInjected
 
@@ -142,6 +145,7 @@ const RegisteredThreadMenuSections = (props: { readonly sessionId: string }): JS
 
 export const HeaderThreadActions = ({
   sessionId,
+  contextMenus,
   useSessions,
   useWorkspaces,
   archiveSession,
@@ -389,6 +393,7 @@ export const HeaderThreadActions = ({
                 <ThreadReferencesItems sessionId={sessionId} t={t} openThread={openThread} Item={DropdownMenuItem} />
               </DropdownMenuSubContent>
             </DropdownMenuSub>
+            <HeaderContextActions key={sessionId} contextMenus={contextMenus} sessionId={sessionId} />
           </DropdownMenuContent>
         </DropdownMenu>
         {actionFailed ? (

@@ -1,5 +1,7 @@
 # Thread Sidebar
 
+![One header menu combines thread actions and native actions such as Copy Session as Markdown and Download session log](docs/screenshots/session-header-actions.png)
+
 ![All threads grouped by status: line 1 is the thread (status glyph, title, time), line 2 is where it runs (project mark and name, a branch icon for its own workspace with one state word such as "1 to land"), and a working row says what it does now ("Running sleep 1800 · 1m 15s")](docs/screenshots/status-grouped-thread-list.png)
 
 ![Group by project, one click from the Filter menu: each section shows the project mark, name and count](docs/screenshots/group-by-project.png)
@@ -76,6 +78,8 @@ The reusable board page is **Thread Sidebar: Board** (Threads › Board in the r
 
 **Multi-model fan-out.** The model picker's shift-click gesture opens this dialog with its models preselected
 (`@dshfiles/thread-sidebar/fan-out-request`). `thread_fan_out` creates two to six independent threads for one prompt. Each thread is created blank, assigned its requested provider/model (and optional reasoning effort), titled `<prompt prefix> · <model>`, then receives the prompt. Creations run at concurrency two; each result reports its thread ID or failure without cancelling sibling work. With jj-integration isolation enabled, every thread is created in its own workspace.
+
+**Working activity.** Thread rows retain their live step and elapsed time, and working tabs retain their status indicator. The conversation header no longer repeats the spinner, step or timer.
 
 **Status grouping (default).** **All threads** groups rows by the ADE status vocabulary (plan `docs/ade-ux` §4.3,
 §4.7; `src/thread-status.ts`): **Pinned** on top, then **Needs you**, **Working**, **Ready**, **Idle** and **Done**.
