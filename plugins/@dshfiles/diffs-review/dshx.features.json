@@ -535,7 +535,7 @@
       ],
       "reach": [
         "seed rebase-ready-thread",
-        "click button \"Open right sidebar\"",
+        "click button \"Open thread panel\"",
         "click text \"Jujutsu\"",
         "expect region \"Revisions\"",
         "rightclick text \"Seeded work to rebase\"",

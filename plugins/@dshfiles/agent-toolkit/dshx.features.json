@@ -181,7 +181,7 @@
         "fill textbox \"Describe what you want to build, / commands, @ files or threads\" \"context check\"",
         "press Enter",
         "expect text \"context check\"",
-        "click button \"Open right sidebar\"",
+        "click button \"Open thread panel\"",
         "click text \"Context\"",
         "expect text \"loaded before your message\""
       ],
