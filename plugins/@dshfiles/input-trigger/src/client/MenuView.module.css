@@ -203,6 +203,15 @@
 /* Pending-source skeleton rows: item cell metrics around a breathing bar
    (deepsuite Skeleton text variant: 2s color pulse; here the single
    bg-skeleton token pulses through opacity instead of a second color). */
+/* A source that missed the settle deadline: one muted line in the item's metrics, saying how to retry. */
+.unavailable {
+  margin: 0;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .skeletonRow {
   display: flex;
   align-items: center;

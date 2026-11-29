@@ -4,7 +4,8 @@
  * slot stays mounted); groups render in roster order under localized title
  * rows. A pending group keeps showing the items it already had (the reducer
  * retains them across a query refinement) and falls back to two skeleton
- * rows only while it has none; pointer picks route back through
+ * rows only while it has none; a group that misses the settle deadline says it did not load and how to retry instead
+ * of keeping its skeleton forever; pointer picks route back through
  * the service (combobox pattern — focus never leaves the textarea, so rows
  * are mousedown-handled and the highlight is exposed via
  * aria-activedescendant on the listbox). A row reads title, then the
@@ -245,7 +246,11 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                   {t(group.source as MenuKey)}
                 </div>
               )}
-              {group.status === 'pending' && group.items.length === 0 ? (
+              {group.status === 'unavailable' ? (
+                <p className={css.unavailable} role="status" data-source={group.source} data-trigger-unavailable="">
+                  {t('unavailable')}
+                </p>
+              ) : group.status === 'pending' && group.items.length === 0 ? (
                 <div role="status" aria-label={t('loading')} data-source={group.source}>
                   <div className={css.skeletonRow}>
                     <span className={css.skeletonBar} style={{ width: '32%' }} />

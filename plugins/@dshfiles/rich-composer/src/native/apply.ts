@@ -36,6 +36,7 @@ import type { IConversation } from './service.ts'
 import { ComposerBlockRegistry } from './input/blocks.ts'
 import type { ComposerBlock } from './contract/composer-blocks.ts'
 import { InputHub } from './input/hub.ts'
+import { CommandMenuLaunch, DraftFileSource, isSourceRegistry } from './input/command-menu-launch.ts'
 import { createHostAnnotationHistory } from './input/sent-annotations.ts'
 import { transferComposerDraft } from '../composer-draft-handoff.ts'
 import { createComposerFileIntake } from './input/file-intake.ts'
@@ -406,6 +407,18 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       ui: { kind: 'action', run: (session) => { inputHub.pickFiles(session.sessionId) } },
     }), 'ui-conversation: File action')
   })
+  // The File row of an unsent thread, whose Host command catalog (and the File row in it) cannot answer yet.
+  ctx.inject(['inputTriggers'], (scope) => {
+    const triggers: unknown = scope.get('inputTriggers')
+    if (!isSourceRegistry(triggers)) return
+    scope.effect(() => triggers.registerSource(DraftFileSource.create({
+      local: id => ctx.get('sessionDrafts')?.list.getSnapshot()[id]?.local === true,
+      canPick: id => inputHub.canPickFiles(SessionId(id)),
+      pick: (id) => { inputHub.pickFiles(SessionId(id)) },
+      label: () => t(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'input.photosFiles' : 'input.file'),
+      icon: IconPaperclipOutlineRegular,
+    })), 'rich-composer: draft File row')
+  })
 
   // Conversation assembly and input share the Session binding lifecycle. The
   // source roster is installed before any consuming Slot entry.
@@ -690,13 +703,13 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           : (selection) => {
             shell.dismissPopup()
             const snapshot = shell.snapshot
-            inputTriggers.toggleSource('command', {
+            CommandMenuLaunch.toggle(inputTriggers, {
               trigger: '/',
               query: '',
               quoted: false,
               position: snapshot.draft.slice(0, selection.start).trim() === '' ? 'leading' : 'inline',
               span: { ...selection, draftRev: snapshot.draftRev },
-            })
+            }, ctx.get('sessionDrafts')?.list.getSnapshot()[sessionId]?.local === true)
           },
         stop: () => { stop(sessionId) },
         retry: (failureSeq) => { inputHub.retry(sessionId, failureSeq) },
