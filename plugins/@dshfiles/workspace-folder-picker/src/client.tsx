@@ -18,6 +18,7 @@ import { ProjectCreateDialog } from './project-create-dialog.js'
 import { ProjectFolderSetup } from './project-folder-setup.js'
 import { projectLifecycleApi } from './project-lifecycle-api.js'
 import { ProjectAddChooser } from './project-add-chooser.js'
+import { ProjectAdoption } from './project-adoption.js'
 import { ProjectColorPanel } from './project-color-panel.js'
 import { ProjectSettingsPanels } from './project-settings-panels.js'
 import { ProjectTone, type ProjectColorChoice } from './project-tone.js'
@@ -30,7 +31,17 @@ const directoryFlowLabels = { heading: 'Add a project' } satisfies { readonly he
 
 type DirectoryFlowView = 'choose' | 'browse' | 'clone' | 'create' | 'inspect'
 
-const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPorts & { readonly initialView?: DirectoryFlowView }): JSX.Element => {
+const DirectoryFlowContent = (
+  props: DirectoryFlowOwnerProps &
+    WorkspacePickerPorts & {
+      readonly initialView?: DirectoryFlowView
+      /**
+       * Register a folder chosen in the setup step. The native directory-flow hole adopts `onPicked` paths itself and
+       * omits this; the flow's own dialog has no such owner and must register before it closes.
+       */
+      readonly adopt?: (path: string) => Promise<void>
+    },
+): JSX.Element => {
   const browserApi = useApi(workspaceFolderBrowserApi)
   const lifecycleApi = useApi(projectLifecycleApi)
   const settings = useSettings(workspaceFolderPickerSettings)
@@ -38,6 +49,12 @@ const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPo
   const picked = (path: string, choice: ProjectColorChoice): void => {
     void settings.set('projectColors', ProjectTone.upsertColor(settings.value?.projectColors ?? [], path, choice)).catch(() => undefined)
     props.onPicked(path)
+  }
+  /** The setup step's Add: saves the colour, then registers through `adopt` when this flow owns registration. */
+  const added = (path: string, choice: ProjectColorChoice): void | Promise<void> => {
+    if (props.adopt === undefined) return picked(path, choice)
+    void settings.set('projectColors', ProjectTone.upsertColor(settings.value?.projectColors ?? [], path, choice)).catch(() => undefined)
+    return props.adopt(path)
   }
   // A surface that asked for New project or Clone (ProjectAddFlow.request) opens the flow on that view; the Host's own
   // add-workspace hole opens on the chooser instead of dropping the operator into a filesystem listing.
@@ -84,7 +101,7 @@ const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPo
       <ProjectFolderSetup
         api={lifecycleApi}
         path={candidate}
-        onAdded={picked}
+        onAdded={added}
         onClose={() => {
           setCandidate(null)
           setView('browse')
@@ -161,8 +178,9 @@ const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPo
 
 /**
  * The same flow in its own dialog, for surfaces that do not own a native directory-flow hole (the thread list's project
- * picker, ⌘K): ProjectAddFlow.open('browse' | 'create' | 'clone'). Every path registers the project on the Host
- * (project_register / project_create / project_clone), so picking only closes the dialog.
+ * picker, ⌘K): ProjectAddFlow.open('browse' | 'create' | 'clone'). Create project and Clone register on the Host
+ * (project_create / project_clone), so picking only closes the dialog; Add folder has no native owner to adopt the
+ * path, so the setup step registers it through `adopt` before closing.
  */
 const ProjectAddFlowHost = (props: WorkspacePickerPorts): JSX.Element | null => {
   const [open, setOpen] = useState(false)
@@ -180,7 +198,16 @@ const ProjectAddFlowHost = (props: WorkspacePickerPorts): JSX.Element | null => 
   const close = (): void => setOpen(false)
   return (
     <PluginQueryProvider>
-      <DirectoryFlowContent {...props} initialView={ProjectAddFlow.take()} open busy={false} onPicked={close} onCancel={close} onError={() => undefined} />
+      <DirectoryFlowContent
+        {...props}
+        adopt={path => ProjectAdoption.register(props.registerWorkspace, path).then(close)}
+        initialView={ProjectAddFlow.take()}
+        open
+        busy={false}
+        onPicked={close}
+        onCancel={close}
+        onError={() => undefined}
+      />
     </PluginQueryProvider>
   )
 }

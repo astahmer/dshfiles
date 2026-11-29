@@ -102,6 +102,17 @@
           "featureFile": "tooling/dshx/e2e/features/workspace-folder-picker.feature"
         },
         {
+          "kind": "gherkin",
+          "id": "workspace-folder-picker.palette-add-folder",
+          "featureFile": "tooling/dshx/e2e/features/workspace-folder-picker.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "workspace-folder-picker.adoption-failure-message",
+          "file": "plugins/@dshfiles/workspace-folder-picker/src/project-adoption.test.ts",
+          "testName": "turns a refusal into a message that names the folder and the next step"
+        },
+        {
           "kind": "unit-test",
           "id": "workspace-folder-picker.project-config-missing",
           "file": "plugins/@dshfiles/workspace-folder-picker/src/project-config.test.ts",
