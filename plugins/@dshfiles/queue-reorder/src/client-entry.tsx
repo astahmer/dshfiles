@@ -5,6 +5,7 @@ import { MessageId } from '@deepseek-ai/dsh-llm/brand'
 import { defineClient } from '@dshfiles/dshx/client'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { type DockProps, DraggableQueueDock, QUEUE_DOCK_STYLE } from './client.js'
+import { AlarmClockIcon } from '@dshfiles/plugin-ui/icons'
 import { ComposerMoreItems } from '@dshfiles/rich-composer/composer-more'
 import { ScheduledSendsDock, SendLaterAction, type LoadModels } from './scheduled-sends-ui.js'
 import { SendLaterRequests } from './send-later-requests.js'
@@ -71,9 +72,10 @@ export default defineClient({
       ctx.effect(() =>
         plugin.add(ComposerMoreItems, {
           id: '@dshfiles/queue-reorder.send-later',
-          group: 'send',
+          group: 'compose',
           order: 40,
           label: 'Send later…',
+          icon: AlarmClockIcon,
           available: SendLaterRequests.available,
           select: SendLaterRequests.send,
         }),

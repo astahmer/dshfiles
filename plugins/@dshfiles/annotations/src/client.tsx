@@ -3,6 +3,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import { Command, Composer, ComposerTool, defineClientPlugin, type ComposerToolProps } from '@dshfiles/dshx/client'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
+import { CrosshairIcon } from '@dshfiles/plugin-ui/icons'
 import { ComposerMoreItems } from '@dshfiles/rich-composer/composer-more'
 import { AnnotationsAction } from './ui/annotations-action.js'
 import { annotationsRequests } from './ui/composer-requests.js'
@@ -29,10 +30,10 @@ export default defineClientPlugin({
     // annotations are open.
     api.add(ComposerMoreItems, {
       id: '@dshfiles/annotations.point',
-      group: 'add',
+      group: 'compose',
       order: 5,
       label: 'Point at UI…',
-      keys: ['/annotate'],
+      icon: CrosshairIcon,
       select: sessionId => annotationsRequests.open(sessionId),
     })
     const composer = api.use(Composer)

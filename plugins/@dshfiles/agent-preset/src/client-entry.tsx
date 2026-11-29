@@ -25,7 +25,7 @@ export default defineClient({
     })
     metadata?.plugin?.add(ComposerMoreItems, {
       id: '@dshfiles/agent-preset.choose',
-      group: 'mode',
+      group: 'compose',
       order: 50,
       label: 'Agent mode…',
       available: () => AgentPresetMenuRequests.available(),
