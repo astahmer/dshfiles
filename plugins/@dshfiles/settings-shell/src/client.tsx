@@ -74,6 +74,7 @@ import { PORTED_FROM } from './upstream.js'
 import { SettingsIcons } from './settings-icons.js'
 import {
   createSettingsHubRouter,
+  settingsBack,
   createSettingsWorkbenchHub,
   registerSettingsWorkbenchPanels,
   settingsWorkbenchPanelId,
@@ -596,7 +597,8 @@ export default defineClient({
       },
       attach: SettingsNavigationModel.attacher(columns),
       // The phone Back row's verb: the page forgets its category and shows the list again.
-      back: () => actor.send({ type: 'back' }),
+      // A docked hub (the Workbench's Settings pane) owns its own category: Back goes to the shown one, else the page.
+      back: () => settingsBack({ hubShown: hubShown.getSnapshot() !== undefined, router: hubRouter, pageBack: () => actor.send({ type: 'back' }) }),
       attachPhoneBar: SettingsNavigationModel.attacher(phoneBars),
     }
     metadata?.plugin?.provide(SettingsNavigation, navigation)
@@ -742,6 +744,7 @@ export default defineClient({
               },
               closeSettings: deps.closeSettings,
               columns,
+              phoneBars,
               report: shown => hubShown.set(shown),
               originFilter: { observable: originFilter, set: next => originFilter.set(next) },
               view: input =>
