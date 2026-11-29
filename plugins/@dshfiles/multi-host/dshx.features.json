@@ -811,7 +811,7 @@
       "reach": [
         "click button \"New session\"",
         "fill textbox \"Describe what you want to build, / commands, @ files or threads\" \"@t:\"",
-        "expect text \"Threads · @f: files\""
+        "expect text \"Threads only. Type @f: for files instead\""
       ],
       "verification": [
         {
