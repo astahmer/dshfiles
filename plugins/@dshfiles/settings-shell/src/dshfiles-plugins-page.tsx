@@ -372,14 +372,16 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
                         </div>
                       </div>
                       <div className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-2">
-                        {/* The package id, version and the package's own summary live behind Details, not on every row. */}
-                        <BundleDetails bundle={bundle} description={description} t={t} title={title} />
                         {settingsId !== undefined && (
                           <Button onClick={() => props.onOpenSettings(settingsId)} size="xs" variant="ghost">
                             <SlidersHorizontalIcon aria-hidden="true" />
                             <span className="dshx:@max-pane-narrow:sr-only">{t('pluginsPage.configure')}</span>
                           </Button>
                         )}
+                        {/* The package id, version and the package's own summary live behind Details, not on every row.
+                            Details sits beside the switch, so it lines up on every row whether or not a Settings button
+                            leads it (round ten 10b: it jumped between x≈1066 and x≈1149). */}
+                        <BundleDetails bundle={bundle} description={description} t={t} title={title} />
                         <Switch
                           aria-label={t('pluginsPage.toggle', { plugin: title })}
                           checked={bundle.enabled}

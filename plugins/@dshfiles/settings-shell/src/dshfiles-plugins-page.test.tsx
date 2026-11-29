@@ -323,5 +323,12 @@ describe('one plugin count, plain names (round ten R14)', () => {
     expect(container.querySelector('[data-page-action="refresh"]')).not.toBeNull()
     expect(container.querySelector('[data-plugins-summary]')).toBeNull()
   })
-})
 
+  it('keeps Details in one seat beside the switch, with or without a Settings button (round ten 10b)', async () => {
+    await act(async () => root.render(view('section')))
+    for (const name of ['@dshfiles/main-tabs', '@dshfiles/backlog']) {
+      const details = container.querySelector(`[data-dshfiles-bundle="${name}"] [data-plugin-details]`)
+      expect(details?.nextElementSibling?.getAttribute('role')).toBe('switch')
+    }
+  })
+})
