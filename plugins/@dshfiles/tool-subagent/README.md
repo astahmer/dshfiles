@@ -95,58 +95,31 @@ fork and listing.
 
 ## The child turn guard
 
-A child can read a long brief as a handoff: it spends a few calls on setup, closes its turn as `completed` with
-"no implementation yet, please reassign", and the parent receives a hand-back as if it were the result. On
-2026-11-27, 8 of 9 implementation children from `gpt-6.1-terra` ended that way
-(`thread-410c9f`'s diagnosis; the models that drove on used `todo_write`/`job_output` loops and passed a far larger
-gate set).
+The guard recovers only **silent quits**: a delegated child has no closing answer,
+made no file change or commit, and made fewer than `minToolCalls` calls. Recovery
+continues the same turn at the awaited `agent/turn-stopping` boundary, at most
+`maxResumes` times per child. Duplicate loaded copies share the budget. Exhaustion
+is reported once to the parent.
 
-The guard listens at the loop's awaited `agent/turn-stopping` event in a delegated child's own turn. When that turn
+**All nonempty closing answers go unchanged to parent review.** An audit that
+mentions “not implemented”, a reviewer reporting “remains unverified”, and an
+agent waiting for approval are valid results, not permission to force writes.
+The old `handBackPatterns` configuration has been removed: lexical matches cannot
+establish either task completion or the right to implement. Parents must evaluate
+the actual result and explicitly ask for more work when appropriate.
 
-1. is `completed` and in a Session whose header `origin` is `subagent`,
-2. made no file change and no commit of its own, and
-3. closed with text matching `handBackPatterns` (case-insensitive regular expressions),
+The default recovery message asks for an answer or blocker **within the assigned
+scope**, never implementation of a read-only task. `minToolCalls` defaults to 3
+(0 disables silent-quit recovery); `maxResumes` defaults to 2. Existing `enabled`,
+`fileChangeTools` and `resumeMessage` controls remain. No profile edits are needed.
+The canonical `subagent` row owns the guard; the `subagent_fork` row does not
+install a conflicting policy. This Host change takes effect only after a
+user-controlled restart; it is not deployed by editing source.
 
-it steers one continuing message (`resumeMessage`) instead of letting the turn close. The loop re-reads its inbox,
-runs another step in the same turn, and only then can the child settle; the parent never sees the hand-back as the
-result. Each child may receive at most `maxResumes` messages. After that the guard reports normally and notes the
-hand-back to the parent once, so a real blocker costs at most two extra steps instead of vanishing.
-
-The wording decides, not the tool count: on 2026-11-27 23:20 a `gpt-6.1-terra` child fetched, rebased and installed
-(more than `minToolCalls` calls), then closed with "remains unfinished; no implementation changes made in this turn … Do not
-land the WIP" — three calls had been enough to call that turn work, so the guard stayed quiet. A hand-back is now
-resumed whatever the count. What protects real work is evidence, not volume: a call to an `edit`/`write`/`apply_patch`
-tool (`fileChangeTools`) or a shell call running `jj describe`, `jj commit` or `git commit` marks the turn as work, so
-its closing wording is a report and is never resumed. `minToolCalls` survives as the silent-quit trigger: no closing
-text at all and fewer calls than that is a quit too (`0` drops it). A turn that closes with ordinary text is never
-touched, so the guard cannot fire on a normal finish.
-
-```yaml
-# profiles/web/cordis.patch.yml, inside the preset-standard `delegation` group
-- id: tool-subagent
-  name: '@dshfiles/tool-subagent'
-  config:
-    provider: spawn
-    toolName: subagent
-    childTurnGuard:
-      enabled: true # false is the off switch
-      minToolCalls: 3 # resumes a turn that quit with no closing text and fewer calls; 0 drops it
-      maxResumes: 2 # continuing messages one child may receive
-      fileChangeTools: ['apply_patch', 'edit', 'write'] # a call here is work, never resumed
-      handBackPatterns: ['reassign', 'cannot implement', 'no implementation', 'unfinished', 'do not land', 'hand[- ]?off', 'take over']
-      resumeMessage: 'You stopped without implementing. Continue: the next step.'
-```
-
-The canonical `subagent` row owns the policy: the guard installs only from the row whose `toolName` is
-`subagent` (the default), so the `subagent_fork` row's defaults can never contradict the switch set here. Any other
-copy that does see the same child turns shares one resume budget and one stop boundary resumes once. A child spawned
-under a preset without this package, or a composition that renames the tool, has no guard. The defaults apply without
-any `childTurnGuard` block; a Host restart is needed once after the row changes.
-
-`src/child-turn-guard.test.ts` drives a scripted child through the real agent loop and spawn backend: one hand-back
-then work, three hand-backs hitting the budget with the parent notice, the live miss (fetch, rebase and install calls,
-then a hand-back that also says not to land), a hand-back after an `edit` and after a `jj describe` (never resumed), a
-normal finish, and the off switch. The decision rules and the per-call classification are unit-tested beside it.
+Verification: `src/child-turn-guard-completion.test.ts` replays three historical
+false positives. `src/child-turn-guard.test.ts` covers bounded silent-quit recovery
+through the real agent loop, duplicate guard instances, answer delivery, file
+changes, ordinary finishes and the off switch. No model API is called.
 
 ## Spawn admission: hold a start while the host is out of descriptors
 

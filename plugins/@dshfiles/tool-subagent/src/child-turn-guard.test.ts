@@ -196,65 +196,23 @@ const HAND_BACK = 'Handoff: I cannot complete this implementation in this run; p
 const LIVE_HAND_BACK = 'Remains unfinished; no implementation changes made in this turn: the checkout was fetched, rebased and installed. Do not land the WIP.'
 
 describe('child turn guard decision', () => {
-  it('recognizes every hand-back wording the child sessions used, and no ordinary finish', () => {
-    const { patterns } = ChildTurnGuard.compile(ChildTurnGuard.DEFAULT.handBackPatterns)
-    const handBacks = [
-      'Incidents 1–7 remain unimplemented… Lead notified for reassignment or continuation.',
-      'I cannot complete this full scope in this turn; please take over in this workspace.',
-      'Incomplete: no implementation; only a plan draft was written.',
-      'Handoff: unable to complete implementation in this turn… Please reassign.',
-      'I cannot complete D3/D4 in this run; please reassign.',
-      'no implementation yet, please reassign',
-      LIVE_HAND_BACK,
-      'Verification remains unverified after the install.',
-      'Not implemented: only the plan draft exists.',
-      HAND_BACK,
-    ]
-    for (const text of handBacks) expect([text, ChildTurnGuard.matches(text, patterns)]).toEqual([text, true])
-    const finishes = ['Implemented the guard; 4 tests pass.', 'Done — committed as twqvzzpo.', 'Investigating the failure now.']
-    for (const text of finishes) expect([text, ChildTurnGuard.matches(text, patterns)]).toEqual([text, false])
-  })
-
-  it('keeps usable patterns when one source is not a regular expression', () => {
-    const compiled = ChildTurnGuard.compile(['reassign', '(', 'take over'])
-    expect(compiled.rejected).toEqual(['('])
-    expect(compiled.patterns).toHaveLength(2)
-    expect(ChildTurnGuard.matches('please reassign', compiled.patterns)).toBe(true)
-  })
-
-  it('resumes a hand-back whatever the tool count, unless the turn already changed files or committed', () => {
-    const policy = ChildTurnGuard.normalize({})
-    const { patterns } = ChildTurnGuard.compile(policy.handBackPatterns)
-    const decide = (observation: TurnObservation) => ChildTurnGuard.verdict({ policy, patterns, resumesUsed: 0, observation })
-    // The live miss: fetch, rebase and install are calls, not progress on the task.
-    expect(decide({ toolCalls: 23, fileChanges: 0, commits: 0, closingText: LIVE_HAND_BACK })).toBe('resume')
-    expect(decide({ toolCalls: ChildTurnGuard.DEFAULT.minToolCalls, fileChanges: 0, commits: 0, closingText: HAND_BACK })).toBe('resume')
-    expect(decide({ toolCalls: 4, fileChanges: 1, commits: 0, closingText: HAND_BACK })).toBe('worked')
-    expect(decide({ toolCalls: 4, fileChanges: 0, commits: 1, closingText: HAND_BACK })).toBe('worked')
-    expect(decide({ toolCalls: 0, fileChanges: 0, commits: 0, closingText: 'Added the guard test; the suite passes.' })).toBe('not-hand-back')
-  })
-
   it('resumes a silent quit under minToolCalls, and only the budget bounds the resumes', () => {
     const policy = ChildTurnGuard.normalize({ maxResumes: 2 })
-    const { patterns } = ChildTurnGuard.compile(policy.handBackPatterns)
     const decide = (input: { resumesUsed: number; closingText: string; toolCalls: number }) =>
       ChildTurnGuard.verdict({
         policy,
-        patterns,
         resumesUsed: input.resumesUsed,
         observation: { ...input, fileChanges: 0, commits: 0 },
       })
-    expect(decide({ resumesUsed: 0, closingText: HAND_BACK, toolCalls: 0 })).toBe('resume')
+    expect(decide({ resumesUsed: 0, closingText: HAND_BACK, toolCalls: 0 })).toBe('not-hand-back')
     expect(decide({ resumesUsed: 1, closingText: '', toolCalls: 1 })).toBe('resume')
     expect(decide({ resumesUsed: 2, closingText: '', toolCalls: 1 })).toBe('budget-exhausted')
     expect(decide({ resumesUsed: 0, closingText: '', toolCalls: ChildTurnGuard.DEFAULT.minToolCalls })).toBe('not-hand-back')
     expect(decide({ resumesUsed: 0, closingText: 'Eight calls done; committed.', toolCalls: 8 })).toBe('not-hand-back')
     const noSilentTrigger = ChildTurnGuard.normalize({ minToolCalls: 0 })
-    const compiled = ChildTurnGuard.compile(noSilentTrigger.handBackPatterns)
     expect(
       ChildTurnGuard.verdict({
         policy: noSilentTrigger,
-        patterns: compiled.patterns,
         resumesUsed: 0,
         observation: { toolCalls: 0, fileChanges: 0, commits: 0, closingText: '   ' },
       }),
@@ -265,10 +223,6 @@ describe('child turn guard decision', () => {
     const omitted = tool.Config({ provider: 'spawn' })
     expect(omitted.childTurnGuard).toBeUndefined()
     expect(ChildTurnGuard.normalize(omitted.childTurnGuard)).toEqual(ChildTurnGuard.DEFAULT)
-    // An omitted pattern list must stay omitted: materialized as `[]` it would match nothing.
-    const partial = tool.Config({ provider: 'spawn', childTurnGuard: { maxResumes: 1 } })
-    expect(partial.childTurnGuard?.handBackPatterns).toBeUndefined()
-    expect(ChildTurnGuard.normalize(partial.childTurnGuard).handBackPatterns).toEqual(ChildTurnGuard.DEFAULT.handBackPatterns)
   })
 
   it('normalizes a partial row without trusting nonsense values', () => {
@@ -277,7 +231,6 @@ describe('child turn guard decision', () => {
     const clamped = ChildTurnGuard.normalize({ minToolCalls: -4, maxResumes: 1.5 })
     expect(clamped.minToolCalls).toBe(ChildTurnGuard.DEFAULT.minToolCalls)
     expect(clamped.maxResumes).toBe(ChildTurnGuard.DEFAULT.maxResumes)
-    expect(ChildTurnGuard.normalize({ handBackPatterns: [] }).handBackPatterns).toEqual([])
   })
 
   it('reads work and closing text from the turn events, replacing the text the turn continues', () => {
@@ -314,7 +267,7 @@ describe('child turn guard decision', () => {
 })
 
 describe('child turn guard in a scripted child', () => {
-  it('resumes a child that hands the task back, instead of reporting its hand-back as the result', async () => {
+  it('returns a nonempty hand-back unchanged for parent judgment', async () => {
     const host = await boot({
       answer: prompt =>
         prompt.includes(RESUME_MESSAGE)
@@ -324,35 +277,32 @@ describe('child turn guard in a scripted child', () => {
             : { text: 'Parent noted the result.' },
     })
     const { result, events } = await host.spawn('Implement the guard task.')
-    expect(closingOutput(result)).toBe('Implemented the next step.')
+    expect(closingOutput(result)).toBe(HAND_BACK)
     expect(result.stopReason).toBe('completed')
-    // The resume continues the same turn: one turn/start, one continuing message.
+    // A nonempty answer closes once; the guard must not replace it.
     expect(turnStarts(events)).toBe(1)
-    expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(1)
-    expect(host.model.requests.filter(request => promptText(request).includes(RESUME_MESSAGE))).toHaveLength(1)
+    expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(0)
+    expect(host.model.requests.filter(request => promptText(request).includes(RESUME_MESSAGE))).toHaveLength(0)
   })
 
-  it('stops resuming after the budget and tells the parent the closing answer is a hand-back', async () => {
+  it('bounds silent-quit recovery across duplicate guard instances and tells the parent', async () => {
     // Both delegation tool instances and a second guard copy watch the same child.
     const host = await boot({
       twice: true,
       extraGuards: 1,
-      answer: prompt =>
-        prompt.includes(RESUME_MESSAGE) || prompt.includes('Implement the guard task') ? { text: HAND_BACK } : { text: 'Parent noted the result.' },
+      answer: prompt => (prompt.includes(RESUME_MESSAGE) || prompt.includes('Implement the guard task') ? { text: '' } : { text: 'Parent noted the result.' }),
     })
     const { result, events, child } = await host.spawn('Implement the guard task.')
     expect(turnStarts(events)).toBe(1)
     expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(2)
-    expect(closingOutput(result)).toBe(HAND_BACK)
+    expect(closingOutput(result)).toBe('')
     expect(result.stopReason).toBe('completed')
     const parentEvents = host.parent.session.snapshotEvents()
-    expect(userMessages(parentEvents, 'stopped without implementing after 2 resume attempt(s)')).toHaveLength(1)
-    // The completion notice still reaches the parent, with the child's own closing text.
-    expect(userMessages(parentEvents, HAND_BACK).length).toBeGreaterThanOrEqual(1)
+    expect(userMessages(parentEvents, 'stopped without a closing answer after 2 resume attempt(s)')).toHaveLength(1)
     expect(child.status).toBe('idle')
   })
 
-  it('resumes the live miss: fetch, rebase and install, then a hand-back that also says not to land', async () => {
+  it('does not override a nonempty setup report or its do-not-land boundary', async () => {
     let childSteps = 0
     const host = await boot({
       answer: prompt => {
@@ -373,11 +323,11 @@ describe('child turn guard in a scripted child', () => {
       },
     })
     const { result, events } = await host.spawn('Implement the guard task.')
-    expect(closingOutput(result)).toBe('Implemented the guard.')
-    expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(1)
+    expect(closingOutput(result)).toBe(LIVE_HAND_BACK)
+    expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(0)
   })
 
-  it('does not resume a hand-back from a turn that already changed files or committed', async () => {
+  it('does not resume an answerless turn that already changed files or committed', async () => {
     for (const call of [
       { name: 'edit', arguments: '{"file_path":"/tmp/guard.ts"}' },
       { name: 'bash', arguments: '{"command":"jj describe -m ship the guard"}' },
@@ -388,11 +338,11 @@ describe('child turn guard in a scripted child', () => {
           if (prompt.includes(RESUME_MESSAGE)) return { text: 'Implemented the next step.' }
           if (!prompt.includes('Implement the guard task')) return { text: 'Parent noted the result.' }
           childSteps += 1
-          return childSteps === 1 ? { toolCalls: [call] } : { text: LIVE_HAND_BACK }
+          return childSteps === 1 ? { toolCalls: [call] } : { text: '' }
         },
       })
       const { result, events } = await host.spawn('Implement the guard task.')
-      expect([call.name, closingOutput(result)]).toEqual([call.name, LIVE_HAND_BACK])
+      expect([call.name, closingOutput(result)]).toEqual([call.name, ''])
       expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(0)
     }
   })
@@ -408,16 +358,16 @@ describe('child turn guard in a scripted child', () => {
     expect(closingOutput(result)).toBe('Added the guard test; the suite passes.')
     expect(turnStarts(events)).toBe(1)
     expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(0)
-    expect(userMessages(host.parent.session.snapshotEvents(), 'stopped without implementing')).toHaveLength(0)
+    expect(userMessages(host.parent.session.snapshotEvents(), 'stopped without a closing answer')).toHaveLength(0)
   })
 
   it('stays off when the row switches it off', async () => {
     const host = await boot({
       childTurnGuard: { enabled: false },
-      answer: prompt => (prompt.includes('Implement the guard task') ? { text: HAND_BACK } : { text: 'Parent noted the result.' }),
+      answer: prompt => (prompt.includes('Implement the guard task') ? { text: '' } : { text: 'Parent noted the result.' }),
     })
     const { result, events } = await host.spawn('Implement the guard task.')
-    expect(closingOutput(result)).toBe(HAND_BACK)
+    expect(closingOutput(result)).toBe('')
     expect(userMessages(events, RESUME_MESSAGE)).toHaveLength(0)
   })
 })

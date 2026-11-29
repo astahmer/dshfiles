@@ -55,15 +55,6 @@ type TurnStopping = Parameters<Events['agent/turn-stopping']>[0]
 export const installChildTurnGuard = (ctx: Context, config: ChildTurnGuardConfig | ChildTurnGuardRow | undefined): void => {
   const policy: ChildTurnGuardPolicy = ChildTurnGuard.normalize(config)
   if (!policy.enabled) return
-  const { patterns, rejected } = ChildTurnGuard.compile(policy.handBackPatterns)
-  if (rejected.length > 0) {
-    ctx.logger.warn(`tool-subagent: ignoring ${rejected.length} invalid child-turn-guard pattern(s): ${rejected.join(', ')}`)
-  }
-  if (patterns.length === 0) {
-    ctx.logger.warn('tool-subagent: child-turn-guard has no usable hand-back pattern; the guard stays idle')
-    return
-  }
-
   const workRules = ChildTurnGuard.workRules(policy)
   const trackers = new Map<string, ChildTurnTracker>()
   const trackerFor = (session: Session): ChildTurnTracker => {
@@ -101,7 +92,7 @@ export const installChildTurnGuard = (ctx: Context, config: ChildTurnGuardConfig
     const parentId = agent.session.header.parentSession
     const parent = parentId === undefined ? undefined : ctx.get('agents')?.get(parentId)
     ctx.logger.warn(
-      'tool-subagent: child %s stopped without implementing after %d resume attempt(s); reporting its completion to the parent',
+      'tool-subagent: child %s stopped without a closing answer after %d resume attempt(s); reporting its completion to the parent',
       childLabel(agent),
       resumes,
     )
@@ -111,7 +102,7 @@ export const installChildTurnGuard = (ctx: Context, config: ChildTurnGuardConfig
         content: [
           {
             type: 'text',
-            text: `Subagent ${childLabel(agent)} stopped without implementing after ${resumes} resume attempt(s); its closing answer is a hand-back, not a finished task.`,
+            text: `Subagent ${childLabel(agent)} stopped without a closing answer after ${resumes} resume attempt(s); review its assigned scope before deciding whether to continue.`,
           },
         ],
         source: CHILD_TURN_GUARD_SOURCE,
@@ -127,7 +118,7 @@ export const installChildTurnGuard = (ctx: Context, config: ChildTurnGuardConfig
     if (agent.inbox.nextStep.length > 0 || agent.inbox.nextTurn.length > 0) return
     const observation = trackers.get(session.id)?.observation(turn)
     const resumes = resumesSpent.get(agent) ?? 0
-    const verdict = ChildTurnGuard.verdict({ policy, observation, patterns, resumesUsed: resumes })
+    const verdict = ChildTurnGuard.verdict({ policy, observation, resumesUsed: resumes })
     if (verdict === 'not-hand-back' || verdict === 'worked') return
     if (verdict === 'budget-exhausted') {
       reportBudget(agent, resumes)
@@ -135,7 +126,7 @@ export const installChildTurnGuard = (ctx: Context, config: ChildTurnGuardConfig
     }
     resumesSpent.set(agent, resumes + 1)
     ctx.logger.info(
-      'tool-subagent: resuming child %s after a hand-back (turn %d, %d tool call(s), no file change; resume %d of %d)',
+      'tool-subagent: resuming child %s after a silent quit (turn %d, %d tool call(s), no file change; resume %d of %d)',
       childLabel(agent),
       turn,
       observation?.toolCalls ?? 0,

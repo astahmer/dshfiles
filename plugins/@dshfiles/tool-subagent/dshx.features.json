@@ -98,8 +98,8 @@
     },
     {
       "id": "child-turn-guard",
-      "title": "Keep a delegated child working when its turn hands the task back",
-      "summary": "A delegated child that ends a turn as completed while its closing text hands the task back (reassign, cannot complete, no implementation, unfinished, remains unverified, do not land, not implemented, hand back, take over) receives one continuing message at the loop's turn-stopping boundary, so the same turn runs another step instead of the parent receiving a hand-back as the child's result. The wording decides, not the tool count: a turn that fetched, rebased and installed and then handed back is resumed too. A turn that already changed files (fileChangeTools) or ran jj describe/jj commit is real work and is never resumed, and minToolCalls only resumes a turn that quit with no closing text. The guard is bounded per child: after maxResumes messages it reports the completion normally and notes the hand-back to the parent.",
+      "title": "Recover silent child quits without overruling completed answers",
+      "summary": "Only a delegated child with no closing answer, no file change or commit, and fewer than minToolCalls calls receives a bounded, scope-preserving recovery message. Nonempty answers, including audits, blockers and approval waits, are returned unchanged for parent judgment. Prose keywords never authorize implementation.",
       "surfaces": ["host"],
       "configuration": [
         {
@@ -111,7 +111,7 @@
         {
           "key": "childTurnGuard.minToolCalls",
           "defaultValue": "3",
-          "constraints": "Non-negative integer; resumes a turn that quit with no closing text and fewer calls than this. A hand-back is resumed whatever the count; 0 drops the silent-quit trigger.",
+          "constraints": "Non-negative integer; only an answerless turn with fewer calls is resumed; 0 drops the silent-quit trigger.",
           "coveredBy": ["tool-subagent.guard-silent-quit"]
         },
         {
@@ -121,12 +121,6 @@
           "coveredBy": ["tool-subagent.guard-budget"]
         },
         {
-          "key": "childTurnGuard.handBackPatterns",
-          "defaultValue": "reassign, cannot complete, no implementation, unfinished, remains unverified, do not land, not implemented, hand back, handoff, take over",
-          "constraints": "Case-insensitive regular expression sources; an invalid source is reported and skipped.",
-          "coveredBy": ["tool-subagent.guard-patterns"]
-        },
-        {
           "key": "childTurnGuard.fileChangeTools",
           "defaultValue": "apply_patch, edit, write, str_replace_editor",
           "constraints": "Non-empty array of tool names, matched without their namespace; a turn with any of these calls is work, so its hand-back wording is never resumed.",
@@ -134,37 +128,30 @@
         },
         {
           "key": "childTurnGuard.resumeMessage",
-          "defaultValue": "You stopped without implementing. Continue: implement the next step of your task; only stop on a real blocker, and name it.",
+          "defaultValue": "Your turn ended without a closing answer. Complete only the assigned scope, or report the result or blocker to the parent; do not expand a read-only task into implementation.",
           "constraints": "Non-empty text of the one continuing message.",
           "coveredBy": ["tool-subagent.guard-resume"]
         }
       ],
-      "states": ["off", "hand-back-resumed", "silent-quit-resumed", "budget-exhausted", "already-worked", "ordinary-finish"],
+      "states": ["off", "silent-quit-resumed", "budget-exhausted", "already-worked", "ordinary-finish"],
       "failureModes": [
-        "A child spawned under a preset without this package has no guard; its hand-back stays a completed result.",
-        "Only a completed stop boundary is inspected: an errored or aborted child turn already reports itself.",
-        "A file-changing tool outside childTurnGuard.fileChangeTools is not recognized, so such a turn's hand-back costs up to maxResumes extra steps.",
-        "A real blocker reported as a hand-back costs up to maxResumes extra steps before the parent sees it."
+        "Nonempty answers are not proof of task completion; the parent must review the result and decide whether to continue.",
+        "A silent quit can cost up to maxResumes extra steps; no recovery changes the assigned scope.",
+        "Children without this package have no silent-quit recovery."
       ],
       "externalDependencies": [],
       "verification": [
         {
           "kind": "unit-test",
-          "id": "tool-subagent.guard-patterns",
-          "file": "plugins/@dshfiles/tool-subagent/src/child-turn-guard.test.ts",
-          "testName": "recognizes every hand-back wording the child sessions used, and no ordinary finish"
-        },
-        {
-          "kind": "unit-test",
           "id": "tool-subagent.guard-live-miss",
           "file": "plugins/@dshfiles/tool-subagent/src/child-turn-guard.test.ts",
-          "testName": "resumes the live miss: fetch, rebase and install, then a hand-back that also says not to land"
+          "testName": "does not override a nonempty setup report or its do-not-land boundary"
         },
         {
           "kind": "unit-test",
           "id": "tool-subagent.guard-already-worked",
           "file": "plugins/@dshfiles/tool-subagent/src/child-turn-guard.test.ts",
-          "testName": "does not resume a hand-back from a turn that already changed files or committed"
+          "testName": "does not resume an answerless turn that already changed files or committed"
         },
         {
           "kind": "unit-test",
@@ -180,21 +167,15 @@
         },
         {
           "kind": "unit-test",
-          "id": "tool-subagent.guard-call-count",
-          "file": "plugins/@dshfiles/tool-subagent/src/child-turn-guard.test.ts",
-          "testName": "resumes a hand-back whatever the tool count, unless the turn already changed files or committed"
-        },
-        {
-          "kind": "unit-test",
           "id": "tool-subagent.guard-resume",
           "file": "plugins/@dshfiles/tool-subagent/src/child-turn-guard.test.ts",
-          "testName": "resumes a child that hands the task back, instead of reporting its hand-back as the result"
+          "testName": "returns a nonempty hand-back unchanged for parent judgment"
         },
         {
           "kind": "unit-test",
           "id": "tool-subagent.guard-budget",
           "file": "plugins/@dshfiles/tool-subagent/src/child-turn-guard.test.ts",
-          "testName": "stops resuming after the budget and tells the parent the closing answer is a hand-back"
+          "testName": "bounds silent-quit recovery across duplicate guard instances and tells the parent"
         },
         {
           "kind": "unit-test",
@@ -206,6 +187,12 @@
           "kind": "not-applicable",
           "id": "tool-subagent.guard-no-browser-surface",
           "reason": "Host-only policy over a child Session's turn; no client surface changes and the real-runtime tests drive a scripted child through the agent loop."
+        },
+        {
+          "kind": "unit-test",
+          "id": "tool-subagent.guard-completion",
+          "file": "plugins/@dshfiles/tool-subagent/src/child-turn-guard-completion.test.ts",
+          "testName": "returns the answer to parent judgment without forcing writes: %s"
         }
       ],
       "telemetry": [
