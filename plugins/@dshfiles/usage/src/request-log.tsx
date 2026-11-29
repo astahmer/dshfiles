@@ -1,5 +1,6 @@
 import { EmptyState, PageSection } from '@dshfiles/plugin-ui/components/page'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { SearchInput } from '@dshfiles/plugin-ui/components/ui/search-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@dshfiles/plugin-ui/components/ui/table'
 import { useDebouncedValue } from '@dshfiles/plugin-ui/hooks/debounced-value'
@@ -114,20 +115,26 @@ export const RequestLog = (props: {
         />
       }
     >
-      <div className="dshx:flex dshx:flex-wrap dshx:gap-1.5" role="group" aria-label="Status">
+      {/* A filter over one list is a ToggleGroup (DESIGN.md › Tabs): one selected look, not secondary-vs-ghost buttons. */}
+      <ToggleGroup
+        type="single"
+        size="sm"
+        spacing={1}
+        aria-label="Status"
+        className="dshx:flex-wrap"
+        value={status}
+        onValueChange={next => {
+          const chip = STATUS_CHIPS.find(candidate => candidate.value === next)
+          if (chip !== undefined) setStatus(chip.value)
+        }}
+      >
         {STATUS_CHIPS.map(chip => (
-          <Button
-            key={chip.value}
-            size="xs"
-            variant={status === chip.value ? 'secondary' : 'ghost'}
-            aria-pressed={status === chip.value}
-            onClick={() => setStatus(chip.value)}
-          >
+          <ToggleGroupItem key={chip.value} value={chip.value} className="dshx:gap-1.5">
             {chip.label}
             <span className="dshx:text-muted-foreground dshx:tabular-nums">{(data?.statusCounts[chip.value] ?? 0).toLocaleString()}</span>
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {notice === null ? null : (
         <p role="status" className="dshx:text-xs dshx:text-muted-foreground">
           {notice}
