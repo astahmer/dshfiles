@@ -9,5 +9,6 @@
     "rootDir": "src",
     "types": ["node", "@dshfiles/dshx/client/env"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.chain.test.ts"]
 }
