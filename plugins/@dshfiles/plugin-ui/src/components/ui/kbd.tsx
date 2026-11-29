@@ -34,10 +34,6 @@ interface KeyHintProps extends Omit<React.ComponentProps<'span'>, 'children'> {
   readonly mac?: boolean
 }
 
-/**
- * The keycaps of a binding, read from the same grammar the shortcut layer matches (`CommandKeys`), so a hint never
- * names a key that does something else. A sequence reads `G` then `I`; a run of digits reads `1–9`.
- */
 /** `aria-keyshortcuts` for one or more key specs; undefined when none has an ARIA form (a `G I` sequence). */
 const keysAria = (keys: string | readonly string[] | undefined): string | undefined => {
   if (keys === undefined) return undefined
@@ -48,6 +44,21 @@ const keysAria = (keys: string | readonly string[] | undefined): string | undefi
   return spoken.length === 0 ? undefined : spoken.join(' ')
 }
 
+/** The word between two alternatives (`?` or `⌘/`) and between two steps of a sequence (`G` then `T`). */
+function KeyJoiner({ children }: { readonly children: string }) {
+  return (
+    <span data-slot="key-joiner" className="dshx:text-xs dshx:text-muted-foreground">
+      {children}
+    </span>
+  )
+}
+
+/**
+ * The keycaps of a binding, read from the same grammar the shortcut layer matches (`CommandKeys`), so a hint never
+ * names a key that does something else. Keys of one chord sit together (`⌘` `⇧` `K`); alternatives are joined by a
+ * visible "or" and the steps of a sequence by a visible "then" (unslop R7), so `? or ⌘/` and `G then T` never read as
+ * one chord. A run of digits reads `1–9`.
+ */
 function KeyHint({ keys, max = 2, mac, className, ...props }: KeyHintProps) {
   const specs = CommandKeys.compact(typeof keys === 'string' ? [keys] : keys).slice(0, max)
   if (specs.length === 0) return null
@@ -66,14 +77,18 @@ function KeyHint({ keys, max = 2, mac, className, ...props }: KeyHintProps) {
       className={cn('dshx:inline-flex dshx:shrink-0 dshx:items-center dshx:gap-1.5 dshx:tabular-nums', className)}
       {...props}
     >
-      {specs.map(spec => (
-        <span key={spec} aria-hidden="true" className="dshx:inline-flex dshx:items-center dshx:gap-1">
+      {specs.map((spec, alternative) => (
+        <span key={spec} aria-hidden="true" className="dshx:inline-flex dshx:items-center dshx:gap-1.5">
+          {alternative > 0 ? <KeyJoiner>or</KeyJoiner> : null}
           {CommandKeys.keycaps(spec, onMac).map((step, index) => (
-            <KbdGroup key={`${spec}-${String(index)}`}>
-              {step.map(cap => (
-                <Kbd key={cap}>{cap}</Kbd>
-              ))}
-            </KbdGroup>
+            <span key={`${spec}-${String(index)}`} className="dshx:inline-flex dshx:items-center dshx:gap-1.5">
+              {index > 0 ? <KeyJoiner>then</KeyJoiner> : null}
+              <KbdGroup className="dshx:gap-0.5">
+                {step.map(cap => (
+                  <Kbd key={cap}>{cap}</Kbd>
+                ))}
+              </KbdGroup>
+            </span>
           ))}
         </span>
       ))}

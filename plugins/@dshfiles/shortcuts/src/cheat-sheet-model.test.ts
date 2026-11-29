@@ -44,6 +44,18 @@ describe('CheatSheetModel.sections', () => {
     expect(sections.find(section => section.title === 'Triage')?.rows[0]?.keys).toEqual(['1–9'])
   })
 
+  it('keeps alternatives as separate specs and a sequence as one, so the hint can say "or" and "then" (unslop R7)', () => {
+    const sections = CheatSheetModel.sections({
+      commands: [command({ id: '@a/x.sheet', title: 'Keyboard shortcuts', keys: ['?', 'Mod+/'] }), ...commands],
+      keys: new Map(),
+      host: [],
+      singleKeys: true,
+    })
+    const rows = sections.flatMap(section => section.rows)
+    expect(rows.find(row => row.id === '@a/x.sheet')?.keys).toEqual(['?', 'Mod+/'])
+    expect(rows.find(row => row.id === '@a/x.inbox')?.keys).toEqual(['G I'])
+  })
+
   it('drops character keys while single-key shortcuts are off', () => {
     const sections = CheatSheetModel.sections({
       commands,
