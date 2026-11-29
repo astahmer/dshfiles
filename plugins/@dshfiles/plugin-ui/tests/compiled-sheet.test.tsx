@@ -20,7 +20,10 @@ beforeAll(async () => {
   const vite = createRequire(join(process.cwd(), 'package.json')).resolve('@tailwindcss/vite')
   // SAFETY: the module is the Tailwind v4 compiler the kit's Vite plugin loads; `compile` and `build` are its public API.
   const node = (await import(createRequire(vite).resolve('@tailwindcss/node'))) as { compile(css: string, options: CompileOptions): Promise<Compiler> }
-  compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), { base: join(process.cwd(), 'src'), onDependency: () => undefined })
+  compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), {
+    base: join(process.cwd(), 'src'),
+    onDependency: () => undefined,
+  })
 })
 
 const escape = (name: string): string => name.replace(/[^\w-]/gu, match => `\\${match}`)

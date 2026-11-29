@@ -20,7 +20,11 @@ const lines = (n: number): string => `${count.format(n)} ${n === 1 ? 'line' : 'l
 
 function DiffStat({ added, removed, label, className, ...props }: DiffStatProps) {
   return (
-    <span data-slot="diff-stat" className={cn('dshx:inline-flex dshx:items-baseline dshx:gap-1 dshx:font-sans dshx:text-xs dshx:tabular-nums dshx:whitespace-nowrap', className)} {...props}>
+    <span
+      data-slot="diff-stat"
+      className={cn('dshx:inline-flex dshx:items-baseline dshx:gap-1 dshx:font-sans dshx:text-xs dshx:tabular-nums dshx:whitespace-nowrap', className)}
+      {...props}
+    >
       <span aria-hidden="true" className="dshx:contents">
         <span data-diff-side="added" className={added > 0 ? 'dshx:text-success' : 'dshx:text-muted-foreground'}>
           +{count.format(added)}

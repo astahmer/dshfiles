@@ -10,8 +10,7 @@ const shown = new Set<HTMLElement>()
 export const announceableEvents = (
   events: readonly AlertEvent[],
   options: { readonly announceResolved: boolean; readonly alertsOnScreen: boolean },
-): readonly AlertEvent[] =>
-  options.alertsOnScreen ? [] : events.filter(event => event.kind === 'firing' || options.announceResolved)
+): readonly AlertEvent[] => (options.alertsOnScreen ? [] : events.filter(event => event.kind === 'firing' || options.announceResolved))
 
 /** Mounted Alerts views register their root, so the shell-wide announcer can tell whether one is on screen. */
 export const AlertsOnScreen = {

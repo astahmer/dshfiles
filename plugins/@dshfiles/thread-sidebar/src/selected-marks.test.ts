@@ -17,7 +17,7 @@ describe('selected marks follow the kit', () => {
     expect(presets).not.toContain('dshx:rounded-full dshx:bg-primary')
   })
 
-  it('draws a status chip\'s on check in the kit\'s control-on ink', () => {
+  it("draws a status chip's on check in the kit's control-on ink", () => {
     expect(read('list-filter-panel.tsx')).toContain('dshx:size-3 dshx:text-control-on')
   })
 })

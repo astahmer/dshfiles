@@ -11,7 +11,7 @@ test('a choice between two values is the kit segmented control, not two buttons 
 })
 
 describe('Settings › Thread list on a phone (round ten R9)', () => {
-  test('stacks every row\'s label over its control under 28rem instead of an ~80px label beside a cut control', async () => {
+  test("stacks every row's label over its control under 28rem instead of an ~80px label beside a cut control", async () => {
     const { readFileSync } = await import('node:fs')
     const source = readFileSync(new URL('./settings-tab.tsx', import.meta.url), 'utf8')
     expect(source).not.toMatch(/<Field orientation="horizontal" className="dshx:items-(?:center|start)">/u)

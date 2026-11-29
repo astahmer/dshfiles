@@ -5,8 +5,7 @@ export const NETWORK_LOCALE_NAMESPACE = 'dshfiles.loopback-access'
 
 export const networkEnglish = {
   networkAccess: 'Network access',
-  description:
-    'Choose how other devices reach this DSH. Changes save at once and apply the next time DSH starts; this connection stays as it is.',
+  description: 'Choose how other devices reach this DSH. Changes save at once and apply the next time DSH starts; this connection stays as it is.',
   lanEnabled: 'LAN access',
   lanHint: 'Allow other devices to connect through one specific local address.',
   bindAddress: 'LAN address',

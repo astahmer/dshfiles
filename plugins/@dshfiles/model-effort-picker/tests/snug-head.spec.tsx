@@ -16,6 +16,8 @@ describe('the long-name head ends at its ellipsis (council picker round 6, V12)'
 
   it('keeps the long-name tooltip inside the list pane', () => {
     expect(readFileSync(new URL('../src/model-effort-picker.tsx', import.meta.url), 'utf8')).toMatch(/aria-label="Choose a model"\s+data-tooltip-boundary/u)
-    expect(readFileSync(new URL('../src/picker-atoms.tsx', import.meta.url), 'utf8')).toContain('{...(boundary === null ? {} : { collisionBoundary: boundary })}')
+    expect(readFileSync(new URL('../src/picker-atoms.tsx', import.meta.url), 'utf8')).toContain(
+      '{...(boundary === null ? {} : { collisionBoundary: boundary })}',
+    )
   })
 })

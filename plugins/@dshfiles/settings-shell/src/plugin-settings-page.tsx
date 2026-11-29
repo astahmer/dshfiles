@@ -97,20 +97,23 @@ export const PluginSettingsPageView = (props: {
   )
   return (
     // The 720 form frame of every Settings column (round nine B1).
-    <section aria-label={props.page.title} className={cn('dshx-root dshx:flex dshx:flex-col dshx:gap-1', PAGE_FRAME_CLASS.form)} data-settings-page={props.page.ns}>
+    <section
+      aria-label={props.page.title}
+      className={cn('dshx-root dshx:flex dshx:flex-col dshx:gap-1', PAGE_FRAME_CLASS.form)}
+      data-settings-page={props.page.ns}
+    >
       {props.heading === 'section' && <h3 className={SECTION_TITLE_CLASS}>{props.page.title}</h3>}
       {(props.heading === undefined || props.heading === 'page' || props.heading === 'named') && (
         <h2
-          className={cn(
-            SECTION_TITLE_CLASS,
-            props.heading === 'named' ? 'dshx:sr-only' : props.namedByNavigation === true && 'dshx:@max-pane-compact:sr-only',
-          )}
+          className={cn(SECTION_TITLE_CLASS, props.heading === 'named' ? 'dshx:sr-only' : props.namedByNavigation === true && 'dshx:@max-pane-compact:sr-only')}
         >
           {props.page.title}
         </h2>
       )}
       {/* A page that is the whole entry gives its description to the page header (SettingsGroups.headerDescription). */}
-      {props.page.description !== '' && props.heading !== 'named' && <p className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">{props.page.description}</p>}
+      {props.page.description !== '' && props.heading !== 'named' && (
+        <p className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">{props.page.description}</p>
+      )}
       <div className="dshx:mt-3" hidden={view !== 'form'}>
         <SettingsForm
           advancedOf={props.page.title}

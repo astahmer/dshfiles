@@ -12,7 +12,7 @@ describe('Back to bottom (round five C1, council round 5)', () => {
     expect(control).not.toContain('ChevronDownIcon')
   })
 
-  it('sits in a 28px round seat on the dock, filled like the composer\'s + circle, with a 44px tap area on touch', () => {
+  it("sits in a 28px round seat on the dock, filled like the composer's + circle, with a 44px tap area on touch", () => {
     const rule = /\.toBottomInDock \{([^}]*)\}/u.exec(css)?.[1] ?? ''
     expect(rule).toContain('--dsh-to-bottom-size: 28px;')
     expect(rule).toContain('border-radius: 999px;')

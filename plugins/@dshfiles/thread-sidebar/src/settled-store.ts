@@ -143,10 +143,12 @@ export class SettledStore extends Context.Service<
             const planned = change(copyOf(current), now)
             const ids = [...new Set(planned.status.settledSessionIds)]
             // Keep only the instants still backed by a settled id, so the record cannot grow.
-            const settledAt = Object.fromEntries(ids.flatMap(sessionId => {
-              const at = planned.status.settledAt[sessionId]
-              return at === undefined ? [] : [[sessionId, at] as const]
-            }))
+            const settledAt = Object.fromEntries(
+              ids.flatMap(sessionId => {
+                const at = planned.status.settledAt[sessionId]
+                return at === undefined ? [] : [[sessionId, at] as const]
+              }),
+            )
             const next: SettledStatus = { settledSessionIds: ids, settledAt }
             for (const sessionId of current.settledSessionIds) if (!next.settledSessionIds.includes(sessionId)) dropped.add(sessionId)
             for (const sessionId of next.settledSessionIds) dropped.delete(sessionId)
@@ -177,7 +179,10 @@ export class SettledStore extends Context.Service<
       })
       const migrate = migrateOnce.pipe(
         // Another write moved the namespace past this snapshot: read it again and merge what it holds now.
-        Effect.retry({ ...CONFLICT_RETRY, while: error => typeof error === 'object' && error !== null && '_tag' in error && error._tag === 'SettingsConflict' }),
+        Effect.retry({
+          ...CONFLICT_RETRY,
+          while: error => typeof error === 'object' && error !== null && '_tag' in error && error._tag === 'SettingsConflict',
+        }),
         Effect.mapError(cause => (cause instanceof SidebarSettingsWriteFailed ? cause : new SidebarSettingsWriteFailed({ cause }))),
         Effect.withSpan('settled threads migrate'),
       )

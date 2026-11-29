@@ -121,7 +121,13 @@ describe('settings view: page header (council round 3 B3)', () => {
     const view = mount({ columnNavigation: true })
     const modified = view.host.querySelector('[data-settings-modified-filter]')?.className.split(/\s+/u) ?? []
     // The quiet trigger chip (fill and hairline), secondary ink at rest, the wash, field edge and ink while pressed.
-    for (const token of ['dshx:bg-trigger-fill', 'dshx:border-border', 'dshx:text-muted-foreground', 'dshx:aria-pressed:bg-selected-wash', 'dshx:aria-pressed:border-field-border'])
+    for (const token of [
+      'dshx:bg-trigger-fill',
+      'dshx:border-border',
+      'dshx:text-muted-foreground',
+      'dshx:aria-pressed:bg-selected-wash',
+      'dshx:aria-pressed:border-field-border',
+    ])
       expect(modified).toContain(token)
     // Not the outlined header action it was.
     expect(modified).not.toContain('dshx:shadow-xs')
@@ -234,7 +240,12 @@ describe('settings view: search focus', () => {
   })
 
   it('leaves the search field unfocused on a touch screen, so no keyboard covers the page (round five B7)', async () => {
-    const matchMedia = vi.fn((query: string) => ({ matches: query === '(pointer: coarse)', media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    const matchMedia = vi.fn((query: string) => ({
+      matches: query === '(pointer: coarse)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
     vi.stubGlobal('matchMedia', matchMedia)
     const view = mount({})
     await frames(3)
@@ -347,11 +358,30 @@ describe('settings view: one title per entry', () => {
   })
 
   it('leaves a whole-entry page title to the side column row that names it (council round 4 B1)', () => {
-    const page: PluginSettingsPage = { pageId: 'plugin:dshfiles-ui-styles', ns: 'dshfiles-ui-styles', title: 'Appearance', description: '', group: 'plugins', fields: [], modifiedPaths: [] }
+    const page: PluginSettingsPage = {
+      pageId: 'plugin:dshfiles-ui-styles',
+      ns: 'dshfiles-ui-styles',
+      title: 'Appearance',
+      description: '',
+      group: 'plugins',
+      fields: [],
+      modifiedPaths: [],
+    }
     const groups = [
       {
         group: { id: 'general' as const, label: 'General', description: '' },
-        entries: [{ id: page.pageId, group: 'general' as const, label: 'Appearance', order: 0, origin: 'plugin' as const, pages: [page], hiddenPages: [], keywords: '' }],
+        entries: [
+          {
+            id: page.pageId,
+            group: 'general' as const,
+            label: 'Appearance',
+            order: 0,
+            origin: 'plugin' as const,
+            pages: [page],
+            hiddenPages: [],
+            keywords: '',
+          },
+        ],
       },
     ]
     const headings: string[] = []
@@ -482,7 +512,7 @@ describe('settings view: one grouped page', () => {
 })
 
 describe('settings view: phone toolbar (council round 4 B3, round five B6)', () => {
-  it('gives the search and the file menu one 44px row in a narrow pane, with Modified as the search field\'s filter', () => {
+  it("gives the search and the file menu one 44px row in a narrow pane, with Modified as the search field's filter", () => {
     const view = mount({})
     const search = view.host.querySelector('[data-settings-toolbar] [role="searchbox"]')?.closest('[data-slot="input-group"]')
     expect(search?.className).toContain('dshx:@max-pane-compact:h-11')
@@ -773,4 +803,3 @@ describe('settings view: each category in its own words (round ten)', () => {
     other.unmount()
   })
 })
-

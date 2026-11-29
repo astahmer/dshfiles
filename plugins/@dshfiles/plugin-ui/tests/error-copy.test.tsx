@@ -31,7 +31,10 @@ describe('errorSentence: the five classes (DESIGN.md Error copy)', () => {
     },
     {
       name: 'HTTP 500',
-      input: { subject: 'Inbox', error: apiError({ kind: 'transport', message: 'transport failure for /api/dshx-inbox/list: HTTP 500', status: 500, endpoint: 'dshx-inbox/list' }) },
+      input: {
+        subject: 'Inbox',
+        error: apiError({ kind: 'transport', message: 'transport failure for /api/dshx-inbox/list: HTTP 500', status: 500, endpoint: 'dshx-inbox/list' }),
+      },
       kind: 'request',
       sentence: 'Inbox did not load (HTTP 500). Retry; if it repeats, check the DSH terminal.',
     },
@@ -45,14 +48,22 @@ describe('errorSentence: the five classes (DESIGN.md Error copy)', () => {
       name: 'the owner plugin is not loaded (404)',
       input: {
         subject: 'Inbox',
-        error: apiError({ kind: 'unavailable', message: '@dshfiles/activity-timeline is not loaded, so inbox.list is unavailable.', status: 404, remoteCode: 'owner-missing' }),
+        error: apiError({
+          kind: 'unavailable',
+          message: '@dshfiles/activity-timeline is not loaded, so inbox.list is unavailable.',
+          status: 404,
+          remoteCode: 'owner-missing',
+        }),
       },
       kind: 'missing',
       sentence: 'Inbox is not available: its plugin did not start. Open Settings › Plugins.',
     },
     {
       name: 'no account can run the model',
-      input: { subject: 'Message', error: Object.assign(new Error('No API key configured for provider deepseek (set DEEPSEEK_API_KEY)'), { code: 'MISSING_CREDENTIAL' }) },
+      input: {
+        subject: 'Message',
+        error: Object.assign(new Error('No API key configured for provider deepseek (set DEEPSEEK_API_KEY)'), { code: 'MISSING_CREDENTIAL' }),
+      },
       kind: 'credential',
       sentence: 'No AI account can run this model. Connect an account, then send again.',
     },
@@ -64,7 +75,10 @@ describe('errorSentence: the five classes (DESIGN.md Error copy)', () => {
     },
     {
       name: 'a handler failure whose text is written for a developer',
-      input: { subject: 'Inbox', error: apiError({ kind: 'remote', message: 'client api: dshx-inbox/list failed: ENOENT /Users/me/.dsh/inbox.db', remoteCode: 'internal' }) },
+      input: {
+        subject: 'Inbox',
+        error: apiError({ kind: 'remote', message: 'client api: dshx-inbox/list failed: ENOENT /Users/me/.dsh/inbox.db', remoteCode: 'internal' }),
+      },
       kind: 'request',
       sentence: 'Inbox did not load. Retry; if it repeats, check the DSH terminal.',
     },
@@ -105,7 +119,13 @@ describe('errorSentence: the five classes (DESIGN.md Error copy)', () => {
 describe('LoadError', () => {
   it('says what did not load, offers Retry, and keeps the cause under Details', () => {
     const onRetry = vi.fn()
-    render(<LoadError subject="Inbox" error={apiError({ kind: 'transport', message: 'transport failure for /api/dshx-inbox/list: HTTP 500', status: 500 })} onRetry={onRetry} />)
+    render(
+      <LoadError
+        subject="Inbox"
+        error={apiError({ kind: 'transport', message: 'transport failure for /api/dshx-inbox/list: HTTP 500', status: 500 })}
+        onRetry={onRetry}
+      />,
+    )
     expect(screen.getByText('Inbox did not load (HTTP 500). Retry; if it repeats, check the DSH terminal.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
@@ -117,7 +137,11 @@ describe('LoadError', () => {
 
   it('takes its own sentence and actions for a destination whose plugin did not load', () => {
     render(
-      <LoadError subject="Inbox" sentence="Inbox did not load. Reload the page; if it keeps failing, open Settings › Plugins." actions={<button type="button">Open Plugins</button>} />,
+      <LoadError
+        subject="Inbox"
+        sentence="Inbox did not load. Reload the page; if it keeps failing, open Settings › Plugins."
+        actions={<button type="button">Open Plugins</button>}
+      />,
     )
     expect(screen.getByText('Inbox did not load. Reload the page; if it keeps failing, open Settings › Plugins.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Open Plugins' })).toBeTruthy()

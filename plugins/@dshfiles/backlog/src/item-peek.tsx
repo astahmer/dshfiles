@@ -1130,7 +1130,11 @@ const LinkRow = (props: {
             props.thread.running ? 'dshx:text-info' : 'dshx:text-muted-foreground',
           )}
         >
-          <StatusDot size="sm" tone={props.thread.running ? 'info' : 'muted'} className={props.thread.running ? 'dshx:animate-pulse dshx:motion-reduce:animate-none' : undefined} />
+          <StatusDot
+            size="sm"
+            tone={props.thread.running ? 'info' : 'muted'}
+            className={props.thread.running ? 'dshx:animate-pulse dshx:motion-reduce:animate-none' : undefined}
+          />
           {props.thread.running ? 'running' : 'idle'}
         </span>
       )}

@@ -135,7 +135,14 @@ const PromptStashAction = (
     }
   }, [])
 
-  const phoneTool = usePhoneThreadTool({ id: '@dshfiles/prompt-stash/prompts', label: 'Saved prompts', icon: <BookmarkIcon />, opens: true, open: () => openLibrary(), active: isOpen })
+  const phoneTool = usePhoneThreadTool({
+    id: '@dshfiles/prompt-stash/prompts',
+    label: 'Saved prompts',
+    icon: <BookmarkIcon />,
+    opens: true,
+    open: () => openLibrary(),
+    active: isOpen,
+  })
 
   const closeLibrary = (): void => send({ type: 'close' })
 
@@ -215,15 +222,9 @@ const PromptStashAction = (
           <div className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-2 dshx:border-b dshx:px-3">
             {/* Unslop round ten: the kit's tab look as is (one tab style across the shell). */}
             <TabsList variant="line" aria-label="Prompt source">
-              <TabsTrigger value="saved">
-                Saved
-              </TabsTrigger>
-              <TabsTrigger value="recent">
-                Recent here ({Math.min(recentPrompts.length, MAX_RECENT_PROMPTS)})
-              </TabsTrigger>
-              <TabsTrigger value="history">
-                All threads
-              </TabsTrigger>
+              <TabsTrigger value="saved">Saved</TabsTrigger>
+              <TabsTrigger value="recent">Recent here ({Math.min(recentPrompts.length, MAX_RECENT_PROMPTS)})</TabsTrigger>
+              <TabsTrigger value="history">All threads</TabsTrigger>
             </TabsList>
             {activeSource === 'saved' && libraryState === 'ready' && editorTarget === null ? (
               <div className="dshx:flex dshx:items-center dshx:gap-2">

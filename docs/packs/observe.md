@@ -29,7 +29,7 @@ From the onboarding feature catalog: 34 features, the 22 curated ones first.
 
 ### Curated
 
-1. **Trace list and span waterfall** (`traces`, observe) — List traces with filters, and open one as a timeline of its spans.
+1. **Trace list and span waterfall** (`traces`, observe) — List traces with filters, and open one as a timeline of its spans that you can zoom.
 2. **Traces tab in the thread panel** (`traces`, thread-panel) — The thread panel's Traces tab shows only this thread's traces.
 3. **Log search with trace correlation** (`traces`, observe) — Search stored logs and open the trace each one belongs to.
 4. **Service and operation overview, error groups** (`traces`, observe) — See volume, errors and latency per service and operation, and group errors by kind.

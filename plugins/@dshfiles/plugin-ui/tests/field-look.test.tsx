@@ -31,7 +31,15 @@ const composite = (under: Oklch, over: Oklch, alpha: number): Oklch => {
       .match(/../gu)!
       .map(pair => Number.parseInt(pair, 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + o[i]! * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + o[i]! * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 describe('one field look (council round 3 A4)', () => {
@@ -110,7 +118,9 @@ describe('field trigger (council round 7 A4)', () => {
     )
     const trigger = view.getByRole('button', { name: 'Range' })
     expect(trigger.getAttribute('data-variant')).toBe('field')
-    expect(classes(trigger)).toEqual(expect.arrayContaining([...triggerLook.split(' '), 'dshx:font-normal', 'dshx:text-foreground', 'dshx:h-(--dshx-control-h)']))
+    expect(classes(trigger)).toEqual(
+      expect.arrayContaining([...triggerLook.split(' '), 'dshx:font-normal', 'dshx:text-foreground', 'dshx:h-(--dshx-control-h)']),
+    )
     expect(classes(trigger)).not.toContain('dshx:font-medium')
     // Not the quiet button edge: no shadow, no dark input fill, no default border colour.
     expect(trigger.className).not.toMatch(/shadow-xs|dark:bg-input|dark:border-input|hover:bg-accent/u)
@@ -250,14 +260,17 @@ describe('quiet trigger (council round 10 A1)', () => {
     const hairline = p.neutral[4]!
     for (const [name, under] of Object.entries(surfaces)) {
       expect(PaletteMath.contrastRatio(hairline, under), `${name} hairline on surface`).toBeGreaterThanOrEqual(1.06)
-      expect(PaletteMath.contrastRatio(hairline, fill(under)), `${name} hairline quieter than the edge`).toBeLessThan(PaletteMath.contrastRatio(p.fieldBorder, fill(under)))
+      expect(PaletteMath.contrastRatio(hairline, fill(under)), `${name} hairline quieter than the edge`).toBeLessThan(
+        PaletteMath.contrastRatio(p.fieldBorder, fill(under)),
+      )
     }
     for (const under of [surfaces.bg, surfaces.panel, surfaces.nav]) expect(PaletteMath.contrastRatio(hairline, fill(under))).toBeGreaterThanOrEqual(1.08)
   })
 })
 
 describe('typeable combobox at rest (council round 11 A4)', () => {
-  const rest = (element: Element): readonly string[] => classes(element).filter(name => !/:(hover|focus|data-|aria-|not-|placeholder|disabled|selection|file|md|dark)/u.test(name.replace(/^dshx:/u, '')))
+  const rest = (element: Element): readonly string[] =>
+    classes(element).filter(name => !/:(hover|focus|data-|aria-|not-|placeholder|disabled|selection|file|md|dark)/u.test(name.replace(/^dshx:/u, '')))
 
   it('looks like its trigger pair at rest and takes the field look on focus, while typing and while open', () => {
     expect(typeableTriggerLook.split(' ')).toEqual([
@@ -286,7 +299,9 @@ describe('typeable combobox at rest (council round 11 A4)', () => {
     expect(rest(typeable)).toEqual(expect.arrayContaining(['dshx:border-border', 'dshx:bg-trigger-fill']))
     expect(rest(typeable)).not.toContain('dshx:border-field-border')
     expect(rest(typeable)).not.toContain('dshx:bg-background')
-    expect(classes(typeable)).toEqual(expect.arrayContaining(['dshx:focus-within:border-field-border', 'dshx:focus-within:bg-background', 'dshx:focus-visible:border-ring']))
+    expect(classes(typeable)).toEqual(
+      expect.arrayContaining(['dshx:focus-within:border-field-border', 'dshx:focus-within:bg-background', 'dshx:focus-visible:border-ring']),
+    )
     const plain = view.getByRole('textbox', { name: 'Name' })
     expect(plain.getAttribute('data-rest')).toBeNull()
     expect(rest(plain)).toEqual(expect.arrayContaining(fieldLook.split(' ')))

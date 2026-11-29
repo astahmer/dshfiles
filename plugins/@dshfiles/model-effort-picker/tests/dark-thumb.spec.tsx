@@ -15,6 +15,8 @@ describe('the dark selected effort segment stands off its track (council picker 
   })
 
   it('gives the selected segment a 1 px top highlight in dark', () => {
-    expect(/<button[^>]*aria-checked="true"[^>]*>/u.exec(html)?.[0]).toContain('dshx:dark:[box-shadow:inset_0_1px_0_color-mix(in_oklab,var(--dsw-alias-label-primary)_6%,transparent)]!')
+    expect(/<button[^>]*aria-checked="true"[^>]*>/u.exec(html)?.[0]).toContain(
+      'dshx:dark:[box-shadow:inset_0_1px_0_color-mix(in_oklab,var(--dsw-alias-label-primary)_6%,transparent)]!',
+    )
   })
 })

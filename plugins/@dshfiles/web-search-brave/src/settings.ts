@@ -4,12 +4,7 @@ import { defineSettings, type SettingsValue } from '@dshfiles/dshx/settings'
 export const braveSearchSettings = defineSettings({
   namespace: 'dshfiles-web-search-brave',
   schema: Schema.object({
-    apiKey: Schema.string()
-      .role('secret-ref')
-      .default('')
-      .description(
-        'The Brave Search API key, as secret:ALIAS. Empty uses BRAVE_API_KEY.',
-      ),
+    apiKey: Schema.string().role('secret-ref').default('').description('The Brave Search API key, as secret:ALIAS. Empty uses BRAVE_API_KEY.'),
     count: Schema.number()
       .min(1)
       .max(20)

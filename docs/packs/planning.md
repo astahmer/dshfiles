@@ -25,7 +25,7 @@ Pack id `planning`. Back to [all packs](README.md).
 
 ## Features
 
-From the onboarding feature catalog: 62 features, the 55 curated ones first.
+From the onboarding feature catalog: 63 features, the 56 curated ones first.
 
 ### Curated
 
@@ -34,7 +34,7 @@ From the onboarding feature catalog: 62 features, the 55 curated ones first.
 3. **Feed ordered by activity, with idle items sinking** (`backlog`, work) — The feed shows pinned items, then recent activity, and items left idle sink out of the way.
 4. **Rename an item in place** (`backlog`, work) — Double-click an item's title to rename it in place, Enter to save and Escape to cancel.
 5. **Board, links, backlinks and history** (`backlog`, work) — See items on a board by status, link them to threads, revisions and other items, and read their history.
-6. **Customize Backlog board columns** (`backlog`, work) — Reorder or hide board columns in this browser without changing any item.
+6. **Customize Backlog board columns** (`backlog`, work) — Reorder, hide or reset board columns in this browser without changing any item.
 7. **Select items in ranges and batch-edit them** (`backlog`, work) — Select items with Shift and Cmd clicks, then edit or move them all at once.
 8. **Apply every context-menu action to the selection** (`backlog`, work) — Right-click a selected item to apply an action to the whole selection.
 9. **Triage new items automatically** (`backlog`, work) — Each new item can be sorted in the background, with its kind, title, tags and duplicates suggested.
@@ -50,40 +50,41 @@ From the onboarding feature catalog: 62 features, the 55 curated ones first.
 19. **File and scope items by project** (`backlog`, work) — File items under a project and filter every view by one project or several.
 20. **Hide items agents captured** (`backlog`, work) — Hide items an agent captured that you never touched, with a count of what is hidden.
 21. **Start a thread from an item** (`backlog`, work) — Right-click an item to start a linked thread, copy its link or change its status, kind or project.
-22. **Set up a missing Jev key from chat** (`backlog`, transcript) — When Jev's key is missing, the thread offers a form to add it to your secrets.
-23. **Bring a tweet's text into an item** (`backlog`, work) — A tweet link in an item brings in the post's text and images, once.
-24. **Backlog requests in the Inbox** (`backlog`, inbox) — Items that need input or are blocked show in the Inbox, and clearing them there resolves the item.
-25. **Sync items with Linear, GitHub Issues or Markdown files** (`backlog`, work) — Link items to Linear, GitHub Issues or Markdown files and keep the fields you choose in sync both ways.
-26. **Set up remote sync and import items** (`backlog`, settings) — Add sync connections in Backlog settings, choose what syncs each way, and import remote items.
-27. **Reveal an item's secret link in place** (`backlog`, work) — An item that names a secret shows a Reveal button beside it, and the value never reaches the backlog.
-28. **Name new items with a short alias** (`backlog`, work) — New items get a short name such as b:k3f9, and old numbered references still work.
-29. **Revert a field change from the item history** (`backlog`, work) — Undo any field change from the item's history with Revert.
-30. **Conversation and work log in the item timeline** (`backlog`, work) — An item's history shows the conversation first, with agent progress folded into one work log line.
-31. **Export the backlog to a file** (`backlog`, settings) — Export the backlog to a new JSON Lines or SQLite file from Backlog settings.
-32. **See what shipped per hour, day, week, month or year** (`backlog`, work) — The Shipped view lists what was done in each hour, day, week, month or year, grouped by project.
-33. **Summarize a shipped period with the triage model** (`backlog`, work) — Ask the triage model to write a short summary of what shipped in a period.
-34. **Set an item's priority** (`backlog`, work) — Give an item a priority from urgent to low, then sort, group and search by it.
-35. **Break an item into sub-issues with a progress roll-up** (`backlog`, work) — Break an item into sub-issues, up to three levels deep, with a progress count on the parent.
-36. **Pull the next ready item from the Ready view** (`backlog`, work) — The Ready view lists open items nothing blocks, most urgent and oldest first.
-37. **Agents claim items while they work on them** (`backlog`, work) — An agent claims an item while it works on it, and the claim lapses when the agent goes idle.
-38. **See what the agent on an item is doing** (`backlog`, work) — Items an agent works on show whether that agent is working, waiting for you, failed or done.
-39. **Check off acceptance criteria, write a plan and a final summary** (`backlog`, work) — Give an item a checklist, a plan the agent writes for your approval, and a final summary.
-40. **Start a capture from a template** (`backlog`, work) — Start a capture from a template such as Bug report, with its fields filled in.
-41. **Give items a due date and see what is overdue** (`backlog`, work) — Give an item a due date, and overdue items turn red and show in the Inbox.
-42. **Repeat an item when it is done** (`backlog`, work) — Make an item repeat daily, weekly or monthly, so a new copy appears when it is done.
-43. **Merge duplicate items into one** (`backlog`, work) — Merge duplicate items into one, keeping their comments, links and files.
-44. **Wait on a PR, a revision, a check or a date, and see linked PRs live** (`backlog`, work) — Hold an item until a pull request merges, a revision lands, a check passes or a date arrives.
-45. **Schedule backlog rules as project automations** (`backlog`, work) — Schedule nightly triage or other backlog rules as project automations.
-46. **Give agents per-project guidance** (`backlog`, work) — Write guidance for agents per project, and threads started from its items begin with it.
-47. **Choose a tag’s colour** (`backlog`, work) — Give a backlog tag one of the theme’s six identity colours, or return it to its default.
-48. **Share one backlog across hosts** (`backlog`, settings) — Turn on other hosts in Backlog settings to share and merge one backlog across them.
-49. **Tasks and reminders load once** (`schedule`, work) — The Tasks page and thread reminders reload only when a schedule changes.
-50. **Reorder pending messages** (`queue-reorder`, composer) — Move queued messages up, down or by drag.
-51. **Edit queued messages in the composer** (`queue-reorder`, composer) — Edit a queued message in the composer, and it goes back to the same place in the queue.
-52. **Preview queued message text** (`queue-reorder`, composer) — Each queued message shows a one-line preview of its text.
-53. **Move a queued message to another thread** (`queue-reorder`, composer) — Move a queued message, with its files, to another thread.
-54. **Preview queued attachments** (`queue-reorder`, composer) — Queued messages show a thumbnail for each image and a name for each file.
-55. **Send a message later** (`queue-reorder`, composer) — Schedule a message to send later, and edit, send now or cancel it until then.
+22. **Choose where a thread from an item works** (`backlog`, work) — Choose whether a thread started from an item works in a new workspace or in the project checkout.
+23. **Set up a missing Jev key from chat** (`backlog`, transcript) — When Jev's key is missing, the thread offers a form to add it to your secrets.
+24. **Bring a tweet's text into an item** (`backlog`, work) — A tweet link in an item brings in the post's text and images, once.
+25. **Backlog requests in the Inbox** (`backlog`, inbox) — Items that need input or are blocked show in the Inbox, and clearing them there resolves the item.
+26. **Sync items with Linear, GitHub Issues or Markdown files** (`backlog`, work) — Link items to Linear, GitHub Issues or Markdown files and keep the fields you choose in sync both ways.
+27. **Set up remote sync and import items** (`backlog`, settings) — Add sync connections in Backlog settings, choose what syncs each way, and import remote items.
+28. **Reveal an item's secret link in place** (`backlog`, work) — An item that names a secret shows a Reveal button beside it, and the value never reaches the backlog.
+29. **Name new items with a short alias** (`backlog`, work) — New items get a short name such as b:k3f9, and old numbered references still work.
+30. **Revert a field change from the item history** (`backlog`, work) — Undo any field change from the item's history with Revert.
+31. **Conversation and work log in the item timeline** (`backlog`, work) — An item's history shows the conversation first, with agent progress folded into one work log line.
+32. **Export the backlog to a file** (`backlog`, settings) — Export the backlog to a new JSON Lines or SQLite file from Backlog settings.
+33. **See what shipped per hour, day, week, month or year** (`backlog`, work) — The Shipped view lists what was done in each hour, day, week, month or year, grouped by project.
+34. **Summarize a shipped period with the triage model** (`backlog`, work) — Ask the triage model to write a short summary of what shipped in a period.
+35. **Set an item's priority** (`backlog`, work) — Give an item a priority from urgent to low, then sort, group and search by it.
+36. **Break an item into sub-issues with a progress roll-up** (`backlog`, work) — Break an item into sub-issues, up to three levels deep, with a progress count on the parent.
+37. **Pull the next ready item from the Ready view** (`backlog`, work) — The Ready view lists open items nothing blocks, most urgent and oldest first.
+38. **Agents claim items while they work on them** (`backlog`, work) — An agent claims an item while it works on it, and the claim lapses when the agent goes idle.
+39. **See what the agent on an item is doing** (`backlog`, work) — Items an agent works on show whether that agent is working, waiting for you, failed or done.
+40. **Check off acceptance criteria, write a plan and a final summary** (`backlog`, work) — Give an item a checklist, a plan the agent writes for your approval, and a final summary.
+41. **Start a capture from a template** (`backlog`, work) — Start a capture from a template such as Bug report, with its fields filled in.
+42. **Give items a due date and see what is overdue** (`backlog`, work) — Give an item a due date, and overdue items turn red and show in the Inbox.
+43. **Repeat an item when it is done** (`backlog`, work) — Make an item repeat daily, weekly or monthly, so a new copy appears when it is done.
+44. **Merge duplicate items into one** (`backlog`, work) — Merge duplicate items into one, keeping their comments, links and files.
+45. **Wait on a PR, a revision, a check or a date, and see linked PRs live** (`backlog`, work) — Hold an item until a pull request merges, a revision lands, a check passes or a date arrives.
+46. **Schedule backlog rules as project automations** (`backlog`, work) — Schedule nightly triage or other backlog rules as project automations.
+47. **Give agents per-project guidance** (`backlog`, work) — Write guidance for agents per project, and threads started from its items begin with it.
+48. **Choose a tag’s colour** (`backlog`, work) — Give a backlog tag one of the theme’s six identity colours, or return it to its default.
+49. **Share one backlog across hosts** (`backlog`, settings) — Turn on other hosts in Backlog settings to share and merge one backlog across them.
+50. **Tasks and reminders load once** (`schedule`, work) — The Tasks page and thread reminders reload only when a schedule changes.
+51. **Reorder pending messages** (`queue-reorder`, composer) — Move queued messages up, down or by drag.
+52. **Edit queued messages in the composer** (`queue-reorder`, composer) — Edit a queued message in the composer, and it goes back to the same place in the queue.
+53. **Preview queued message text** (`queue-reorder`, composer) — Each queued message shows a one-line preview of its text.
+54. **Move a queued message to another thread** (`queue-reorder`, composer) — Move a queued message, with its files, to another thread.
+55. **Preview queued attachments** (`queue-reorder`, composer) — Queued messages show a thumbnail for each image and a name for each file.
+56. **Send a message later** (`queue-reorder`, composer) — Schedule a message to send later, and edit, send now or cancel it until then.
 
 ### More
 

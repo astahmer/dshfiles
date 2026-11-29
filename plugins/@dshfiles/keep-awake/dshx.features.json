@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "hold-awake",
+      "title": "Hold the machine awake while a turn, subagent or job runs",
+      "summary": "Keep the machine from sleeping while a turn, subagent or background job runs.",
+      "details": "One OS sleep inhibitor, held while the Host runs at least one turn, subagent or background job and released the moment none is left. The hold is reference-counted, so ten parallel turns cost one inhibitor process instead of ten, and the status tool reports what keeps it held and the one recorded finding when the platform tool is missing.",
+      "surfaces": ["host", "tool", "settings"],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "host: runtime activity",
+      "configuration": [
+        {
+          "key": "enabled",
+          "defaultValue": "true",
+          "constraints": "Boolean. Off releases the inhibitor on the next tick and lets the OS sleep mid-run, without uninstalling the bundle.",
+          "coveredBy": ["keep-awake.setting-disables"]
+        }
+      ],
+      "states": ["idle", "held", "released", "inhibitor-missing"],
+      "failureModes": [
+        "The platform tool is missing: the Host records one finding, keeps answering it from status, and never warns again for that process.",
+        "A platform with no inhibitor command answers null instead of an invented command, and reports the platform as the missing tool.",
+        "An unreadable agent or job registry counts nothing as running, so the inhibitor is released rather than held on a stale reason."
+      ],
+      "externalDependencies": [
+        {
+          "id": "@deepseek-ai/dsh-agent",
+          "boundary": "Reads the agent registry's running agents; a subagent is an Agent, so the same read covers subagents.",
+          "deterministicFake": "src/watch.test.ts feeds fixed agent snapshots to activeReasons and asserts which ones count."
+        },
+        {
+          "id": "@deepseek-ai/dsh-jobs",
+          "boundary": "Reads the job registry per owner for running and stopping jobs; it starts and stops no job.",
+          "deterministicFake": "src/watch.test.ts feeds fixed job snapshots, including a completed job that must not count."
+        },
+        {
+          "id": "caffeinate / systemd-inhibit / powershell",
+          "boundary": "Spawning the platform inhibitor is the only OS effect; the plugin builds the command and owns its lifetime.",
+          "deterministicFake": "src/keeper.test.ts injects an Inhibitor layer that counts holds and stops; src/inhibitor.test.ts asserts each platform command."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "keep-awake.one-hold-per-reason",
+          "file": "plugins/@dshfiles/keep-awake/src/keeper.test.ts",
+          "testName": "holds one inhibitor for every reason and releases it when none runs"
+        },
+        {
+          "kind": "unit-test",
+          "id": "keep-awake.missing-tool-finding",
+          "file": "plugins/@dshfiles/keep-awake/src/keeper.test.ts",
+          "testName": "records a missing inhibitor once instead of warning on every observation"
+        },
+        {
+          "kind": "unit-test",
+          "id": "keep-awake.setting-disables",
+          "file": "plugins/@dshfiles/keep-awake/src/watch.test.ts",
+          "testName": "settles nothing while the setting is off, so the inhibitor is released"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "keep-awake.browser-journey",
+          "reason": "Infrastructure with no user surface of its own: the status tool and the plugin logs are the only outward effects, both covered by the host tests above."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "keep-awake hold inhibitor",
+          "file": "plugins/@dshfiles/keep-awake/src/inhibitor.test.ts",
+          "testName": "holds one span per inhibitor start, named for the work unit"
+        }
+      ]
+    }
+  ]
+}

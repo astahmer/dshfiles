@@ -36,7 +36,8 @@ export class SubagentRouteLabelModel {
 
   static readonly visibleRoutePart = (value: string | undefined): string | undefined => {
     const normalized = value?.trim()
-    if (normalized === undefined || !SubagentRouteLabelModel.routePartPattern.test(normalized) || SubagentRouteLabelModel.sensitive(normalized)) return undefined
+    if (normalized === undefined || !SubagentRouteLabelModel.routePartPattern.test(normalized) || SubagentRouteLabelModel.sensitive(normalized))
+      return undefined
     return normalized
   }
 

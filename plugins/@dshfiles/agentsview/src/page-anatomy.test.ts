@@ -25,6 +25,8 @@ describe('the Agent CLI threads page', () => {
   })
 
   it('hides the filters over an empty list', () => {
-    expect(read('panel.tsx')).toMatch(/\{noSources \? null : \(\s*<div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:@max-pane-compact:flex-col/u)
+    expect(read('panel.tsx')).toMatch(
+      /\{noSources \? null : \(\s*<div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:@max-pane-compact:flex-col/u,
+    )
   })
 })

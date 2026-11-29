@@ -71,7 +71,12 @@ describe('jj-integration copy', () => {
     const missing: string[] = []
     for (const match of source.matchAll(/\bt\('(\w+)'(?:,\s*\{([^{}]*)\})?\)/gu)) {
       const key = match[1] ?? ''
-      const given = new Set((match[2] ?? '').split(',').map(part => part.split(':')[0]?.trim() ?? '').filter(Boolean))
+      const given = new Set(
+        (match[2] ?? '')
+          .split(',')
+          .map(part => part.split(':')[0]?.trim() ?? '')
+          .filter(Boolean),
+      )
       for (const [, name] of (strings.get(key) ?? '').matchAll(/\{(\w+)\}/gu)) if (!given.has(name ?? '')) missing.push(`${key}: {${name}}`)
     }
     expect(missing).toEqual([])

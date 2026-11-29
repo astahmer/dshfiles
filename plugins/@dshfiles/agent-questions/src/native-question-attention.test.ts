@@ -1,6 +1,12 @@
 import { ToolCallId } from '@deepseek-ai/dsh-llm/brand'
 import type { AskUserQuestionAnswer, AskUserQuestionRequest, PendingUserQuestion } from '@deepseek-ai/dsh-user-questions'
-import { attentionApi, type AttentionActOutcome, type AttentionActRequest, type AttentionDraft, type AttentionItem } from '@dshfiles/activity-timeline/attention-api'
+import {
+  attentionApi,
+  type AttentionActOutcome,
+  type AttentionActRequest,
+  type AttentionDraft,
+  type AttentionItem,
+} from '@dshfiles/activity-timeline/attention-api'
 import { HostContext } from '@dshfiles/dshx/effect'
 import { HostApis } from '@dshfiles/dshx/effect/host-apis'
 import { defineHost } from '@dshfiles/dshx/host'
@@ -220,26 +226,23 @@ describe('native question inbox provider', () => {
     // SAFETY: a test fixture: joining a request reads only its questions, timed call identity and owning Session id.
     const request = { questions: open.questions, wait: { callId: 'call-1' }, agent: { id: 'session-root' } } as unknown as AskUserQuestionRequest
     let settled = false
-    await withInbox(
-      { forms: () => (settled ? [] : [open]), answer: () => 'not-continued' },
-      async ({ act, statedCount, ready, run }) => {
-        // Before the waterfall request is held, the open form is answered in its thread only.
-        const [unheld] = await statedCount(1)
-        expect(unheld).not.toHaveProperty('choices')
+    await withInbox({ forms: () => (settled ? [] : [open]), answer: () => 'not-continued' }, async ({ act, statedCount, ready, run }) => {
+      // Before the waterfall request is held, the open form is answered in its thread only.
+      const [unheld] = await statedCount(1)
+      expect(unheld).not.toHaveProperty('choices')
 
-        const card = await run(Deferred.make<AskUserQuestionAnswer>())
-        const joined = await run(Effect.forkDetach(OpenFormAnswers.use(answers => answers.join({ request, forwarded: Deferred.await(card) }))))
-        ready()
-        const [held] = await statedCount(2)
-        expect(held).toMatchObject({ dedupeKey: 'session-root:call-1', verbs: ['Answer', 'Open', 'Done', 'Snooze', 'MuteSource'] })
-        if (held === undefined) throw new Error('no draft stated')
+      const card = await run(Deferred.make<AskUserQuestionAnswer>())
+      const joined = await run(Effect.forkDetach(OpenFormAnswers.use(answers => answers.join({ request, forwarded: Deferred.await(card) }))))
+      ready()
+      const [held] = await statedCount(2)
+      expect(held).toMatchObject({ dedupeKey: 'session-root:call-1', verbs: ['Answer', 'Open', 'Done', 'Snooze', 'MuteSource'] })
+      if (held === undefined) throw new Error('no draft stated')
 
-        expect(await act({ item: itemFor(held), verb: 'Answer', choiceId: '1' })).toEqual({ ok: true, message: 'Answered “Wait”. The thread continues.' })
-        expect(await run(Fiber.join(joined))).toEqual({ answers: [{ id: 'deploy', selected: ['Wait'] }] })
-        expect(request.signal?.aborted).toBe(true)
-        settled = true
-        expect(await act({ item: itemFor(held), verb: 'Answer', choiceId: '1' })).toMatchObject({ ok: false })
-      },
-    )
+      expect(await act({ item: itemFor(held), verb: 'Answer', choiceId: '1' })).toEqual({ ok: true, message: 'Answered “Wait”. The thread continues.' })
+      expect(await run(Fiber.join(joined))).toEqual({ answers: [{ id: 'deploy', selected: ['Wait'] }] })
+      expect(request.signal?.aborted).toBe(true)
+      settled = true
+      expect(await act({ item: itemFor(held), verb: 'Answer', choiceId: '1' })).toMatchObject({ ok: false })
+    })
   })
 })

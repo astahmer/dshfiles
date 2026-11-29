@@ -309,7 +309,12 @@ export const copyRules: readonly CopyRule[] = [
       /^(?:Running|Completed|In progress|Finished|Succeeded|Inactive|Input needed|Needs attention)$/i.test(text.trim()) && /^[A-Z]/.test(text.trim()),
   },
   // DSH Connection's own message (`transport failure for /api/…: HTTP 500`) is a cause for Details, never copy.
-  { id: 'transport-failure', use: 'errorSentence from @dshfiles/plugin-ui/lib/error-copy; the raw text under Details', scope: 'any', test: text => /\btransport failure\b/i.test(text) },
+  {
+    id: 'transport-failure',
+    use: 'errorSentence from @dshfiles/plugin-ui/lib/error-copy; the raw text under Details',
+    scope: 'any',
+    test: text => /\btransport failure\b/i.test(text),
+  },
   // `${error.message} (${error.code})`: a code the user cannot act on. The code goes under Details.
   {
     id: 'code-echo',

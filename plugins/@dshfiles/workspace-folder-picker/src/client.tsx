@@ -114,8 +114,20 @@ const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPo
   // buttons, and each says whether it creates a project or adds a folder that already exists.
   const addActions: readonly PickerAddAction[] = tools.isSuccess
     ? [
-        { id: 'create', label: 'Create project…', icon: <FolderPlusIcon aria-hidden />, disabled: props.busy || !tools.data.jj, onSelect: () => openSubView('create', 'browse') },
-        { id: 'clone', label: 'Clone repository…', icon: <GitBranchIcon aria-hidden />, disabled: props.busy || !tools.data.git, onSelect: () => openSubView('clone', 'browse') },
+        {
+          id: 'create',
+          label: 'Create project…',
+          icon: <FolderPlusIcon aria-hidden />,
+          disabled: props.busy || !tools.data.jj,
+          onSelect: () => openSubView('create', 'browse'),
+        },
+        {
+          id: 'clone',
+          label: 'Clone repository…',
+          icon: <GitBranchIcon aria-hidden />,
+          disabled: props.busy || !tools.data.git,
+          onSelect: () => openSubView('clone', 'browse'),
+        },
       ]
     : []
   return (

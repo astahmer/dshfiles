@@ -119,7 +119,9 @@ describe('one control height (council round 5 A1)', () => {
       </Tabs>,
     )
     const root = view.getByRole('tablist')
-    expect(classes(root)).toEqual(expect.arrayContaining(['dshx:group-data-[orientation=horizontal]/tabs:h-(--dshx-control-h)', 'dshx:p-[3px]', 'dshx:rounded-lg']))
+    expect(classes(root)).toEqual(
+      expect.arrayContaining(['dshx:group-data-[orientation=horizontal]/tabs:h-(--dshx-control-h)', 'dshx:p-[3px]', 'dshx:rounded-lg']),
+    )
     expect(classes(view.getAllByRole('tab')[0])).toContain('dshx:h-full')
     cleanup()
     const line = render(

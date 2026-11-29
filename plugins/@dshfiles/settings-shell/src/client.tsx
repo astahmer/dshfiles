@@ -41,7 +41,16 @@ import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/cli
 import { DesktopUpdateBadge, DesktopUpdateSource, desktopUpdateBridge } from './native/desktop-update.js'
 import { SettingsDocumentStore } from './native/document-action.js'
 import { OpenConfigAction, type ConfigFileOpeners } from './open-config-action.js'
-import { CloseLabel, CurrentVersionRow, DeveloperToolsRow, GENERAL_HEADINGS, GeneralGroupHeading, GeneralSection, HeaderContent, TriggerContent } from './native/general-section.js'
+import {
+  CloseLabel,
+  CurrentVersionRow,
+  DeveloperToolsRow,
+  GENERAL_HEADINGS,
+  GeneralGroupHeading,
+  GeneralSection,
+  HeaderContent,
+  TriggerContent,
+} from './native/general-section.js'
 import { LanguageCoverageNote } from './native/language-note.js'
 import { HostReleasePrompt } from './native/host-release-prompt.js'
 import { SHELL_LOCALE_NAMESPACE, shellLocale, type ShellTranslate } from './native/locales.js'
@@ -591,7 +600,8 @@ export default defineClient({
       select: id => {
         const entry = SettingsGroups.entryFor(groups.getSnapshot(), id)
         if (entry?.opens !== undefined) return openPanel(entry.opens)
-        const ids = entry === undefined ? [id] : [entry.id, ...(entry.sectionId === undefined ? [] : [entry.sectionId]), ...entry.pages.map(page => page.pageId)]
+        const ids =
+          entry === undefined ? [id] : [entry.id, ...(entry.sectionId === undefined ? [] : [entry.sectionId]), ...entry.pages.map(page => page.pageId)]
         if (navigationSnapshot().searching && scrollToResults(ids)) return
         openSettings(id)
       },
@@ -645,16 +655,16 @@ export default defineClient({
       pluginPages: SettingsGroups.searchablePages(input.groups),
       renderPluginPage: (page: PluginSettingsPage, heading: PluginPageHeading) => (
         <ModelCatalogContext.Provider key={page.pageId} value={modelCatalogSource}>
-        <PluginSettingsPageView
-          entry={<PluginEntryCard namespace={page.ns} page={page.title} t={input.t} />}
-          form={formFor(page.ns)}
-          key={page.pageId}
-          heading={heading}
-          namedByNavigation
-          page={page}
-          t={input.t}
-          {...(input.field?.sectionId === page.pageId ? { focusPath: input.field.fieldPath } : {})}
-        />
+          <PluginSettingsPageView
+            entry={<PluginEntryCard namespace={page.ns} page={page.title} t={input.t} />}
+            form={formFor(page.ns)}
+            key={page.pageId}
+            heading={heading}
+            namedByNavigation
+            page={page}
+            t={input.t}
+            {...(input.field?.sectionId === page.pageId ? { focusPath: input.field.fieldPath } : {})}
+          />
         </ModelCatalogContext.Provider>
       ),
       renderMatches: (page: PluginSettingsPage, fields: readonly SettingField[], highlight: string) => (
@@ -915,15 +925,17 @@ export default defineClient({
           // One row per Settings entry, named by the entry and its group, never by the package behind it. A Pages row
           // opens another plugin's page, which has its own palette row.
           ...groups.getSnapshot().flatMap(({ group, entries }) =>
-            entries.filter(entry => entry.opens === undefined).map(entry =>
-              addPaletteAction({
-                id: `@dshfiles/settings-shell/section/${entry.id}`,
-                label: () => t('palette.section', { section: entry.label }),
-                aliases: ['settings', 'preferences', group.label, ...entry.keywords.split(' ')],
-                group: 'command',
-                run: () => openSettings(entry.id),
-              }),
-            ),
+            entries
+              .filter(entry => entry.opens === undefined)
+              .map(entry =>
+                addPaletteAction({
+                  id: `@dshfiles/settings-shell/section/${entry.id}`,
+                  label: () => t('palette.section', { section: entry.label }),
+                  aliases: ['settings', 'preferences', group.label, ...entry.keywords.split(' ')],
+                  group: 'command',
+                  run: () => openSettings(entry.id),
+                }),
+              ),
           ),
         ]
       }

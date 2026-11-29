@@ -9,8 +9,7 @@ const en = {
   tabBoards: 'Boards',
   firingSuffix: 'firing',
   showFiring: 'Show alerts',
-  alertsSubtitle:
-    'Rules check the stored spans every minute. A firing rule shows here, announces itself in-app, and can mark the threads behind it unread.',
+  alertsSubtitle: 'Rules check the stored spans every minute. A firing rule shows here, announces itself in-app, and can mark the threads behind it unread.',
   newRule: 'New rule',
   evaluateNow: 'Evaluate now',
   lastEvaluated: 'Last evaluated',

@@ -76,7 +76,11 @@ export const createWorkbenchTab = (registry: WorkbenchPanelRegistry) =>
     const closeButtonPosition = snapshot.closeButtonPosition ?? DEFAULT_CLOSE_BUTTON_POSITION
     // A page title never carries its plugin's name, including a native panel's own dockview title ("Plugin Manager: Plugins").
     const title =
-      definition?.newView === true ? 'New tab' : tab?.target.kind === 'thread' ? tab.title : withoutPluginPrefix(definition?.title ?? tab?.title ?? props.api.title ?? '')
+      definition?.newView === true
+        ? 'New tab'
+        : tab?.target.kind === 'thread'
+          ? tab.title
+          : withoutPluginPrefix(definition?.title ?? tab?.title ?? props.api.title ?? '')
     const project = tab?.kind === 'thread' && tab.workspaceId !== undefined ? snapshot.projectNames?.[tab.workspaceId] : undefined
     const projectChip = tab?.kind === 'thread' && tab.workspaceId !== undefined ? snapshot.projectChips?.[tab.workspaceId] : undefined
     const [renaming, setRenaming] = useState(false)
@@ -131,11 +135,33 @@ export const createWorkbenchTab = (registry: WorkbenchPanelRegistry) =>
             }}
           >
             {tab?.pinned && <PinIcon aria-label={channel.label?.('pinned') || 'Pinned'} size={12} />}
-            {tab?.kind === 'thread' ? <span className="dshx:flex dshx:size-4 dshx:flex-none dshx:items-center dshx:justify-center" data-tab-status-slot="">{tab.status === null ? (project === undefined ? <TabComposeGlyph activeClassName="dshx:in-[.dv-active-tab]:text-nav-tone" /> : <TabIdleGlyph />) : <TabStatusGlyph status={tab.status} label={channel.label?.(tab.status)} className="dshx:transition-opacity dshx:duration-(--dshx-duration-fade) dshx:starting:opacity-0" />}</span> : tab?.status && <TabStatusGlyph status={tab.status} label={channel.label?.(tab.status)} />}
+            {tab?.kind === 'thread' ? (
+              <span className="dshx:flex dshx:size-4 dshx:flex-none dshx:items-center dshx:justify-center" data-tab-status-slot="">
+                {tab.status === null ? (
+                  project === undefined ? (
+                    <TabComposeGlyph activeClassName="dshx:in-[.dv-active-tab]:text-nav-tone" />
+                  ) : (
+                    <TabIdleGlyph />
+                  )
+                ) : (
+                  <TabStatusGlyph
+                    status={tab.status}
+                    label={channel.label?.(tab.status)}
+                    className="dshx:transition-opacity dshx:duration-(--dshx-duration-fade) dshx:starting:opacity-0"
+                  />
+                )}
+              </span>
+            ) : (
+              tab?.status && <TabStatusGlyph status={tab.status} label={channel.label?.(tab.status)} />
+            )}
             {closeButtonPosition === 'left' ? closeButton : null}
             {tab?.kind === 'panel' && tab.destination !== undefined ? (
               // A page names its destination with the rail glyph; the tab on screen takes its nav tone (round five B4).
-              <TabDestinationGlyph destination={tab.destination} panelId={tab.panelId} activeClassName="dshx:in-[.dv-active-tab]:bg-nav-tile dshx:in-[.dv-active-tab]:text-nav-tone" />
+              <TabDestinationGlyph
+                destination={tab.destination}
+                panelId={tab.panelId}
+                activeClassName="dshx:in-[.dv-active-tab]:bg-nav-tile dshx:in-[.dv-active-tab]:text-nav-tone"
+              />
             ) : null}
             {project === undefined ? null : (
               // The tile names the project: the tab has no tooltip, and the title beside it is the thread's.

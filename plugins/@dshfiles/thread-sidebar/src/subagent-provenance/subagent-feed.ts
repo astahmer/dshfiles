@@ -124,7 +124,11 @@ export const SubagentFeedModel = {
    * failed-turn record (`useFailedTurns`, kept until a later turn ends without failing) and the native `subagentTiming`
    * projection's `lastTurnCompleted`. A running child has none.
    */
-  terminalOf(input: { readonly running: boolean; readonly failedTurn: boolean; readonly lastTurnCompleted: boolean | undefined }): SubagentTerminal | undefined {
+  terminalOf(input: {
+    readonly running: boolean
+    readonly failedTurn: boolean
+    readonly lastTurnCompleted: boolean | undefined
+  }): SubagentTerminal | undefined {
     if (input.running) return undefined
     if (input.failedTurn) return 'failed'
     if (input.lastTurnCompleted === undefined) return undefined

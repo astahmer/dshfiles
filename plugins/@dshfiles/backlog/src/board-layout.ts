@@ -11,8 +11,7 @@ import { boardStatuses } from './panel-preferences.js'
 export const BOARD_LAYOUT = {
   columns:
     'dshx:@max-pane-compact:snap-x dshx:@max-pane-compact:snap-mandatory dshx:@max-pane-compact:overflow-x-auto dshx:@max-pane-compact:overscroll-x-contain dshx:@max-pane-compact:pb-1',
-  column:
-    'dshx:@max-pane-compact:w-72 dshx:@max-pane-compact:flex-none dshx:@max-pane-compact:snap-start dshx:@max-pane-narrow:w-[88%]',
+  column: 'dshx:@max-pane-compact:w-72 dshx:@max-pane-compact:flex-none dshx:@max-pane-compact:snap-start dshx:@max-pane-narrow:w-[88%]',
   /** The label takes the row; the kit draws the check on its trailing edge, centred on the label line. */
   columnToggle: 'dshx:min-w-0 dshx:flex-1',
   /** 28 px arrows (44 px on a coarse pointer); a disabled arrow fades well below the live ones. */

@@ -137,7 +137,12 @@ export const errorSentence = (input: ErrorSentenceInput): ErrorCopy => {
       return { kind, sentence: asSentence(message), detail, retry: 'secondary' }
     case 'request': {
       const http = status === undefined ? '' : ` (HTTP ${status})`
-      return { kind, sentence: withKept(`${input.subject} did not load${http}. Retry; if it repeats, check the DSH terminal.`, input.kept), detail, retry: 'primary' }
+      return {
+        kind,
+        sentence: withKept(`${input.subject} did not load${http}. Retry; if it repeats, check the DSH terminal.`, input.kept),
+        detail,
+        retry: 'primary',
+      }
     }
   }
 }

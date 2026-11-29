@@ -374,9 +374,7 @@ const createGroupSettler = (settleMs: number = GROUP_SETTLE_MS, clock: () => num
 }
 
 /** The stopped finish a thread's attention record holds, unless the user marked it unread by hand. */
-const stoppedTurnOf = (
-  record: { readonly finishedReason: string | null; readonly manuallyUnread: boolean } | undefined,
-): ThreadStatusInput['stoppedTurn'] => {
+const stoppedTurnOf = (record: { readonly finishedReason: string | null; readonly manuallyUnread: boolean } | undefined): ThreadStatusInput['stoppedTurn'] => {
   if (record === undefined || record.manuallyUnread) return undefined
   return record.finishedReason === 'aborted' || record.finishedReason === 'blocked' ? record.finishedReason : undefined
 }

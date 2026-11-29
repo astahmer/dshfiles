@@ -22,7 +22,10 @@ beforeAll(async () => {
   const vite = createRequire(join(process.cwd(), 'package.json')).resolve('@tailwindcss/vite')
   // SAFETY: the module is the Tailwind v4 compiler the kit's Vite plugin loads; `compile` and `build` are its public API.
   const node = (await import(createRequire(vite).resolve('@tailwindcss/node'))) as { compile(css: string, options: CompileOptions): Promise<Compiler> }
-  const compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), { base: join(process.cwd(), 'src'), onDependency: () => undefined })
+  const compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), {
+    base: join(process.cwd(), 'src'),
+    onDependency: () => undefined,
+  })
   sheet = compiler.build(['dshx:place-seat'])
 })
 
@@ -57,7 +60,12 @@ const tile = (tone: Oklch, under: Oklch, alpha = 0.14): Oklch => {
 
 const NAV = ['threads', 'land', 'work', 'agents', 'observe', 'knowledge'] as const
 /** Settings' between-tones (settings-shell settings-icons.tsx `between`). */
-const BETWEEN = [[1, 7], [2, 4], [6, 5], [1, 5]] as const
+const BETWEEN = [
+  [1, 7],
+  [2, 4],
+  [6, 5],
+  [1, 5],
+] as const
 
 const tones = (scheme: Scheme): ReadonlyArray<readonly [string, Oklch]> => {
   const p = PaletteMath.palette({ ...WARM_STONE, scheme })
@@ -111,7 +119,12 @@ describe('selected-place tile (council round 9 A1)', () => {
 
   it.each(schemes)('draws every glyph at 3:1 and the ink label at AA on its tile over bg, panel, raised and the selected wash (%s)', scheme => {
     const p = PaletteMath.palette({ ...WARM_STONE, scheme })
-    const surfaces = [['bg', p.neutral[0]!], ['panel', p.neutral[1]!], ['raised', p.neutral[2]!], ['selected wash', p.selectedWash]] as const
+    const surfaces = [
+      ['bg', p.neutral[0]!],
+      ['panel', p.neutral[1]!],
+      ['raised', p.neutral[2]!],
+      ['selected wash', p.selectedWash],
+    ] as const
     for (const [name, tone] of tones(scheme))
       for (const [surface, under] of surfaces) {
         const seat = tile(tone, under)

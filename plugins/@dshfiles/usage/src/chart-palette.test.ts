@@ -9,7 +9,9 @@ describe('usage tooltips', () => {
   it('opens no tooltip faster than the kit default (400 ms)', () => {
     const fast = readdirSync(new URL('.', import.meta.url))
       .filter(name => name.endsWith('.tsx') && !name.includes('.test.'))
-      .filter(name => [...readFileSync(new URL(name, new URL('.', import.meta.url)), 'utf8').matchAll(/delayDuration=\{(\d+)\}/gu)].some(match => Number(match[1]) < 400))
+      .filter(name =>
+        [...readFileSync(new URL(name, new URL('.', import.meta.url)), 'utf8').matchAll(/delayDuration=\{(\d+)\}/gu)].some(match => Number(match[1]) < 400),
+      )
     expect(fast).toEqual([])
   })
 })

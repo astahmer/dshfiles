@@ -19,7 +19,9 @@ describe('phone Inbox cards: one meta grammar (council round 19 C1)', () => {
   })
 
   it('gives every card head the age: [mark] project · kind · age', () => {
-    expect(panel).toMatch(/<AttentionMeta\s[^>]*project=\{head\.project\}\s+kind=\{head\.kind\}\s+age=\{InboxView\.headAge\(item\.openedAt, props\.now, phone\)\}/u)
+    expect(panel).toMatch(
+      /<AttentionMeta\s[^>]*project=\{head\.project\}\s+kind=\{head\.kind\}\s+age=\{InboxView\.headAge\(item\.openedAt, props\.now, phone\)\}/u,
+    )
   })
 })
 

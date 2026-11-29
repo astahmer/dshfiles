@@ -516,7 +516,9 @@ const SectionButton = (props: {
 }): JSX.Element => {
   const descriptionId = useId()
   const opensInId = useId()
-  const describedBy = [props.description === undefined ? undefined : descriptionId, props.opensIn === undefined ? undefined : opensInId].filter(id => id !== undefined)
+  const describedBy = [props.description === undefined ? undefined : descriptionId, props.opensIn === undefined ? undefined : opensInId].filter(
+    id => id !== undefined,
+  )
   const [dropping, setDropping] = useState(false)
   const { drag, panelId } = props
   return (
@@ -619,7 +621,10 @@ const SectionButton = (props: {
           {props.description === undefined ? null : (
             // One line at most (round five T4): the row is a destination, the page itself says the rest.
             // A phone landing row wraps to two lines: one line only truncated at 390px.
-            <span id={descriptionId} className={cn('dshx:text-xs dshx:text-muted-foreground', props.phone === true ? 'dshx:line-clamp-2' : 'dshx:line-clamp-1')}>
+            <span
+              id={descriptionId}
+              className={cn('dshx:text-xs dshx:text-muted-foreground', props.phone === true ? 'dshx:line-clamp-2' : 'dshx:line-clamp-1')}
+            >
               {props.description}
             </span>
           )}
@@ -809,13 +814,7 @@ const SettingsColumnList = (props: {
         </div>
       )}
       {groups.map(group => (
-        <div
-          key={group.id}
-          role="group"
-          aria-label={group.label}
-          data-settings-group={group.id}
-          className={cn(SETTINGS_GROUP, 'dshx:first:mt-0')}
-        >
+        <div key={group.id} role="group" aria-label={group.label} data-settings-group={group.id} className={cn(SETTINGS_GROUP, 'dshx:first:mt-0')}>
           {group.named ? <h3 className={SETTINGS_GROUP_HEAD}>{group.label}</h3> : null}
           {group.rows.map(row => {
             const here = SettingsColumn.isCurrent(row, { state, activePanelId: props.activePanelId })
@@ -973,12 +972,12 @@ const FolderIndex = (props: {
             destinations={props.destinations}
           />
         ) : empty && folderUi === undefined ? (
-          missingPage === undefined ? <EmptyState>No page here yet. Plugins add their pages to this list.</EmptyState> : null
+          missingPage === undefined ? (
+            <EmptyState>No page here yet. Plugins add their pages to this list.</EmptyState>
+          ) : null
         ) : (
           <nav aria-label={`${folder.label} pages`} className="dshx:flex dshx:flex-col dshx:gap-0.5">
-            {settings === null ? null : (
-              <SectionButton panelId={SETTINGS_PANEL_ID} label="All settings" selected={settingsOnStage} onSelect={settings} />
-            )}
+            {settings === null ? null : <SectionButton panelId={SETTINGS_PANEL_ID} label="All settings" selected={settingsOnStage} onSelect={settings} />}
             {rows(mapped)}
             {folderUi === undefined || resolved === undefined || props.phone === true ? null : <AddPanelButton folder={resolved} ui={folderUi} />}
           </nav>
@@ -1095,7 +1094,9 @@ const ThreadsPane = (props: ListPaneProps): JSX.Element => {
             <SearchIcon className="dshx:size-3.5" aria-hidden="true" />
             {props.labels.searchThreads}
           </Button>
-          {phone ? <div ref={setScopeSlot} data-thread-list-scope="" className="dshx:flex dshx:max-w-[45%] dshx:min-w-0 dshx:shrink-0 dshx:empty:hidden" /> : null}
+          {phone ? (
+            <div ref={setScopeSlot} data-thread-list-scope="" className="dshx:flex dshx:max-w-[45%] dshx:min-w-0 dshx:shrink-0 dshx:empty:hidden" />
+          ) : null}
         </div>
       )}
       <div className="dshx:flex dshx:min-h-0 dshx:min-w-0 dshx:flex-1 dshx:overflow-hidden dshx:*:w-full dshx:*:min-w-0">{props.threadList}</div>
@@ -1806,7 +1807,14 @@ const PhoneNavigation = (
   const panelsOffered = stageBar.thread && togglePanels !== null
   useLayoutEffect(() => {
     if (!panelsOffered || threadMenu === undefined || menuReader === null) return
-    return threadMenu.registerTool({ id: 'thread-sidebar.thread-panels', readerId: menuReader, label: 'Thread panels', icon: <PanelBottomOpenIcon />, opens: true, open: () => togglePanelsLatest.current?.() })
+    return threadMenu.registerTool({
+      id: 'thread-sidebar.thread-panels',
+      readerId: menuReader,
+      label: 'Thread panels',
+      icon: <PanelBottomOpenIcon />,
+      opens: true,
+      open: () => togglePanelsLatest.current?.(),
+    })
   }, [panelsOffered, threadMenu, menuReader])
   // The thread panel from the right edge (opt-in); an open sheet is modal, so the swipe never closes it again.
   useEdgeSwipe({ side: 'right', enabled: inThread && props.edgeSwipePanels === true && togglePanels !== null, onSwipe: () => togglePanels?.() })
@@ -1863,7 +1871,10 @@ const PhoneNavigation = (
                 >
                   {leading}
                   <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{candidate.label}</span>
-                  <ChevronDownIcon className={cn('dshx:size-4 dshx:shrink-0 dshx:text-muted-foreground dshx:transition-transform', shown && 'dshx:rotate-180')} aria-hidden="true" />
+                  <ChevronDownIcon
+                    className={cn('dshx:size-4 dshx:shrink-0 dshx:text-muted-foreground dshx:transition-transform', shown && 'dshx:rotate-180')}
+                    aria-hidden="true"
+                  />
                 </button>
               )}
               {shown ? (
@@ -1943,9 +1954,7 @@ const PhoneNavigation = (
             <ChevronLeftIcon className="dshx:size-5" aria-hidden="true" />
           </button>
         )}
-        <h2 className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-heading">
-          {drawerView === 'more' ? 'More' : props.destination.label}
-        </h2>
+        <h2 className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-heading">{drawerView === 'more' ? 'More' : props.destination.label}</h2>
         {drawerView === 'threads' ? (
           <button type="button" data-phone-new="" aria-label="New thread" onClick={startThread} className={cn(drawerButtonClass, 'dshx:text-foreground')}>
             <PlusIcon className="dshx:size-5" strokeWidth={1.75} aria-hidden="true" />
@@ -2009,66 +2018,66 @@ const PhoneNavigation = (
         >
           {/* The side cells fill their column (no justify-self), so a Back wider than its column shrinks into it. */}
           <div data-phone-bar-leading="" className={centred ? 'dshx:flex dshx:min-w-0 dshx:items-center' : 'dshx:contents'}>
-          {pageBack === null ? null : (
-            <button
-              type="button"
-              data-phone-back=""
-              aria-label={`Back to ${pageBack.label}`}
-              onClick={backToPage}
-              className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
-            >
-              <ChevronLeftIcon className="dshx:size-5" aria-hidden="true" />
-            </button>
-          )}
-          {drawer && pageBack === null && parentBack !== null ? (
-            <button
-              type="button"
-              data-phone-back=""
-              data-phone-back-parent=""
-              aria-label={`Back to ${parentBack.title}`}
-              onClick={backToParent}
-              className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
-            >
-              <ChevronLeftIcon className="dshx:size-5" aria-hidden="true" />
-            </button>
-          ) : null}
-          {drawer ? (
-            <button
-              ref={sidebarButton}
-              type="button"
-              data-phone-sidebar=""
-              aria-label="Show threads"
-              aria-haspopup="dialog"
-              aria-expanded={listOpen}
-              aria-controls={drawerId}
-              onClick={openDrawer}
-              className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
-            >
-              <PanelLeftIcon className="dshx:size-5" aria-hidden="true" />
-            </button>
-          ) : bar.back === null ? null : (
-            <button
-              type="button"
-              data-phone-back=""
-              data-phone-back-parent={parentBack === null ? undefined : ''}
-              aria-label={`Back to ${parentBack?.title ?? bar.back.label}`}
-              onClick={parentBack === null ? back : backToParent}
-              className={cn(
-                'dshx:relative dshx:flex dshx:h-11 dshx:items-center dshx:gap-0.5 dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent',
-                // The chevron sits in the leading seat (council round 17 B2.2), centred where the Threads and Inbox bars
-                // centre their gauge. On a thread the chevron alone goes back, as in other chat apps; a page's Back names
-                // where it goes after it.
-                // The cap is the bar's width less 120px of title and the two 8px gaps; a percentage would not cap the
-                // column's min-content, a container width does.
-                bar.thread ? 'dshx:w-11 dshx:shrink-0 dshx:justify-center' : 'dshx:min-w-11 dshx:max-w-[calc(100cqw-8.5rem)] dshx:shrink dshx:pr-2 dshx:pl-3',
-              )}
-            >
-              <ChevronLeftIcon className="dshx:size-5 dshx:shrink-0" aria-hidden="true" />
-              <span className={cn('dshx:min-w-0 dshx:truncate', bar.thread && 'dshx:sr-only')}>{parentBack?.title ?? bar.back.label}</span>
-            </button>
-          )}
-          {/* The status gauge leads, in the seat the Inbox bar gives it (council round 6 B1); + stays trailing. */}
-          {showNew && !drawer && phoneStatus.status === 'active' ? <phoneStatus.value.Button /> : null}
+            {pageBack === null ? null : (
+              <button
+                type="button"
+                data-phone-back=""
+                aria-label={`Back to ${pageBack.label}`}
+                onClick={backToPage}
+                className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
+              >
+                <ChevronLeftIcon className="dshx:size-5" aria-hidden="true" />
+              </button>
+            )}
+            {drawer && pageBack === null && parentBack !== null ? (
+              <button
+                type="button"
+                data-phone-back=""
+                data-phone-back-parent=""
+                aria-label={`Back to ${parentBack.title}`}
+                onClick={backToParent}
+                className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
+              >
+                <ChevronLeftIcon className="dshx:size-5" aria-hidden="true" />
+              </button>
+            ) : null}
+            {drawer ? (
+              <button
+                ref={sidebarButton}
+                type="button"
+                data-phone-sidebar=""
+                aria-label="Show threads"
+                aria-haspopup="dialog"
+                aria-expanded={listOpen}
+                aria-controls={drawerId}
+                onClick={openDrawer}
+                className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
+              >
+                <PanelLeftIcon className="dshx:size-5" aria-hidden="true" />
+              </button>
+            ) : bar.back === null ? null : (
+              <button
+                type="button"
+                data-phone-back=""
+                data-phone-back-parent={parentBack === null ? undefined : ''}
+                aria-label={`Back to ${parentBack?.title ?? bar.back.label}`}
+                onClick={parentBack === null ? back : backToParent}
+                className={cn(
+                  'dshx:relative dshx:flex dshx:h-11 dshx:items-center dshx:gap-0.5 dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent',
+                  // The chevron sits in the leading seat (council round 17 B2.2), centred where the Threads and Inbox bars
+                  // centre their gauge. On a thread the chevron alone goes back, as in other chat apps; a page's Back names
+                  // where it goes after it.
+                  // The cap is the bar's width less 120px of title and the two 8px gaps; a percentage would not cap the
+                  // column's min-content, a container width does.
+                  bar.thread ? 'dshx:w-11 dshx:shrink-0 dshx:justify-center' : 'dshx:min-w-11 dshx:max-w-[calc(100cqw-8.5rem)] dshx:shrink dshx:pr-2 dshx:pl-3',
+                )}
+              >
+                <ChevronLeftIcon className="dshx:size-5 dshx:shrink-0" aria-hidden="true" />
+                <span className={cn('dshx:min-w-0 dshx:truncate', bar.thread && 'dshx:sr-only')}>{parentBack?.title ?? bar.back.label}</span>
+              </button>
+            )}
+            {/* The status gauge leads, in the seat the Inbox bar gives it (council round 6 B1); + stays trailing. */}
+            {showNew && !drawer && phoneStatus.status === 'active' ? <phoneStatus.value.Button /> : null}
           </div>
           {working ? (
             <h1
@@ -2081,14 +2090,20 @@ const PhoneNavigation = (
               </span>
             </h1>
           ) : meta !== undefined ? (
-            <div data-phone-title-block="" className={cn('dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:justify-center', !drawer && bar.back === null && 'dshx:pl-2.5')}>
+            <div
+              data-phone-title-block=""
+              className={cn('dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:justify-center', !drawer && bar.back === null && 'dshx:pl-2.5')}
+            >
               {/* 17/20 over 13/16: 36px of text centred in the 44px row, 4px clear above and below. */}
               <h1 data-phone-title="" className={cn(PHONE_TITLE_CLASS, 'dshx:leading-5')}>
                 {stageBar.title}
               </h1>
               {/* 13/16 in the secondary ink: the list row's line 2, its project mark and its status word. */}
               {meta.route === undefined ? (
-                <span data-phone-subtitle="" className="dshx:flex dshx:min-w-0 dshx:items-center dshx:text-sm/4 dshx:whitespace-nowrap dshx:text-muted-foreground">
+                <span
+                  data-phone-subtitle=""
+                  className="dshx:flex dshx:min-w-0 dshx:items-center dshx:text-sm/4 dshx:whitespace-nowrap dshx:text-muted-foreground"
+                >
                   <AttentionMeta
                     className="dshx:flex-initial dshx:text-sm/4"
                     project={meta.project}
@@ -2102,7 +2117,10 @@ const PhoneNavigation = (
               ) : (
                 // A subagent (round 21 D3): `[mark] model · state`, the kit's RouteModel where the project would be. The
                 // model's name truncates first; the state word stays whole.
-                <span data-phone-subtitle="" className="dshx:flex dshx:min-w-0 dshx:items-center dshx:text-sm/4 dshx:whitespace-nowrap dshx:text-muted-foreground">
+                <span
+                  data-phone-subtitle=""
+                  className="dshx:flex dshx:min-w-0 dshx:items-center dshx:text-sm/4 dshx:whitespace-nowrap dshx:text-muted-foreground"
+                >
                   <RouteModel provider={meta.route.provider} model={meta.route.model} className="dshx:text-sm/4" />
                   {/* No state word when the children count says it works: the count brings its own "·". */}
                   {meta.status === undefined ? null : (
@@ -2125,38 +2143,34 @@ const PhoneNavigation = (
           ) : (
             <h1
               data-phone-title=""
-              className={cn(
-                PHONE_TITLE_CLASS,
-                centred ? 'dshx:text-center' : 'dshx:flex-1',
-                !centred && !drawer && bar.back === null && 'dshx:pl-2.5',
-              )}
+              className={cn(PHONE_TITLE_CLASS, centred ? 'dshx:text-center' : 'dshx:flex-1', !centred && !drawer && bar.back === null && 'dshx:pl-2.5')}
             >
               {stageBar.title}
             </h1>
           )}
           <div className={centred ? 'dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-end' : 'dshx:contents'}>
-          {showNew && !drawer ? (
-            <button
-              type="button"
-              data-phone-new=""
-              aria-label="New thread"
-              onClick={startThread}
-              className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
-            >
-              <PlusIcon className="dshx:size-5" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          ) : null}
-          {panelsOffered && !panelsInMenu ? (
-            <button
-              type="button"
-              data-phone-panels=""
-              aria-label="Thread panels"
-              onClick={togglePanels}
-              className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
-            >
-              <PanelBottomOpenIcon className="dshx:size-5" aria-hidden="true" />
-            </button>
-          ) : null}
+            {showNew && !drawer ? (
+              <button
+                type="button"
+                data-phone-new=""
+                aria-label="New thread"
+                onClick={startThread}
+                className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
+              >
+                <PlusIcon className="dshx:size-5" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
+            {panelsOffered && !panelsInMenu ? (
+              <button
+                type="button"
+                data-phone-panels=""
+                aria-label="Thread panels"
+                onClick={togglePanels}
+                className="dshx:flex dshx:size-11 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-md dshx:text-muted-foreground dshx:outline-none dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring dshx:active:bg-accent"
+              >
+                <PanelBottomOpenIcon className="dshx:size-5" aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
         </div>
         {parentBack === null ? null : (

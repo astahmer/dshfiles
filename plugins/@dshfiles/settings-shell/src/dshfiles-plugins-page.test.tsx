@@ -358,4 +358,3 @@ describe('one plugin count, plain names (round ten R14)', () => {
     expect(container.querySelector('[data-plugins-count]')?.textContent).toBe('pluginsPage.countLine {"enabled":0,"total":0}')
   })
 })
-

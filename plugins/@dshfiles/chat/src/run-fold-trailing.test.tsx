@@ -3,7 +3,15 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ChatNodeStore } from './native/contract/snapshot.ts'
-import { RunFoldContext, RunFoldStore, RunFoldSummary, useRunFoldAbsorbed, useRunFoldHidden, useRunFoldPlacements, type RunFoldScope } from './native/chat/RunFold.tsx'
+import {
+  RunFoldContext,
+  RunFoldStore,
+  RunFoldSummary,
+  useRunFoldAbsorbed,
+  useRunFoldHidden,
+  useRunFoldPlacements,
+  type RunFoldScope,
+} from './native/chat/RunFold.tsx'
 import { RunFoldKinds } from './run-fold-kinds.ts'
 import type { RunFoldKind, RunFoldStatus } from './run-folds.ts'
 
@@ -23,12 +31,18 @@ const agentKind: RunFoldKind = {
 
 // SAFETY: the fold reads only `kind` and the root call's name, phase, error flag and content of a tool-call node.
 const toolNode = (key: string, isError: boolean) =>
-  ({ kind: 'tool-call', data: { root: { kind: 'result', callId: key, name: 'subagent', call: { name: 'subagent', argsRaw: '{}' }, isError, content: [] } } }) as never
+  ({
+    kind: 'tool-call',
+    data: { root: { kind: 'result', callId: key, name: 'subagent', call: { name: 'subagent', argsRaw: '{}' }, isError, content: [] } },
+  }) as never
 
 const store = (keys: readonly string[], failed: ReadonlySet<string>): ChatNodeStore => {
   const nodes = new Map(keys.map(key => [key, toolNode(key, failed.has(key))]))
   // SAFETY: the fold reads nodes and subscribes to them; nothing else of the store.
-  return { get: (key: string) => nodes.get(key), source: () => ({ getSnapshot: () => undefined, subscribe: () => () => undefined }) } as unknown as ChatNodeStore
+  return {
+    get: (key: string) => nodes.get(key),
+    source: () => ({ getSnapshot: () => undefined, subscribe: () => () => undefined }),
+  } as unknown as ChatNodeStore
 }
 
 // SAFETY: the summary only translates its own keys; the identity translator covers them.
@@ -80,7 +94,11 @@ const Flow = (props: { readonly nodeStore: ChatNodeStore; readonly inside: reado
   )
 }
 
-const summary = (): string => screen.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? '').join(' | ')
+const summary = (): string =>
+  screen
+    .getAllByRole('button')
+    .map(button => button.getAttribute('aria-label') ?? '')
+    .join(' | ')
 const rows = (): readonly string[] => screen.queryAllByTestId('row').map(row => row.textContent ?? '')
 
 let unfollow: () => void = () => undefined
@@ -99,7 +117,13 @@ describe('a run beside a failed call kept outside "Worked for" (round 21 D6)', (
 
   it('counts the failed call in the run it sits beside, with the run collapsed and open', () => {
     kinds()
-    for (const [key, value] of [['c2', 'stopped'], ['c5', 'stopped'], ['c6', 'done'], ['c7', 'failed']] as const) status.set(key, value)
+    for (const [key, value] of [
+      ['c2', 'stopped'],
+      ['c5', 'stopped'],
+      ['c6', 'done'],
+      ['c7', 'failed'],
+    ] as const)
+      status.set(key, value)
     render(<Flow nodeStore={store([...inside, 'c7'], new Set(['c7']))} inside={inside} trailing={['c7']} />)
     expect(summary()).toBe('7 subagents · 3 working · 1 failed · 2 stopped · 1 finished')
     // Collapsed: the summary and the failed call, which stays visible beside it.
@@ -131,7 +155,10 @@ describe('a run beside a failed call kept outside "Worked for" (round 21 D6)', (
     const Probe = (props: { readonly onRead: (seen: Seen) => void }) => {
       const absorbed = useRunFoldAbsorbed()
       const placements = useRunFoldPlacements(nodeStore, inside, ['c7'])
-      props.onRead({ inside: placements.map(placement => (placement === undefined ? undefined : { runKey: placement.runKey, size: placement.size })), absorbed })
+      props.onRead({
+        inside: placements.map(placement => (placement === undefined ? undefined : { runKey: placement.runKey, size: placement.size })),
+        absorbed,
+      })
       return null
     }
     render(

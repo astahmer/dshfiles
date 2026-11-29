@@ -26,7 +26,9 @@ const sheet = (() => {
 })()
 
 /** Every rule of the override sheet, comments removed: [selector list, body]. */
-const rules = [...sheet.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{}@]+)\{([^{}]*)\}/gu)].map(([, selector = '', body = '']) => [selector.trim(), body] as const)
+const rules = [...sheet.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{}@]+)\{([^{}]*)\}/gu)].map(
+  ([, selector = '', body = '']) => [selector.trim(), body] as const,
+)
 const ruleFor = (needle: string): string => {
   // A needle ending in ' {' must end the selector list.
   const exact = needle.endsWith(' {') ? needle.slice(0, -2) : undefined
@@ -44,7 +46,8 @@ const beats = (a: readonly number[], b: readonly number[]): boolean => a[1]! > b
 describe('core Plugins page (round five A7)', () => {
   it('still renders the hooks the override sheet keys on', () => {
     // Booleans, not toContain: a failure would print the whole Host bundle.
-    for (const hook of ['data-plugin-panel', 'data-plugin-body', 'data-plugin-group', 'data-plugin-package', '"data-tone"']) expect(page.includes(hook), hook).toBe(true)
+    for (const hook of ['data-plugin-panel', 'data-plugin-body', 'data-plugin-group', 'data-plugin-package', '"data-tone"'])
+      expect(page.includes(hook), hook).toBe(true)
     for (const name of ['page', 'pageBody', 'pageBar', 'pageHead', 'cardIcon', 'cardOpen', 'statusTag'])
       expect(new RegExp(`"${name}":\\s*\`[A-Za-z0-9]+_[A-Za-z0-9]+_${name}\``, 'u').test(page), name).toBe(true)
     expect(page.includes('--plugin-page-inset:clamp(24px, 4vw, 48px)'), 'page inset').toBe(true)
@@ -88,9 +91,11 @@ describe('core Plugins page (round five A7)', () => {
     // CSS cannot hash a string: suffix rules stand in for one, so a row keeps its tone when the list reorders, filters
     // or grows. The cascade is resolved here as a browser would: the last matching rule at equal specificity wins.
     expect(sheet).not.toMatch(/li:nth-child\(8n/u)
-    const toneRules = [...sheet.matchAll(/li\[data-plugin-package\$='([^']+)'\], section\[data-plugin-panel\] li\[data-plugin-item\$='\1'\] \{ --dshx-plugin-tone: var\(--dshx-identity-(\d)\); \}/gu)].map(
-      ([, suffix = '', tone = '']) => [suffix, Number(tone)] as const,
-    )
+    const toneRules = [
+      ...sheet.matchAll(
+        /li\[data-plugin-package\$='([^']+)'\], section\[data-plugin-panel\] li\[data-plugin-item\$='\1'\] \{ --dshx-plugin-tone: var\(--dshx-identity-(\d)\); \}/gu,
+      ),
+    ].map(([, suffix = '', tone = '']) => [suffix, Number(tone)] as const)
     const toneOf = (name: string): number | undefined => toneRules.filter(([suffix]) => name.endsWith(suffix)).at(-1)?.[1]
     for (const character of 'abcdefghijklmnopqrstuvwxyz0123456789') expect(toneOf(`-${character}`), character).toBeDefined()
     // The commonest endings never share a tone.
@@ -197,7 +202,7 @@ describe('core Plugins lane (council round 6, D7)', () => {
   // pane less the two 24px insets, so "pane >= 1280px" is "content >= 1232px".
   const wide = /@container dshx-plugin-pane \(width >= 1232px\)\s*\{([\s\S]*?)\n\}/u.exec(sheet.replace(/\/\*[\s\S]*?\*\//gu, ''))?.[1] ?? ''
 
-  it('makes the page body the pane container, named so the header bar\'s own container does not answer', () => {
+  it("makes the page body the pane container, named so the header bar's own container does not answer", () => {
     expect(ruleFor("[class*='_pageBody'] {")).toMatch(/container:\s*dshx-plugin-pane \/ inline-size;/u)
   })
 
@@ -209,7 +214,7 @@ describe('core Plugins lane (council round 6, D7)', () => {
 })
 
 describe('core Plugins page title and descriptions (council round 6, D4)', () => {
-  it('still renders the title hook at the module\'s 20/500', () => {
+  it("still renders the title hook at the module's 20/500", () => {
     expect(new RegExp('"pageTitle":\\s*`[A-Za-z0-9]+_[A-Za-z0-9]+_pageTitle`', 'u').test(page), 'pageTitle').toBe(true)
     expect(/_pageTitle\{margin:0;font-size:20px;font-weight:500;line-height:28px\}/u.test(page), 'module title').toBe(true)
   })
@@ -241,7 +246,9 @@ describe('core Plugins multi-line rows (council round 10, D4)', () => {
     const end = ruleFor("li[data-plugin-package] [class*='_cardHead']:has([class*='_cardDesc']:not(:empty)) > [class*='_cardEnd']")
     expect(end).toMatch(/align-self:\s*flex-start;/u)
     expect(end).toMatch(/height:\s*20px;/u)
-    expect(ruleFor("li[data-plugin-package] [class*='_cardHead']:has([class*='_cardDesc']:not(:empty)) > [class*='_cardIcon']")).toMatch(/align-self:\s*flex-start;/u)
+    expect(ruleFor("li[data-plugin-package] [class*='_cardHead']:has([class*='_cardDesc']:not(:empty)) > [class*='_cardIcon']")).toMatch(
+      /align-self:\s*flex-start;/u,
+    )
   })
 
   it('leaves settings item rows centred: their description slot can render an empty wrapper (HMR updates)', () => {
@@ -276,7 +283,9 @@ describe('core Plugins tiles are never solid (council round 11, D4)', () => {
     Object.fromEntries(
       rules
         .filter(([selector]) => selector.split(',').some(part => part.trim().endsWith(needle)))
-        .flatMap(([, body]) => [...body.matchAll(/(--dshx-plugin-(?:tone|glyph)):\s*([^;]+);/gu)].map(([, key = '', value = '']) => [key, value.trim()] as const)),
+        .flatMap(([, body]) =>
+          [...body.matchAll(/(--dshx-plugin-(?:tone|glyph)):\s*([^;]+);/gu)].map(([, key = '', value = '']) => [key, value.trim()] as const),
+        ),
     )
   const glyphNamed = (value: string | undefined, path: string): boolean => (value ?? '').startsWith('url("data:image/svg+xml,') && (value ?? '').includes(path)
 
@@ -287,7 +296,7 @@ describe('core Plugins tiles are never solid (council round 11, D4)', () => {
   })
 
   it('redraws inline artwork (built-in items, the default art) as an 18px outline glyph in the tile tone', () => {
-    const hide = rules.find(([selector]) => selector.includes(":has(> svg) > svg"))
+    const hide = rules.find(([selector]) => selector.includes(':has(> svg) > svg'))
     expect(hide?.[1]).toMatch(/display:\s*none;/u)
     const mark = rules.find(([selector]) => selector.includes(':has(> svg)::before'))?.[1] ?? ''
     expect(mark).toMatch(/flex:\s*0 0 18px;/u)
@@ -302,7 +311,7 @@ describe('core Plugins tiles are never solid (council round 11, D4)', () => {
   it('draws named built-ins with their Settings column glyph and group tone: Subagents rose, Web search copper', () => {
     const subagent = propsOf("li[data-plugin-item='subagent']")
     expect(subagent['--dshx-plugin-tone']).toBe('var(--dshx-identity-4)')
-    expect(glyphNamed(subagent['--dshx-plugin-glyph'], "M7 11v4a2 2 0 0 0 2 2h4"), 'workflow').toBe(true)
+    expect(glyphNamed(subagent['--dshx-plugin-glyph'], 'M7 11v4a2 2 0 0 0 2 2h4'), 'workflow').toBe(true)
     const web = propsOf("li[data-plugin-item='web-search']")
     expect(web['--dshx-plugin-tone']).toBe('var(--dshx-identity-3)')
     expect(glyphNamed(web['--dshx-plugin-glyph'], 'M12 2a14.5 14.5 0 0 0 0 20'), 'globe').toBe(true)
@@ -315,11 +324,14 @@ describe('core Plugins tiles are never solid (council round 11, D4)', () => {
   it('draws DSH packages whose artwork is a filled block as an outline glyph instead of a solid silhouette', () => {
     for (const [name, path] of [
       ['/dsh-experimental-auto-review', 'm9 12 2 2 4-4'],
-      ['/dsh-experimental-forge-bundle', "M13 6h3a2 2 0 0 1 2 2v7"],
+      ['/dsh-experimental-forge-bundle', 'M13 6h3a2 2 0 0 1 2 2v7'],
       ['/dsh-experimental-plugin-market-bundle', 'M10 22V7a1 1 0 0 0-1-1H4'],
     ] as const) {
       expect(glyphNamed(propsOf(`li[data-plugin-package$='${name}']`)['--dshx-plugin-glyph'], path), name).toBe(true)
-      const hidden = rules.find(([selector, body]) => selector.includes(`[data-plugin-package$='${name}']`) && selector.includes("[class*='_cardIcon'] > *") && /display:\s*none;/u.test(body))
+      const hidden = rules.find(
+        ([selector, body]) =>
+          selector.includes(`[data-plugin-package$='${name}']`) && selector.includes("[class*='_cardIcon'] > *") && /display:\s*none;/u.test(body),
+      )
       expect(hidden, `${name} hides its image`).toBeDefined()
       const drawn = rules.find(([selector]) => selector.includes(`[data-plugin-package$='${name}']`) && selector.includes("[class*='_cardIcon']::before"))
       expect(drawn, `${name} draws the glyph`).toBeDefined()

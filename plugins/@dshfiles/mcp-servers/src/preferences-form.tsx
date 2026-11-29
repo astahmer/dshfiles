@@ -44,7 +44,13 @@ const useDraft = (saved: string) => {
 }
 
 /** One preference in the Settings row grammar: its name and line on the left, the control on the right; stacked on a phone. */
-const Row = (props: { readonly id: string; readonly label: string; readonly hint: string; readonly error?: string | undefined; readonly children: ReactNode }) => (
+const Row = (props: {
+  readonly id: string
+  readonly label: string
+  readonly hint: string
+  readonly error?: string | undefined
+  readonly children: ReactNode
+}) => (
   <div className="dshx:flex dshx:min-w-0 dshx:items-start dshx:justify-between dshx:gap-6 dshx:py-3.5 dshx:settings-row dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:gap-2">
     <div className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:flex-col dshx:gap-1">
       <label className="dshx:settings-label" htmlFor={props.id}>

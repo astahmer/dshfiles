@@ -25,7 +25,11 @@ const clip = (text: string): string => {
  * approval itself is decided on its card, where the whole command shows. A plan review, or an approval with neither,
  * has no detail and the row says Needs you.
  */
-const subjectOf = (input: { readonly kind: string | undefined; readonly step: string | null | undefined; readonly reason?: string | undefined }): string | undefined => {
+const subjectOf = (input: {
+  readonly kind: string | undefined
+  readonly step: string | null | undefined
+  readonly reason?: string | undefined
+}): string | undefined => {
   if (input.kind !== 'approval') return undefined
   const step = input.step ?? ''
   if (step.startsWith(RUNNING_PREFIX) && step !== NAMELESS_STEP) return clip(step.slice(RUNNING_PREFIX.length))

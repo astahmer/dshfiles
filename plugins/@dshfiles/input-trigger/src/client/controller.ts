@@ -247,7 +247,11 @@ export class InputTriggerController {
   toggleTrigger(hit: TriggerHit, options: { readonly exclude?: readonly string[] } = {}): void {
     if (this.disposed) return
     const exclude = new Set(options.exclude ?? [])
-    this.launch(hit.trigger, hit, this.deps.roster.sources(hit.trigger).filter(item => !exclude.has(item.name)))
+    this.launch(
+      hit.trigger,
+      hit,
+      this.deps.roster.sources(hit.trigger).filter(item => !exclude.has(item.name)),
+    )
   }
 
   private launch(launcher: string, hit: TriggerHit, roster: readonly InputTriggerSource[]): void {

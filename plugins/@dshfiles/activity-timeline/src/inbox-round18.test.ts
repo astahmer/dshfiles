@@ -26,7 +26,7 @@ describe('one phone card action pattern (council round 18 C1)', () => {
     expect(InboxView.footsVerbs({ ...card, coarse: false, verbs: 3 })).toBe(false)
   })
 
-  it('keeps a question\'s answers in its body, and several verbs under their evidence', () => {
+  it("keeps a question's answers in its body, and several verbs under their evidence", () => {
     expect(InboxView.footsVerbs({ ...card, answers: true })).toBe(true)
     expect(InboxView.footsVerbs({ ...card, verbs: 2 })).toBe(true)
   })
@@ -49,7 +49,7 @@ describe('one phone card action pattern (council round 18 C1)', () => {
 })
 
 describe('phone card trims (council round 18 C2)', () => {
-  it('puts the card ⋯ seat on the card\'s inner edge: its glyph on x 349 at 390pt, the thread list\'s axis', () => {
+  it("puts the card ⋯ seat on the card's inner edge: its glyph on x 349 at 390pt, the thread list's axis", () => {
     expect(InboxView.CARD_HEAD).toContain('dshx:@max-pane-narrow:[&>div:first-child]:pr-0')
     expect(InboxView.CARD_HEAD).not.toContain('[&>div:first-child]:pr-2')
   })
@@ -59,7 +59,7 @@ describe('phone card trims (council round 18 C2)', () => {
     expect(InboxView.RECOMMENDED).not.toContain('ml-1.5')
   })
 
-  it('starts the pencil and the recommended label on the bordered answers\' label edge (1px edge + 16px)', () => {
+  it("starts the pencil and the recommended label on the bordered answers' label edge (1px edge + 16px)", () => {
     expect(InboxView.BORDERLESS_EDGE).toBe('dshx:pointer-coarse:pl-[17px]!')
     expect(InboxView.WRITE_OWN).toContain(InboxView.BORDERLESS_EDGE)
     // Merged after the chip's 16px inset, so it is the one leading inset left.

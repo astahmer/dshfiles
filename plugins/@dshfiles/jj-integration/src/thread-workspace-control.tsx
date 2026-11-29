@@ -134,7 +134,10 @@ export const ThreadWorkspaceControl = (props: ThreadWorkspaceControlProps): JSX.
         return read({ path: cwd ?? '' })
       })
       // A land or queue change this read reveals (another view, `/rebase`, a queued land) refreshes every inventory view.
-      if (previous?.thread?.integrationQueuedAt !== current.thread?.integrationQueuedAt || WorkspaceControlModel.repositoryMoved(previous?.thread, current.thread))
+      if (
+        previous?.thread?.integrationQueuedAt !== current.thread?.integrationQueuedAt ||
+        WorkspaceControlModel.repositoryMoved(previous?.thread, current.thread)
+      )
         announceRepositoryChange()
       return current
     },
@@ -161,7 +164,14 @@ export const ThreadWorkspaceControl = (props: ThreadWorkspaceControlProps): JSX.
       await queryClient.invalidateQueries({ queryKey: threadQueryKeys.threadAt(input.path) })
       await queryClient.invalidateQueries({ queryKey: revisionGraphQueryKey(input.path) })
       if (result?.status === 'landed')
-        setLandedMark(mark => WorkspaceControlModel.landedMark(mark, { sessionId: String(props.sessionId), rebasedAt: mark.seenRebasedAt ?? undefined, unlanded: 0, landedHere: true }))
+        setLandedMark(mark =>
+          WorkspaceControlModel.landedMark(mark, {
+            sessionId: String(props.sessionId),
+            rebasedAt: mark.seenRebasedAt ?? undefined,
+            unlanded: 0,
+            landedHere: true,
+          }),
+        )
       // Round three item 27: a clean land confirms in the header ("✓ Landed"); only a warning or a stop gets a toast.
       const report = result === undefined || result === null ? undefined : landResultToast(props.t, result)
       if (report !== undefined) toast.show({ text: report, success: false })
@@ -405,7 +415,8 @@ export const ThreadWorkspaceControl = (props: ThreadWorkspaceControlProps): JSX.
           aria-label={props.t('landThreadLabel')}
           // The phone bar is 44px tall: the 32px button takes the rest of the bar's height as its touch target.
           className={cn(
-            seat === 'phone-bar' && 'dshx-root dshx:relative dshx:ml-1.5 dshx:after:absolute dshx:after:-inset-y-1.5 dshx:after:inset-x-0 dshx:after:content-[""]',
+            seat === 'phone-bar' &&
+              'dshx-root dshx:relative dshx:ml-1.5 dshx:after:absolute dshx:after:-inset-y-1.5 dshx:after:inset-x-0 dshx:after:content-[""]',
           )}
           data-workspace-land={seat === 'phone-bar' ? 'phone' : ''}
           disabled={rebasesPending}

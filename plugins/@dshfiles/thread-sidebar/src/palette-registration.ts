@@ -32,7 +32,9 @@ const iconKey = (icon: ReactNode): string => {
   if (icon === undefined || icon === null || typeof icon === 'boolean') return ''
   if (!isValidElement(icon)) return typeof icon === 'string' || typeof icon === 'number' ? String(icon) : 'node'
   const props = typeof icon.props === 'object' && icon.props !== null ? Object.entries(icon.props) : []
-  const plain = props.filter(([, value]) => value === null || ['string', 'number', 'boolean'].includes(typeof value)).sort(([left], [right]) => left.localeCompare(right))
+  const plain = props
+    .filter(([, value]) => value === null || ['string', 'number', 'boolean'].includes(typeof value))
+    .sort(([left], [right]) => left.localeCompare(right))
   return `${typeKey(icon.type)}${JSON.stringify(plain)}`
 }
 

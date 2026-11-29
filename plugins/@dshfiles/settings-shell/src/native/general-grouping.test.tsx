@@ -86,14 +86,14 @@ describe('Settings › General groups its transcript rows (council round 6 B5)',
     expect(column).toContain('dshx:[&_[class$=_title]:has(+[class$=_cubeRow])]:settings-label!')
   })
 
-  it('draws the chosen theme card as the kit selected card on the card surface: core\'s platform fill is dropped (council round 8 B4, A2)', async () => {
+  it("draws the chosen theme card as the kit selected card on the card surface: core's platform fill is dropped (council round 8 B4, A2)", async () => {
     await act(async () => root.render(<GeneralSection renderSlot={() => null} />))
     const column = container.querySelector<HTMLElement>('[data-settings-theme-swatches]')?.className ?? ''
     expect(column).toContain('dshx:[&_[class*=_themeCube][aria-pressed=true]]:selected-card!')
     expect(column).toContain('dshx:[&_[class*=_themeCube][aria-pressed=true]]:bg-transparent!')
   })
 
-  it('caps every row\'s helper copy at 60ch', async () => {
+  it("caps every row's helper copy at 60ch", async () => {
     await act(async () => root.render(<GeneralSection renderSlot={() => null} />))
     const column = container.querySelector<HTMLElement>('[data-settings-theme-swatches]')
     expect(column?.className).toContain('dshx:[&_[class*=_desc]]:max-w-[60ch]!')

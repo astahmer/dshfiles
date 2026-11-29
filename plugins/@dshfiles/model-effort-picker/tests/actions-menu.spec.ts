@@ -7,7 +7,9 @@ describe('the fallback Actions menu names its route (council picker round 7, W1)
   it('titles the phone sheet with the route and names the menu by it', () => {
     expect(source).toContain('aria-labelledby={`${listId}-actions-${String(index)}`}')
     expect(source).toContain('{`Fallback ${String(index + 1)} · ${row.model} · ${row.tag}`}')
-    expect(source).toMatch(/dshx:hidden dshx:px-3 dshx:pt-0 dshx:pb-2 dshx:text-sm dshx:font-medium dshx:text-muted-foreground dshx:pointer-coarse:block dshx:pointer-coarse:pl-2 dshx:pointer-coarse:text-xs/u)
+    expect(source).toMatch(
+      /dshx:hidden dshx:px-3 dshx:pt-0 dshx:pb-2 dshx:text-sm dshx:font-medium dshx:text-muted-foreground dshx:pointer-coarse:block dshx:pointer-coarse:pl-2 dshx:pointer-coarse:text-xs/u,
+    )
   })
 
   it('marks the open trigger and its route, borders the dark menu on the strong step, and rings the keyboard item', () => {

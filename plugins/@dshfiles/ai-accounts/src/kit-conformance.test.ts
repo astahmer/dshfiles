@@ -23,7 +23,8 @@ describe('ai-accounts on the kit as it is (round ten kit follow-ups)', () => {
   })
 
   it('sizes the quota data pages with the kit wide frame, not private caps', () => {
-    for (const file of ['quota-forecast-panel.tsx', 'usage-history-panel.tsx', 'quota-continuations.tsx']) expect(source(file)).not.toMatch(/max-w-\[1[56]00px\]/u)
+    for (const file of ['quota-forecast-panel.tsx', 'usage-history-panel.tsx', 'quota-continuations.tsx'])
+      expect(source(file)).not.toMatch(/max-w-\[1[56]00px\]/u)
     expect(source('quota-forecast-panel.tsx')).toContain('width="wide"')
     expect(source('usage-history-panel.tsx')).toContain('width="wide"')
   })

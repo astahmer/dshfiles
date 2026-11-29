@@ -81,7 +81,7 @@ describe('ThreadGroupHeader', () => {
     expect(project.container.querySelector<HTMLElement>('[data-group-chevron]')?.className).not.toContain('-mr-3')
   })
 
-  it('draws the row expand chevron\'s 16px glyph, ending on the time column\'s edge when it ends the row (council round 19 B3)', () => {
+  it("draws the row expand chevron's 16px glyph, ending on the time column's edge when it ends the row (council round 19 B3)", () => {
     const header = mount({ status: 'working' })
     const seat = header.container.querySelector<HTMLElement>('[data-group-chevron]')
     const glyph = seat?.querySelector('svg')
@@ -262,13 +262,22 @@ describe('the Custom grouping uses the standard heads and rows (council round 34
     expect(document.querySelector('[data-thread-group-head]')?.className).toContain('dshx:text-muted-foreground')
   })
 
-  it('passes the Custom sections\' drag and keyboard reorder to its fold button', () => {
+  it("passes the Custom sections' drag and keyboard reorder to its fold button", () => {
     const onPointerDown = vi.fn()
     const onKeyDown = vi.fn()
     render(
       <>
         <span id="hint">Drag to reorder</span>
-        <ThreadGroupHeader label="Active" count={2} pill collapsed={false} className="" onToggle={vi.fn()} t={t} toggleProps={{ onPointerDown, onKeyDown, 'aria-describedby': 'hint', className: 'dshx:opacity-70' }} />
+        <ThreadGroupHeader
+          label="Active"
+          count={2}
+          pill
+          collapsed={false}
+          className=""
+          onToggle={vi.fn()}
+          t={t}
+          toggleProps={{ onPointerDown, onKeyDown, 'aria-describedby': 'hint', className: 'dshx:opacity-70' }}
+        />
       </>,
     )
     const head = screen.getByRole('button', { name: /Active/u })
@@ -288,7 +297,13 @@ describe('the Custom grouping uses the standard heads and rows (council round 34
     expect(custom).not.toContain("title={props.tSidebar('threadSidebarSectionReorderHint')}")
     expect(custom).not.toContain('<GripVerticalIcon')
     expect(custom).not.toContain('dshx:h-px dshx:flex-1 dshx:bg-border')
-    for (const key of ['threadSidebarInterrupted', 'threadSidebarNeedsResume', 'threadSidebarApprovalNeeded', 'threadSidebarInputNeeded', 'threadSidebarTurnFinished']) {
+    for (const key of [
+      'threadSidebarInterrupted',
+      'threadSidebarNeedsResume',
+      'threadSidebarApprovalNeeded',
+      'threadSidebarInputNeeded',
+      'threadSidebarTurnFinished',
+    ]) {
       const at = client.indexOf(`aria-label={props.tSidebar('${key}')}>`)
       expect(at, key).toBeGreaterThan(-1)
       const head = client.slice(at, at + 500)

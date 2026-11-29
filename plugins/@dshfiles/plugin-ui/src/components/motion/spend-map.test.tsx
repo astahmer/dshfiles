@@ -301,8 +301,7 @@ describe('SpendMap › an entry with a mark (council round 15, D1)', () => {
         onLeafChange={() => undefined}
       />,
     )
-  const seatOf = (markup: string, id: string): string =>
-    new RegExp(`data-node-anchor="leaf:model:${id}"[^>]*><span([^>]*)>`, 'u').exec(markup)?.[1] ?? ''
+  const seatOf = (markup: string, id: string): string => new RegExp(`data-node-anchor="leaf:model:${id}"[^>]*><span([^>]*)>`, 'u').exec(markup)?.[1] ?? ''
 
   it('draws the bare 16 px mark the table draws: no tile, no border, no series tint', () => {
     const seat = seatOf(html(marked), 'luna')

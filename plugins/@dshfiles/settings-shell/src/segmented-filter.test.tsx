@@ -46,7 +46,17 @@ describe('segmented filter (DESIGN.md: one segmented control)', () => {
     const root = createRoot(container)
     act(() =>
       root.render(
-        <SegmentedFilter fill label="Source" onChange={() => {}} optionAttribute="data-origin-option" options={[{ id: 'all', label: 'All' }, { id: 'dsh', label: 'DSH' }]} value="all" />,
+        <SegmentedFilter
+          fill
+          label="Source"
+          onChange={() => {}}
+          optionAttribute="data-origin-option"
+          options={[
+            { id: 'all', label: 'All' },
+            { id: 'dsh', label: 'DSH' },
+          ]}
+          value="all"
+        />,
       ),
     )
     expect(container.querySelector('[role="group"]')?.className).toContain('dshx:w-full')

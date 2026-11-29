@@ -9,7 +9,11 @@ const destinationTitles = (contributed: readonly DestinationSection[]): readonly
   [...KNOWN_SECTIONS, ...contributed].map(section => {
     const destination = DESTINATIONS.find(candidate => candidate.id === section.destination)?.label ?? section.destination
     // A destination and its page share one name (DESIGN.md): "Inbox", never "Inbox › Inbox" (round ten).
-    return { panelId: section.panelId, title: section.label, discoveryTitle: destination === section.label ? section.label : `${destination} › ${section.label}` }
+    return {
+      panelId: section.panelId,
+      title: section.label,
+      discoveryTitle: destination === section.label ? section.label : `${destination} › ${section.label}`,
+    }
   })
 
 /** One main panel's tab title from its navigation label: a destination section label, else the label without its prefix. */

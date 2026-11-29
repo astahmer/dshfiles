@@ -203,9 +203,7 @@ export const ManagerView = ({ t }: { readonly t: McpServersTranslate }): JSX.Ele
               </div>
             ) : (
               // The empty list's next step is the page's own verb (round ten: it dead-ended).
-              <EmptyState
-                action={{ label: t('addServer'), icon: <PlusIcon aria-hidden />, onSelect: () => openEditor(McpServerFormModel.blankServerForm()) }}
-              >
+              <EmptyState action={{ label: t('addServer'), icon: <PlusIcon aria-hidden />, onSelect: () => openEditor(McpServerFormModel.blankServerForm()) }}>
                 {t('empty')}
               </EmptyState>
             )}
@@ -300,7 +298,6 @@ interface ServerItemProps {
   readonly onSignIn: () => void
   readonly onSignOut: () => void
 }
-
 
 const ServerItem = ({ t, server, ...props }: ServerItemProps): JSX.Element => {
   const processText = McpServerStatusModel.localProcessText({ server, t })

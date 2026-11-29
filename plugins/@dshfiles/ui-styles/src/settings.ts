@@ -41,32 +41,18 @@ export const appearanceSettings = defineSettings({
     ])
       .default('sans')
       .description('Font for reply prose in threads. Serif uses a font already on your device; code and tables keep their fonts.'),
-    readingBlur: Schema.natural()
-      .min(0)
-      .max(24)
-      .default(0)
-      .description(
-        'Blur under the thread column while a backdrop scene shows, in px (0–24).',
-      ),
+    readingBlur: Schema.natural().min(0).max(24).default(0).description('Blur under the thread column while a backdrop scene shows, in px (0–24).'),
     readingTint: Schema.natural()
       .min(0)
       .max(100)
       .default(0)
-      .description(
-        'Extra tint of the theme background under the thread column while a backdrop shows, in percent (0–100).',
-      ),
+      .description('Extra tint of the theme background under the thread column while a backdrop shows, in percent (0–100).'),
     sceneFrameRate: Schema.natural()
       .min(SCENE_FRAME_RATE.min)
       .max(SCENE_FRAME_RATE.max)
       .default(SCENE_FRAME_RATE.default)
-      .description(
-        `Most frames per second for an animated backdrop, from ${SCENE_FRAME_RATE.min} to ${SCENE_FRAME_RATE.max} (0 shows a still picture).`,
-      ),
-    customTheme: Schema.string()
-      .default('')
-      .description(
-        'Id of a saved theme to use instead of the preset (ask the agent to make one).',
-      ),
+      .description(`Most frames per second for an animated backdrop, from ${SCENE_FRAME_RATE.min} to ${SCENE_FRAME_RATE.max} (0 shows a still picture).`),
+    customTheme: Schema.string().default('').description('Id of a saved theme to use instead of the preset (ask the agent to make one).'),
     customThemes: Schema.array(Schema.any())
       .default([])
       .hidden()

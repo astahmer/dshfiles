@@ -256,8 +256,20 @@ export const HeroWorkspacePicker = (
     ...(pickerCapabilities.data?.nativePicker === true
       ? [{ id: 'add-folder', label: 'Add project…', icon: <FolderOpenIcon aria-hidden />, onSelect: pickExistingFolder }]
       : []),
-    { id: 'create', label: 'Create project…', icon: <FolderPlusIcon aria-hidden />, disabled: projectTools.data?.jj !== true, onSelect: () => setAddDialog('create') },
-    { id: 'clone', label: 'Clone repository…', icon: <GitBranchIcon aria-hidden />, disabled: projectTools.data?.git !== true, onSelect: () => setAddDialog('clone') },
+    {
+      id: 'create',
+      label: 'Create project…',
+      icon: <FolderPlusIcon aria-hidden />,
+      disabled: projectTools.data?.jj !== true,
+      onSelect: () => setAddDialog('create'),
+    },
+    {
+      id: 'clone',
+      label: 'Clone repository…',
+      icon: <GitBranchIcon aria-hidden />,
+      disabled: projectTools.data?.git !== true,
+      onSelect: () => setAddDialog('clone'),
+    },
   ]
 
   return (

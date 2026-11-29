@@ -46,9 +46,7 @@ const themePreview = (scheme: 'light' | 'dark' | 'system'): string => {
   const light = PaletteMath.standaloneColours('light')
   const dark = PaletteMath.standaloneColours('dark')
   const body =
-    scheme === 'system'
-      ? `${previewParts(light)}<g clip-path="url(#half)">${previewParts(dark)}</g>`
-      : previewParts(scheme === 'light' ? light : dark)
+    scheme === 'system' ? `${previewParts(light)}<g clip-path="url(#half)">${previewParts(dark)}</g>` : previewParts(scheme === 'light' ? light : dark)
   // One mid-grey edge on every preview, so a near-white or near-black window shows on a light and on a dark card alike.
   const svg = [
     '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="42" viewBox="0 0 96 56" preserveAspectRatio="none">',
@@ -209,10 +207,7 @@ export const DeveloperToolsRow = (props: {
     setFailed(refused)
   }
   return (
-    <div
-      className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-6 dshx:py-4 dshx:settings-row"
-      data-settings-entry="developer-tools"
-    >
+    <div className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-6 dshx:py-4 dshx:settings-row" data-settings-entry="developer-tools">
       <div>
         <div className="dshx:settings-label">{props.t('developerTools.title')}</div>
         <div className="dshx:mt-1 dshx:max-w-[60ch] dshx:settings-description">{props.t('developerTools.description')}</div>

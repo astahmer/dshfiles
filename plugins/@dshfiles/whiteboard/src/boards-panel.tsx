@@ -254,79 +254,78 @@ export function BoardsPanel(props: {
         primaryAction={{ id: 'new-board', label: 'New board', icon: <PlusIcon />, disabled: project === null, onSelect: () => setCreating(true) }}
         meta={
           props.projects.length > 1 ? (
-          <Select {...(project === null ? {} : { value: project })} onValueChange={props.onProjectChange}>
-            <SelectTrigger aria-label="Project" size="sm" className="dshx:max-w-56">
-              <SelectValue placeholder="Choose a project" />
-            </SelectTrigger>
-            <SelectContent>
-              {props.projects.map(choice => (
-                <SelectItem key={choice.path} value={choice.path}>
-                  {choice.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select {...(project === null ? {} : { value: project })} onValueChange={props.onProjectChange}>
+              <SelectTrigger aria-label="Project" size="sm" className="dshx:max-w-56">
+                <SelectValue placeholder="Choose a project" />
+              </SelectTrigger>
+              <SelectContent>
+                {props.projects.map(choice => (
+                  <SelectItem key={choice.path} value={choice.path}>
+                    {choice.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : undefined
         }
       >
+        {notice === null ? null : (
+          <Alert>
+            <AlertDescription className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-2">
+              <span className="dshx:min-w-0">{notice}</span>
+              <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>
+                Dismiss
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
-      {notice === null ? null : (
-        <Alert>
-          <AlertDescription className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-2">
-            <span className="dshx:min-w-0">{notice}</span>
-            <Button variant="ghost" size="sm" onClick={() => setNotice(null)}>
-              Dismiss
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
+        <BoardsBody
+          hasProject={project !== null}
+          list={list}
+          boards={live}
+          onOpen={props.onOpen}
+          onRename={(board, title) => rename.mutate({ board, title })}
+          onDelete={setDeleting}
+        />
 
-      <BoardsBody
-        hasProject={project !== null}
-        list={list}
-        boards={live}
-        onOpen={props.onOpen}
-        onRename={(board, title) => rename.mutate({ board, title })}
-        onDelete={setDeleting}
-      />
+        {deleted.length === 0 ? null : (
+          <section aria-label="Recently deleted" className="dshx:flex dshx:flex-col dshx:gap-2">
+            <h2 className="dshx:text-sm dshx:font-medium dshx:text-muted-foreground">Recently deleted</h2>
+            <ul className="dshx:flex dshx:flex-col dshx:gap-1">
+              {deleted.map(board => (
+                <li key={board.id} className="dshx:flex dshx:items-center dshx:gap-2 dshx:rounded-md dshx:px-3 dshx:py-1.5 dshx:text-sm">
+                  <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-muted-foreground">{board.title}</span>
+                  <Button variant="outline" size="sm" className="dshx:shrink" disabled={restore.isPending} onClick={() => restore.mutate(board)}>
+                    <RotateCcwIcon /> Restore
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {deleted.length === 0 ? null : (
-        <section aria-label="Recently deleted" className="dshx:flex dshx:flex-col dshx:gap-2">
-          <h2 className="dshx:text-sm dshx:font-medium dshx:text-muted-foreground">Recently deleted</h2>
-          <ul className="dshx:flex dshx:flex-col dshx:gap-1">
-            {deleted.map(board => (
-              <li key={board.id} className="dshx:flex dshx:items-center dshx:gap-2 dshx:rounded-md dshx:px-3 dshx:py-1.5 dshx:text-sm">
-                <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-muted-foreground">{board.title}</span>
-                <Button variant="outline" size="sm" className="dshx:shrink" disabled={restore.isPending} onClick={() => restore.mutate(board)}>
-                  <RotateCcwIcon /> Restore
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <NewBoardDialog open={creating} busy={create.isPending} onOpenChange={setCreating} onCreate={title => create.mutate(title)} />
-      <AlertDialog open={deleting !== null} onOpenChange={open => (open ? undefined : setDeleting(null))}>
-        <AlertDialogContent className="dshx-root">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{deleting?.title}”?</AlertDialogTitle>
-            <AlertDialogDescription>The board moves to Recently deleted with its drawing intact; you can restore it from there.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={event => {
-                event.preventDefault()
-                if (deleting !== null) remove.mutate(deleting)
-              }}
-            >
-              Delete board
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <NewBoardDialog open={creating} busy={create.isPending} onOpenChange={setCreating} onCreate={title => create.mutate(title)} />
+        <AlertDialog open={deleting !== null} onOpenChange={open => (open ? undefined : setDeleting(null))}>
+          <AlertDialogContent className="dshx-root">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete “{deleting?.title}”?</AlertDialogTitle>
+              <AlertDialogDescription>The board moves to Recently deleted with its drawing intact; you can restore it from there.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={event => {
+                  event.preventDefault()
+                  if (deleting !== null) remove.mutate(deleting)
+                }}
+              >
+                Delete board
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </Page>
     </main>
   )

@@ -301,6 +301,12 @@ export const mcpServersApi = defineApi({
       input: Schema.Struct({ id: McpSchema.id(80), origin: McpSchema.absoluteUrl('Use an absolute origin URL.').check(Schema.isMaxLength(2048)) }),
       output: Schema.Struct({ authorizationUrl: McpSchema.absoluteUrl('Use an absolute authorization URL.') }),
     }),
+    oauthAccess: McpContract.method({
+      input: Schema.Struct({ id: McpSchema.id(80) }),
+      output: Schema.Struct({ url: Schema.String, accessToken: Schema.String, expiresAt: Schema.NullOr(Schema.Number) }),
+      description:
+        'A current access token for one signed-in OAuth server, for another DSH Host plugin calling the same server (MCP events subscriptions). Host plugins only; never a tool, never sent to a browser.',
+    }),
     signOut: McpContract.method({
       input: Schema.Struct({ id: McpSchema.id(80) }),
       output: snapshotSchema,

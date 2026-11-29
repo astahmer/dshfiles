@@ -312,10 +312,7 @@ describe('Resources UI', () => {
     hosts.push(host)
     const absent = createHostApiClient(host.ctx, resourcePacksApi, '@dshfiles/resource-packs-ui-test')
     const view = provider(<ResourcesPanel api={absent} openConversation={() => null} />)
-    expect(await screen.findByRole('alert')).toHaveProperty(
-      'textContent',
-      'Resources did not load. Restart DSH, then reopen this page.',
-    )
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Resources did not load. Restart DSH, then reopen this page.')
     const cache = view.queryClient.getQueryCache()
     const catalogQuery = cache.find({ queryKey: ['resource-packs', 'catalog'] })
     expect(catalogQuery?.getObserversCount()).toBe(1)

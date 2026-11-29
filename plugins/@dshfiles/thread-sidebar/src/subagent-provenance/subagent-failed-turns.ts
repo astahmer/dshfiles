@@ -29,7 +29,12 @@ export const SubagentFailedTurns = {
     const key = apiResource({ client, method: 'failedTurns', input: undefined, options: READ })
     const binding = { client, key }
     bound = binding
-    const unsubscribe = subscribeApiEvent(client, 'changed', { onEvent: () => void resourceStore().ensure(key, { force: true }).catch(() => undefined) })
+    const unsubscribe = subscribeApiEvent(client, 'changed', {
+      onEvent: () =>
+        void resourceStore()
+          .ensure(key, { force: true })
+          .catch(() => undefined),
+    })
     return () => {
       unsubscribe()
       if (bound === binding) bound = undefined

@@ -15,8 +15,19 @@ const row = (top: number, left: number): HTMLElement => {
 
 describe('StripOverhang (council round 3 B1: one chrome)', () => {
   it('picks the tab row at the top-left corner: the topmost row, then its leftmost', () => {
-    expect(StripOverhang.topStart([{ top: 0, left: 600 }, { top: 0, left: 56 }, { top: 400, left: 56 }])).toBe(1)
-    expect(StripOverhang.topStart([{ top: 300, left: 56 }, { top: 0.5, left: 700 }])).toBe(1)
+    expect(
+      StripOverhang.topStart([
+        { top: 0, left: 600 },
+        { top: 0, left: 56 },
+        { top: 400, left: 56 },
+      ]),
+    ).toBe(1)
+    expect(
+      StripOverhang.topStart([
+        { top: 300, left: 56 },
+        { top: 0.5, left: 700 },
+      ]),
+    ).toBe(1)
     expect(StripOverhang.topStart([])).toBe(-1)
   })
 

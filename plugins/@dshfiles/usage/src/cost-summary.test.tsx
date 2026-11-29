@@ -93,7 +93,11 @@ describe('Usage › Cost numbers', () => {
   })
   it('shows a change against the previous period beside its value, not as a sub-line', () => {
     const compared = renderToStaticMarkup(
-      <CostSummary days={7} pricingNote="" summary={summary({ previous: { cost: 0.01, requests: 1, tokens: 100, averageDurationMs: null, cacheSavings: 0, turns: 0 } })} />,
+      <CostSummary
+        days={7}
+        pricingNote=""
+        summary={summary({ previous: { cost: 0.01, requests: 1, tokens: 100, averageDurationMs: null, cacheSavings: 0, turns: 0 } })}
+      />,
     )
     const values = [...compared.matchAll(/<span class="([^"]*)" data-kpi-line="true">(.*?)<\/span><\/span><\/div>/gu)]
     expect(values).toHaveLength(3)

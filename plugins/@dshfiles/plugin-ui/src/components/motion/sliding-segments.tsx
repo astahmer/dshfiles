@@ -86,11 +86,7 @@ export function SlidingSegments<V extends string>({ options, value, onValueChang
       }}
       {...props}
     >
-      <span
-        ref={pillRef}
-        aria-hidden
-        className="dshx:pointer-events-none dshx:absolute dshx:inset-y-0.75 dshx:left-0 dshx:border dshx:segment-thumb"
-      />
+      <span ref={pillRef} aria-hidden className="dshx:pointer-events-none dshx:absolute dshx:inset-y-0.75 dshx:left-0 dshx:border dshx:segment-thumb" />
       {options.map(option => {
         const checked = option.value === value
         return (

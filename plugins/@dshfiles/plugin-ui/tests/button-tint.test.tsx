@@ -25,7 +25,15 @@ const composite = (under: Oklch, over: Oklch, alpha: number): Oklch => {
       .match(/../g)!
       .map(pair => Number.parseInt(pair, 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + o[i]! * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + o[i]! * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 /** CSS `color-mix(in oklab, a, b t)`. */
@@ -40,7 +48,9 @@ const mixOklab = (a: Oklch, b: Oklch, t: number): Oklch => {
 
 /** The ink share a `--dshx-<name>-foreground` token mixes into its status colour. */
 const inkShare = (name: string, status: string): number => {
-  const pattern = new RegExp(`--dshx-${name}-foreground: color-mix\\(in oklab, var\\(--dsw-alias-state-${status}-primary\\) (\\d+)%, var\\(--dsw-alias-label-primary\\)\\);`)
+  const pattern = new RegExp(
+    `--dshx-${name}-foreground: color-mix\\(in oklab, var\\(--dsw-alias-state-${status}-primary\\) (\\d+)%, var\\(--dsw-alias-label-primary\\)\\);`,
+  )
   return 1 - Number(roles.match(pattern)?.[1] ?? 100) / 100
 }
 
@@ -66,7 +76,10 @@ describe('Button tint variants (round five K3)', () => {
       expect.arrayContaining(['dshx:bg-status-failed/12', 'dshx:text-danger-tint-foreground']),
     )
     for (const variant of ['attention', 'danger-tint'] as const) {
-      expect(classes(variant).filter(name => /^dshx:(?:dark:)?border(?:$|-)/.test(name)), variant).toEqual([])
+      expect(
+        classes(variant).filter(name => /^dshx:(?:dark:)?border(?:$|-)/.test(name)),
+        variant,
+      ).toEqual([])
       expect(classes(variant).join(' '), variant).not.toMatch(/bg-primary|bg-destructive-solid/)
     }
   })
@@ -95,13 +108,17 @@ describe('Button tint variants (round five K3)', () => {
       expect(alphas, pair.variant).toHaveLength(3)
       for (const alpha of alphas)
         for (const [surface, step] of Object.entries(surfaces))
-          expect(PaletteMath.contrastRatio(text, composite(p.neutral[step]!, pair.fg, alpha)), `${pair.variant} at ${alpha} over ${surface}`).toBeGreaterThanOrEqual(4.5)
+          expect(
+            PaletteMath.contrastRatio(text, composite(p.neutral[step]!, pair.fg, alpha)),
+            `${pair.variant} at ${alpha} over ${surface}`,
+          ).toBeGreaterThanOrEqual(4.5)
     }
   })
 })
 
 describe('Button tint variants on a head band (council round 12 A2)', () => {
-  const bandClasses = (variant: 'attention' | 'danger-tint', band?: boolean): readonly string[] => cn(buttonVariants({ variant, size: 'sm', band })).split(/\s+/)
+  const bandClasses = (variant: 'attention' | 'danger-tint', band?: boolean): readonly string[] =>
+    cn(buttonVariants({ variant, size: 'sm', band })).split(/\s+/)
   const bandAlphas = (variant: 'attention' | 'danger-tint', status: string): readonly number[] =>
     bandClasses(variant, true).flatMap(name => {
       const match = name.match(new RegExp(`^dshx:(?:hover:|active:)?bg-status-${status}/(\\d+)$`))
@@ -110,7 +127,9 @@ describe('Button tint variants on a head band (council round 12 A2)', () => {
   /** The ink share a `--dshx-<name>-band-foreground` token mixes into its status colour, per scheme. */
   const bandInkShare = (name: string, status: string, scheme: Scheme): number => {
     const block = scheme === 'dark' ? roles.slice(roles.indexOf('body[data-ds-dark-theme] {')) : roles.slice(0, roles.indexOf('body[data-ds-dark-theme] {'))
-    const pattern = new RegExp(`--dshx-${name}-band-foreground: color-mix\\(in oklab, var\\(--dsw-alias-state-${status}-primary\\) (\\d+)%, var\\(--dsw-alias-label-primary\\)\\);`)
+    const pattern = new RegExp(
+      `--dshx-${name}-band-foreground: color-mix\\(in oklab, var\\(--dsw-alias-state-${status}-primary\\) (\\d+)%, var\\(--dsw-alias-label-primary\\)\\);`,
+    )
     return 1 - Number(block.match(pattern)?.[1] ?? 100) / 100
   }
 
@@ -135,7 +154,10 @@ describe('Button tint variants on a head band (council round 12 A2)', () => {
       expect(bandAlphas(variant, status), variant).toEqual([0.2, 0.26, 0.32])
       expect(bandClasses(variant, true), variant).toContain(fg)
       // tailwind-merge keeps one fill per state: no 12/18/24 left beside the band tints.
-      expect(bandClasses(variant, true).filter(name => /bg-status-[a-z-]+\/(?:12|18|24)$/.test(name)), variant).toEqual([])
+      expect(
+        bandClasses(variant, true).filter(name => /bg-status-[a-z-]+\/(?:12|18|24)$/.test(name)),
+        variant,
+      ).toEqual([])
     }
     // Off the band nothing changes.
     expect(screen.getByRole('button', { name: 'Review' }).className).toContain('dshx:bg-status-needs-you/20')
@@ -152,14 +174,25 @@ describe('Button tint variants on a head band (council round 12 A2)', () => {
             .split(/\s+/)
             .filter(name => /^dshx:(?:has-\[>svg\]:)?(?:h|px|py|size|gap)-/.test(name))
         expect(box(true), `${variant} ${size}`).toEqual(box(false))
-        expect(box(true), `${variant} ${size}`).toEqual(cn(buttonVariants({ variant: 'attention', size, band: true })).split(/\s+/).filter(name => /^dshx:(?:has-\[>svg\]:)?(?:h|px|py|size|gap)-/.test(name)))
+        expect(box(true), `${variant} ${size}`).toEqual(
+          cn(buttonVariants({ variant: 'attention', size, band: true }))
+            .split(/\s+/)
+            .filter(name => /^dshx:(?:has-\[>svg\]:)?(?:h|px|py|size|gap)-/.test(name)),
+        )
       }
   })
 
   it.each(schemes)('holds AA text at rest, on hover and pressed over its head band and the plain surfaces (%s)', scheme => {
     const p = PaletteMath.palette({ ...WARM_STONE, scheme })
     const pairs = [
-      { variant: 'attention', status: 'business', name: 'attention', fg: p.accent.fg, css: 'needs-you', bands: { band: p.needsYouBandWash, row: p.needsYouWash } },
+      {
+        variant: 'attention',
+        status: 'business',
+        name: 'attention',
+        fg: p.accent.fg,
+        css: 'needs-you',
+        bands: { band: p.needsYouBandWash, row: p.needsYouWash },
+      },
       { variant: 'danger-tint', status: 'error', name: 'danger', fg: p.danger.fg, css: 'failed', bands: { band: p.failedWash } },
     ] as const
     for (const pair of pairs) {
@@ -195,10 +228,18 @@ describe('Button text variants (council round 8 A1)', () => {
       ['danger-text', 'failed', 'dshx:text-danger-tint-foreground'],
     ] as const) {
       const names = textClasses(variant)
-      expect(names, variant).toEqual(expect.arrayContaining(['dshx:bg-transparent', fg, `dshx:hover:bg-status-${status}/12`, `dshx:active:bg-status-${status}/18`]))
+      expect(names, variant).toEqual(
+        expect.arrayContaining(['dshx:bg-transparent', fg, `dshx:hover:bg-status-${status}/12`, `dshx:active:bg-status-${status}/18`]),
+      )
       // No fill at rest and no border: the row's wash is the one layer of colour.
-      expect(names.filter(name => /^dshx:(?:dark:)?bg-status-/.test(name)), variant).toEqual([])
-      expect(names.filter(name => /^dshx:(?:dark:)?border(?:$|-)/.test(name)), variant).toEqual([])
+      expect(
+        names.filter(name => /^dshx:(?:dark:)?bg-status-/.test(name)),
+        variant,
+      ).toEqual([])
+      expect(
+        names.filter(name => /^dshx:(?:dark:)?border(?:$|-)/.test(name)),
+        variant,
+      ).toEqual([])
     }
   })
 

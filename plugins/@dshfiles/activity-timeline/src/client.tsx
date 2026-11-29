@@ -23,7 +23,6 @@ const PANEL_ID = 'activity-timeline'
 /** Temporary left-nav placement until the Phase 3 rail (docs/ade-ux §4.2). */
 const INBOX_PANEL_ID = 'attention-inbox'
 
-
 export default defineClient({
   name: '@dshfiles/activity-timeline',
   locales: [activityTimelineLocale, inboxLocale],

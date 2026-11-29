@@ -25,7 +25,11 @@ describe('land filters', () => {
   const none = { attention: 0, ready: 0, blocked: 0, conflicts: 0, integrating: 0, completed: 0, all: 0 }
 
   it('hides every filter that counts nothing, keeping Needs you and All', () => {
-    expect(LandStatusModel.visibleFilters({ filters, counts: { ...none, all: 3, completed: 3 }, selected: 'attention' })).toEqual(['attention', 'completed', 'all'])
+    expect(LandStatusModel.visibleFilters({ filters, counts: { ...none, all: 3, completed: 3 }, selected: 'attention' })).toEqual([
+      'attention',
+      'completed',
+      'all',
+    ])
     expect(LandStatusModel.visibleFilters({ filters, counts: none, selected: 'attention' })).toEqual(['attention', 'all'])
   })
 

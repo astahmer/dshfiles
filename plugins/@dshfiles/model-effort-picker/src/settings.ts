@@ -6,14 +6,10 @@ export const modelEffortPickerSettings = defineSettings({
   schema: Schema.object({
     accountSwap: Schema.boolean()
       .default(false)
-      .description(
-        'Show a button beside the model picker that moves the thread to the next account with the same model.',
-      ),
+      .description('Show a button beside the model picker that moves the thread to the next account with the same model.'),
     accountSwapRoutes: Schema.array(Schema.string())
       .default([])
-      .description(
-        'Routes the swap button rotates through, in catalog order (empty: every route with the model).',
-      ),
+      .description('Routes the swap button rotates through, in catalog order (empty: every route with the model).'),
   }),
   applies: 'live',
 })

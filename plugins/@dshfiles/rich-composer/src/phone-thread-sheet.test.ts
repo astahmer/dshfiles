@@ -16,13 +16,16 @@ const rule = (sheet: string, selector: string): string =>
     .join('\n')
 
 const declaration = (body: string, property: string): string | undefined =>
-  [...body.matchAll(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+);`, 'g'))].at(-1)?.[1]?.replace(/\s*!important$/u, '').trim()
+  [...body.matchAll(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+);`, 'g'))]
+    .at(-1)?.[1]
+    ?.replace(/\s*!important$/u, '')
+    .trim()
 
 // Council round 35 P2 (Opus, Fable): the phone thread ⋯ sheet read as a grey panel beside the row menu's sheet, with bare
 // labels. It is the kit sheet's surface now, named by its thread, with rows like the row menu's: 44px, a 20px icon in the
 // ink, a tertiary detail and a chevron on a row that opens something.
 describe('the phone thread ⋯ sheet (council round 35 P2)', () => {
-  it('takes the kit sheet\'s own surface, edge and scrim, so it and the row menu\'s sheet match exactly', () => {
+  it("takes the kit sheet's own surface, edge and scrim, so it and the row menu's sheet match exactly", () => {
     const kitSheet = [...kit.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
       match => (match[1] ?? '').includes("[data-slot='context-menu-content']") && /background: var\(--dsw-alias-bg-layer-2\) !important/u.test(match[2] ?? ''),
     )?.[2]
@@ -39,7 +42,7 @@ describe('the phone thread ⋯ sheet (council round 35 P2)', () => {
     expect(css).toMatch(/:global\(body:has\(\[data-slot='dropdown-menu-content'\][^)]*\)\) \.phoneScrim \{\s*background: transparent;/u)
   })
 
-  it('heads the sheet with the thread title at 14px semibold, at most two lines (the row menu\'s B9 title)', () => {
+  it("heads the sheet with the thread title at 14px semibold, at most two lines (the row menu's B9 title)", () => {
     const title = rule(css, '.phoneSheetTitle')
     expect(declaration(title, 'font-size')).toBe('14px')
     expect(declaration(title, 'font-weight')).toBe('600')
@@ -67,7 +70,7 @@ describe('the phone thread ⋯ sheet (council round 35 P2)', () => {
   })
 
   it('lays the thread\'s place out as a row like the tools: "In the project" with its icon, a chevron at the end', () => {
-    const place = rule(css, ".phoneSheetRows :global([data-workspace-place])")
+    const place = rule(css, '.phoneSheetRows :global([data-workspace-place])')
     expect(declaration(place, 'width')).toBe('100%')
     // The chip's own 240px cap would stop the row short of the sheet's edge.
     expect(declaration(place, 'max-width')).toBe('none')
@@ -75,8 +78,8 @@ describe('the phone thread ⋯ sheet (council round 35 P2)', () => {
     expect(declaration(place, 'justify-content')).toBe('flex-start')
     expect(declaration(place, 'background')).toBe('transparent')
     expect(declaration(place, 'border')).toBe('0')
-    expect(declaration(rule(css, ".phoneSheetRows :global([data-workspace-place]) > :global(svg:first-child)"), 'width')).toBe('20px')
-    const chevron = rule(css, ".phoneSheetRows :global([data-workspace-place]) > :global(svg:last-child)")
+    expect(declaration(rule(css, '.phoneSheetRows :global([data-workspace-place]) > :global(svg:first-child)'), 'width')).toBe('20px')
+    const chevron = rule(css, '.phoneSheetRows :global([data-workspace-place]) > :global(svg:last-child)')
     expect(declaration(chevron, 'margin-left')).toBe('auto')
     expect(declaration(chevron, 'rotate')).toBe('-90deg')
   })

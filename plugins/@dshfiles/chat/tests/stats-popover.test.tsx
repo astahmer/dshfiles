@@ -47,7 +47,7 @@ describe('thread statistics popover (round ten)', () => {
     expect(dialog.textContent).toContain(en['stats.dialog.toolTime'])
   })
 
-  it('does not repeat the pill\'s counts in its heading', () => {
+  it("does not repeat the pill's counts in its heading", () => {
     render(<ActivityPill {...pill(toolOnly)} />)
     fireEvent.click(screen.getByRole('button', { name: '1 turn · 2 steps' }))
     expect(screen.getByRole('dialog').textContent).not.toContain('1 turn')

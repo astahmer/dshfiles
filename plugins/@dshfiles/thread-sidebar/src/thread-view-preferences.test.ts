@@ -486,7 +486,7 @@ describe('resetting the Filter panel (round 28, item 8)', () => {
     expect(ThreadViewPreferencesModel.currentThreadViewFilters(reset)).toEqual({ groupBy: 'date', statusFilters: [], sourceFilter: 'all' })
   })
 
-  it("leaves no draft when the list already groups as All threads does", () => {
+  it('leaves no draft when the list already groups as All threads does', () => {
     const onWorking = ThreadViewPreferencesModel.selectThreadView(DEFAULT_THREAD_VIEW_SETTINGS, WORKING_VIEW_ID)
     const reset = ThreadViewPreferencesModel.resetThreadViewFilters(ThreadViewPreferencesModel.editThreadViewFilters(onWorking, { groupBy: 'state' })).settings
     expect(reset.draft).toBeUndefined()

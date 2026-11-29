@@ -228,7 +228,9 @@ describe('the status sub-groups (round 28, item 4)', () => {
       Array.from(status.querySelectorAll('[aria-hidden="true"]')).filter(element => element.closest('[data-chip-seat], [data-thread-status-more]') === null),
     ).toEqual([])
     expect(within(element(groups[2])).getByRole('button', { name: 'threadSidebarSettled' })).toBeTruthy()
-    const chips = within(status).getAllByRole('button').filter(chip => !chip.hasAttribute('data-thread-status-more'))
+    const chips = within(status)
+      .getAllByRole('button')
+      .filter(chip => !chip.hasAttribute('data-thread-status-more'))
     expect(chips.every(chip => chip.closest('[role="group"]') !== null)).toBe(true)
   })
 })
@@ -236,9 +238,22 @@ describe('the status sub-groups (round 28, item 4)', () => {
 /** `over` (with its alpha) on an opaque `under`, composited in gamma sRGB as a browser paints it. */
 const paint = (under: Oklch, over: Oklch): Oklch => {
   const alpha = over.alpha ?? 1
-  const channels = (color: Oklch): readonly number[] => (PaletteMath.toHex({ ...color, alpha: 1 }).slice(1, 7).match(/../g) ?? []).map(pair => Number.parseInt(pair, 16))
+  const channels = (color: Oklch): readonly number[] =>
+    (
+      PaletteMath.toHex({ ...color, alpha: 1 })
+        .slice(1, 7)
+        .match(/../g) ?? []
+    ).map(pair => Number.parseInt(pair, 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 // Council round 27, item 6: a selected chip reads at a glance, in both schemes and on the phone sheet.
@@ -247,7 +262,12 @@ describe('the selected state (round 28, item 6)', () => {
     render(<ListFilterPanel {...panel({ status: { selected: ['working'], onChange: vi.fn() } })} />)
     const on = screen.getByRole('button', { name: 'threadSidebarWorking', pressed: true })
     const off = screen.getByRole('button', { name: 'threadSidebarUnread', pressed: false })
-    for (const token of ['dshx:data-[state=on]:bg-(--dshx-segment-thumb)', 'dshx:data-[state=on]:border-(--dshx-segment-edge)', 'dshx:data-[state=on]:font-selected', 'dshx:data-[state=on]:text-foreground'])
+    for (const token of [
+      'dshx:data-[state=on]:bg-(--dshx-segment-thumb)',
+      'dshx:data-[state=on]:border-(--dshx-segment-edge)',
+      'dshx:data-[state=on]:font-selected',
+      'dshx:data-[state=on]:text-foreground',
+    ])
       expect(on.className).toContain(token)
     // Not the selected wash, which sat one step off the light phone sheet and darker than its neighbours in dark.
     expect(on.className).not.toContain('bg-selected-wash')
@@ -407,7 +427,9 @@ describe('initial focus (round 28, item 14)', () => {
     const presets = base.presets
     if (presets === undefined) throw new Error('The fixture has presets.')
     const edited = render(<ListFilterPanel {...base} presets={{ ...presets, activeId: 'working', edited: true }} />)
-    expect(filterPanelInitialFocus(edited.container)).toBe(screen.getByRole('radio', { name: 'Working, threadSidebarPresetThreads_other, threadSidebarPresetEditedShort' }))
+    expect(filterPanelInitialFocus(edited.container)).toBe(
+      screen.getByRole('radio', { name: 'Working, threadSidebarPresetThreads_other, threadSidebarPresetEditedShort' }),
+    )
     edited.unmount()
     // Without presets, the first status chip.
     const plain = render(<ListFilterPanel {...panel({ presets: undefined })} />)
@@ -454,10 +476,7 @@ describe('edges (round 28, item 16)', () => {
     if (presets === undefined) throw new Error('The fixture has presets.')
     render(<ListFilterPanel {...base} presets={{ ...presets, activeId: 'working', edited: true }} />)
     // Save and Discard are icon buttons in the edited row since round 29 (item 6).
-    const quiet = [
-      screen.getByRole('button', { name: 'threadSidebarFilterMoreStatuses' }),
-      screen.getByRole('button', { name: 'Thread list settings' }),
-    ]
+    const quiet = [screen.getByRole('button', { name: 'threadSidebarFilterMoreStatuses' }), screen.getByRole('button', { name: 'Thread list settings' })]
     for (const row of quiet) {
       expect(row.className, row.textContent ?? '').toContain('dshx:gap-2')
       expect(row.className, row.textContent ?? '').toContain('dshx:[&_svg]:size-4')
@@ -478,7 +497,7 @@ describe('edges (round 28, item 16)', () => {
 // neighbour. Measured on iPhone WebKit: chips and segments already held 44 × 44; the 24px buttons in a heading row (the
 // presets' ⋯, Status' Clear) lost 8px of theirs to the row under them. Their rows are 44px on a coarse pointer.
 describe('hit areas (round 28, item 12)', () => {
-  it("gives a heading row that holds a 24px button a 44px row on a coarse pointer, so its hit area stays in the row", () => {
+  it('gives a heading row that holds a 24px button a 44px row on a coarse pointer, so its hit area stays in the row', () => {
     render(<ListFilterPanel {...panel({ status: { selected: ['working'], onChange: vi.fn() } })} />)
     const presetsHeading = screen.getByRole('heading', { name: 'threadSidebarPresets' }).parentElement
     expect(presetsHeading?.className).toContain('dshx:pointer-coarse:h-11')
@@ -564,7 +583,7 @@ describe('the More statuses disclosure, placed (round 29, item 3)', () => {
 
 // Council round 28, item 4: the bare check means "on" only; Done at rest draws the row menu's circle-check.
 describe('the Done chip at rest (round 29, item 4)', () => {
-  it("draws the circle-check in the secondary ink at rest, and the bare check only while it is on", () => {
+  it('draws the circle-check in the secondary ink at rest, and the bare check only while it is on', () => {
     const { unmount } = render(<ListFilterPanel {...panel()} />)
     fireEvent.click(screen.getByRole('button', { name: 'threadSidebarFilterMoreStatuses' }))
     const seat = screen.getByRole('button', { name: 'threadSidebarSettled' }).querySelector('[data-chip-seat]')
@@ -658,7 +677,9 @@ describe('the panel scrolls under its header (round 29, item 7)', () => {
     expect(header.className).toContain('dshx:top-0')
     // The phone sheet's grabber padding now sits outside the scroller, so the header needs no offset there.
     expect(header.className).not.toContain('dshx:phone:-top-5')
-    expect(filterControl).toMatch(/className="dshx-root dshx:flex [^"]*dshx:w-80 dshx:max-w-\[calc\(100vw-1rem\)\] dshx:flex-col dshx:overflow-hidden dshx:p-0/u)
+    expect(filterControl).toMatch(
+      /className="dshx-root dshx:flex [^"]*dshx:w-80 dshx:max-w-\[calc\(100vw-1rem\)\] dshx:flex-col dshx:overflow-hidden dshx:p-0/u,
+    )
   })
 })
 
@@ -696,7 +717,11 @@ describe('one Group by label (round 29, item 11)', () => {
   it('heads the grouping section "Group by" alone, and names Reset\'s scope in its description', () => {
     render(<ListFilterPanel {...panel()} />)
     const section = screen.getByRole('region', { name: 'threadSidebarGroupBy' })
-    expect(within(section).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['threadSidebarGroupBy'])
+    expect(
+      within(section)
+        .getAllByRole('heading')
+        .map(heading => heading.textContent),
+    ).toEqual(['threadSidebarGroupBy'])
     expect(screen.queryByText('threadSidebarFilterDisplay')).toBeNull()
     expect(within(section).getByRole('radiogroup', { name: 'threadSidebarGroupBy' })).toBeTruthy()
     const reset = screen.getByRole('button', { name: 'threadSidebarFilterResetLabel' })
@@ -737,7 +762,7 @@ describe('the built-in All threads (round 29, item 13)', () => {
 
 // Council round 28, item 14: one selected look across chips and segments.
 describe('one selected look (round 29, item 14)', () => {
-  it('draws the segmented track with the kit track token and a chip\'s on state as the segment thumb with its edge', () => {
+  it("draws the segmented track with the kit track token and a chip's on state as the segment thumb with its edge", () => {
     render(<ListFilterPanel {...panel({ status: { selected: ['working'], onChange: vi.fn() } })} />)
     const track = screen.getByRole('radiogroup', { name: 'threadSidebarFilterSource' })
     expect(track.className).toContain('dshx:bg-segment-track')
@@ -793,7 +818,9 @@ describe('chip and segment names (round 29, item 17)', () => {
   })
 
   it('names the Subagents segment by its visible label', () => {
-    expect(filterControl).toContain("subagents: { short: props.tSidebar('threadSidebarFilterSubagentsShort'), name: props.tSidebar('threadSidebarFilterSubagentsShort') }")
+    expect(filterControl).toContain(
+      "subagents: { short: props.tSidebar('threadSidebarFilterSubagentsShort'), name: props.tSidebar('threadSidebarFilterSubagentsShort') }",
+    )
   })
 })
 
@@ -980,7 +1007,9 @@ describe('labelled Save and Discard on a phone (round 30, item 8)', () => {
 
   it('says Save as new… for the built-in preset', () => {
     render(edited('all'))
-    expect(screen.getByRole('button', { name: 'threadSidebarPresetSaveAsNew' }).querySelector('[data-row-button-text]')?.textContent).toBe('threadSidebarPresetSaveAsNew')
+    expect(screen.getByRole('button', { name: 'threadSidebarPresetSaveAsNew' }).querySelector('[data-row-button-text]')?.textContent).toBe(
+      'threadSidebarPresetSaveAsNew',
+    )
   })
 })
 
@@ -1000,7 +1029,8 @@ describe('roles and announcements (round 30, item 13)', () => {
     if (presets === undefined) throw new Error('The fixture has presets.')
     render(<ListFilterPanel {...base} presets={{ ...presets, activeId: 'working', edited: true }} />)
     const group = screen.getByRole('radiogroup', { name: 'threadSidebarPresets' })
-    for (const name of ['threadSidebarPresetSaveChanges', 'threadSidebarPresetDiscardChanges']) expect(group.contains(screen.getByRole('button', { name }))).toBe(false)
+    for (const name of ['threadSidebarPresetSaveChanges', 'threadSidebarPresetDiscardChanges'])
+      expect(group.contains(screen.getByRole('button', { name }))).toBe(false)
     expect(within(group).getAllByRole('radio').length).toBe(3)
   })
 
@@ -1100,7 +1130,15 @@ describe('the trigger count (round 30, item 11)', () => {
     // The phone's pill (the desktop count moved into the funnel slot in round 32).
     const badge = trigger.slice(trigger.indexOf('<Badge'))
     // The ink at 20% since round 33 (item 1).
-    for (const token of ['dshx:h-4', 'dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)]', 'dshx:text-foreground', 'dshx:text-2xs', 'dshx:px-1.25', 'dshx:rounded-full']) expect(badge.slice(0, 400)).toContain(token)
+    for (const token of [
+      'dshx:h-4',
+      'dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)]',
+      'dshx:text-foreground',
+      'dshx:text-2xs',
+      'dshx:px-1.25',
+      'dshx:rounded-full',
+    ])
+      expect(badge.slice(0, 400)).toContain(token)
   })
 
   it('names the trigger with the count of filters on: "Filter: All threads, 2 filters on"', () => {
@@ -1156,7 +1194,8 @@ describe('the edited row on two lines (round 31, item 1)', () => {
     const [desk, line] = Array.from(row.querySelectorAll('[data-preset-actions-seat]'))
     expect(element(desk).className).toContain('dshx:pointer-coarse:hidden')
     expect(element(desk).nextElementSibling?.hasAttribute('data-preset-count')).toBe(true)
-    for (const token of ['dshx:hidden', 'dshx:pointer-coarse:block', 'dshx:pointer-coarse:basis-full', 'dshx:pointer-coarse:h-11']) expect(element(line).className).toContain(token)
+    for (const token of ['dshx:hidden', 'dshx:pointer-coarse:block', 'dshx:pointer-coarse:basis-full', 'dshx:pointer-coarse:h-11'])
+      expect(element(line).className).toContain(token)
     expect(element(line).previousElementSibling?.hasAttribute('data-preset-seat')).toBe(true)
     // The label leads its row now that the check is trailing (round ten): the second line needs no 24px inset.
     expect(element(document.querySelector('[data-preset-actions]')).className).not.toContain('dshx:pointer-coarse:pl-4')
@@ -1214,7 +1253,7 @@ describe('the preset menu fits the panel (round 31, item 4)', () => {
     expect(english).toContain("threadSidebarPresetBuiltInHint: 'Built in. Save changes as a new preset.',")
   })
 
-  it("names the preset in a label only for a user preset, and describes Save as new preset… by the built-in caption", () => {
+  it('names the preset in a label only for a user preset, and describes Save as new preset… by the built-in caption', () => {
     expect(optionsMenuSource).toMatch(/\{props\.builtIn \? null : \(\s*<>\s*<DropdownMenuSeparator \/>\s*<DropdownMenuLabel/u)
     expect(optionsMenuSource).toContain('aria-describedby={props.builtIn ? builtInHintId : undefined}')
     expect(optionsMenuSource).toContain('id={builtInHintId}')
@@ -1376,9 +1415,19 @@ it('names the third status group Set aside and the manual grouping Custom (round
 describe('the desktop trigger fits its name (round 32, item 1)', () => {
   const trigger = filterControl.slice(filterControl.indexOf('<PopoverTrigger asChild>'), filterControl.indexOf('</PopoverTrigger>'))
   it('draws the count badge in the funnel slot on a desktop while filters are on, the funnel otherwise', () => {
-    expect(trigger).toMatch(/\{scopeSlot === null && scopeCount !== null \? \([\s\S]{0,800}?<span\s+aria-hidden="true"\s+data-testid="thread-scope-count"[\s\S]{0,400}?<ListFilterIcon/u)
+    expect(trigger).toMatch(
+      /\{scopeSlot === null && scopeCount !== null \? \([\s\S]{0,800}?<span\s+aria-hidden="true"\s+data-testid="thread-scope-count"[\s\S]{0,400}?<ListFilterIcon/u,
+    )
     const badge = trigger.slice(trigger.indexOf('data-testid="thread-scope-count"'), trigger.indexOf('<ListFilterIcon'))
-    for (const token of ['dshx:size-4', 'dshx:rounded-full', 'dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)]', 'dshx:text-2xs', 'dshx:font-semibold', 'dshx:tabular-nums']) expect(badge).toContain(token)
+    for (const token of [
+      'dshx:size-4',
+      'dshx:rounded-full',
+      'dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)]',
+      'dshx:text-2xs',
+      'dshx:font-semibold',
+      'dshx:tabular-nums',
+    ])
+      expect(badge).toContain(token)
     // The phone keeps its trailing pill after "Filters".
     expect(trigger).toContain('{scopeSlot !== null && scopeCount !== null ? (')
   })
@@ -1461,7 +1510,10 @@ describe('the count badge has a shape (round 33, item 1)', () => {
   const trigger = filterControl.slice(filterControl.indexOf('<PopoverTrigger asChild>'), filterControl.indexOf('</PopoverTrigger>'))
   const BADGE_FILL = 'dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)]'
   it('fills both badges with the ink at 20%, not the muted step', () => {
-    const badges = trigger.split('data-testid="thread-scope-count"').slice(1).map(rest => rest.slice(0, 600))
+    const badges = trigger
+      .split('data-testid="thread-scope-count"')
+      .slice(1)
+      .map(rest => rest.slice(0, 600))
     expect(badges).toHaveLength(2)
     for (const badge of badges) {
       expect(badge).toContain(BADGE_FILL)
@@ -1495,7 +1547,9 @@ describe('the count badge has a shape (round 33, item 1)', () => {
 describe('the desktop panel stops above the status bar (round 33, item 3)', () => {
   it('measures its room to the status strip top, less 8px', () => {
     expect(client).toContain("document.querySelector('[data-status-strip]')")
-    expect(client).toMatch(/const floor = strip === null \|\| strip\.getClientRects\(\)\.length === 0 \? window\.innerHeight : strip\.getBoundingClientRect\(\)\.top/u)
+    expect(client).toMatch(
+      /const floor = strip === null \|\| strip\.getClientRects\(\)\.length === 0 \? window\.innerHeight : strip\.getBoundingClientRect\(\)\.top/u,
+    )
     expect(client).toContain('floor - trigger.getBoundingClientRect().top - FILTER_PANEL_COLLISION_PADDING')
   })
 })
@@ -1619,7 +1673,8 @@ it('marks the active preset with aria-checked only (round 33, item 9)', () => {
   const presets = base.presets
   if (presets === undefined) throw new Error('The fixture has presets.')
   render(<ListFilterPanel {...base} presets={{ ...presets, activeId: 'working', edited: true }} />)
-  for (const radio of within(screen.getByRole('radiogroup', { name: 'threadSidebarPresets' })).getAllByRole('radio')) expect(radio.hasAttribute('aria-current')).toBe(false)
+  for (const radio of within(screen.getByRole('radiogroup', { name: 'threadSidebarPresets' })).getAllByRole('radio'))
+    expect(radio.hasAttribute('aria-current')).toBe(false)
   expect(screen.getByRole('radio', { name: /^Working, /u }).getAttribute('aria-checked')).toBe('true')
 })
 
@@ -1636,8 +1691,12 @@ describe('the mark verbs count what they change (council round 34, B11)', () => 
 
   it('labels each verb with its own count and leaves it out at zero, separator included', () => {
     expect(client).toContain('const markCounts = markShownCounts(shownThreadIds, sessionId => attention.records.has(sessionId))')
-    expect(client).toMatch(/\.\.\.\(markCounts\.toRead > 0\s*\?\s*\[\{ id: 'mark-read', label: plural\(props\.tSidebar, 'threadSidebarMarkShownRead', markCounts\.toRead\)/u)
-    expect(client).toMatch(/\.\.\.\(markCounts\.toUnread > 0\s*\?\s*\[\{ id: 'mark-unread', label: plural\(props\.tSidebar, 'threadSidebarMarkShownUnread', markCounts\.toUnread\)/u)
+    expect(client).toMatch(
+      /\.\.\.\(markCounts\.toRead > 0\s*\?\s*\[\{ id: 'mark-read', label: plural\(props\.tSidebar, 'threadSidebarMarkShownRead', markCounts\.toRead\)/u,
+    )
+    expect(client).toMatch(
+      /\.\.\.\(markCounts\.toUnread > 0\s*\?\s*\[\{ id: 'mark-unread', label: plural\(props\.tSidebar, 'threadSidebarMarkShownUnread', markCounts\.toUnread\)/u,
+    )
     expect(client).not.toContain("plural(props.tSidebar, 'threadSidebarMarkShownRead', shownThreadIds.length)")
     expect(optionsMenuSource).toContain('{props.markActions.length === 0 ? null : <DropdownMenuSeparator />}')
     expect(client).toContain('markActions={markViewActions}')
@@ -1690,7 +1749,11 @@ describe('Save as new preset… is offered once (council round 34, A5)', () => {
     expect(within(menu).queryByText('Save as new preset…')).toBeNull()
     expect(document.querySelector('[data-preset-built-in-hint]')).toBeNull()
     expect(menu.firstElementChild?.getAttribute('role')).not.toBe('separator')
-    expect(within(menu).getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Manage presets…', 'Mark 2 shown as read'])
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map(item => item.textContent),
+    ).toEqual(['Manage presets…', 'Mark 2 shown as read'])
   })
 
   it('keeps the item and its caption on the unedited built-in preset, and the user preset menu as it was', () => {
@@ -1707,7 +1770,17 @@ describe('Save as new preset… is offered once (council round 34, A5)', () => {
 describe('the phone Filters sheet draws one hairline under its sticky header (round 36 Z4)', () => {
   /** Give an element a fixed box: jsdom lays nothing out. */
   const box = (target: Element, top: number, bottom: number): void => {
-    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ top, bottom, left: 0, right: 390, width: 390, height: bottom - top, x: 0, y: top, toJSON: () => ({}) })
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({
+      top,
+      bottom,
+      left: 0,
+      right: 390,
+      width: 390,
+      height: bottom - top,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    })
   }
 
   it('hides the rule of a section whose edge sits within 16px under the scrolled header, as the forced More statuses state does', () => {

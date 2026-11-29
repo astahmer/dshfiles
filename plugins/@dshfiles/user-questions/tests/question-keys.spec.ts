@@ -5,7 +5,12 @@ import { describe, expect, test } from 'vitest'
 import { QuestionKeys } from '../src/question-keys.ts'
 
 const press = (key: string, modifiers: Partial<{ altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; isComposing: boolean }> = {}) => ({
-  key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...modifiers,
+  key,
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  shiftKey: false,
+  ...modifiers,
 })
 
 describe('keyboard answering', () => {

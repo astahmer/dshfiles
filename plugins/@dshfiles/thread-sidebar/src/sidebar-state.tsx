@@ -150,12 +150,7 @@ export const usePreferences = (): PreferencesSnapshot & {
   )
 
   const preferences = useMemo(
-    () =>
-      SettledPreferencesModel.merge(
-        hostBacked ? { ...hostPreferences, ...snapshot.context.pending } : localPreferences,
-        settledSource,
-        optimisticSettled,
-      ),
+    () => SettledPreferencesModel.merge(hostBacked ? { ...hostPreferences, ...snapshot.context.pending } : localPreferences, settledSource, optimisticSettled),
     [hostBacked, hostPreferences, snapshot.context.pending, localPreferences, settledSource, optimisticSettled],
   )
   const preferencesRef = useRef(preferences)
@@ -171,7 +166,10 @@ export const usePreferences = (): PreferencesSnapshot & {
       }
       writeSettings(rest)
       const current: SettledStatus = { settledSessionIds: [...preferencesRef.current.settledSessionIds], settledAt: { ...preferencesRef.current.settledAt } }
-      const next: SettledStatus = { settledSessionIds: [...(settled.settledSessionIds ?? current.settledSessionIds)], settledAt: { ...(settled.settledAt ?? current.settledAt) } }
+      const next: SettledStatus = {
+        settledSessionIds: [...(settled.settledSessionIds ?? current.settledSessionIds)],
+        settledAt: { ...(settled.settledAt ?? current.settledAt) },
+      }
       setOptimisticSettled(next)
       settledApi.change(SettledThreadsModel.changeBetween(current, next)).then(
         answered => {

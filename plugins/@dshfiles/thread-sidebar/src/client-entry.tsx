@@ -47,7 +47,6 @@ import { ThreadAsideOpenProvider, ThreadSidebar, type ThreadSidebarStandardProps
 import { ThreadListNavigationModel } from './thread-list-navigation.js'
 import { HeaderThreadActions } from './header-actions.js'
 import { BoardPanelGlyph } from './board-glyph.js'
-import { HeaderLiveActivity } from './header-live-activity.js'
 import { SubagentCatalogAction, SubagentHeaderLineage, type SubagentCatalogInjected } from './subagent-provenance/SubagentHeaderLineage.js'
 import type { SubagentPreviewBindings } from './subagent-provenance/subagent-live-preview.js'
 import { subagentCountWords } from './subagent-provenance/subagent-count.js'
@@ -322,9 +321,7 @@ export default defineClient({
       })
     if (plugin !== undefined) {
       // The status strip's "N threads working" item; frame-layout owns the strip and renders nothing when it is not the frame.
-      const WorkingItem = (props: StatusItemProps): JSX.Element | null => (
-        <WorkingStatusItem {...props} label={WorkingStatusModel.label(translate)} />
-      )
+      const WorkingItem = (props: StatusItemProps): JSX.Element | null => <WorkingStatusItem {...props} label={WorkingStatusModel.label(translate)} />
       ctx.effect(
         () =>
           plugin.add(StatusItems, {
@@ -1046,7 +1043,10 @@ export default defineClient({
     // The list's one status per thread, for the tab, the header and the palette (thread-status-client).
     plugin?.add(ThreadWorkStatusSources, { getSnapshot: threadWorkStatusStore.getSnapshot, subscribe: threadWorkStatusStore.subscribe })
     // The palette's thread rows draw the same glyph and word as the list (command-palette's PaletteThreadStatuses).
-    plugin?.add(PaletteThreadStatuses, PaletteThreadStatusesModel.sourceOf(threadWorkStatusStore, status => translate(STATUS_WORD_KEYS[status])))
+    plugin?.add(
+      PaletteThreadStatuses,
+      PaletteThreadStatusesModel.sourceOf(threadWorkStatusStore, status => translate(STATUS_WORD_KEYS[status])),
+    )
     for (const key of ['subagent', 'subagent_fork'])
       ctx.slots.inject('tool.call.toolview', () =>
         ctx.slots.register(
@@ -1097,27 +1097,10 @@ export default defineClient({
       ),
     )
 
-    // The working signal sits before the header's actions, so it reads beside the title (polish pass b:r4et).
-    ctx.slots.inject('conversation.session.header.utilities', () =>
+    ctx.slots.inject('conversation.session.header.menu', () =>
       ctx.slots.register(
         {
-          name: 'conversation.session.header.utilities',
-          id: 'thread-sidebar-live-activity',
-          order: 10,
-          label: () => ctx.locale.bind(THREAD_SIDEBAR_LOCALE_NAMESPACE)('threadSidebarWorking'),
-          locale: THREAD_SIDEBAR_LOCALE_NAMESPACE,
-        },
-        decorate(HeaderLiveActivity),
-      ),
-    )
-
-    ctx.slots.inject('conversation.session.header.utilities', () =>
-      ctx.slots.register(
-        {
-          name: 'conversation.session.header.utilities',
-          id: 'thread-sidebar-thread-actions',
-          order: 100,
-          label: () => ctx.locale.bind(THREAD_SIDEBAR_LOCALE_NAMESPACE)('threadSidebarThreadActions'),
+          name: 'conversation.session.header.menu',
           locale: THREAD_SIDEBAR_LOCALE_NAMESPACE,
           inject: () => ({
             archiveSession,

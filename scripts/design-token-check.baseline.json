@@ -2,7 +2,7 @@
   "totals": {
     "arbitrary-text": 13,
     "arbitrary-radius": 58,
-    "raw-colour": 99,
+    "raw-colour": 109,
     "native-icons": 125,
     "default-shadow": 81,
     "numeric-duration": 47,
@@ -92,6 +92,7 @@
     "raw-colour/ai-accounts": 8,
     "raw-colour/annotations": 8,
     "raw-colour/backlog": 2,
+    "raw-colour/backlog-gitea": 10,
     "raw-colour/chat": 12,
     "raw-colour/component-gallery": 3,
     "raw-colour/frame-layout": 1,

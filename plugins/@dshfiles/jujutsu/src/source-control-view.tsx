@@ -236,7 +236,11 @@ export const SourceControlView = (props: SourceControlViewProps): JSX.Element =>
                       {/* Plain, upright words; the change id trails, faint, as a reference rather than content. */}
                       <span className="dshx:min-w-0 dshx:truncate dshx:text-muted-foreground">{revisionTitle(revision).text}</span>
                       {revision.immutable && (
-                        <Badge className="dshx:h-4 dshx:rounded-sm dshx:px-1 dshx:py-0 dshx:text-2xs" variant="muted" aria-label={`${LOCKED_LABEL}: ${LOCKED_HINT}`}>
+                        <Badge
+                          className="dshx:h-4 dshx:rounded-sm dshx:px-1 dshx:py-0 dshx:text-2xs"
+                          variant="muted"
+                          aria-label={`${LOCKED_LABEL}: ${LOCKED_HINT}`}
+                        >
                           {LOCKED_LABEL}
                         </Badge>
                       )}

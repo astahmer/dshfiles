@@ -85,9 +85,7 @@ const repositoryMoved = (
   previous: { readonly rebasedAt?: number | undefined; readonly integrationQueuedAt?: number | undefined } | null | undefined,
   current: { readonly rebasedAt?: number | undefined; readonly integrationQueuedAt?: number | undefined } | null | undefined,
 ): boolean =>
-  previous !== undefined &&
-  previous !== null &&
-  (previous.rebasedAt !== current?.rebasedAt || previous.integrationQueuedAt !== current?.integrationQueuedAt)
+  previous !== undefined && previous !== null && (previous.rebasedAt !== current?.rebasedAt || previous.integrationQueuedAt !== current?.integrationQueuedAt)
 
 export class WorkspaceControlModel {
   static readonly showsLand = showsLand

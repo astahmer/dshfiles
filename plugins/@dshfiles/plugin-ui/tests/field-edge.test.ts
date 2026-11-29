@@ -13,7 +13,15 @@ const schemes: readonly Scheme[] = ['light', 'dark']
 const composite = (under: Oklch, over: Oklch, alpha: number): Oklch => {
   const channels = (color: Oklch): readonly number[] => [1, 3, 5].map(at => Number.parseInt(PaletteMath.toHex(color).slice(at, at + 2), 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 const surfacesOf = (input: PaletteInput) => {
@@ -32,7 +40,8 @@ const surfacesOf = (input: PaletteInput) => {
   }
 }
 
-const weakest = (edge: Oklch, surfaces: ReturnType<typeof surfacesOf>): number => Math.min(...Object.values(surfaces).map(surface => PaletteMath.contrastRatio(edge, surface)))
+const weakest = (edge: Oklch, surfaces: ReturnType<typeof surfacesOf>): number =>
+  Math.min(...Object.values(surfaces).map(surface => PaletteMath.contrastRatio(edge, surface)))
 
 describe('field resting edge (council round 18 A1)', () => {
   it.each(schemes)('is the lightest edge that still holds 3:1 on every surface (%s)', scheme => {

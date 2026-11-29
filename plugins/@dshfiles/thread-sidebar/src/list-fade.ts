@@ -11,7 +11,10 @@ const height = (coarse: boolean): number => (coarse ? 14 : 24)
 
 /** Turn the fade off while the selected row shows inside the fade zone; on otherwise. */
 const sync = (area: HTMLElement, selectedId: string | undefined, fade: number): void => {
-  const row = selectedId === undefined ? undefined : [...area.querySelectorAll<HTMLElement>('article[data-thread-id]')].find(candidate => candidate.dataset.threadId === selectedId)
+  const row =
+    selectedId === undefined
+      ? undefined
+      : [...area.querySelectorAll<HTMLElement>('article[data-thread-id]')].find(candidate => candidate.dataset.threadId === selectedId)
   if (row === undefined) {
     area.removeAttribute(FADE_OFF)
     return

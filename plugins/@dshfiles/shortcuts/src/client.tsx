@@ -121,9 +121,7 @@ export default defineClient({
 const requireLayout = (resolve: () => Layout | undefined): Layout => {
   const layout = resolve()
   if (layout === undefined) {
-    throw new Error(
-      'This shortcut is unavailable. Reload the page.',
-    )
+    throw new Error('This shortcut is unavailable. Reload the page.')
   }
   return layout
 }

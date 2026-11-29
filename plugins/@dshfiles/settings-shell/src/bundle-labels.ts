@@ -54,9 +54,7 @@ export const namespaceLabelOf = (row: BundleLabel, resolveText: (text: DisplayTe
 }
 
 const textIn = (text: DisplayText, languages: ReadonlySet<string>): DisplayText =>
-  typeof text === 'string'
-    ? text
-    : { ...Object.fromEntries(Object.entries(text).filter(([language]) => languages.has(language.toLowerCase()))), en: text.en }
+  typeof text === 'string' ? text : { ...Object.fromEntries(Object.entries(text).filter(([language]) => languages.has(language.toLowerCase()))), en: text.en }
 
 /**
  * What one reader needs of the labels: the languages of its fallback chain (English always), no package

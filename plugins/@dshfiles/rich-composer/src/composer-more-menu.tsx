@@ -131,7 +131,11 @@ export const ComposerMoreMenu = (props: { readonly sessionId: string; readonly p
                       picked.current = item
                     }}
                   >
-                    {Icon === undefined ? <span aria-hidden className="dshx:size-4 dshx:shrink-0" data-composer-more-icon="none" /> : <Icon className="dshx:size-4" />}
+                    {Icon === undefined ? (
+                      <span aria-hidden className="dshx:size-4 dshx:shrink-0" data-composer-more-icon="none" />
+                    ) : (
+                      <Icon className="dshx:size-4" />
+                    )}
                     {item.label}
                   </DropdownMenuItem>
                 )

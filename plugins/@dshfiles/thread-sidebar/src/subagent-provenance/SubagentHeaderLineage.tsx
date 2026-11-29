@@ -488,10 +488,7 @@ function CatalogDropdown({
   const failedTurns = useSubagentFailedTurns()
   // `6 working · 1 failed`, the formula every surface that summarises children reads (council round 22, item 3), with
   // the spinner only while one works; "3 subagents" only while no child's state is known yet.
-  const countParts = workCountParts(
-    variant === 'count' ? SubagentCatalogs.countsOf(directChildren, summaries, failedTurns) : {},
-    copy.summary,
-  )
+  const countParts = workCountParts(variant === 'count' ? SubagentCatalogs.countsOf(directChildren, summaries, failedTurns) : {}, copy.summary)
   const countLabel = countParts.length === 0 ? copy.count(directCount) : countParts.map(part => part.text).join(WORK_COUNT_SEPARATOR)
   const presentedCatalog: SubagentCatalogSnapshot | undefined = catalog ?? (variant === 'switcher' ? { entries: [], state: 'loading', error: null } : undefined)
 
@@ -615,11 +612,7 @@ function CatalogDropdown({
         className={variant === 'switcher' ? `${css.switcherTrigger} ${ancestorSwitcher ? css.ancestorSwitcherTrigger : ''}` : css.trigger}
         aria-haspopup="tree"
         aria-expanded={open}
-        aria-label={
-          variant === 'switcher'
-            ? t('switcher.aria', { title: switcherDisplayTitle })
-            : countLabel
-        }
+        aria-label={variant === 'switcher' ? t('switcher.aria', { title: switcherDisplayTitle }) : countLabel}
         onClick={
           openTitle === undefined
             ? () => {

@@ -1679,7 +1679,9 @@ export default defineClient({
       // this command takes the original chord and the binding a user stored for it (thread-panel-command.ts).
       ctx.effect(() => {
         try {
-          const release = ctx.shortcuts.register(threadPanelCommand({ id: TOGGLE_COMMAND_ID, label: () => translate('toggleRightPanel'), toggle: toggleRightPanel }))
+          const release = ctx.shortcuts.register(
+            threadPanelCommand({ id: TOGGLE_COMMAND_ID, label: () => translate('toggleRightPanel'), toggle: toggleRightPanel }),
+          )
           const releaseMigration = migrateLegacyToggleBinding(ctx.shortcuts, TOGGLE_COMMAND_ID)
           return () => {
             releaseMigration()

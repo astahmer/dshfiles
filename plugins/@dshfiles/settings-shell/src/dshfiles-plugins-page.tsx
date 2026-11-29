@@ -93,10 +93,21 @@ export interface DshfilesPluginsViewProps {
 }
 
 /** Who ships it, its package id and version, and the package's own summary: for a person who needs the details. */
-const BundleDetails = (props: { readonly bundle: PluginBundle; readonly title: string; readonly description: string; readonly t: ShellTranslate }): JSX.Element => (
+const BundleDetails = (props: {
+  readonly bundle: PluginBundle
+  readonly title: string
+  readonly description: string
+  readonly t: ShellTranslate
+}): JSX.Element => (
   <Popover>
     <PopoverTrigger asChild>
-      <Button aria-label={props.t('pluginsPage.details', { plugin: props.title })} className="dshx:shrink" data-plugin-details="" size="icon-sm" variant="ghost">
+      <Button
+        aria-label={props.t('pluginsPage.details', { plugin: props.title })}
+        className="dshx:shrink"
+        data-plugin-details=""
+        size="icon-sm"
+        variant="ghost"
+      >
         <InfoIcon aria-hidden="true" />
       </Button>
     </PopoverTrigger>
@@ -219,7 +230,9 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
   const known = !props.loading && props.error === undefined
   const countLine = (
     <span className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-plugins-count={known ? '' : 'loading'}>
-      {known ? t('pluginsPage.countLine', { enabled: counts.enabled, total: counts.total }) : t(props.loading ? 'pluginsPage.counting' : 'pluginsPage.countUnknown')}
+      {known
+        ? t('pluginsPage.countLine', { enabled: counts.enabled, total: counts.total })
+        : t(props.loading ? 'pluginsPage.counting' : 'pluginsPage.countUnknown')}
       {pendingRestartCount > 0 && (
         <Badge data-plugins-pending-restart="" variant="warning">
           {t('pluginsPage.pendingRestart', { count: pendingRestartCount })}
@@ -282,7 +295,9 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
           optionAttribute="data-plugins-scope"
           options={[
             { id: 'dshfiles', label: t('pluginsPage.scopeDshfiles'), count: known ? scopeCounts.dshfiles : undefined },
-            ...(scopeCounts.community > 0 ? [{ id: 'community' as const, label: t('pluginsPage.scopeCommunity'), count: known ? scopeCounts.community : undefined }] : []),
+            ...(scopeCounts.community > 0
+              ? [{ id: 'community' as const, label: t('pluginsPage.scopeCommunity'), count: known ? scopeCounts.community : undefined }]
+              : []),
             { id: 'all', label: t('pluginsPage.scopeAll'), count: known ? scopeCounts.all : undefined },
           ]}
           value={effectiveScope}
@@ -345,10 +360,7 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
                 const dotTone = bundle.pendingRestart !== null ? 'warning' : bundle.enabled ? 'success' : 'muted'
                 return (
                   <div
-                    className={cn(
-                      'dshx:flex dshx:flex-col dshx:gap-1.5 dshx:px-4 dshx:py-3 dshx:hover:bg-accent/25',
-                      !bundle.enabled && 'dshx:opacity-80',
-                    )}
+                    className={cn('dshx:flex dshx:flex-col dshx:gap-1.5 dshx:px-4 dshx:py-3 dshx:hover:bg-accent/25', !bundle.enabled && 'dshx:opacity-80')}
                     data-dshfiles-bundle={bundle.name}
                     key={bundle.name}
                   >

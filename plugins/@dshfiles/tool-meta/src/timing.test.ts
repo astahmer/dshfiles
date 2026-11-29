@@ -101,7 +101,9 @@ describe('formatDuration', () => {
 describe('formatMoment', () => {
   it('shows the clock time today and adds the day otherwise', () => {
     expect(ToolTimingModel.formatMoment({ at: at('14:02:11'), now: at('15:00:00'), format: 'absolute', t })).toBe(formatClockTime(at('14:02:11')))
-    expect(ToolTimingModel.formatMoment({ at: at('14:02:11') - 86_400_000, now: at('15:00:00'), format: 'absolute', t })).toMatch(new RegExp(`13.* ${formatClockTime(at('14:02:11'))}$`, 'u'))
+    expect(ToolTimingModel.formatMoment({ at: at('14:02:11') - 86_400_000, now: at('15:00:00'), format: 'absolute', t })).toMatch(
+      new RegExp(`13.* ${formatClockTime(at('14:02:11'))}$`, 'u'),
+    )
   })
 
   it('counts back from now in the relative format', () => {

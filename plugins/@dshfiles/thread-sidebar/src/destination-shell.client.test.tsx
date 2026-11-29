@@ -193,7 +193,9 @@ describe('DestinationShell', () => {
     // (council round 13 B5), with no rule of its own.
     expect(developer.className).not.toContain('dshx:border-t')
     expect(developer.className).toBe('dshx:mt-5 dshx:flex dshx:flex-col dshx:gap-0.5')
-    expect(developer.querySelector('h3')?.className).toBe('dshx:px-2.5 dshx:pb-0.5 dshx:text-xs dshx:font-semibold dshx:tracking-[0.01em] dshx:text-(--dsw-alias-label-tertiary)')
+    expect(developer.querySelector('h3')?.className).toBe(
+      'dshx:px-2.5 dshx:pb-0.5 dshx:text-xs dshx:font-semibold dshx:tracking-[0.01em] dshx:text-(--dsw-alias-label-tertiary)',
+    )
     cleanup()
     DestinationSelection.set('settings')
     renderShell({ panels: developerPanels, showDeveloperPages: false })
@@ -262,11 +264,7 @@ describe('DestinationShell', () => {
       </svg>
     )
     renderShell({
-      panels: [
-        ...panels,
-        { id: 'jj-integration', label: 'JJ Integration: Thread integration', order: 1 },
-        { id: 'diffs-review', label: 'Review', order: 2 },
-      ],
+      panels: [...panels, { id: 'jj-integration', label: 'JJ Integration: Thread integration', order: 1 }, { id: 'diffs-review', label: 'Review', order: 2 }],
       activePanelId: 'diffs-review',
       renderPanelIcon: unsized,
     })
@@ -282,11 +280,11 @@ describe('DestinationShell', () => {
     expect(workspaces?.className).toContain('dshx:[&_svg]:size-4')
   })
 
-  it('marks a side-column row\'s plain glyph seat as its leading glyph, so a selected row draws no pill beside it (council round 11 B3)', () => {
+  it("marks a side-column row's plain glyph seat as its leading glyph, so a selected row draws no pill beside it (council round 11 B3)", () => {
     // A destination or Settings row's seat is a kit place seat, which the kit rule finds itself; a custom folder's row
     // keeps a plain 16px seat, which says so through the kit hook.
     const source = readFileSync('src/destination-shell.tsx', 'utf8')
-    const plainSeat = source.slice(source.indexOf("props.place === undefined ? ("), source.indexOf('// The selected-place seat'))
+    const plainSeat = source.slice(source.indexOf('props.place === undefined ? ('), source.indexOf('// The selected-place seat'))
     expect(plainSeat).toContain('data-section-icon=""')
     expect(plainSeat).toContain('{...LEADING_GLYPH_ATTRIBUTE}')
   })
@@ -386,7 +384,11 @@ describe('DestinationShell', () => {
     expect(within(within(list).getByRole('group', { name: 'Models & accounts' })).getByText('Models & accounts')).toBeTruthy()
     // Round five B5, council round 6 B3: every category row has its 16px glyph in its group's tone; group heads are
     // 13/600 secondary, 16px under the group above and 4px over their first row.
-    for (const [name, group] of [['General', 'general'], ['Appearance', 'general'], ['AI accounts', 'models']] as const) {
+    for (const [name, group] of [
+      ['General', 'general'],
+      ['Appearance', 'general'],
+      ['AI accounts', 'models'],
+    ] as const) {
       const glyph = within(list).getByRole('button', { name }).querySelector('[data-section-icon] [data-settings-glyph]')
       expect(glyph?.getAttribute('class'), name).toContain('dshx:size-4')
       expect(glyph?.getAttribute('class'), name).toContain('dshx:text-(--settings-tone)')
@@ -400,7 +402,10 @@ describe('DestinationShell', () => {
     const pages = list.querySelector<HTMLElement>('[data-settings-group="pages"]')
     expect(pages).not.toBeNull()
     for (const button of within(pages ?? list).getAllByRole('button'))
-      expect(button.querySelector('[data-section-icon] [data-settings-glyph]')?.getAttribute('data-settings-glyph'), button.getAttribute('aria-label') ?? '').toBe('pages')
+      expect(
+        button.querySelector('[data-section-icon] [data-settings-glyph]')?.getAttribute('data-settings-glyph'),
+        button.getAttribute('aria-label') ?? '',
+      ).toBe('pages')
     const head = within(list).getByRole('group', { name: 'Models & accounts' }).querySelector('h3')
     expect(head?.className).toContain('dshx:font-semibold')
     expect(within(list).getByRole('group', { name: 'Models & accounts' }).className).toContain('dshx:mt-5')
@@ -716,7 +721,9 @@ describe('DestinationShell', () => {
       if (destination === 'inbox') DestinationSelection.set('inbox')
       if (destination === 'more') renderShell({ collapsed: true, activePanelId: 'dshfiles-settings' })
       else renderShell({ panels: inboxPanels, collapsed: false })
-      const tab = within(screen.getByRole('navigation', { name: 'Destinations' })).getByRole('button', { name: { threads: 'Threads', inbox: 'Inbox', more: 'More' }[destination] })
+      const tab = within(screen.getByRole('navigation', { name: 'Destinations' })).getByRole('button', {
+        name: { threads: 'Threads', inbox: 'Inbox', more: 'More' }[destination],
+      })
       expect(tab.getAttribute('aria-current'), destination).toBe('page')
       const seat = tab.querySelector('[data-phone-tab-seat]')?.className ?? ''
       expect(seat, destination).toContain(PHONE_TAB_PILL)
@@ -727,7 +734,11 @@ describe('DestinationShell', () => {
     }
     // Another destination's page reached through More keeps More lit too.
     renderShell({ collapsed: true, activePanelId: 'dshfiles-usage' })
-    expect(within(screen.getByRole('navigation', { name: 'Destinations' })).getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+    expect(
+      within(screen.getByRole('navigation', { name: 'Destinations' }))
+        .getByRole('button', { name: 'More' })
+        .getAttribute('aria-current'),
+    ).toBe('page')
   })
 
   it('on a phone, lights Threads under New thread and keeps a tap on the current tab on its root (round ten R10)', () => {
@@ -765,7 +776,7 @@ describe('DestinationShell', () => {
     expect(screen.getByRole('button', { name: 'Back to Settings' })).toBeDefined()
   })
 
-  it('on a phone, carries Settings\' Back in the one top bar and names the drilled category (round ten R4)', () => {
+  it("on a phone, carries Settings' Back in the one top bar and names the drilled category (round ten R4)", () => {
     setPhone(true)
     let state: SettingsNavigationState = { ...settingsState, drilled: { id: 'ai-accounts', label: 'AI accounts' } }
     const listeners = new Set<() => void>()
@@ -827,7 +838,7 @@ describe('DestinationShell', () => {
     expect(document.querySelector('[data-phone-title]')?.className).toContain('dshx:truncate')
   })
 
-  it('on a phone, puts the status button in the Threads bar\'s leading seat, New thread trailing, and none without frame-layout (council round 3 B6, round 6 B1)', () => {
+  it("on a phone, puts the status button in the Threads bar's leading seat, New thread trailing, and none without frame-layout (council round 3 B6, round 6 B1)", () => {
     setPhone(true)
     renderShell({ collapsed: false })
     expect(document.querySelector('[data-phone-status-probe]')).toBeNull()
@@ -895,7 +906,7 @@ describe('DestinationShell', () => {
     }
   })
 
-  it('ends the phone search row in the list\'s scope seat, one 44px toolbar row, and publishes it (council round 10 B1)', () => {
+  it("ends the phone search row in the list's scope seat, one 44px toolbar row, and publishes it (council round 10 B1)", () => {
     setPhone(true)
     renderShell({ collapsed: false })
     const list = document.querySelector<HTMLElement>('[data-phone-list]')
@@ -920,7 +931,7 @@ describe('DestinationShell', () => {
     expect(ListHeaderExtras.get().scopeSlot).toBeNull()
   })
 
-  it('reclaims the search\'s extra 16px from the gaps around the filter row and the group heads on touch (council round 6 B8)', () => {
+  it("reclaims the search's extra 16px from the gaps around the filter row and the group heads on touch (council round 6 B8)", () => {
     const source = readFileSync('src/client.tsx', 'utf8')
     // The project and Filter row sits 4px under the search and directly over the first group head on touch; the phone
     // shell grid (round nine B4) puts it on the 12px gutter, 6px over the first head.
@@ -1088,7 +1099,7 @@ describe('DestinationShell', () => {
     expect(document.querySelector('[data-phone-bar-layout]')?.className).not.toMatch(/dshx:gap-/u)
   })
 
-  it('names the thread\'s project, status and children in the count formula on a 13px line under its title (council round 17 B2.2, round 22 item 2)', () => {
+  it("names the thread's project, status and children in the count formula on a 13px line under its title (council round 17 B2.2, round 22 item 2)", () => {
     setPhone(true)
     renderShell({
       collapsed: true,
@@ -1115,7 +1126,11 @@ describe('DestinationShell', () => {
     expect(line?.className).toContain('dshx:text-sm/4')
     expect(line?.className).toContain('dshx:text-muted-foreground')
     // The parts on screen (the kit's hidden measure copy aside).
-    expect([...(line?.querySelectorAll('[data-attention-meta-part]') ?? [])].filter(part => part.getAttribute('data-attention-meta-part') !== 'sep' && part.closest('[data-attention-meta-measure]') === null).map(part => [part.getAttribute('data-attention-meta-part'), part.textContent])).toEqual([
+    expect(
+      [...(line?.querySelectorAll('[data-attention-meta-part]') ?? [])]
+        .filter(part => part.getAttribute('data-attention-meta-part') !== 'sep' && part.closest('[data-attention-meta-measure]') === null)
+        .map(part => [part.getAttribute('data-attention-meta-part'), part.textContent]),
+    ).toEqual([
       ['mark', 'BA'],
       ['name', 'billing-api'],
       ['kind', 'Working'],
@@ -1125,7 +1140,9 @@ describe('DestinationShell', () => {
     // failed clause in the failed ink after the list's ✕. It never drops; the project's name gives way first.
     const children = line?.querySelector<HTMLElement>('[data-phone-children]')
     expect(children?.className).toContain('dshx:shrink-0')
-    expect([...(children?.querySelectorAll('[data-phone-children-part]') ?? [])].map(part => [part.getAttribute('data-phone-children-part'), part.textContent])).toEqual([
+    expect(
+      [...(children?.querySelectorAll('[data-phone-children-part]') ?? [])].map(part => [part.getAttribute('data-phone-children-part'), part.textContent]),
+    ).toEqual([
       ['working', '6 working'],
       ['failed', '1 failed'],
     ])
@@ -1145,13 +1162,23 @@ describe('DestinationShell', () => {
     expect(document.querySelector('[data-phone-bar-layout]')?.className).toContain('dshx:h-11')
     cleanup()
     // An unknown project draws no mark and no name; a page never draws the line.
-    renderShell({ collapsed: true, selectedThreadId: 'session-1', stageThreadId: 'session-1', stageTitle: 'Fix', stageMeta: { project: undefined, mark: undefined, status: 'Idle', working: false, children: [] } })
+    renderShell({
+      collapsed: true,
+      selectedThreadId: 'session-1',
+      stageThreadId: 'session-1',
+      stageTitle: 'Fix',
+      stageMeta: { project: undefined, mark: undefined, status: 'Idle', working: false, children: [] },
+    })
     expect(document.querySelector('[data-phone-subtitle] [data-attention-meta-part="mark"]')).toBeNull()
     // Not working: no ring before the word.
     expect(document.querySelector('[data-phone-subtitle] [data-attention-meta-part="kind-mark"]')).toBeNull()
     expect(document.querySelector('[data-phone-subtitle]')?.textContent).toContain('Idle')
     cleanup()
-    renderShell({ collapsed: true, activePanelId: 'dshfiles-settings', stageMeta: { project: 'billing-api', mark: undefined, status: 'Working', working: true, children: [] } })
+    renderShell({
+      collapsed: true,
+      activePanelId: 'dshfiles-settings',
+      stageMeta: { project: 'billing-api', mark: undefined, status: 'Working', working: true, children: [] },
+    })
     expect(document.querySelector('[data-phone-subtitle]')).toBeNull()
   })
 
@@ -1190,7 +1217,10 @@ describe('DestinationShell', () => {
       },
     })
     const route = document.querySelector<HTMLElement>('[data-phone-subtitle]')
-    expect([...(route?.children ?? [])].map(part => part.getAttribute('data-slot') ?? part.getAttribute('data-phone-children') ?? part.textContent)).toEqual(['route-model', ''])
+    expect([...(route?.children ?? [])].map(part => part.getAttribute('data-slot') ?? part.getAttribute('data-phone-children') ?? part.textContent)).toEqual([
+      'route-model',
+      '',
+    ])
     expect(route?.textContent).toBe('claude-sonnet-5-5·, 6 working')
   })
 
@@ -1240,7 +1270,7 @@ describe('DestinationShell', () => {
     expect(screen.getByRole('button', { name: 'Back to Threads' })).toBeTruthy()
   })
 
-  it('names a subagent\'s parent on a tappable 13px strip under the bar, its 44px hit reaching into the bar edge (round 22 item 4)', async () => {
+  it("names a subagent's parent on a tappable 13px strip under the bar, its 44px hit reaching into the bar edge (round 22 item 4)", async () => {
     setPhone(true)
     const openThread = vi.fn()
     const root = document.documentElement
@@ -1279,7 +1309,9 @@ describe('DestinationShell', () => {
     // thread's ⋯ (rich-composer) keeps the bar row: top = top height - 44px - strip.
     expect(root.style.getPropertyValue('--dsh-phone-top-strip')).toBe('32px')
     expect(root.style.getPropertyValue('--dsh-phone-top-height')).toBe('calc(44px + env(safe-area-inset-top, 0px) + var(--dsh-phone-top-strip, 0px))')
-    expect(document.querySelector<HTMLElement>('[data-phone-top-bar]')?.style.height).toBe('calc(44px + env(safe-area-inset-top, 0px) + var(--dsh-phone-top-strip, 0px))')
+    expect(document.querySelector<HTMLElement>('[data-phone-top-bar]')?.style.height).toBe(
+      'calc(44px + env(safe-area-inset-top, 0px) + var(--dsh-phone-top-strip, 0px))',
+    )
     fireEvent.click(strip)
     await waitFor(() => expect(openThread).toHaveBeenCalledWith('session-parent'))
     cleanup()
@@ -1290,7 +1322,7 @@ describe('DestinationShell', () => {
     expect(root.style.getPropertyValue('--dsh-phone-top-height')).toBe('calc(44px + env(safe-area-inset-top, 0px) + var(--dsh-phone-top-strip, 0px))')
   })
 
-  it('moves Thread panels into the thread\'s ⋯ menu, keeping the bar button only without that menu (council round 17 B2.2)', () => {
+  it("moves Thread panels into the thread's ⋯ menu, keeping the bar button only without that menu (council round 17 B2.2)", () => {
     setPhone(true)
     const togglePanels = vi.fn()
     const thread = { collapsed: true, selectedThreadId: 'session-1', stageThreadId: 'session-1', stageTitle: 'Fix the login race', togglePanels } as const
@@ -1298,7 +1330,13 @@ describe('DestinationShell', () => {
     expect(screen.getByRole('button', { name: 'Thread panels' })).toBeTruthy()
     cleanup()
     const tools: PhoneMenuTool[] = []
-    const snapshot: PhoneMenuSnapshot = { readers: [{ id: 'reader-1', sessionId: 'session-1' }], tools: [], launcherReader: 'reader-1', openReader: null, closeReason: 'dismiss' }
+    const snapshot: PhoneMenuSnapshot = {
+      readers: [{ id: 'reader-1', sessionId: 'session-1' }],
+      tools: [],
+      launcherReader: 'reader-1',
+      openReader: null,
+      closeReason: 'dismiss',
+    }
     threadMenu.service = {
       scope: createContext<string | null>(null),
       state: { get: () => snapshot, subscribe: () => () => undefined },

@@ -42,7 +42,7 @@ export const askedRowView = (input: {
 }): AskedRowView => {
   const questions = input.argsRaw === undefined ? [] : replyPairsOf(input.argsRaw).questions
   const first = questions[0]
-  const header = first === undefined ? undefined : (first.header?.trim() || plain(first))
+  const header = first === undefined ? undefined : first.header?.trim() || plain(first)
   const skipped = input.t('reply.skipped')
   const answered = input.answers === undefined ? undefined : questions.map(question => answerOf(input.answers ?? [], question.id, skipped, input.optionLabel))
   const recorded = answered === undefined || answered.length === 0 ? undefined : answered.join('; ')

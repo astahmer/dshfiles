@@ -18,7 +18,9 @@ describe('a thread tab title (council round 22, item 7)', () => {
   })
 
   it('keeps the title of a root thread and of a child with a blank label', () => {
-    expect(ThreadTabTitle.of({ title: 'Fix invoice tax rounding', displayTitle: 'Fix invoice tax rounding', blank: false }, untitled)).toBe('Fix invoice tax rounding')
+    expect(ThreadTabTitle.of({ title: 'Fix invoice tax rounding', displayTitle: 'Fix invoice tax rounding', blank: false }, untitled)).toBe(
+      'Fix invoice tax rounding',
+    )
     expect(ThreadTabTitle.of({ displayTitle: 'Audit', blank: false, projectionValues: { subagent: { label: '   ' } } }, untitled)).toBe('Audit')
   })
 

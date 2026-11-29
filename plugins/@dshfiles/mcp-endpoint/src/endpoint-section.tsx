@@ -209,7 +209,15 @@ export const EndpointControls = (props: { readonly status: EndpointStatus }): JS
       </section>
       <div className="dshx:flex dshx:min-w-0 dshx:flex-col">
         <SettingRow
-          control={<Switch aria-describedby={`${lanId}-hint`} id={lanId} checked={status.lanEnabled} disabled={lan.isPending} onCheckedChange={checked => lan.mutate(checked)} />}
+          control={
+            <Switch
+              aria-describedby={`${lanId}-hint`}
+              id={lanId}
+              checked={status.lanEnabled}
+              disabled={lan.isPending}
+              onCheckedChange={checked => lan.mutate(checked)}
+            />
+          }
           hint={
             <span id={`${lanId}-hint`}>
               Accept MCP clients from other devices on your network when they bring the token. DSH itself must be reachable there first: that is{' '}
@@ -226,22 +234,22 @@ export const EndpointControls = (props: { readonly status: EndpointStatus }): JS
         <SettingRow
           control={
             <Select
-          value={status.pluginTools}
-          disabled={pluginTools.isPending}
-          onValueChange={value => {
-            const mode = Schema.decodeUnknownOption(pluginToolsSchema)(value)
-            if (mode._tag === 'Some') pluginTools.mutate(mode.value)
-          }}
-        >
-          <SelectTrigger aria-describedby={`${lanId}-tools-hint`} aria-label="Plugin tools" className="dshx:min-w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="off">Off</SelectItem>
-            <SelectItem value="read-only">Read only</SelectItem>
-            <SelectItem value="read-write">Read and write</SelectItem>
-          </SelectContent>
-        </Select>
+              value={status.pluginTools}
+              disabled={pluginTools.isPending}
+              onValueChange={value => {
+                const mode = Schema.decodeUnknownOption(pluginToolsSchema)(value)
+                if (mode._tag === 'Some') pluginTools.mutate(mode.value)
+              }}
+            >
+              <SelectTrigger aria-describedby={`${lanId}-tools-hint`} aria-label="Plugin tools" className="dshx:min-w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="off">Off</SelectItem>
+                <SelectItem value="read-only">Read only</SelectItem>
+                <SelectItem value="read-write">Read and write</SelectItem>
+              </SelectContent>
+            </Select>
           }
           hint={
             <span id={`${lanId}-tools-hint`}>
@@ -271,7 +279,9 @@ export const EndpointSection = (): JSX.Element => {
     <section className="dshx-root dshx:@container dshx:flex dshx:w-full dshx:min-w-0 dshx:flex-col dshx:gap-4">
       <header>
         <h2 className="dshx:m-0 dshx:text-lg dshx:font-semibold">MCP endpoint</h2>
-        <p className="dshx:m-0 dshx:mt-1 dshx:text-sm dshx:text-muted-foreground">Let MCP clients such as Claude Code, Codex or Cursor start and drive DSH threads.</p>
+        <p className="dshx:m-0 dshx:mt-1 dshx:text-sm dshx:text-muted-foreground">
+          Let MCP clients such as Claude Code, Codex or Cursor start and drive DSH threads.
+        </p>
       </header>
       {query.isPending ? (
         <p role="status" className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">

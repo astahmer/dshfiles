@@ -85,7 +85,6 @@ const SESSION_LOG_SHADOW_PRIORITY = -1
 const contractRejectionSchema = Schema.StructWithRest(Schema.Struct({ kind: Schema.Literal('contract') }), [Schema.Record(Schema.String, Schema.Unknown)])
 const isContractRejection = (error: unknown): boolean => Schema.is(contractRejectionSchema)(error)
 
-
 const useBookmark = (): string => useSettings(jjIntegrationSettings).value?.bookmark ?? 'main'
 
 // The native project chip names a folder of this machine; while a remote host is chosen the remote folder chip replaces

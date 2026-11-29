@@ -14,9 +14,7 @@ const MAX_EVENT_PATHS = 2_000
 /** Every jj operation, in any workspace of a repository, rewrites the store's operation heads. */
 const operationHeadsOf = (path: Path.Path, repoRoot: string): string => path.join(repoRoot, '.jj', 'repo', 'op_heads', 'heads')
 
-const watchKey = (repositories: readonly ScannedRepository[]): string =>
-  [...repositories.map(repository => repository.repoRoot)].sort()
-    .join('\n')
+const watchKey = (repositories: readonly ScannedRepository[]): string => [...repositories.map(repository => repository.repoRoot)].sort().join('\n')
 
 /**
  * Round three item 28: tell browsers when a scanned repository's revisions change, so an open thread header shows Land

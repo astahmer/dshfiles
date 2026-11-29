@@ -64,9 +64,7 @@ export const revealTarget = (view: StripView, tabs: readonly TabSpan[], active: 
   if (selected.start < target - REVEAL_TOLERANCE_PX) target = selected.start
   else if (selected.end > target + view.clientWidth + REVEAL_TOLERANCE_PX) target = selected.end - view.clientWidth
   target = clamp(target)
-  const cut = tabs.find(
-    (tab, index) => index !== active && tab.start < target - REVEAL_TOLERANCE_PX && tab.end > target + REVEAL_TOLERANCE_PX,
-  )
+  const cut = tabs.find((tab, index) => index !== active && tab.start < target - REVEAL_TOLERANCE_PX && tab.end > target + REVEAL_TOLERANCE_PX)
   if (cut === undefined) return at(target)
   // Show the cut tab whole when the selected one still fits after it; otherwise start at the tab after it.
   if (selected.end <= cut.start + view.clientWidth + REVEAL_TOLERANCE_PX) return at(clamp(cut.start))

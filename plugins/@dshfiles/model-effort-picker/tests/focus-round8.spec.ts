@@ -5,7 +5,9 @@ const source = (name: string): string => readFileSync(new URL(`../src/${name}`, 
 
 describe('focus (council picker round 8, X4)', () => {
   it('rings a focused fallback route, as the menu items are ringed', () => {
-    expect(source('fallbacks-section.tsx')).toContain('dshx:focus:outline-2 dshx:focus:-outline-offset-2 dshx:focus:outline-solid dshx:focus:outline-(--dsw-alias-state-business-primary)')
+    expect(source('fallbacks-section.tsx')).toContain(
+      'dshx:focus:outline-2 dshx:focus:-outline-offset-2 dshx:focus:outline-solid dshx:focus:outline-(--dsw-alias-state-business-primary)',
+    )
   })
 
   it("names the details' focus target by the details title", () => {

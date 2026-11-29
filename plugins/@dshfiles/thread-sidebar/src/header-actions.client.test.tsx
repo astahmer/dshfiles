@@ -5,6 +5,8 @@ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-sess
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { HeaderThreadActions } from './header-actions.js'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { MenuActionView } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { storedPreferences, PREFERENCES_STORAGE_KEY } from './preferences.js'
 import { SidebarStateProvider } from './sidebar-state.js'
 import { DEFAULT_PREFERENCES } from './organization.js'
@@ -261,7 +263,15 @@ describe('HeaderThreadActions', () => {
     openMoreMenu()
     expect(screen.queryByRole('menuitem', { name: 'Pin' })).toBeNull()
     // Find in thread (with its ⌘F / Ctrl+F keycap) leads the menu, archived or not: a reading tool, not a lifecycle verb.
-    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Find in threadCtrlF', 'Jump to a turn…', 'Restore', 'Rename', 'Copy thread link', 'Copy', 'More'])
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
+      'Find in threadCtrlF',
+      'Jump to a turn…',
+      'Restore',
+      'Rename',
+      'Copy thread link',
+      'Copy',
+      'More',
+    ])
     openSubmenu('More')
     expect(screen.queryByRole('menuitem', { name: 'Archive' })).toBeNull()
     cleanup()
@@ -352,7 +362,12 @@ describe('HeaderThreadActions', () => {
 // opens is the row menu's sheet, headed by the thread's title as the list's row menu is (council round 34, B9).
 describe('HeaderThreadActions on a phone', () => {
   const phoneScreen = (): void => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('hover: hover'), media: query, addEventListener() {}, removeEventListener() {} }))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: !query.includes('hover: hover'),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }))
   }
 
   it('is a "More thread actions" row with an ellipsis glyph and a chevron, not a bare ⋯', () => {

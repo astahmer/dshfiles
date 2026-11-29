@@ -10,9 +10,7 @@ export const backlogSettings = defineSettings({
       .description('Triage every new item in the background with Jev and/or the cheap model below. Off leaves items in the Inbox until you move them.'),
     jevEnabled: Schema.boolean()
       .default(false)
-      .description(
-        'Ask TypeSafe\'s Jev whether an item is real work and whether it repeats an open item (needs the Jev key).',
-      ),
+      .description("Ask TypeSafe's Jev whether an item is real work and whether it repeats an open item (needs the Jev key)."),
     // Moved to the one shared key in Settings › Tools & MCP › Jev (settings-shell). Kept, hidden, as the fallback while
     // the shared key is empty, so moving it loses nothing and clearing the shared key restores this value.
     jevSecret: Schema.string()
@@ -24,12 +22,11 @@ export const backlogSettings = defineSettings({
       .role('model-provider')
       .default('')
       .description('Provider id for the triage model (as the model picker names it). Empty skips the model; Jev alone still triages.'),
-    triageModel: Schema.string().role('model', { provider: 'triageProvider' }).default('').description('A cheap model on that provider, e.g. a flash or haiku model.'),
-    imageTitle: Schema.boolean()
-      .default(false)
-      .description(
-        'Title image-only captures with a vision model (needs a triage model that accepts images).',
-      ),
+    triageModel: Schema.string()
+      .role('model', { provider: 'triageProvider' })
+      .default('')
+      .description('A cheap model on that provider, e.g. a flash or haiku model.'),
+    imageTitle: Schema.boolean().default(false).description('Title image-only captures with a vision model (needs a triage model that accepts images).'),
     applyThreshold: Schema.number()
       .min(0)
       .max(1)
@@ -38,9 +35,7 @@ export const backlogSettings = defineSettings({
       .description('Confidence at or above which triage applies on its own. Below it, the suggestion waits on the item for you to accept or dismiss.'),
     lifecycleSignals: Schema.boolean()
       .default(true)
-      .description(
-        'Update item status from thread mentions, landed revisions and failed turns, never over a status you set.',
-      ),
+      .description('Update item status from thread mentions, landed revisions and failed turns, never over a status you set.'),
     idleThreadNudgeDays: Schema.natural()
       .max(3_650)
       .default(0)
@@ -49,37 +44,21 @@ export const backlogSettings = defineSettings({
       .min(1)
       .max(1_440)
       .default(30)
-      .description(
-        'Minutes an agent keeps a claimed item without writing to it before the claim lapses.',
-      ),
+      .description('Minutes an agent keeps a claimed item without writing to it before the claim lapses.'),
     threadResolution: Schema.union([
       Schema.const('off').description('Off: a finished thread never suggests anything'),
       Schema.const('propose').description("Propose: ask Jev whether the thread's last reply resolved its open items, and leave a Done suggestion on each"),
     ])
       .default('off')
-      .description(
-        'Let Jev suggest closing In progress items when their thread ends a turn, never closing one by itself.',
-      ),
-    reuseCaptureProject: Schema.boolean()
-      .default(true)
-      .description(
-        'Put the next capture in the project of the last one.',
-      ),
-    startThreadOpensCreated: Schema.boolean()
-      .default(false)
-      .description(
-        'Open a thread started from a backlog item as soon as it exists.',
-      ),
+      .description('Let Jev suggest closing In progress items when their thread ends a turn, never closing one by itself.'),
+    reuseCaptureProject: Schema.boolean().default(true).description('Put the next capture in the project of the last one.'),
+    startThreadOpensCreated: Schema.boolean().default(false).description('Open a thread started from a backlog item as soon as it exists.'),
     smartThreadRouting: Schema.boolean()
       .default(false)
-      .description(
-        'Start a linked @dsh thread when a plain item reply asks for work (other replies stay replies).',
-      ),
+      .description('Start a linked @dsh thread when a plain item reply asks for work (other replies stay replies).'),
     threadStartNotifications: Schema.union([Schema.const('off'), Schema.const('in-app'), Schema.const('system'), Schema.const('both')])
       .default('in-app')
-      .description(
-        'Show a notice when a reply starts a thread.',
-      ),
+      .description('Show a notice when a reply starts a thread.'),
     replyThreadThreshold: Schema.number()
       .min(0)
       .max(1)
@@ -98,32 +77,20 @@ export const backlogSettings = defineSettings({
     revisionRepositories: Schema.array(Schema.string())
       .default([])
       .description('Repositories whose main bookmark is read for "Closes b:<n>", besides every project an open item names.'),
-    revisionPollMinutes: Schema.natural()
-      .min(1)
-      .max(120)
-      .default(5)
-      .description(
-        'How often main, linked pull requests and linked issues are checked.',
-      ),
+    revisionPollMinutes: Schema.natural().min(1).max(120).default(5).description('How often main, linked pull requests and linked issues are checked.'),
     watchLinkedPullRequests: Schema.boolean()
       .default(true)
-      .description(
-        'Track pull requests that open items link, and close an item when its `fixes` PR merges.',
-      ),
+      .description('Track pull requests that open items link, and close an item when its `fixes` PR merges.'),
     linkedIssueStates: Schema.boolean()
       .default(true)
-      .description(
-        'Read the state of GitHub issues that open items link, and close an item when its `fixes` issue is completed.',
-      ),
+      .description('Read the state of GitHub issues that open items link, and close an item when its `fixes` issue is completed.'),
     dormantAfterDays: Schema.object({
       note: Schema.natural().max(3_650).default(14),
       idea: Schema.natural().max(3_650).default(30),
       question: Schema.natural().max(3_650).default(30),
       task: Schema.natural().max(3_650).default(30),
       bug: Schema.natural().max(3_650).default(30),
-    }).description(
-      'Idle days before an open item of this kind leaves the default views (0 keeps it visible).',
-    ),
+    }).description('Idle days before an open item of this kind leaves the default views (0 keeps it visible).'),
     inboxThreads: Schema.union([
       Schema.const('off').description('Off: the Inbox shows backlog items only'),
       Schema.const('failures').description('Failures: threads linked to an item whose last turn was blocked or errored'),
@@ -148,9 +115,7 @@ export const backlogSettings = defineSettings({
     automationHost: Schema.string()
       .default('')
       .hidden()
-      .description(
-        'The host that runs checks when hosts share the backlog. Empty: this host. Pick it in Backlog settings › Hosts.',
-      ),
+      .description('The host that runs checks when hosts share the backlog. Empty: this host. Pick it in Backlog settings › Hosts.'),
     publishActivity: Schema.boolean()
       .default(true)
       .description('Report item moves, links and requests for input to the Activity timeline, so the shared activity room shows backlog work.'),
@@ -163,9 +128,7 @@ export const backlogSettings = defineSettings({
         secret: Schema.string()
           .role('secret-ref')
           .default('')
-          .description(
-            'A Linear API key or GitHub token as secret:ALIAS, or empty to use LINEAR_API_KEY or GITHUB_TOKEN.',
-          ),
+          .description('A Linear API key or GitHub token as secret:ALIAS, or empty to use LINEAR_API_KEY or GITHUB_TOKEN.'),
         autoSyncMinutes: Schema.natural()
           .max(1_440)
           .default(0)
@@ -177,9 +140,7 @@ export const backlogSettings = defineSettings({
     )
       .default([])
       .hidden()
-      .description(
-        'Earlier remote sync rows, moved once into Backlog settings › Remote sync and no longer read.',
-      ),
+      .description('Earlier remote sync rows, moved once into Backlog settings › Remote sync and no longer read.'),
     savedViews: Schema.array(
       Schema.object({
         name: Schema.string().required(),
@@ -219,9 +180,7 @@ export const backlogSettings = defineSettings({
       }),
     )
       .default([])
-      .description(
-        'Standing instructions per project that open each thread started from its items, edited in the Projects view.',
-      ),
+      .description('Standing instructions per project that open each thread started from its items, edited in the Projects view.'),
     tagColors: Schema.array(
       Schema.object({
         tag: Schema.string().required().description('The tag as items store it, without the #.'),

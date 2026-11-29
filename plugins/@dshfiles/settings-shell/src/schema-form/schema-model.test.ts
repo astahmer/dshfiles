@@ -246,4 +246,3 @@ describe('catalog roles (round ten)', () => {
     ])
   })
 })
-

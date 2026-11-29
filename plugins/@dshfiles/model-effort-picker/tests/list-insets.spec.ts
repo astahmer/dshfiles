@@ -11,7 +11,7 @@ describe('the phone list pane has one inset on both sides (council picker round 
     expect(source('fan-out-bar.tsx')).toContain('dshx:pt-1.5 dshx:@max-pane-compact:mr-2')
   })
 
-  it('lets only the 44 pt chevron box overhang, to Close\'s edge', () => {
+  it("lets only the 44 pt chevron box overhang, to Close's edge", () => {
     expect(source('model-row.tsx')).toContain('dshx:pointer-coarse:size-11 dshx:pointer-coarse:@max-pane-compact:-mr-2')
   })
 })

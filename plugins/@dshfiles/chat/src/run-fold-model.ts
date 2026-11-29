@@ -52,11 +52,7 @@ export interface RunFoldTrailingLayout {
   readonly absorbed: number
 }
 
-const partitionWithTrailing = (
-  kinds: readonly (string | undefined)[],
-  trailing: readonly (string | undefined)[],
-  enabled: boolean,
-): RunFoldTrailingLayout => {
+const partitionWithTrailing = (kinds: readonly (string | undefined)[], trailing: readonly (string | undefined)[], enabled: boolean): RunFoldTrailingLayout => {
   const runs = partition([...kinds, ...trailing], enabled).filter(run => run.start < kinds.length)
   const last = runs.at(-1)
   return { runs, absorbed: last === undefined ? 0 : Math.max(0, last.end - kinds.length) }

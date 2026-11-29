@@ -42,7 +42,13 @@ const composite = (under: Oklch, over: Oklch, alpha: number): Oklch => {
       .match(/../g)!
       .map(pair => Number.parseInt(pair, 16))
   const [u, o] = [channels(under), channels(over)]
-  const hex = u.map((value, i) => Math.round(value * (1 - alpha) + o[i]! * alpha).toString(16).padStart(2, '0')).join('')
+  const hex = u
+    .map((value, i) =>
+      Math.round(value * (1 - alpha) + o[i]! * alpha)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
   return PaletteMath.hexToOklch(`#${hex}`)
 }
 
@@ -58,14 +64,20 @@ const mixOklab = (a: Oklch, b: Oklch, t: number): Oklch => {
 
 const roles = readFileSync(join(process.cwd(), 'src/color-roles.css'), 'utf8')
 /** The share of ink `.dshx-project-mark-letters` mixes into the tone. */
-const letterInk = 1 - Number(roles.match(/\.dshx-project-mark-letters\s*\{\s*color: color-mix\(in oklab, currentColor (\d+)%, var\(--dsw-alias-label-primary\)\)/)?.[1] ?? 100) / 100
+const letterInk =
+  1 -
+  Number(roles.match(/\.dshx-project-mark-letters\s*\{\s*color: color-mix\(in oklab, currentColor (\d+)%, var\(--dsw-alias-label-primary\)\)/)?.[1] ?? 100) /
+    100
 
 describe('project tones (round five K4)', () => {
   it.each(schemes)('uses the six status-safe identity hues in oklch (%s)', scheme => {
     for (const palette of ['balanced', 'cool'] as const) {
       const ramp = ramps[scheme][palette]
       expect(ramp, palette).toHaveLength(6)
-      expect([...ramp.map(tone => tone.h)].sort((a, b) => a - b), palette).toEqual([55, 110, 195, 225, 305, 340])
+      expect(
+        [...ramp.map(tone => tone.h)].sort((a, b) => a - b),
+        palette,
+      ).toEqual([55, 110, 195, 225, 305, 340])
       for (const tone of ramp) {
         for (const status of STATUS_HUES) expect(hueDistance(tone.h, status), `${palette} hue ${tone.h} vs status ${status}`).toBeGreaterThanOrEqual(25)
         expect(tone, `${palette} ${tone.h}`).toMatchObject(scheme === 'light' ? { l: 0.5, c: 0.11 } : { l: 0.78, c: 0.1 })

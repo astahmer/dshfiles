@@ -25,7 +25,6 @@ const SecretCatalogPanel = lazyView(() => import('./secret-catalog-panel.js').th
 
 const PANEL_ID = 'secret-catalog'
 
-
 export default defineClient({
   name: '@dshfiles/secret-catalog',
   locales: [secretCatalogLocale],

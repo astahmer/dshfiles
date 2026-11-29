@@ -170,7 +170,9 @@ export const designTokenRules: readonly DesignTokenRule[] = [
       file === 'plugins/@dshfiles/plugin-ui/src/chart.tsx'
         ? []
         : classes(line, file, token =>
-            /^(?:bg|text|fill|stroke|border(?:-[trblxyse])?|ring|outline|shadow|from|via|to|decoration|accent|caret|divide)-chart-[1-5](?:\/[\w.[\]-]+)?$/.test(token.utility),
+            /^(?:bg|text|fill|stroke|border(?:-[trblxyse])?|ring|outline|shadow|from|via|to|decoration|accent|caret|divide)-chart-[1-5](?:\/[\w.[\]-]+)?$/.test(
+              token.utility,
+            ),
           ),
   },
   {

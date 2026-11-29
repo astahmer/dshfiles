@@ -232,11 +232,18 @@ describe('a running continuable subagent child (council round 25, item 6)', () =
       useInput: selected({ ...input, draft }),
       useBusyEnter: selected(busyEnter),
     })
-    const seat = [...element.querySelectorAll<HTMLButtonElement>('[data-composer-card] button[aria-label="input.stop"], [data-composer-card] button[data-send-mode]')]
-    return { seat, buttons: seat.map(button => ({ mode: button.dataset.sendMode, label: button.getAttribute('aria-label'), disabled: button.disabled })), stop: base.stop, submit: base.keyboard?.submit }
+    const seat = [
+      ...element.querySelectorAll<HTMLButtonElement>('[data-composer-card] button[aria-label="input.stop"], [data-composer-card] button[data-send-mode]'),
+    ]
+    return {
+      seat,
+      buttons: seat.map(button => ({ mode: button.dataset.sendMode, label: button.getAttribute('aria-label'), disabled: button.disabled })),
+      stop: base.stop,
+      submit: base.keyboard?.submit,
+    }
   }
 
-  it('shows one Stop in Send\'s seat while the draft is empty, not a Stop beside a disabled Send', () => {
+  it("shows one Stop in Send's seat while the draft is empty, not a Stop beside a disabled Send", () => {
     const { seat, buttons, stop } = child('')
     expect(buttons).toEqual([{ mode: 'stop', label: 'input.stop', disabled: false }])
     act(() => seat[0]?.click())

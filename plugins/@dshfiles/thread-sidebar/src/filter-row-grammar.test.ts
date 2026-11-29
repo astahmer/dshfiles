@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 const client = readFileSync(new URL('client.tsx', import.meta.url), 'utf8')
 
 /** The list header's row under Search threads (desktop): the project picker and the Filter menu trigger. */
-const headerRow = client.slice(client.indexOf("scopeSlot === null ? 'dshx:px-2 dshx:py-1 dshx:pointer-coarse:py-0 dshx:phone:px-3 dshx:phone:pb-1.5'"), client.indexOf('{filterMenu}'))
+const headerRow = client.slice(
+  client.indexOf("scopeSlot === null ? 'dshx:px-2 dshx:py-1 dshx:pointer-coarse:py-0 dshx:phone:px-3 dshx:phone:pb-1.5'"),
+  client.indexOf('{filterMenu}'),
+)
 /** The one Filter menu, hoisted so a phone can draw it into the search row (council round 10 B1). */
 const filterMenu = client.slice(client.indexOf('const filterMenu = ('), client.indexOf('data-preset-edited='))
 

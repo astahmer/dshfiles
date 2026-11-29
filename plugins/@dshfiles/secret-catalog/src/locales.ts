@@ -303,7 +303,8 @@ const zh = {
   noMatchingAliases: '没有符合筛选条件的别名。',
   noMatchingAliasesHint: '试试其他作用域，或清除搜索。',
   loadingMetadata: '正在加载别名元数据…',
-  loadFailed: '无法加载密钥：`secret` CLI 没有响应。若尚未安装，请安装后从 PATH 中包含它的 shell 重启 DSH；若保管库已锁定，请运行 `secret unlock --store`。然后重试。',
+  loadFailed:
+    '无法加载密钥：`secret` CLI 没有响应。若尚未安装，请安装后从 PATH 中包含它的 shell 重启 DSH；若保管库已锁定，请运行 `secret unlock --store`。然后重试。',
   revealFailed: '无法显示此别名。',
   copied: '已将 {alias} 复制到剪贴板。',
   copyFailed: '无法复制此别名。',

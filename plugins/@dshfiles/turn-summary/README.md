@@ -33,16 +33,16 @@ Built with dshx (no port). Run `pnpm build`, `pnpm test` and `pnpm typecheck` fr
 
 All apply live.
 
-| Key            | Default | Meaning                                                          |
-| -------------- | ------- | ---------------------------------------------------------------- |
-| `enabled`      | `true`  | Show the summary line under finished turns.                      |
-| `includeReads` | `true`  | Count file reads and searches as well as commands and edits.     |
-| `listFailures` | `true`  | Let the failed-command count open the list of failed commands.   |
-| `lineCounts`   | `true`  | Show lines added and removed next to the edited-file count.      |
-| `testResults`  | `true`  | Show the test outcome from the last test-runner summary.         |
+| Key            | Default | Meaning                                                                       |
+| -------------- | ------- | ----------------------------------------------------------------------------- |
+| `enabled`      | `true`  | Show the summary line under finished turns.                                   |
+| `includeReads` | `true`  | Count file reads and searches as well as commands and edits.                  |
+| `listFailures` | `true`  | Let the failed-command count open the list of failed commands.                |
+| `lineCounts`   | `true`  | Show lines added and removed next to the edited-file count.                   |
+| `testResults`  | `true`  | Show the test outcome from the last test-runner summary.                      |
 | `duration`     | `true`  | Show how long a stopped or failed turn took ("Worked for" says it otherwise). |
-| `openLists`    | `true`  | Let the edited-file and command counts open their lists.         |
-| `walkthrough`  | `true`  | Name edited files as chips, with a walkthrough for larger turns. |
+| `openLists`    | `true`  | Let the edited-file and command counts open their lists.                      |
+| `walkthrough`  | `true`  | Name edited files as chips, with a walkthrough for larger turns.              |
 
 ## How it works
 

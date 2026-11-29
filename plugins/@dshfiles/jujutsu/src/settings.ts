@@ -37,17 +37,9 @@ export const jujutsuSettings = defineSettings({
       .description('How the revision graph and Source Control reload repository data.'),
     refreshIntervalSeconds: Schema.natural().min(10).default(60).description('Seconds between automatic refreshes while the panel is visible.'),
     refreshOnVisible: Schema.boolean().default(true).description('Refresh when the panel or window becomes visible again.'),
-    composerBar: Schema.boolean()
-      .default(true)
-      .description(
-        'Show the Changes pill in the thread header when the thread runs in a JJ workspace.',
-      ),
+    composerBar: Schema.boolean().default(true).description('Show the Changes pill in the thread header when the thread runs in a JJ workspace.'),
     composerChips: Schema.boolean().default(true).description('Show workspace, folder and working-copy chips below the composer.'),
-    headerToggle: Schema.boolean()
-      .default(false)
-      .description(
-        'Show a button in the thread header that opens the Jujutsu side panel for the thread’s project.',
-      ),
+    headerToggle: Schema.boolean().default(false).description('Show a button in the thread header that opens the Jujutsu side panel for the thread’s project.'),
     chatReferenceLinks: Schema.boolean()
       .default(true)
       .description('Link explicit Jujutsu references in thread messages (`jj:main`, a revision id, or a repository bookmark) to the Jujutsu panel.'),
@@ -57,11 +49,7 @@ export const jujutsuSettings = defineSettings({
     ])
       .default('focus')
       .description('What happens when a Jujutsu reference in a thread is clicked.'),
-    composerBarBase: Schema.string()
-      .default('project')
-      .description(
-        'What the composer bar diffs against: project, parent, trunk, or a bookmark.',
-      ),
+    composerBarBase: Schema.string().default('project').description('What the composer bar diffs against: project, parent, trunk, or a bookmark.'),
   }),
   applies: 'live',
 })

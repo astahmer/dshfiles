@@ -103,7 +103,8 @@ export const ThreadGroupHeader = ({
   const folds = onToggle !== undefined
   const { className: toggleClassName, ...toggleRest } = toggleProps ?? {}
   // Recessive (T1.3): a quiet 12px label and count, no rule; spacing separates the groups.
-  const headClass = 'dshx:group/header dshx:flex dshx:h-full dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-1.5 dshx:rounded-md dshx:text-xs dshx:font-medium dshx:text-muted-foreground'
+  const headClass =
+    'dshx:group/header dshx:flex dshx:h-full dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-1.5 dshx:rounded-md dshx:text-xs dshx:font-medium dshx:text-muted-foreground'
   /** The group's count: the Needs you split, a status count, a neutral pill (B10), else "(n)"; the total is always spoken. */
   const countNode = (): ReactNode => {
     const spoken = <span className="dshx:sr-only">({count})</span>
@@ -140,68 +141,73 @@ export const ThreadGroupHeader = ({
   }
   const content = (
     <>
-        {icon}
-        <span className="dshx:min-w-0 dshx:truncate">{label}</span>
-        {checkoutCount === undefined || checkoutCount < 2 ? null : (
-          <span className="dshx:shrink-0 dshx:rounded-sm dshx:bg-muted dshx:px-1 dshx:text-2xs dshx:font-medium dshx:text-muted-foreground">
-            {checkoutCount} checkouts
-          </span>
-        )}
-        {countNode()}
-        <span className="dshx:flex-1" aria-hidden="true" />
-        {/* Phone (council round 18 B1.3): a 44pt seat ending on the row edge, so the chevron stands on the row ⋯ axis
+      {icon}
+      <span className="dshx:min-w-0 dshx:truncate">{label}</span>
+      {checkoutCount === undefined || checkoutCount < 2 ? null : (
+        <span className="dshx:shrink-0 dshx:rounded-sm dshx:bg-muted dshx:px-1 dshx:text-2xs dshx:font-medium dshx:text-muted-foreground">
+          {checkoutCount} checkouts
+        </span>
+      )}
+      {countNode()}
+      <span className="dshx:flex-1" aria-hidden="true" />
+      {/* Phone (council round 18 B1.3): a 44pt seat ending on the row edge, so the chevron stands on the row ⋯ axis
             (x ≈ 349 at 390pt) instead of 6pt beside it. */}
-        {folds ? (
-          <GroupChevron
-            open={collapsed !== true}
-            last={lastOnRow}
-            className={cn(
-              'dshx:opacity-60 dshx:group-hover/header:opacity-100 dshx:pointer-coarse:phone:w-11 dshx:pointer-coarse:phone:justify-center',
-              lastOnRow && 'dshx:pointer-coarse:phone:-mr-3',
-            )}
-          />
-        ) : null}
+      {folds ? (
+        <GroupChevron
+          open={collapsed !== true}
+          last={lastOnRow}
+          className={cn(
+            'dshx:opacity-60 dshx:group-hover/header:opacity-100 dshx:pointer-coarse:phone:w-11 dshx:pointer-coarse:phone:justify-center',
+            lastOnRow && 'dshx:pointer-coarse:phone:-mr-3',
+          )}
+        />
+      ) : null}
     </>
   )
   return (
     <>
-    <div className={cn(className, 'dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:rounded-md dshx:px-2.5 dshx:pointer-coarse:h-7 dshx:phone:px-3')}>
-      {folds ? (
-        <button
-          type="button"
-          data-thread-section-header=""
-          className={cn(headClass, 'dshx:outline-none dshx:hover:text-foreground dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50', toggleClassName)}
-          aria-expanded={collapsed !== true}
-          onClick={onToggle}
-          {...toggleRest}
-        >
-          {content}
-        </button>
-      ) : (
-        <span className={headClass} data-thread-group-head="">
-          {content}
-        </span>
-      )}
-      {action}
-      {projectId === undefined || startProjectSession === undefined ? null : (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              className="dshx:shrink-0"
-              aria-label={createLabel}
-              onClick={() => startProjectSession(projectId)}
-            >
-              <PlusIcon size={14} aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{createLabel}</TooltipContent>
-        </Tooltip>
-      )}
-    </div>
-    {children}
+      <div
+        className={cn(
+          className,
+          'dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:rounded-md dshx:px-2.5 dshx:pointer-coarse:h-7 dshx:phone:px-3',
+        )}
+      >
+        {folds ? (
+          <button
+            type="button"
+            data-thread-section-header=""
+            className={cn(headClass, 'dshx:outline-none dshx:hover:text-foreground dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50', toggleClassName)}
+            aria-expanded={collapsed !== true}
+            onClick={onToggle}
+            {...toggleRest}
+          >
+            {content}
+          </button>
+        ) : (
+          <span className={headClass} data-thread-group-head="">
+            {content}
+          </span>
+        )}
+        {action}
+        {projectId === undefined || startProjectSession === undefined ? null : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                className="dshx:shrink-0"
+                aria-label={createLabel}
+                onClick={() => startProjectSession(projectId)}
+              >
+                <PlusIcon size={14} aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{createLabel}</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+      {children}
     </>
   )
 }

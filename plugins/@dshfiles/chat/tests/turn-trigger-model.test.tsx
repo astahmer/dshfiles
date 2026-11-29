@@ -86,7 +86,7 @@ describe('the failed subagent notice (council round 23, item 7)', () => {
     expect(document.querySelector('[data-turn-trigger] time')).not.toBeNull()
   })
 
-  it('sets the model in the line\'s size, the title\'s, not the kit\'s 15 px phone step (council round 25, item 2)', () => {
+  it("sets the model in the line's size, the title's, not the kit's 15 px phone step (council round 25, item 2)", () => {
     // On the phone "claude-sonnet-5-5" read ~15 px between the 13 px task and "Turn failed". The module class is unlayered,
     // so it wins over the kit's layered `text-sm`.
     const css = readFileSync(resolve(process.cwd(), 'src/native/chat/TurnTriggerNodeView.module.css'), 'utf8')

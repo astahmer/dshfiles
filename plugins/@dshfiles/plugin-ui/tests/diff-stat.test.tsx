@@ -51,6 +51,7 @@ describe('DiffStat (council round 3 A6)', () => {
   it.each(schemes)('holds AA for both colours on bg, panel, raised and the selected wash (%s)', scheme => {
     const p = PaletteMath.palette({ ...WARM_STONE, scheme })
     for (const under of [p.neutral[0]!, p.neutral[1]!, p.neutral[2]!, p.selectedWash])
-      for (const key of ['success', 'danger'] as const) expect(PaletteMath.contrastRatio(p[key].fg, under), `${key} on ${PaletteMath.toCss(under)}`).toBeGreaterThanOrEqual(4.5)
+      for (const key of ['success', 'danger'] as const)
+        expect(PaletteMath.contrastRatio(p[key].fg, under), `${key} on ${PaletteMath.toCss(under)}`).toBeGreaterThanOrEqual(4.5)
   })
 })

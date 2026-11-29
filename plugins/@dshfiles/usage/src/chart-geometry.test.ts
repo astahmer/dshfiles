@@ -18,7 +18,15 @@ const read = (name: string): string => readFileSync(new URL(name, import.meta.ur
 describe('Usage value axes (council round 13, D1)', () => {
   const tickLabels = (peak: number): string[] => {
     const definition = defineChart({
-      marks: [barY([{ label: 'a', value: 0 }, { label: 'b', value: peak }], { x: 'label', y: 'value', ...BAR_GEOMETRY })],
+      marks: [
+        barY(
+          [
+            { label: 'a', value: 0 },
+            { label: 'b', value: peak },
+          ],
+          { x: 'label', y: 'value', ...BAR_GEOMETRY },
+        ),
+      ],
       scales: { x: { scale: () => scaleBand<string>().domain(['a', 'b']) }, y: { ...VALUE_SCALE, axis: { ticks: { count: 4 } } } },
     })
     const svg = renderChartSvg(createChartScene(definition, { width: 600, height: 190 }), { ariaLabel: 'Tokens over time' })
@@ -103,8 +111,7 @@ describe('Usage trend rows (council round 3, D1)', () => {
   const DAY = 86_400_000
   const labels = Array.from({ length: 7 }, (_, index) => String(index * DAY))
   const buckets = [{ start: 6 * DAY, key: 'gpt-6-luna', cost: 0, input: 50_000, cacheRead: 0, cacheWrite: 0, output: 5_000, requests: 16 }]
-  const rowsFor = (metric: 'cost' | 'tokens' | 'requests') =>
-    trendRows({ labels, buckets, labelOf: String, keyOf: key => key, firstKey: 'gpt-6-luna', metric })
+  const rowsFor = (metric: 'cost' | 'tokens' | 'requests') => trendRows({ labels, buckets, labelOf: String, keyOf: key => key, firstKey: 'gpt-6-luna', metric })
 
   it('gives a 7-day daily view one slot per day in every measure, so its axis shows seven ticks', () => {
     for (const metric of ['cost', 'tokens', 'requests'] as const) {

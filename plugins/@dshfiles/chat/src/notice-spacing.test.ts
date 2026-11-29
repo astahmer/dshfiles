@@ -49,7 +49,9 @@ describe('the space around a notice that opens a turn (council round 23, item 9)
     // A pointer device hides them until hover: the actions-only tail takes no height, so the reply's 3px, the tail's
     // 12px, the notice's gap and its 2px.
     const hover = hoverBlock()
-    expect(declarations(`${TAIL}:has(+ ${TRIGGER}):has([data-actions-reveal="hover"]):not(:has([data-actions-reveal] > [data-slot] > *))`, hover).height).toBe('0')
+    expect(declarations(`${TAIL}:has(+ ${TRIGGER}):has([data-actions-reveal="hover"]):not(:has([data-actions-reveal] > [data-slot] > *))`, hover).height).toBe(
+      '0',
+    )
     const aboveDesktop = 3 + 12 + px(declarations(`${ACTIONS_ONLY_TAIL} + ${TRIGGER}`, hover)['--dsh-chat-flow-gap']) + 2
     expect(below).toBe(24)
     expect(abovePhone).toBe(below)

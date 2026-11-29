@@ -328,7 +328,8 @@ export const SubagentPreviewDock = (
       ) : null}
       {/* Under the phone's Live work fold the rows stay mounted: the composer hides this fold row while Live work holds
           only subagents (one header, council round 22 item 5), and hides the rows behind it while it is closed. */}
-      {!folded || expanded || underLiveWork ? list.map(childId => (
+      {!folded || expanded || underLiveWork
+        ? list.map(childId => (
             <DockRow
               key={childId}
               {...props}
@@ -337,7 +338,8 @@ export const SubagentPreviewDock = (
               open={openChild === childId}
               onToggle={() => setOpenChild(current => (current === childId ? undefined : childId))}
             />
-          )) : null}
+          ))
+        : null}
     </div>
   )
 }

@@ -210,7 +210,6 @@ const entryGroups = (
 const sectionOwnerWithTarget = (props: SettingsViewProps): SettingsSectionOwnerProps & SettingsSectionSearchProps =>
   props.sectionTarget === undefined ? props.sectionOwner : { ...props.sectionOwner, target: props.sectionTarget }
 
-
 const matchesText = (t: ShellTranslate, count: number): string => (count === 1 ? t('search.matchesOne') : t('search.matches', { count }))
 
 /** Key bindings as rows: the command's name and its keys. Search results and Settings › Keyboard shortcuts share it. */
@@ -613,7 +612,11 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
             ) : (
               <PageHeader
                 heading={<span id={props.titleId}>{title}</span>}
-                {...(atRoot && props.onBack !== undefined ? { description: t('description') } : entryDescription === undefined ? {} : { description: entryDescription })}
+                {...(atRoot && props.onBack !== undefined
+                  ? { description: t('description') }
+                  : entryDescription === undefined
+                    ? {}
+                    : { description: entryDescription })}
                 mark={<SettingsEntryGlyph group={active.group} label={active.label} className="dshx:size-[18px]" />}
               >
                 {/* Who ships the category: stock DSH or a plugin (its package stays in Plugin details and in search). */}
@@ -623,78 +626,78 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
           </div>
           {/* One 8px rhythm (council round 6 B2): the search grows, then Modified and the action group, all 32px. */}
           <div className={cn('dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2', headerWidth)} data-settings-toolbar="">
-          {/* On a phone the search, Modified and the file menu are one 44px row (council round 4 B3). */}
-          <InputGroup className="dshx:h-8 dshx:min-w-0 dshx:flex-1 dshx:@max-pane-compact:h-11">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              ref={search}
-              aria-label={t('search.placeholder')}
-              autoComplete="off"
-              autoFocus={!touchFirst()}
-              data-modal-autofocus={touchFirst() ? undefined : ''}
-              onChange={event => props.onSearch(event.currentTarget.value)}
-              onKeyDown={event => {
-                // Escape clears a query first, as in VS Code.
-                if (event.key === 'Escape' && props.query !== '') {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  event.nativeEvent.stopImmediatePropagation()
-                  props.onSearch('')
-                }
-              }}
-              placeholder={t('search.placeholder')}
-              role="searchbox"
-              spellCheck={false}
-              type="text"
-              value={props.query}
-            />
-            <InputGroupAddon align="inline-end">
-              {props.query !== '' && (
-                <InputGroupButton aria-label={t('search.clear')} onClick={() => props.onSearch('')} size="icon-xs">
-                  <XIcon />
+            {/* On a phone the search, Modified and the file menu are one 44px row (council round 4 B3). */}
+            <InputGroup className="dshx:h-8 dshx:min-w-0 dshx:flex-1 dshx:@max-pane-compact:h-11">
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                ref={search}
+                aria-label={t('search.placeholder')}
+                autoComplete="off"
+                autoFocus={!touchFirst()}
+                data-modal-autofocus={touchFirst() ? undefined : ''}
+                onChange={event => props.onSearch(event.currentTarget.value)}
+                onKeyDown={event => {
+                  // Escape clears a query first, as in VS Code.
+                  if (event.key === 'Escape' && props.query !== '') {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    event.nativeEvent.stopImmediatePropagation()
+                    props.onSearch('')
+                  }
+                }}
+                placeholder={t('search.placeholder')}
+                role="searchbox"
+                spellCheck={false}
+                type="text"
+                value={props.query}
+              />
+              <InputGroupAddon align="inline-end">
+                {props.query !== '' && (
+                  <InputGroupButton aria-label={t('search.clear')} onClick={() => props.onSearch('')} size="icon-xs">
+                    <XIcon />
+                  </InputGroupButton>
+                )}
+                {/* On a phone Modified is the search field's own filter (round five B6), not a toolbar button. */}
+                <InputGroupButton
+                  aria-label={t('search.modified')}
+                  aria-pressed={SettingsSearch.hasModifiedFilter(props.query)}
+                  className="dshx:hidden dshx:aria-pressed:bg-selected-wash dshx:aria-pressed:text-foreground dshx:@max-pane-compact:inline-flex"
+                  data-settings-modified-inline=""
+                  onClick={() => props.onSearch(SettingsSearch.toggleModified(props.query))}
+                  size="icon-xs"
+                >
+                  <ListFilterIcon />
                 </InputGroupButton>
-              )}
-              {/* On a phone Modified is the search field's own filter (round five B6), not a toolbar button. */}
-              <InputGroupButton
-                aria-label={t('search.modified')}
-                aria-pressed={SettingsSearch.hasModifiedFilter(props.query)}
-                className="dshx:hidden dshx:aria-pressed:bg-selected-wash dshx:aria-pressed:text-foreground dshx:@max-pane-compact:inline-flex"
-                data-settings-modified-inline=""
-                onClick={() => props.onSearch(SettingsSearch.toggleModified(props.query))}
-                size="icon-xs"
-              >
-                <ListFilterIcon />
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-          <Toggle
-            aria-label={t('search.modified')}
-            // A 13px line box like the file action's: the kit's 18.85px one set the label 0.92px high (council round 7 B7).
-            className="dshx:shrink-0 dshx:leading-none dshx:@max-pane-compact:hidden"
-            data-settings-modified-filter=""
-            onPressedChange={() => props.onSearch(SettingsSearch.toggleModified(props.query))}
-            pressed={SettingsSearch.hasModifiedFilter(props.query)}
-            // The quiet secondary beside a search field (council round 18 B2.4); header actions stay outlined.
-            variant="quiet"
-          >
-            {t('search.modified')}
-          </Toggle>
-          {searching && (
-            <span aria-live="polite" className="dshx:shrink-0 dshx:text-xs dshx:text-muted-foreground dshx:@max-pane-narrow:hidden" role="status">
-              {foundText}
-            </span>
-          )}
-          <div className="dshx:ml-auto dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-end dshx:gap-1.5">
-            {props.renderSlot('settings.action', {})}
-            {props.onClose !== undefined && (
-              <button className={headerButton} data-settings-close="" onClick={props.onClose} type="button">
-                <XIcon strokeWidth={1.5} size={14} />
-                <span className="dshx:sr-only">{props.renderSlot('settings.close', {})}</span>
-              </button>
+              </InputGroupAddon>
+            </InputGroup>
+            <Toggle
+              aria-label={t('search.modified')}
+              // A 13px line box like the file action's: the kit's 18.85px one set the label 0.92px high (council round 7 B7).
+              className="dshx:shrink-0 dshx:leading-none dshx:@max-pane-compact:hidden"
+              data-settings-modified-filter=""
+              onPressedChange={() => props.onSearch(SettingsSearch.toggleModified(props.query))}
+              pressed={SettingsSearch.hasModifiedFilter(props.query)}
+              // The quiet secondary beside a search field (council round 18 B2.4); header actions stay outlined.
+              variant="quiet"
+            >
+              {t('search.modified')}
+            </Toggle>
+            {searching && (
+              <span aria-live="polite" className="dshx:shrink-0 dshx:text-xs dshx:text-muted-foreground dshx:@max-pane-narrow:hidden" role="status">
+                {foundText}
+              </span>
             )}
-          </div>
+            <div className="dshx:ml-auto dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-end dshx:gap-1.5">
+              {props.renderSlot('settings.action', {})}
+              {props.onClose !== undefined && (
+                <button className={headerButton} data-settings-close="" onClick={props.onClose} type="button">
+                  <XIcon strokeWidth={1.5} size={14} />
+                  <span className="dshx:sr-only">{props.renderSlot('settings.close', {})}</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
         {drilled && picked !== undefined && props.phoneBar !== true && (
@@ -703,7 +706,12 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
             className="dshx:hidden dshx:min-w-0 dshx:shrink-0 dshx:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] dshx:items-center dshx:border-b-[0.5px] dshx:border-[var(--dsw-alias-border-l2)] dshx:px-1 dshx:@max-pane-compact:grid"
             data-settings-back-row=""
           >
-            <Button aria-label={t('nav.back')} className="dshx:h-11 dshx:justify-self-start dshx:gap-0.5 dshx:px-2 dshx:text-muted-foreground" onClick={props.onBack} variant="ghost">
+            <Button
+              aria-label={t('nav.back')}
+              className="dshx:h-11 dshx:justify-self-start dshx:gap-0.5 dshx:px-2 dshx:text-muted-foreground"
+              onClick={props.onBack}
+              variant="ghost"
+            >
               <ChevronLeftIcon aria-hidden="true" className="dshx:size-5" />
               {t('nav.backShort')}
             </Button>
@@ -712,23 +720,23 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
         )}
         <div className="dshx:flex dshx:min-h-0 dshx:min-w-0 dshx:flex-1">
           {props.columnNavigation === true ? null : (
-          <nav
-            aria-label={t('title')}
-            className="dshx:box-border dshx:flex dshx:min-h-0 dshx:w-[208px] dshx:flex-none dshx:flex-col dshx:gap-0.5 dshx:overflow-y-auto dshx:px-3 dshx:pt-3 dshx:pb-4 dshx:@max-pane-compact:hidden"
-          >
-            {/* The list's own filter heads it (beside a side column, the column carries it). */}
-            <OriginFilterBar className="dshx:mb-3" counts={counts} onChange={changeOrigin} t={t} value={originFilter} />
-            {groups.length === 0 && <p className="dshx:m-0 dshx:px-3 dshx:py-4 dshx:text-xs dshx:text-muted-foreground">{t('origin.empty')}</p>}
-            {groups.map(({ group, entries }) => (
-              <div aria-label={group.label} className={navGroupBlock} data-settings-group={group.id} key={group.id} role="group">
-                {/* General leads the list and names its first entry: its label would print "General" a third time (B1). */}
-                {group.id !== 'general' && <span className={navGroup}>{group.label}</span>}
-                {entries.map(entry => (
-                  <NavCell active={!searching && entry.id === active?.id} count={countOf(entry)} entry={entry} key={entry.id} onSelect={select} />
-                ))}
-              </div>
-            ))}
-          </nav>
+            <nav
+              aria-label={t('title')}
+              className="dshx:box-border dshx:flex dshx:min-h-0 dshx:w-[208px] dshx:flex-none dshx:flex-col dshx:gap-0.5 dshx:overflow-y-auto dshx:px-3 dshx:pt-3 dshx:pb-4 dshx:@max-pane-compact:hidden"
+            >
+              {/* The list's own filter heads it (beside a side column, the column carries it). */}
+              <OriginFilterBar className="dshx:mb-3" counts={counts} onChange={changeOrigin} t={t} value={originFilter} />
+              {groups.length === 0 && <p className="dshx:m-0 dshx:px-3 dshx:py-4 dshx:text-xs dshx:text-muted-foreground">{t('origin.empty')}</p>}
+              {groups.map(({ group, entries }) => (
+                <div aria-label={group.label} className={navGroupBlock} data-settings-group={group.id} key={group.id} role="group">
+                  {/* General leads the list and names its first entry: its label would print "General" a third time (B1). */}
+                  {group.id !== 'general' && <span className={navGroup}>{group.label}</span>}
+                  {entries.map(entry => (
+                    <NavCell active={!searching && entry.id === active?.id} count={countOf(entry)} entry={entry} key={entry.id} onSelect={select} />
+                  ))}
+                </div>
+              ))}
+            </nav>
           )}
           <div
             className="dshx:min-h-0 dshx:min-w-0 dshx:flex-1 dshx:overflow-y-auto dshx:px-6 dshx:pt-5 dshx:pb-6 dshx:@max-pane-compact:px-3 dshx:@max-pane-compact:pt-3"
@@ -736,7 +744,13 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
           >
             {/* The phone's category list leads with the filter that narrows it. */}
             {atRoot && (
-              <OriginFilterBar className="dshx:hidden dshx:pb-3 dshx:@max-pane-compact:flex" counts={counts} onChange={changeOrigin} t={t} value={originFilter} />
+              <OriginFilterBar
+                className="dshx:hidden dshx:pb-3 dshx:@max-pane-compact:flex"
+                counts={counts}
+                onChange={changeOrigin}
+                t={t}
+                value={originFilter}
+              />
             )}
             {atRoot && <SettingsRootList groups={groups} onOpen={openRootEntry} />}
             {/* One reading width for every entry: sections, plugin pages and search results share this 680px column, so a

@@ -78,6 +78,15 @@ test('fixed sidebar chrome keeps its native toolbar but leaves previews to the r
   assert.equal(/renderSlot\(\s*['"]sidebar\.footer\.above['"]/.test(source), false)
 })
 
+test('the conversation header leaves activity in the tabs and owns one combined action menu', async () => {
+  const source = await readFile(new URL('./client-entry.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(source, /thread-sidebar-live-activity|HeaderLiveActivity/)
+  assert.match(source, /ctx\.slots\.inject\('conversation\.session\.header\.menu'/)
+  // The header's own native actions (exports, Open in…) join that menu through rich-composer's published header menu.
+  const menu = await readFile(new URL('./header-actions.tsx', import.meta.url), 'utf8')
+  assert.match(menu, /ThreadViewsModel\.headerMenu\(sessionId\)/)
+})
+
 test('the seat above the foot exists only once this sidebar declares it', () => {
   const slots = new SlotCore()
   slots.register({ name: 'root', children: { sidebar: { kind: 'single', scope: 'root' } } }, childSlotOwner())

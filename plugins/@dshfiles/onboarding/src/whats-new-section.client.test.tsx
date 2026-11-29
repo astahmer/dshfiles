@@ -149,12 +149,21 @@ describe('WhatsNewSection', () => {
     mount({
       ...ready,
       features: [
-        { key: 'backlog#snap', plugin: 'backlog', title: 'Snap columns', summary: 'On a phone the board snaps one column at a time.', change: 'added', date: '2026-11-11T10:00:00.000Z' },
+        {
+          key: 'backlog#snap',
+          plugin: 'backlog',
+          title: 'Snap columns',
+          summary: 'On a phone the board snaps one column at a time.',
+          change: 'added',
+          date: '2026-11-11T10:00:00.000Z',
+        },
       ],
     })
     const section = await screen.findByRole('region', { name: /What's new/u })
     const changes = within(section).getByRole('list', { name: 'Changes' })
-    expect([...changes.querySelectorAll('[data-whats-new-summary]')].map(line => line.textContent)).toEqual(['On a phone the board snaps one column at a time.'])
+    expect([...changes.querySelectorAll('[data-whats-new-summary]')].map(line => line.textContent)).toEqual([
+      'On a phone the board snaps one column at a time.',
+    ])
     expect(section.textContent).not.toContain('Show what is new')
     expect(section.textContent).not.toContain('Only upstream has this')
     expect(within(section).getByText('Also 1 fix.')).toBeTruthy()

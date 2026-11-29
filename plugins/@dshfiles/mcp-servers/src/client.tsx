@@ -23,7 +23,6 @@ const ManagerView = lazyView(() => import('./manager-view.js').then(module => mo
 
 const PANEL_ID = 'mcp-servers'
 
-
 export default defineClientPlugin({
   id: 'dshfiles-mcp-servers',
   name: 'MCP servers',

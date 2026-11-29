@@ -57,10 +57,21 @@ profile merely to make it match source; see
   changed them since, and any `@dshfiles/*` row the seed lacks; every other
   entry (a registry plugin added with `dsh plugin add`) stays;
 - restores the region between `# BEGIN NIX-MANAGED DSH PLUGINS` and
-  `# END NIX-MANAGED DSH PLUGINS` in `cordis.patch.yml`; the rest stays local;
-- runs `pnpm install --prefer-offline` (bounded to 180 s) only when the
-  manifest differs from the last one it installed or `node_modules` is missing.
-  An unchanged profile costs a few milliseconds.
+  `# END NIX-MANAGED DSH PLUGINS` in `cordis.patch.yml`; the rest stays local.
+  DSH's Settings append a row at the end of the file, which lands inside the
+  region when the region ends it: a region row whose id neither this seed nor
+  the previous one declares (recorded as `regionRowIds` in the sync state) is
+  moved below the region and logged instead of being dropped. If the profile
+  already declares that id outside the region, the stray copy is kept below it
+  as a comment and a warning names it;
+- uses `pnpm install --prefer-offline` (bounded to 180 s) for a new or
+  changed install, or when only non-link dependencies are missing. When the
+  previously installed manifest is unchanged and a `link:` dependency is
+  missing, sync instead restores just the absent link
+  from its declared source. It refuses unsafe repairs, such as replacing an
+  existing entry, rather than asking pnpm to rebuild `node_modules`. Sync also
+  fails if pnpm exits successfully but a declared link still has no package
+  manifest. A complete, unchanged install needs no pnpm run.
 
 `pnpm verify:web-profile-contract` (included in `pnpm check:green`) checks that
 profile bundles link their source packages, every external and direct owned-plugin

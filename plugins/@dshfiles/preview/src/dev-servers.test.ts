@@ -89,6 +89,23 @@ describe('attributeDevServers', () => {
     expect(servers.find(server => server.pid === 601)?.sessionIds).toEqual(['session-main-1', 'session-main-2'])
   })
 
+  it('leaves out a tunnel client a Host plugin started, but keeps one an agent runs as a job', () => {
+    const tunnel = {
+      pid: 900,
+      ppid: HOST,
+      startedAt: started + 20_000,
+      command: '/nix/store/x/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8796',
+    }
+    const input = {
+      sockets: [{ pid: 900, address: '127.0.0.1', port: 20241 }],
+      rows: [...rows, tunnel],
+      cwds: new Map([[900, '/repo']]),
+    }
+    expect(attribute({ ...input, jobs: [] })).toEqual([])
+    const asJob = attribute({ ...input, jobs: [{ id: 'bash-9', label: 'cloudflared tunnel', owner: 'session-a', startedAt: started + 20_000 }] })
+    expect(asJob.map(server => [server.pid, server.jobId])).toEqual([[900, 'bash-9']])
+  })
+
   it('falls back to the workspace when the job started too far from the process', () => {
     const servers = attribute({ jobs: [{ id: 'bash-1', label: 'pnpm dev', owner: 'session-b', startedAt: started }] })
     expect(servers.find(server => server.pid === 601)).toMatchObject({ sessionIds: ['session-a'], attribution: 'workspace', jobId: null })

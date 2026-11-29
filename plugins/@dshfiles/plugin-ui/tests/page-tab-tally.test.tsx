@@ -19,7 +19,9 @@ describe('a page tab whose count names its statuses (council round 10, phone Inb
     const tab = view.getByRole('tab', { name: /Needs you/u })
     const tally = tab.querySelector('[data-slot="page-tab-status-counts"]')!
     expect(classes(tally)).toEqual(expect.arrayContaining(['dshx:hidden', 'dshx:in-data-shell-phone-nav:inline-flex']))
-    expect([...tally.querySelectorAll('[data-slot="page-tab-status"]')].map(pair => [pair.getAttribute('data-status'), pair.textContent?.match(/\d+/u)?.[0]])).toEqual([
+    expect(
+      [...tally.querySelectorAll('[data-slot="page-tab-status"]')].map(pair => [pair.getAttribute('data-status'), pair.textContent?.match(/\d+/u)?.[0]]),
+    ).toEqual([
       ['needs-you', '2'],
       ['failed', '1'],
     ])

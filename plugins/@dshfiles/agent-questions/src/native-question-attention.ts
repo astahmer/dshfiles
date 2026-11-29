@@ -109,7 +109,12 @@ const make = Effect.gen(function* () {
     return scan.reads.flatMap(sessionRead =>
       (sessionRead.facts?.pending ?? []).map(question => {
         const wait = sessionRead.facts?.waits.find(record => record.callId === question.callId)
-        const input = { ...sessionRead.target, pending: question, observedAt, openHeld: openForms.holds({ sessionId: sessionRead.target.sessionId, callId: question.callId }) }
+        const input = {
+          ...sessionRead.target,
+          pending: question,
+          observedAt,
+          openHeld: openForms.holds({ sessionId: sessionRead.target.sessionId, callId: question.callId }),
+        }
         return wait === undefined ? projectNativeQuestion(input) : projectNativeQuestion({ ...input, wait })
       }),
     )

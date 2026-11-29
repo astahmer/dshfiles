@@ -87,7 +87,12 @@ describe('MarkdownProse', () => {
       <FenceProse
         tree={
           <div>
-            <Fence key="a" code="for (const item of items) total += item" streaming={false} labels={{ copyLabel: 'Copy', copiedLabel: 'Copied', toolbarLabels: labels }} />
+            <Fence
+              key="a"
+              code="for (const item of items) total += item"
+              streaming={false}
+              labels={{ copyLabel: 'Copy', copiedLabel: 'Copied', toolbarLabels: labels }}
+            />
           </div>
         }
       />,

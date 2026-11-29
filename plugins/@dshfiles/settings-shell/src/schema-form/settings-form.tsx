@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfi
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@dshfiles/plugin-ui/components/ui/collapsible'
 import { ChevronRightIcon, PlusIcon, RotateCcwIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
-import { createContext, Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import * as Schema from 'effect/Schema'
 import * as Option from 'effect/Option'
 import type { ShellTranslate } from '../native/locales.js'
@@ -741,6 +741,7 @@ const JSON_PROBLEM = { syntax: 'form.invalidJson', list: 'form.invalidJsonList',
 const JsonInput = (props: {
   readonly label: string
   readonly shape: JsonShape | undefined
+  readonly descriptionId: string | undefined
   readonly value: JsonValue | undefined
   readonly disabled: boolean
   readonly t: ShellTranslate
@@ -756,6 +757,7 @@ const JsonInput = (props: {
   return (
     <div className="dshx:flex dshx:w-full dshx:flex-col dshx:gap-1">
       <Textarea
+        aria-describedby={props.descriptionId}
         aria-invalid={problem !== undefined}
         aria-label={props.label}
         className="dshx:min-h-24 dshx:w-full dshx:font-mono! dshx:text-xs"
@@ -803,6 +805,7 @@ const isBlockControl = (control: SettingControl): boolean =>
 
 const SettingControlInput = (props: {
   readonly label: string
+  readonly descriptionId: string | undefined
   readonly control: SettingControl
   readonly value: JsonValue | undefined
   readonly disabled: boolean
@@ -820,7 +823,17 @@ const SettingControlInput = (props: {
   if (control.kind === 'objects')
     return <ObjectListInput disabled={props.disabled} fields={control.fields} label={props.label} onChange={props.onChange} t={props.t} value={props.value} />
   if (control.kind === 'json') {
-    return <JsonInput disabled={props.disabled} label={props.label} onChange={props.onChange} shape={control.shape} t={props.t} value={props.value} />
+    return (
+      <JsonInput
+        descriptionId={props.descriptionId}
+        disabled={props.disabled}
+        label={props.label}
+        onChange={props.onChange}
+        shape={control.shape}
+        t={props.t}
+        value={props.value}
+      />
+    )
   }
   return (
     <ScalarInput
@@ -860,6 +873,7 @@ const SettingRow = (props: {
   readonly write: (field: SettingField, value: JsonValue) => Promise<boolean>
 }): JSX.Element => {
   const { field } = props
+  const descriptionId = useId()
   const row = useRef<HTMLDivElement>(null)
   const [flashing, setFlashing] = useState(false)
   useEffect(() => {
@@ -884,6 +898,7 @@ const SettingRow = (props: {
       busy={props.saving}
       catalogProvider={props.catalogProvider}
       control={field.control}
+      descriptionId={field.description === '' ? undefined : descriptionId}
       disabled={props.disabled}
       label={field.title}
       onChange={save}
@@ -941,7 +956,7 @@ const SettingRow = (props: {
             )}
           </span>
           {field.description !== '' && (
-            <span className="dshx:max-w-[60ch] dshx:settings-description">
+            <span className="dshx:max-w-[60ch] dshx:whitespace-pre-line dshx:settings-description" id={descriptionId}>
               <HelpText query={props.highlight} text={field.description} />
             </span>
           )}

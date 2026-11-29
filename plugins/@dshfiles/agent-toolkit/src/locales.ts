@@ -75,8 +75,7 @@ const en = {
   memoryBlock: 'Start block for {project}',
   memoryBlockEmpty: 'Memory adds nothing to a new thread of this project yet.',
   openMemory: 'Open the Memory panel',
-  unavailable:
-    'The agent toolkit did not load. Refresh, or restart DSH when no thread is working.',
+  unavailable: 'The agent toolkit did not load. Refresh, or restart DSH when no thread is working.',
   loading: 'Reading what the agent can use…',
   noMatch: 'Nothing matches.',
   unknownVersion: '—',

@@ -85,9 +85,7 @@
 }
 
 .fold[data-code-fold='closed'][data-code-overflow-edges] :global(.md-code-block[data-code-wrap='false']) pre {
-  mask-image:
-    linear-gradient(to bottom, black calc(100% - 40px), transparent),
-    var(--code-overflow-mask);
+  mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent), var(--code-overflow-mask);
   mask-composite: intersect;
 }
 

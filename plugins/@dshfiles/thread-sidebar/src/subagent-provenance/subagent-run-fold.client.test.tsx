@@ -20,13 +20,28 @@ const list: SessionListState = {
   ids: [],
   byId: {},
   phase: 'ready',
-  projectionsBySession: { [PARENT]: { state: 'ready', error: null, values: { subagentCatalog: [{ id: SessionId('child-1'), name: 'agent-1', mode: 'continuable', label: 'Check refund rounding', createdAt: 1 }] } } },
+  projectionsBySession: {
+    [PARENT]: {
+      state: 'ready',
+      error: null,
+      values: { subagentCatalog: [{ id: SessionId('child-1'), name: 'agent-1', mode: 'continuable', label: 'Check refund rounding', createdAt: 1 }] },
+    },
+  },
 }
 const runtime: RunFoldRuntime = {
   useSessions: select => select(list),
-  useSessionStatus: <T,>(select: (snapshot: SessionStatusSnapshot) => T): T => select(new Map([[SessionId('child-1'), { running: true, pendingInteraction: undefined, completionUnread: false }]])),
+  useSessionStatus: <T,>(select: (snapshot: SessionStatusSnapshot) => T): T =>
+    select(new Map([[SessionId('child-1'), { running: true, pendingInteraction: undefined, completionUnread: false }]])),
 }
-const call = (overrides: Partial<RunFoldCall>): RunFoldCall => ({ callId: 'c', toolName: 'subagent', phase: 'result', argsRaw: '{}', resultText: undefined, isError: false, ...overrides })
+const call = (overrides: Partial<RunFoldCall>): RunFoldCall => ({
+  callId: 'c',
+  toolName: 'subagent',
+  phase: 'result',
+  argsRaw: '{}',
+  resultText: undefined,
+  isError: false,
+  ...overrides,
+})
 
 describe('subagent run fold (council round 22, item 3)', () => {
   const kind = subagentRunFold({ t, count: count => `${String(count)} subagents` })

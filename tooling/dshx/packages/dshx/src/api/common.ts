@@ -237,7 +237,15 @@ export class ApiProtocolModel {
     remoteCode?: string,
     facts?: ApiTransportFacts,
   ): ApiError {
-    return new InternalApiError(kind, message, apiId, method, retryable, remoteCode, cause === undefined && facts === undefined ? undefined : { cause, ...facts })
+    return new InternalApiError(
+      kind,
+      message,
+      apiId,
+      method,
+      retryable,
+      remoteCode,
+      cause === undefined && facts === undefined ? undefined : { cause, ...facts },
+    )
   }
 
   /** The status and endpoint of a rejected Connection call, for `error(…, facts)`. */
@@ -275,7 +283,16 @@ export class ApiProtocolModel {
 
   /** The owner of an API is not loaded in this DSH process (or, from a Client, its routes do not exist). */
   static ownerMissing(owner: string, apiId: string, method: string, cause?: unknown, facts?: ApiTransportFacts): ApiError {
-    return ApiProtocolModel.error('unavailable', `${owner} is not loaded, so ${apiId}.${method} is unavailable.`, apiId, method, true, cause, OWNER_MISSING, facts)
+    return ApiProtocolModel.error(
+      'unavailable',
+      `${owner} is not loaded, so ${apiId}.${method} is unavailable.`,
+      apiId,
+      method,
+      true,
+      cause,
+      OWNER_MISSING,
+      facts,
+    )
   }
 
   /**

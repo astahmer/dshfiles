@@ -38,7 +38,7 @@ const mount = (overrides: Partial<Parameters<typeof ThreadSelectionBar>[0]> = {}
 }
 
 describe('the selection bar under the thread list', () => {
-  it('names its verbs, the row menu\'s Pin, Done and Snooze, even in the default 200px column (round ten)', () => {
+  it("names its verbs, the row menu's Pin, Done and Snooze, even in the default 200px column (round ten)", () => {
     mount()
     const bar = screen.getByRole('toolbar', { name: 'threadSidebarSelection' })
     // The bar was three unlabelled icons, one of them Archive, which the row menu keeps under More.

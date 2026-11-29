@@ -104,8 +104,7 @@ const WRITE_OWN = `dshx:text-foreground dshx:[&_svg]:text-muted-foreground ${BOR
  * 4px apart and the card ends 4px under the last one (as Review ends the approval card), so the fold reaches the next
  * card's title.
  */
-const ANSWERS =
-  'dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:px-3 dshx:pt-2 dshx:pb-3 dshx:@max-pane-narrow:gap-y-1 dshx:@max-pane-narrow:pb-1'
+const ANSWERS = 'dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:px-3 dshx:pt-2 dshx:pb-3 dshx:@max-pane-narrow:gap-y-1 dshx:@max-pane-narrow:pb-1'
 
 /**
  * The verb in a card's head sits on its wash. Council round 12 C2: an approval's Review and a failed card's Review are
@@ -129,7 +128,6 @@ const headerBand = (status: WorkStatus): string =>
 
 /** One card surface per item, desktop and phone: rounded and clipped, so the head band meets its top edge. */
 const CARD = 'dshx:relative dshx:overflow-hidden dshx:rounded-lg dshx:border dshx:border-border dshx:bg-card'
-
 
 /**
  * A card's question, note and verbs start under its title on a wide pane (36px, past the glyph); on a phone (a narrow
@@ -205,8 +203,7 @@ const HEAD_TWO_LINES =
  * C3 the head's padding is 6px, so the seat reaches 2px past the band's top, inside the card's clip (important: the
  * touch rule `my-0` is emitted after the container query and would otherwise win on a phone).
  */
-const HEAD_SEAT =
-  'dshx:-my-1 dshx:flex dshx:flex-wrap dshx:items-center dshx:justify-end dshx:gap-1 dshx:pointer-coarse:my-0 dshx:@max-pane-narrow:-my-2!'
+const HEAD_SEAT = 'dshx:-my-1 dshx:flex dshx:flex-wrap dshx:items-center dshx:justify-end dshx:gap-1 dshx:pointer-coarse:my-0 dshx:@max-pane-narrow:-my-2!'
 
 /**
  * A touch screen's seat that holds a verb (a Failed or approval card's 44pt Review, council round 14 C2, round 18 C1):
@@ -247,7 +244,8 @@ const EVIDENCE =
   'dshx:flex dshx:min-w-0 dshx:flex-wrap dshx:items-center dshx:gap-x-3 dshx:gap-y-2 dshx:px-3 dshx:pt-2 dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:items-stretch dshx:@max-pane-narrow:gap-2'
 
 /** The body's verbs: a row after the evidence; on a compact pane a stack of full-width buttons. */
-const BODY_VERBS = 'dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-1 dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:items-stretch dshx:@max-pane-narrow:gap-2'
+const BODY_VERBS =
+  'dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-1 dshx:@max-pane-narrow:flex-col dshx:@max-pane-narrow:items-stretch dshx:@max-pane-narrow:gap-2'
 
 /**
  * A body verb: 28px beside the evidence (a 44pt target on a touch screen); on a compact pane drawn 44pt tall over the
@@ -356,10 +354,7 @@ export interface InboxCardText {
   readonly command: boolean
 }
 
-const cardText = (
-  item: { readonly source: string; readonly reason: string | null; readonly detail: string | null },
-  title: string,
-): InboxCardText => {
+const cardText = (item: { readonly source: string; readonly reason: string | null; readonly detail: string | null }, title: string): InboxCardText => {
   if (item.source !== APPROVAL_SOURCE) return { reason: item.reason, detail: item.detail, command: false }
   const subject = item.reason?.replace(APPROVE_LEAD_IN, '').trim() ?? ''
   const titleWords = new Set(wordsOf(title))
@@ -375,10 +370,7 @@ const cardText = (
  * (a Host change, recorded as a follow-up), so its reason's wording is the kind: "“<title>” failed" or "Turn
  * failed." for an error, "… output token limit" for the token limit (thread-sidebar inbox-provider FINISH_COPY).
  */
-export type InboxFailureWell =
-  | { readonly kind: 'error'; readonly line: string }
-  | { readonly kind: 'stopped-on-error' }
-  | { readonly kind: 'token-limit' }
+export type InboxFailureWell = { readonly kind: 'error'; readonly line: string } | { readonly kind: 'stopped-on-error' } | { readonly kind: 'token-limit' }
 
 const FAILED_TURN_SOURCE = 'thread-sidebar.finished-turn'
 const TOKEN_LIMIT_REASON = /output token limit\.?$/u

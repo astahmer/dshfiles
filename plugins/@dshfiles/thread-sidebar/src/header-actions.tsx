@@ -73,7 +73,7 @@ interface HeaderThreadActionsInjected {
 }
 
 // Only the slot props this component reads, so a test can supply them without the whole runtime surface.
-type HeaderThreadActionsProps = Pick<PropsRuntime<'conversation.session.header.utilities'>, 'sessionId' | 'useSessions' | 'useWorkspaces'> &
+type HeaderThreadActionsProps = Pick<PropsRuntime<'conversation.session.header.menu'>, 'sessionId' | 'useSessions' | 'useWorkspaces'> &
   Pick<PropsLocale<typeof THREAD_SIDEBAR_LOCALE_NAMESPACE>, 't'> &
   HeaderThreadActionsInjected
 
@@ -358,9 +358,7 @@ const RenameThreadDialog = (props: {
   readonly onRename: (title: string) => Promise<void>
 }): JSX.Element => (
   <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-    <DialogContent className="dshx-root dshx:sm:max-w-md">
-      {props.open ? <RenameThreadForm {...props} /> : null}
-    </DialogContent>
+    <DialogContent className="dshx-root dshx:sm:max-w-md">{props.open ? <RenameThreadForm {...props} /> : null}</DialogContent>
   </Dialog>
 )
 

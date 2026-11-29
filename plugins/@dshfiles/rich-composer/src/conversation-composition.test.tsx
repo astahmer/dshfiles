@@ -314,53 +314,35 @@ describe('fixed Conversation content factory composition', () => {
     expect(widthFallbacks.get('embedded')).not.toBe(ConversationWidthControls)
   })
 
-  it('draws its own More button only while no thread menu lists those actions', () => {
-    const { header } = fixture('header-more')
-    const renderFactorySlot = vi.fn<ConversationSessionHeaderSlotProps['renderFactorySlot']>(() => null)
-    const moreButtons = (): number => renderFactorySlot.mock.calls.filter(([name]) => name === 'contextMenu.button').length
+  it('does not repeat the tab title or offer inline renaming in the header', () => {
+    const { header } = fixture('rename-a')
     const element = document.createElement('div')
     document.body.append(element)
     const root = createRoot(element)
     dispose.push(() => act(() => root.unmount()))
-    act(() => root.render(<ConversationSessionHeader {...header} renderFactorySlot={renderFactorySlot} />))
-    expect(moreButtons()).toBeGreaterThan(0)
-    // The thread menu takes the actions over (DESIGN.md: the thread header is one row with one ⋯).
-    let release: (() => void) | undefined
-    act(() => {
-      release = ThreadViewsModel.hostHeaderMenu()
+    act(() => root.render(<ConversationSessionHeader {...header} />))
+    expect(element.textContent).not.toContain('rename-a')
+    expect(element.querySelector('input')).toBeNull()
+    expect(header.rename).not.toHaveBeenCalled()
+    expect(header.renderSlot).toHaveBeenCalledWith('conversation.session.header.actions', {})
+    expect(header.renderSlot).toHaveBeenCalledWith('conversation.session.header.utilities', {})
+    expect(header.renderSlot).toHaveBeenCalledWith('conversation.session.header.lineage', expect.objectContaining({ lineageSessionId: header.sessionId }), {
+      fallback: null,
     })
-    renderFactorySlot.mockClear()
-    act(() => root.render(<ConversationSessionHeader {...header} renderFactorySlot={renderFactorySlot} />))
-    expect(moreButtons()).toBe(0)
-    act(() => release?.())
-    expect(moreButtons()).toBeGreaterThan(0)
   })
 
-  it('keeps the title editor responsive after a rename fails', async () => {
-    const { header } = fixture('rename-a')
-    const rename = vi.fn<ConversationSessionHeaderSlotProps['rename']>().mockRejectedValueOnce(new Error('Host refused')).mockResolvedValue(undefined)
+  it('renders a single owned header menu instead of a second native launcher', () => {
+    const { header } = fixture('menu-a')
     const element = document.createElement('div')
-    document.body.append(element)
     const root = createRoot(element)
     dispose.push(() => act(() => root.unmount()))
-    act(() => root.render(<ConversationSessionHeader {...header} rename={rename} />))
-    const titleButton = Array.from(element.querySelectorAll('button')).find(button => button.textContent === 'rename-a')
-    act(() => titleButton?.click())
-    const titleInput = () => element.querySelector<HTMLInputElement>('input[aria-label="session.renameTitle"]')
-    const type = (value: string) =>
-      act(() => {
-        const input = titleInput()
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
-        input?.dispatchEvent(new Event('input', { bubbles: true }))
-      })
-    const press = (key: string) => act(async () => void titleInput()?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
-    type('first try')
-    await press('Enter')
-    expect(element.querySelector('[role="alert"]')?.textContent).toBe('session.renameFailed')
-    type('second try')
-    await press('Enter')
-    expect(rename).toHaveBeenNthCalledWith(2, header.sessionId, 'second try')
-    expect(titleInput()).toBeNull()
+    const renderFactorySlot = vi.fn(() => <button>Native menu</button>)
+    const renderSlot: typeof header.renderSlot = (name, _owner, options) =>
+      name === 'conversation.session.header.menu' ? <button>Combined menu</button> : (options?.fallback ?? null)
+    act(() => root.render(<ConversationSessionHeader {...header} renderSlot={renderSlot} renderFactorySlot={renderFactorySlot} />))
+    expect(element.querySelectorAll('button')).toHaveLength(3) // Combined menu and the Chat / Other view tabs.
+    expect(element.textContent).toContain('Combined menu')
+    expect(element.textContent).not.toContain('Native menu')
   })
 
   it('keeps Chat on the stage of two fixed Sessions, whatever view a Session stored, with no view tabs in the header', () => {
@@ -540,7 +522,7 @@ describe('fixed Conversation content factory composition', () => {
   // Council round 35 P2 (Opus, Fable): the ⋯ sheet names its thread, and a tool row may carry a 20px icon in the ink, a
   // trailing detail in the tertiary ink and a chevron when it opens another surface. All three are optional: a tool that
   // sets none renders as before, a bare label.
-  it('names the thread at the top of the ⋯ sheet and draws a tool\'s icon, detail and chevron only when it sets them', async () => {
+  it("names the thread at the top of the ⋯ sheet and draws a tool's icon, detail and chevron only when it sets them", async () => {
     const releaseHost = ThreadViewsModel.host()
     dispose.push(releaseHost)
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
@@ -560,7 +542,9 @@ describe('fixed Conversation content factory composition', () => {
     const Scope = menu.scope.Provider
     const Plain = () => <button {...usePhoneThreadTool({ id: 'test/plain', label: 'Show usage and cost', open: vi.fn() }).triggerProps}>Usage</button>
     const Full = () => (
-      <button {...usePhoneThreadTool({ id: 'test/tools', label: 'Tools', detail: '@dsh', opens: true, icon: <svg data-test-icon="" />, open: vi.fn() }).triggerProps}>
+      <button
+        {...usePhoneThreadTool({ id: 'test/tools', label: 'Tools', detail: '@dsh', opens: true, icon: <svg data-test-icon="" />, open: vi.fn() }).triggerProps}
+      >
         Tools
       </button>
     )
@@ -607,7 +591,7 @@ describe('fixed Conversation content factory composition', () => {
 
   // Council round 13 C5 hides the passive meter line on a phone; its readings (activity, tokens, cost) must stay
   // reachable. The thread bar's ⋯ sheet lists them, and picking that row lays the line out expanded, focus on its toggle.
-  it('reaches the hidden meter line\'s readings from the phone thread sheet, by touch or keyboard', async () => {
+  it("reaches the hidden meter line's readings from the phone thread sheet, by touch or keyboard", async () => {
     const releaseHost = ThreadViewsModel.host()
     dispose.push(releaseHost)
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
@@ -840,7 +824,13 @@ describe('fixed Conversation content factory composition', () => {
   // Council round 34 B7: a subagent's thread is in no workspace's sessionIds, so its footer named no project ("In the
   // project · 1 ahead of main") while its parent's read "BA billing-api · …". It takes its nearest ancestor's project.
   it("names a child thread's project through its parent, with the project's mark", () => {
-    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
     Object.defineProperty(document, 'fonts', { configurable: true, value: new EventTarget() })
     const parent = SessionId('parent-thread')
     const middle = SessionId('middle-child')
@@ -864,7 +854,9 @@ describe('fixed Conversation content factory composition', () => {
           })}
           useWorkspaces={selected({
             phase: 'ready' as const,
-            items: [{ workspaceId: WorkspaceId('w-billing'), path: '/srv/billing-api', title: 'billing-api', sessionIds: [parent], createdAt: '', updatedAt: '' }],
+            items: [
+              { workspaceId: WorkspaceId('w-billing'), path: '/srv/billing-api', title: 'billing-api', sessionIds: [parent], createdAt: '', updatedAt: '' },
+            ],
             archivedSessionIds: [],
             pinnedSessionIds: [],
             state: 'idle' as const,

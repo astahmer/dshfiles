@@ -4,8 +4,10 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-workspace'
 import { SecretReferenceResolver } from '@dshfiles/credential-port/effect'
 import { Api, DshxPlugin, HostContext, hostService, WebRoutes } from '@dshfiles/dshx/effect'
+import { HostApis } from '@dshfiles/dshx/effect/host-apis'
 import { createHostApiClient } from '@dshfiles/dshx/host'
 import { sessionsApi } from '@dshfiles/session-controller/sessions-api'
+import { VcsProviderService } from '@dshfiles/vcs-provider-port/effect'
 import { Effect, Layer } from 'effect'
 import { automationsApi } from './automations-api.js'
 import { projectAutomationsSettingsLayer } from './automation-settings.js'
@@ -16,6 +18,7 @@ import { runScheduler } from './scheduler.js'
 import { projectAutomationsSettings } from './settings.js'
 import { handleWebhook, WEBHOOK_PATH, WebhookGuards } from './webhook-route.js'
 import { WebhookReplayStore } from './webhook-replay-store.js'
+import { PublicWebhooks } from './public-webhooks.js'
 
 const PACKAGE_ID = '@dshfiles/project-automations'
 
@@ -48,8 +51,15 @@ const ProjectsLive = Layer.effect(
 /** Where the Host web server answers, so a webhook path becomes a URL the user can copy. */
 const OriginLive = Layer.effect(
   AutomationOrigin,
-  Effect.map(hostService('webServer'), web => AutomationOrigin.of({ origin: Effect.sync(() => (web.port === undefined ? null : web.getOrigin())) })),
-)
+  Effect.gen(function* () {
+    const web = yield* hostService('webServer')
+    const published = yield* PublicWebhooks
+    // The public URL from Settings › Public access when it publishes the webhooks; the web server's own origin otherwise.
+    return AutomationOrigin.of({
+      origin: Effect.map(published.publicOrigin, publicOrigin => publicOrigin ?? (web.port === undefined ? null : web.getOrigin())),
+    })
+  }),
+).pipe(Layer.provideMerge(PublicWebhooks.layer), Layer.provide(projectAutomationsSettingsLayer))
 
 /** Serve `/automations/webhook/<id>` on the Host web server while the plugin is active. */
 const WebhookRouteLive = Layer.effectDiscard(
@@ -60,7 +70,12 @@ const WebhookRouteLive = Layer.effectDiscard(
   }),
 )
 
-const CoreLive = AutomationRunner.layer.pipe(Layer.provideMerge(Layer.mergeAll(AutomationStore.layer, WebhookReplayStore.layer, SessionsLive, ProjectsLive)))
+/** The version-control provider (jj-integration, git-worktrees) that cuts a run's thread a workspace of its own. */
+const VcsLive = VcsProviderService.layer.pipe(Layer.provide(HostApis.layer))
+
+const CoreLive = AutomationRunner.layer.pipe(
+  Layer.provideMerge(Layer.mergeAll(AutomationStore.layer, WebhookReplayStore.layer, SessionsLive, ProjectsLive, VcsLive)),
+)
 
 const AutomationsLive = Layer.mergeAll(AutomationsService.layer, WebhookRouteLive).pipe(
   Layer.provideMerge(Layer.mergeAll(CoreLive, OriginLive, WebhookGuards.layer, SecretReferenceResolver.layer, projectAutomationsSettingsLayer)),

@@ -14,7 +14,17 @@ const COLUMN = {
   models: ['AI accounts', 'Models', 'Model picker', 'DeepSeek account'],
   agents: ['Agent directory', 'Agent presets', 'Subagents', 'Background jobs', 'Memory', 'Agent loop'],
   tools: ['MCP servers', 'MCP endpoint', 'Web search and fetch', 'Jev'],
-  projects: ['Projects', 'New thread', 'Thread workspaces', 'Repository history', 'Checks and tests', 'Preview and dev servers', 'Backlog', 'Pull requests', 'Automations'],
+  projects: [
+    'Projects',
+    'New thread',
+    'Thread workspaces',
+    'Repository history',
+    'Checks and tests',
+    'Preview and dev servers',
+    'Backlog',
+    'Pull requests',
+    'Automations',
+  ],
   hosts: ['Hosts', 'Network access', 'Thread sharing'],
   security: ['Secrets', 'Policies', 'Shell sandbox', 'Thread cleanup', 'Thread log sharing'],
   notifications: ['Thread notifications'],
@@ -28,7 +38,13 @@ const COLUMN = {
 
 const channel = (hex: string, index: number): number => Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16)
 const mixHex = (top: string, under: string, weight: number): string =>
-  `#${[0, 1, 2].map(index => Math.round(channel(top, index) * weight + channel(under, index) * (1 - weight)).toString(16).padStart(2, '0')).join('')}`
+  `#${[0, 1, 2]
+    .map(index =>
+      Math.round(channel(top, index) * weight + channel(under, index) * (1 - weight))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
 
 /** An identity step of the kit's roles in one scheme, as OKLCH. */
 const identityOklch = (step: string, scheme: 'light' | 'dark'): Oklch => {
@@ -141,14 +157,15 @@ describe('SettingsIcons (round five B5, B6; council round 6 B3, B4)', () => {
         // an OKLCH mix of two steps is held to it too.
         const h = toneHue(tone, scheme)
         if (h === undefined) continue
-        for (const status of [25, 80, 150, 270]) expect(Math.min(Math.abs(h - status), 360 - Math.abs(h - status)), `${scheme} ${group}`).toBeGreaterThanOrEqual(20)
+        for (const status of [25, 80, 150, 270])
+          expect(Math.min(Math.abs(h - status), 360 - Math.abs(h - status)), `${scheme} ${group}`).toBeGreaterThanOrEqual(20)
       }
     }
   })
 })
 
 describe('SettingsToneMark (council round 8 B4)', () => {
-  it('draws a page\'s own icon in its group\'s tone, so a Pages or Developer row is never grey', () => {
+  it("draws a page's own icon in its group's tone, so a Pages or Developer row is never grey", () => {
     const markup = renderToStaticMarkup(
       <SettingsToneMark group="developer">
         <svg data-own-icon="" />

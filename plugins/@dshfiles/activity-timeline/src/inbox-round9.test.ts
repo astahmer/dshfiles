@@ -29,7 +29,7 @@ describe('the phone Inbox head (council round 9 C1)', () => {
   })
 
   // Council round 18 C2: the seat meets the card's inner edge, its glyph 22px inside the border (inbox-round18.test.ts).
-  it('puts the ⋯ seat on the card\'s inner edge on every card, so its glyph sits 22px inside it', () => {
+  it("puts the ⋯ seat on the card's inner edge on every card, so its glyph sits 22px inside it", () => {
     expect(InboxView.CARD_HEAD).toContain('dshx:@max-pane-narrow:[&>div:first-child]:pr-0')
     expect(InboxView.CARD_HEAD).not.toContain('dshx:@max-pane-narrow:[&>div:first-child]:px-4')
   })

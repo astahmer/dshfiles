@@ -175,15 +175,24 @@ describe('Location chip on the meter line', () => {
   })
 
   it.each([
-    ['behind', (): void => {
-      host.revisionCounts = { ahead: 1, behind: 2 }
-    }],
-    ['conflict', (): void => {
-      host.conflict = true
-    }],
-    ['detached', (): void => {
-      host.nearestBookmarks = []
-    }],
+    [
+      'behind',
+      (): void => {
+        host.revisionCounts = { ahead: 1, behind: 2 }
+      },
+    ],
+    [
+      'conflict',
+      (): void => {
+        host.conflict = true
+      },
+    ],
+    [
+      'detached',
+      (): void => {
+        host.nearestBookmarks = []
+      },
+    ],
   ] as const)('flags %s as an alert the meter line keeps on a phone', async (state, arrange) => {
     arrange()
     const view = await mount(<ComposerChips sessionId={'session-1' as never} jujutsu={services('/work/sample', () => true)} />)

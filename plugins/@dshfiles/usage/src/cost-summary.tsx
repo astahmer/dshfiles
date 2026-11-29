@@ -76,10 +76,7 @@ export const CostSummary = (props: {
     UsageFormattingModel.changeRatio(current, previous) === null ? undefined : <Change className={LEAD_CHANGE} current={current} previous={previous} />
   return (
     <div className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-1">
-      <div
-        data-usage-stats
-        className="dshx:@container dshx:flex dshx:min-w-0 dshx:flex-col dshx:rounded-lg dshx:border dshx:border-border dshx:bg-card"
-      >
+      <div data-usage-stats className="dshx:@container dshx:flex dshx:min-w-0 dshx:flex-col dshx:rounded-lg dshx:border dshx:border-border dshx:bg-card">
         <div
           className="dshx:flex dshx:min-w-0 dshx:items-center dshx:justify-between dshx:gap-3 dshx:px-4 dshx:pt-3 dshx:@max-pane-narrow:px-3"
           data-usage-stats-header

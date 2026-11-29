@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import type { MainTabsTranslate } from './locales.js'
 import { OPEN_THREAD_ASIDE_EVENT } from './thread-aside.js'
 import { PANEL_ASIDE_EVENT } from './panel-aside.js'
@@ -10,6 +10,8 @@ import { TabStrip, type TabView } from './tab-strip.js'
 import type { CloseButtonPosition } from '@dshfiles/workbench/tabs'
 import { SETTLE_THREAD_EVENT } from './settle-request.js'
 import type { TabsEvent } from './tabs-machine.js'
+import { mainTabsSettings } from './settings.js'
+import { useTabProjectChips } from './project-names.js'
 
 // Round nine B2: the pages that name themselves on their tab (settings-shell provides them through TabPlaceGlyphs).
 const registry = vi.hoisted(() => {
@@ -200,12 +202,14 @@ describe('TabStrip layout', () => {
     expect(document.querySelectorAll('[data-tab-status-slot]')).toHaveLength(1)
   })
 
-  it('draws the list\'s Idle ring in the seat of a thread tab with a project and no status (council round 34, B4)', () => {
+  it("draws the list's Idle ring in the seat of a thread tab with a project and no status (council round 34, B4)", () => {
     const projectNames = new Map([['workspace-1', 'dshfiles']])
     const shape = (): readonly string[] => {
       const seat = document.querySelector('[data-tab-status-slot]')
       // Seat, then project tile, then title: the title keeps its place whether or not a turn runs (F13).
-      const parts = Array.from(seat?.parentElement?.children ?? []).map(child => (child === seat ? 'seat' : child.hasAttribute('data-tab-project') ? 'project' : child.tagName))
+      const parts = Array.from(seat?.parentElement?.children ?? []).map(child =>
+        child === seat ? 'seat' : child.hasAttribute('data-tab-project') ? 'project' : child.tagName,
+      )
       return parts.slice(0, 2)
     }
     const idle = tabs.map(tab => (tab.kind === 'thread' ? { ...tab, status: null } : tab))
@@ -230,17 +234,19 @@ describe('TabStrip layout', () => {
     expect(idleShape).toEqual(['seat', 'project'])
   })
 
-  it('draws a page tab\'s destination glyph, in its nav tone only on the active tab (round five B4)', () => {
-    const pages = tabs.map(tab =>
-      tab.kind === 'panel' ? { ...tab, destination: { id: 'work', icon: 'list-todo' } as const } : { ...tab, active: false },
-    )
+  it("draws a page tab's destination glyph, in its nav tone only on the active tab (round five B4)", () => {
+    const pages = tabs.map(tab => (tab.kind === 'panel' ? { ...tab, destination: { id: 'work', icon: 'list-todo' } as const } : { ...tab, active: false }))
     const { unmount } = mount(undefined, undefined, pages)
     const glyph = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-tab-destination]')
     expect(glyph()?.className).toContain('dshx:nav-tone-work')
     expect(glyph()?.className).toContain('dshx:text-(--dsw-alias-label-tertiary)')
     expect(glyph()?.className).not.toContain('dshx:text-nav-tone')
     unmount()
-    mount(undefined, undefined, pages.map(tab => (tab.kind === 'panel' ? { ...tab, active: true } : tab)))
+    mount(
+      undefined,
+      undefined,
+      pages.map(tab => (tab.kind === 'panel' ? { ...tab, active: true } : tab)),
+    )
     expect(glyph()?.className).toContain('dshx:text-nav-tone')
     // Round nine B2: the active tab's glyph sits on its tone's 14% tile, a 20px seat on the 16px footprint.
     expect(glyph()?.className).toContain('dshx:bg-nav-tile')
@@ -250,7 +256,7 @@ describe('TabStrip layout', () => {
     expect(document.querySelectorAll('[data-tab-destination]')).toHaveLength(1)
   })
 
-  it('shows a page\'s own place glyph in its tone, on its tile while active, instead of its destination\'s (round nine B2)', () => {
+  it("shows a page's own place glyph in its tone, on its tile while active, instead of its destination's (round nine B2)", () => {
     registry.places = [{ panelId: 'ai-accounts', glyph: () => <svg data-testid="leaf" />, tone: 'var(--dshx-identity-2)' }]
     const leaf = (panelId: string, active: boolean) =>
       tabs.map(tab =>
@@ -369,7 +375,7 @@ describe('TabStrip layout', () => {
     expect(title.className).toContain('dshx:truncate')
   })
 
-  it('sizes tabs to their titles and hides project names by default', () => {
+  it('sizes tabs to their titles and omits chips when no project names are supplied', () => {
     mount()
     const tab = screen.getByRole('tab', { name: 'Thread, Working' })
     expect(tab.className).toContain('dshx:max-w-[190px]')
@@ -391,6 +397,54 @@ describe('TabStrip layout', () => {
       expect(tab.className).toContain('dshx:w-[160px]')
       expect(tab.className).toContain('dshx:flex-none')
     }
+  })
+
+  const projectWorkspaces = [
+    { workspaceId: 'workspace-1', path: '/code/site' },
+    { workspaceId: 'workspace-2', path: '/threads/backend/thread-a1b2c3' },
+  ]
+  const threadDirectories = new Map([['/threads/backend', '/code/backend']])
+  const displayNameOf = (path: string) => (path === '/code/site' ? 'Storefront' : undefined)
+  const chipOf = (path: string) => ({ className: path === '/code/site' ? 'site-tone' : 'backend-tone' })
+
+  it('resolves custom display names and project folder fallbacks for both tab surfaces', () => {
+    const { result, rerender } = renderHook<ReturnType<typeof useTabProjectChips>, { setting: boolean | undefined }>(
+      ({ setting }) => useTabProjectChips(setting, projectWorkspaces, threadDirectories, displayNameOf, chipOf),
+      { initialProps: { setting: undefined } },
+    )
+    const names = { 'workspace-1': 'Storefront', 'workspace-2': 'backend' }
+    expect(result.current.projectNameChips).toEqual(names)
+    expect(result.current.projectNames).toEqual(new Map(Object.entries(names)))
+    expect(result.current.projectChips).toEqual({ 'workspace-1': { className: 'site-tone' }, 'workspace-2': { className: 'backend-tone' } })
+    rerender({ setting: false })
+    expect(result.current.projectNames).toBeUndefined()
+    expect(result.current.projectNameChips).toBeUndefined()
+    expect(result.current.projectChips).toBeUndefined()
+    rerender({ setting: true })
+    expect(result.current.projectNameChips).toEqual(names)
+  })
+
+  it('shows project chips by default and removes and restores them when the setting changes', () => {
+    const ConfiguredStrip = ({ setting }: { setting: boolean }) => {
+      const { projectNames, projectChips } = useTabProjectChips(setting, projectWorkspaces, threadDirectories, displayNameOf, chipOf)
+      return (
+        <TabStrip
+          tabs={tabs}
+          send={() => {}}
+          t={t}
+          newTabKeys=""
+          renameThread={async () => {}}
+          {...(projectNames === undefined ? {} : { projectNames })}
+          {...(projectChips === undefined ? {} : { projectChips })}
+        />
+      )
+    }
+    const view = render(<ConfiguredStrip setting={mainTabsSettings.schema({}).showProjectName} />)
+    expect(screen.getByRole('tab', { name: 'Storefront / Thread, Working' }).querySelector('[data-tab-project]')).not.toBeNull()
+    view.rerender(<ConfiguredStrip setting={mainTabsSettings.schema({ showProjectName: false }).showProjectName} />)
+    expect(screen.getByRole('tab', { name: 'Thread, Working' }).querySelector('[data-tab-project]')).toBeNull()
+    view.rerender(<ConfiguredStrip setting={mainTabsSettings.schema({ showProjectName: true }).showProjectName} />)
+    expect(screen.getByRole('tab', { name: 'Storefront / Thread, Working' }).querySelector('[data-tab-project]')).not.toBeNull()
   })
 
   it('shows the project as a ProjectMark tile before thread titles only (round five T5)', () => {
@@ -549,7 +603,9 @@ describe('TabStrip thread actions', () => {
 
     await openAsideFromMenu()
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('The thread panel is not available here. Open a thread in the main view, then try again.'))
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('The thread panel is not available here. Open a thread in the main view, then try again.'),
+    )
   })
 
   it('announces clipboard failures accessibly', async () => {
@@ -654,7 +710,9 @@ describe('TabStrip side panel drop', () => {
     panel.dispatchEvent(dragEvent('dragover'))
     panel.dispatchEvent(dragEvent('drop'))
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('The thread panel is not available here. Open a thread in the main view, then try again.'))
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('The thread panel is not available here. Open a thread in the main view, then try again.'),
+    )
     expect(send).not.toHaveBeenCalled()
   })
 

@@ -108,10 +108,12 @@ const SECTION_PLACEMENT: Readonly<Record<string, Placement>> = {
   'ai-accounts': { group: 'models', label: 'AI accounts', order: 5 },
   'agent-presets': { group: 'agents', order: 10 },
   'dshfiles-mcp-endpoint': { group: 'tools', order: 20 },
+  'dshfiles-mcp-events': { group: 'tools', label: 'MCP events', order: 21 },
   // The projects a thread can run in: the first thing a new user sets up, so it leads its group.
   'dshfiles-workspace-folder-picker-projects': { group: 'projects', label: 'Projects', order: 0 },
   'dshfiles-new-thread': { group: 'projects', order: 1 },
   'dshfiles-network-access': { group: 'hosts', order: 20 },
+  'dshfiles-public-access': { group: 'hosts', label: 'Public access', order: 21 },
   'dshfiles-thread-share': { group: 'hosts', order: 30 },
   'dshfiles-conversation-cleanup': { group: 'security', order: 45 },
   plugins: { group: 'plugins', order: 0 },
@@ -228,6 +230,7 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   'subagent-model-selection-settings': { group: 'agents', label: 'Subagent models', order: 1, entry: 'plugin:subagent' },
   'dshfiles-background-jobs': { group: 'agents', label: 'Background jobs', order: 25 },
   // Tools & MCP
+  'dshfiles-mcp-events': { group: 'tools', entry: 'dshfiles-mcp-events' },
   // The server list the MCP servers page edits: one entry with the link to that page.
   'mcp-manager': { group: 'tools', label: 'MCP servers', order: 0 },
   // Web access: which provider searches and fetches, then each provider's own settings.
@@ -257,6 +260,9 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   'dshfiles-project-automations': { group: 'projects', label: 'Automations', order: 42 },
   // Hosts & network
   'dshfiles-multi-host': { group: 'hosts', label: 'Hosts', order: 10 },
+  'dshfiles-public-access': { group: 'hosts', entry: 'dshfiles-public-access' },
+  // Holds the machine awake while work runs: a property of the Host it runs on.
+  'dshfiles-keep-awake': { group: 'hosts', label: 'Keep awake', order: 25 },
   // Security
   'secret-catalog': { group: 'security', label: 'Secrets', order: 0 },
   'dshfiles-policies': { group: 'security', label: 'Policies', order: 10 },

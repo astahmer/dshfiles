@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "public-access-tunnel",
+      "title": "Publish plugin routes through Cloudflare, Tailscale or a manual URL",
+      "summary": "Publish the routes plugins expose, such as MCP event webhooks, through Cloudflare, Tailscale or your own URL.",
+      "details": "One loopback router serves only the path prefixes Host plugins expose with a renewed lease (MCP events publishes /hooks) and a probe path; every other path is 404, so the DSH UI is never published. The provider the user picks in Settings › Public access publishes that router: a supervised cloudflared quick tunnel (URL read from its output), a cloudflared named tunnel (token from a secret reference, passed through the environment), tailscale funnel or serve --bg on 443/8443/10000 (removed again on stop), or a manual URL. Each URL is probed for the router's nonce; the status says ready, unverified or failed with the step that fixes it, and crashed tunnels restart with backoff.",
+      "reach": ["click button \"Account menu\"", "click menuitem \"Settings*\"", "click button \"Public access\"", "expect region \"Public access status\""],
+      "surfaces": ["client", "host", "settings", "integration", "api", "tool"],
+      "surface": "settingsSection",
+      "destination": "settings",
+      "currentSurface": "settings: Public access; tools public_access_status, public_access_restart",
+      "configuration": [
+        {
+          "key": "provider",
+          "defaultValue": "\"off\"",
+          "constraints": "off, cloudflare-quick, cloudflare-named, tailscale-funnel, tailscale-serve or manual.",
+          "coveredBy": ["public-access.quick-tunnel", "public-access.setup-hints"]
+        },
+        {
+          "key": "port",
+          "defaultValue": "8796",
+          "constraints": "Loopback router port every provider forwards to; 0 picks a free port.",
+          "coveredBy": ["public-access.router"]
+        }
+      ],
+      "states": ["off", "starting", "ready", "unverified", "failed"],
+      "failureModes": [
+        "A missing cloudflared or tailscale names the Nix package and the path setting to fix.",
+        "Tailscale errors map to their fix: allow Funnel in the tailnet policy, set the operator, enable HTTPS, or run tailscale up.",
+        "A refused Cloudflare token says to store a fresh one in the Secret Catalog alias.",
+        "A public URL that does not return the router's nonce is shown as unverified with what to check; probing continues.",
+        "An occupied router port is reported and retried every 10 s."
+      ],
+      "externalDependencies": [
+        {
+          "id": "cloudflared",
+          "boundary": "Spawned through DSH's subprocess service: tunnel --no-autoupdate --url http://127.0.0.1:<port>, or tunnel run with TUNNEL_TOKEN in its environment.",
+          "deterministicFake": "src/public-access.integration.test.ts runs a fake cloudflared script that prints a trycloudflare URL and records its arguments."
+        },
+        {
+          "id": "tailscale",
+          "boundary": "tailscale funnel|serve --bg --yes --https=<port> http://127.0.0.1:<router>, status --json for the MagicDNS name, and the matching off command on stop.",
+          "deterministicFake": "Not faked: the hint mapping is plain functions; the live run is unverified when the tailnet does not allow Funnel."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "public access route",
+          "file": "plugins/@dshfiles/public-access/src/public-access.integration.test.ts",
+          "testName": "publishes only registered prefixes, forwards them with their path, and answers the probe"
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "public-access.routes-only",
+          "featureFile": "tooling/dshx/e2e/features/public-access.feature"
+        },
+        {
+          "kind": "host-test",
+          "id": "public-access.router",
+          "file": "plugins/@dshfiles/public-access/src/public-access.integration.test.ts",
+          "testName": "publishes only registered prefixes, forwards them with their path, and answers the probe"
+        },
+        {
+          "kind": "host-test",
+          "id": "public-access.quick-tunnel",
+          "file": "plugins/@dshfiles/public-access/src/public-access.integration.test.ts",
+          "testName": "reads the quick tunnel URL from cloudflared and points it at the router"
+        },
+        {
+          "kind": "host-test",
+          "id": "public-access.setup-hints",
+          "file": "plugins/@dshfiles/public-access/src/public-access.integration.test.ts",
+          "testName": "says how to install cloudflared when it is missing, and how to set a manual URL"
+        }
+      ],
+      "onboarding": {
+        "firstAction": "Open Settings › Public access and pick a provider, such as a Cloudflare quick tunnel.",
+        "doneWhen": "The status says ready and shows a public URL.",
+        "open": {
+          "settings": {
+            "section": "dshfiles-public-access"
+          }
+        }
+      }
+    }
+  ],
+  "ioDelegation": [
+    {
+      "file": "src/probe-request.ts",
+      "reason": "The GET behind the public-URL probe (with its public-resolver retry) runs inside tunnel.ts's 'public access probe' span, one per probe."
+    }
+  ]
+}

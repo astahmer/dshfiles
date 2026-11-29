@@ -1,5 +1,16 @@
 import { StatusGlyph, workStatusLabels, type WorkStatus } from '@dshfiles/plugin-ui/components/work-status'
-import { ActivityIcon, BotIcon, GitMergeIcon, InboxIcon, LibraryIcon, ListTodoIcon, MessagesSquareIcon, SettingsIcon, SquarePenIcon, type LucideIcon } from '@dshfiles/plugin-ui/icons'
+import {
+  ActivityIcon,
+  BotIcon,
+  GitMergeIcon,
+  InboxIcon,
+  LibraryIcon,
+  ListTodoIcon,
+  MessagesSquareIcon,
+  SettingsIcon,
+  SquarePenIcon,
+  type LucideIcon,
+} from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { placeToneStyle } from '@dshfiles/plugin-ui/components/ui/place-glyph'
 import { defineRegistry, useRegistry } from '@dshfiles/dshx/client'

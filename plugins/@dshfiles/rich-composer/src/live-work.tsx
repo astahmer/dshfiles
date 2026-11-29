@@ -170,9 +170,7 @@ export function LiveWorkSummary(props: {
  * "Back to bottom" control a seat (`[data-composer-jump-seat]`), where the control read as a word of the strip; Chat
  * floats it as on a desktop, a 36px round button 12px above the composer stack, at the pane's right edge.
  */
-export function PhoneDockHead(
-  props: Parameters<typeof LiveWorkSummary>[0] & { readonly summaryClassName?: string | undefined },
-): JSX.Element | null {
+export function PhoneDockHead(props: Parameters<typeof LiveWorkSummary>[0] & { readonly summaryClassName?: string | undefined }): JSX.Element | null {
   const narrow = useNarrowDock()
   if (!narrow) return null
   const { className, summaryClassName, ...summary } = props

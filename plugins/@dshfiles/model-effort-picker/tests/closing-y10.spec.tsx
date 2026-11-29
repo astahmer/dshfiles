@@ -15,6 +15,8 @@ describe('eight levels and no route fit a 320 px phone (picker closing, Y10)', (
   })
 
   it('brings the Fallbacks row closer under 340 px', () => {
-    expect(readFileSync(new URL('../src/fallbacks-section.tsx', import.meta.url), 'utf8')).toContain('dshx:mt-3 dshx:max-[340px]:mt-1.5 dshx:flex dshx:flex-col dshx:gap-1" data-model-fallbacks')
+    expect(readFileSync(new URL('../src/fallbacks-section.tsx', import.meta.url), 'utf8')).toContain(
+      'dshx:mt-3 dshx:max-[340px]:mt-1.5 dshx:flex dshx:flex-col dshx:gap-1" data-model-fallbacks',
+    )
   })
 })

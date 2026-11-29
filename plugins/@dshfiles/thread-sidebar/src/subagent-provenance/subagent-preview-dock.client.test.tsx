@@ -35,7 +35,9 @@ const childFeed = (tool: string | null, cancel: () => Promise<{ readonly ok: tru
 }
 
 /** Children held through one binding; each child's tool comes from `tools` (default: a command). */
-const childInTool = (input: { readonly cancel?: () => Promise<{ readonly ok: true }>; readonly tool?: string; readonly tools?: Record<string, string | null> } = {}) => {
+const childInTool = (
+  input: { readonly cancel?: () => Promise<{ readonly ok: true }>; readonly tool?: string; readonly tools?: Record<string, string | null> } = {},
+) => {
   const cancel = input.cancel ?? vi.fn(async () => ({ ok: true as const }))
   const retainChild = vi.fn((childId: string) => {
     const tool = input.tools?.[childId] === undefined ? (input.tool ?? 'bash') : (input.tools[childId] ?? null)
@@ -44,7 +46,10 @@ const childInTool = (input: { readonly cancel?: () => Promise<{ readonly ok: tru
   return { cancel, retainChild }
 }
 
-const sessionList = (input: { readonly childTiming: boolean; readonly catalog?: readonly { readonly id: string; readonly mode: string; readonly label: string; readonly createdAt: number }[] }) => ({
+const sessionList = (input: {
+  readonly childTiming: boolean
+  readonly catalog?: readonly { readonly id: string; readonly mode: string; readonly label: string; readonly createdAt: number }[]
+}) => ({
   byId: input.childTiming
     ? Object.fromEntries(
         ['child-a', 'child-b'].map(id => [
@@ -117,7 +122,11 @@ describe('SubagentPreviewDock', () => {
       { id: 'child-b', mode: 'continuable', label: 'Refactor', createdAt: 20 },
     ]
     render(<SubagentPreviewDock {...dockProps({ running: ['child-a', 'child-b', 'child-d'], catalog })} />)
-    expect([...rows()].map(row => row.getAttribute('aria-label'))).toEqual(['subagentPreviewKind: Review', 'subagentPreviewKind: Refactor', 'subagentPreviewKind: Lint'])
+    expect([...rows()].map(row => row.getAttribute('aria-label'))).toEqual([
+      'subagentPreviewKind: Review',
+      'subagentPreviewKind: Refactor',
+      'subagentPreviewKind: Lint',
+    ])
   })
 
   it('lists working children only, and clears as they go idle', () => {
@@ -153,7 +162,7 @@ describe('SubagentPreviewDock', () => {
     expect(rowOf('Refactor').querySelector('[data-subagent-run-step]')).toBeNull()
   })
 
-  it('ends in a fixed action column, so every row\'s tabular elapsed time ends on one edge (council round 18 B1.2)', async () => {
+  it("ends in a fixed action column, so every row's tabular elapsed time ends on one edge (council round 18 B1.2)", async () => {
     // "Open thread" is narrower than a job row's "Open in Processes": with content-sized actions the clocks sat ~24px apart.
     const bindings = preview({ retainChild: childInTool().retainChild })
     render(<SubagentPreviewDock {...dockProps({ running: ['child-a', 'child-b'], bindings, runCards: true, childTiming: true })} />)
@@ -287,7 +296,11 @@ describe('SubagentPreviewDock', () => {
 
   it('stops the child from the expanded row after a confirmation, and the confirmation can be cancelled', async () => {
     const child = childInTool()
-    render(<SubagentPreviewDock {...dockProps({ running: ['child-a'], bindings: preview({ retainChild: child.retainChild }), runCards: true, childTiming: true })} />)
+    render(
+      <SubagentPreviewDock
+        {...dockProps({ running: ['child-a'], bindings: preview({ retainChild: child.retainChild }), runCards: true, childTiming: true })}
+      />,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'subagentPreviewToggle' }))
     fireEvent.click(await screen.findByRole('button', { name: 'subagentPreviewStop' }))
     fireEvent.click(screen.getByRole('button', { name: 'subagentPreviewKeepWorking' }))
@@ -329,7 +342,11 @@ describe('SubagentPreviewDock', () => {
     // (beside running jobs) the fold row names its subagents, since Live work is already the header above it.
     const zh = threadSidebarDictionaries.zh.subagentsWorking_other
     const foldLabel = (count: number): string => zh.replace('{count}', String(count))
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 27.99rem)', addEventListener: () => undefined, removeEventListener: () => undefined }))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 27.99rem)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
     try {
       render(<SubagentPreviewDock {...dockProps({ running: ['child-a', 'child-b', 'child-d', 'child-e'] })} foldLabel={foldLabel} />)
       expect(fold()?.textContent).toBe('4 个子智能体工作中')
@@ -350,7 +367,10 @@ describe('SubagentPreviewDock', () => {
       const t = ((key: string, params?: { readonly count?: number; readonly label?: string }) =>
         (table[key] ?? key).replace(/\{(count|label)\}/gu, (_, name: 'count' | 'label') => String(params?.[name] ?? ''))) as SubagentPreviewBindings['t']
       const { unmount } = render(
-        <SubagentPreviewDock {...dockProps({ running: ['child-a', 'child-b', 'child-d', 'child-e'], bindings: preview({ t }) })} foldLabel={count => `${count} subagents working`} />,
+        <SubagentPreviewDock
+          {...dockProps({ running: ['child-a', 'child-b', 'child-d', 'child-e'], bindings: preview({ t }) })}
+          foldLabel={count => `${count} subagents working`}
+        />,
       )
       expect(fold()?.textContent).toBe(expected)
       expect(fold()?.querySelector('[data-slot="status-glyph"]')).toBeNull()
@@ -374,7 +394,11 @@ describe('SubagentPreviewDock', () => {
   it('lists every row on a narrow phone, where Live work is the fold, and leaves the fold row to the composer (council round 22, item 5)', () => {
     // The phone stacked "Live work · 6 subagents" over a second, closed "6 subagents working" fold. Below 28rem the rows
     // stay mounted; the composer hides this fold row while Live work holds only subagents, and the closed rows otherwise.
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 27.99rem)', addEventListener: () => undefined, removeEventListener: () => undefined }))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 27.99rem)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
     try {
       render(<SubagentPreviewDock {...dockProps({ running: ['child-a', 'child-b', 'child-d', 'child-e'] })} foldLabel={count => `${count} subagents`} />)
       expect(fold()?.getAttribute('aria-expanded')).toBe('false')
@@ -386,7 +410,11 @@ describe('SubagentPreviewDock', () => {
 
   it('says which of its edges can still scroll, so the phone fades only those, and none when the rows fit (council round 24, item 4)', () => {
     // The phone dock faded both edges at every position, so the top faded at rest and the bottom at the end.
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 27.99rem)', addEventListener: () => undefined, removeEventListener: () => undefined }))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 27.99rem)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
     try {
       render(<SubagentPreviewDock {...dockProps({ running: ['child-a', 'child-b', 'child-d', 'child-e'] })} foldLabel={count => `${count} subagents`} />)
       const dock = document.querySelector<HTMLElement>('[data-dshfiles-live-preview-dock="subagents"]')

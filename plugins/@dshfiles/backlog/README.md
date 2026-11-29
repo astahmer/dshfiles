@@ -352,6 +352,8 @@ Only public status links already present on the item are accepted. Private, dele
 
 ## Starting a thread from an item
 
+![Choose where a thread from an item works](docs/screenshots/start-thread-workspace-choice.png)
+
 Right-click a feed entry, an Items row or a board card (or press **Start thread** in the peek header) to open
 the start-thread dialog. It prefills the item's own project when that path is a registered project, offers the
 other projects plus a bare folder for a project path the registry does not know, and lists every routable
@@ -374,9 +376,16 @@ project workspace or bare folder, an agent handle, an account/model, and the fir
 one Host verb, so a thread an agent starts is the thread the dialog starts. The tool itself does not
 navigate the calling thread.
 
-A thread started from an item always runs in its own workspace of the chosen project, whatever the
+By default a thread started from an item runs in its own workspace of the chosen project, whatever the
 isolate-by-default setting says: work captured in the backlog is independent, so it never shares a checkout
-another thread is editing. The version-control provider that claims the project
+another thread is editing. When the chosen project is a jj or git repository, the dialog's **Workspace** field offers
+the same choices as the New thread row: **New workspace** (from the project's main branch), **Project checkout** (the
+thread edits the project folder itself, nothing is created), or a new workspace that starts from any local bookmark
+(git: branch) or any fetched remote bookmark (`feature@origin`, git `origin/feature`), which the Host fetches again
+before it starts from it. With _One thread per item_ and no project picked, each item keeps its own project, so only
+the workspace-or-checkout choice carries over. Agents pass the same choice to `backlog_start_thread` as `isolate`
+(`false` for the checkout) and `base` (the starting bookmark; refused with `isolate: false` or without a project).
+The version-control provider that claims the project
 ([`@dshfiles/vcs-provider-port`](../vcs-provider-port/README.md)) creates that workspace: `@dshfiles/jj-integration`
 for a jj repository (one `thread-xxxxxx` beside the project), `@dshfiles/git-worktrees` for a plain git repository
 when its `isolate` setting is on. A project no provider claims, or one whose provider keeps isolation off, starts the
@@ -609,7 +618,8 @@ sync** lists **connections**, each with its **bindings**:
 
 - A **connection** is one account of one provider (“GitHub – work”, “GitHub – perso”): a name, a `secret:ALIAS`
   reference to its key (empty falls back to the provider's Host variable — `LINEAR_API_KEY`, `GITHUB_TOKEN`/`GH_TOKEN`,
-  then `gh auth token` — and a folder needs none) and an optional API base URL. **Test** names the account it signs in
+  then `gh auth token` — and a folder needs none) and a base URL: optional where the provider has a public API, named
+  and required where it has none (Jira's **Site URL**, Gitea's **Instance URL**). **Test** names the account it signs in
   as and how many containers it sees, never the key; the arrows reorder connections; removing one asks first and drops
   its bindings and their item links (items and remote items stay).
 - A **binding** is one sync flow of a connection: a container (Linear team, `owner/repo`, folder; empty derives it — the
@@ -711,13 +721,16 @@ canonical record shape. A descriptor may list `bindingOptions` (key, label, plac
 text field per option, the binding stores them as `options`, and every call scoped to that binding carries them
 (Notion's property names). `connectionOptions` work the same way one level up: the connection form shows one field per
 option, the connection stores them as `options` (never a key; changing one clears the last Test result), and `identity`
-and every scoped call receive them on `connection.options` (Jira's account email). A handler fails with `BacklogProviderFailed` (its `dshxWireCode` is
+and every scoped call receive them on `connection.options` (Jira's account email). A descriptor's `baseUrl` (label,
+placeholder, required) names the connection's URL field for a provider without a public default: the form shows that
+label and example, waits for the URL before **Test** and **Save**, and saving one without it fails with
+`sync-config-invalid`; without it the field is an optional `API base URL`. A handler fails with `BacklogProviderFailed` (its `dshxWireCode` is
 `backlog-provider-failed`): the backlog calls providers through `HostApis.typed` with that class declared, so its code
 (`not-found`, `rejected`, …), HTTP status and detail arrive intact and the user sees the provider's own recovery
 (“share the page with the integration”, “check the key”) rather than a generic refusal; only a call that never reached
 the provider reads as `transport` or `unsupported`. The backlog lists served providers once a minute; a built-in kind
 wins over one of the same name. The built-ins implement the same in-process `BacklogProvider` interface. `@dshfiles/backlog-notion` is the
-reference external provider.
+reference external provider; `@dshfiles/backlog-jira` and `@dshfiles/backlog-gitea` (Gitea and Forgejo) follow it.
 
 ## Search and saved views
 

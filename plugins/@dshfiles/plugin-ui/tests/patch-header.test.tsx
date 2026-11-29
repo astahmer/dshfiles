@@ -84,7 +84,9 @@ describe('PatchView change badge (council round 17 A2)', () => {
     if (file === undefined) return
     const markup = renderToStaticMarkup(<>{PatchLook.headerPrefix(file, <span data-caller="">Pick</span>)}</>)
     expect(markup).toMatch(/^<span class="dshx:flex dshx:items-center dshx:gap-2" data-patch-header-prefix=""><span data-caller="">/u)
-    expect(markup).toMatch(/<span data-change-badge="change" class="[^"]*dshx:size-4[^"]*dshx:bg-warning\/12 dshx:text-warning"><span aria-hidden="true">M<\/span><span class="dshx:sr-only">Modified<\/span><\/span>/u)
+    expect(markup).toMatch(
+      /<span data-change-badge="change" class="[^"]*dshx:size-4[^"]*dshx:bg-warning\/12 dshx:text-warning"><span aria-hidden="true">M<\/span><span class="dshx:sr-only">Modified<\/span><\/span>/u,
+    )
   })
 
   it('names each change type with its letter, its words and its tone at the tint rung (council round 18 A2)', () => {

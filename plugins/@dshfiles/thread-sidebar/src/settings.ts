@@ -164,7 +164,8 @@ export const threadSidebarSettings = defineSettings({
     autoRestartWhenIdle: Schema.boolean()
       .default(false)
       .description('Restart DSH when idle to apply updates, after a 30 s notice (needs the supervised launcher).'),
-    autoRestartQuietSeconds: Schema.natural().extra('title', 'Quiet time before restart')
+    autoRestartQuietSeconds: Schema.natural()
+      .extra('title', 'Quiet time before restart')
       .min(30)
       .max(3600)
       .default(60)
@@ -181,7 +182,8 @@ export const threadSidebarSettings = defineSettings({
     applyActionsToChildThreads: Schema.boolean()
       .default(DEFAULT_PREFERENCES.applyActionsToChildThreads)
       .description('Apply manual pin, snooze, archive, and restore actions to all child threads.'),
-    maxChildren: Schema.natural().extra('title', 'Child threads shown')
+    maxChildren: Schema.natural()
+      .extra('title', 'Child threads shown')
       .min(1)
       .max(50)
       .default(DEFAULT_PREFERENCES.maxChildren)

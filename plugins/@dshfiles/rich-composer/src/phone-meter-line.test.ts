@@ -16,7 +16,11 @@ const inMedia = (media: string, selector: string): string => {
       if (css[index] === '{') depth += 1
       if (css[index] === '}') depth -= 1
       if (depth === 0) {
-        bodies.push(...[...css.slice(open + 1, index).matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => (match[1] ?? '').trim() === selector).map(match => match[2] ?? ''))
+        bodies.push(
+          ...[...css.slice(open + 1, index).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(match => (match[1] ?? '').trim() === selector)
+            .map(match => match[2] ?? ''),
+        )
         break
       }
     }
@@ -28,7 +32,7 @@ describe('the phone meter line (council round 13 C5)', () => {
   it('hides the passive project/branch line under the composer on a phone, unless an entry flags an alert or messages wait', () => {
     const rule = inMedia(
       '@media (max-width: 639.98px), (pointer: coarse) and (max-height: 500px)',
-      ":global(html[data-shell-phone-nav]) .root:not(.hero) > .dock:not([data-meter-expanded]):not(:has(:global([data-meter-alert]), .queued))",
+      ':global(html[data-shell-phone-nav]) .root:not(.hero) > .dock:not([data-meter-expanded]):not(:has(:global([data-meter-alert]), .queued))',
     )
     expect(rule).toMatch(/display: none;/)
   })

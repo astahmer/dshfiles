@@ -23,7 +23,9 @@ describe('one Inbox card structure (council round 8 C2)', () => {
 
   it('opens an approval body with "Runs:" and its command', () => {
     // Council round 16 C3: the command sits in the kit evidence well (inbox-round16.test.ts).
-    expect(row).toMatch(/data-inbox-runs=""[^>]*>[\s\S]*?<span data-evidence-label="">\{t\('runs'\)\}<\/span>\{' '\}\s*<code className=\{InboxView\.WELL_CODE\}>\s*\{InboxView\.commandWords\(card\.detail\)/u)
+    expect(row).toMatch(
+      /data-inbox-runs=""[^>]*>[\s\S]*?<span data-evidence-label="">\{t\('runs'\)\}<\/span>\{' '\}\s*<code className=\{InboxView\.WELL_CODE\}>\s*\{InboxView\.commandWords\(card\.detail\)/u,
+    )
     // It wraps only between words: a phone broke `--env` after its dashes.
     expect(InboxView.commandWords('node scripts/publish-preview.mjs --env preview')).toEqual([
       { text: 'node', keep: true },

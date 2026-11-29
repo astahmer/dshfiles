@@ -76,7 +76,7 @@ describe('SubagentFeedModel', () => {
     expect(endedWith({ kind: 'interrupted' })).toBe('stopped')
   })
 
-  it('reads a child\'s terminal state from the list facts every surface holds (round 21 D4)', () => {
+  it("reads a child's terminal state from the list facts every surface holds (round 21 D4)", () => {
     const base = { running: false, failedTurn: false, lastTurnCompleted: undefined }
     expect(SubagentFeedModel.terminalOf({ ...base, lastTurnCompleted: true })).toBe('completed')
     // `subagentTiming` only says the turn did not complete; the Host's failed-turn record says it failed.

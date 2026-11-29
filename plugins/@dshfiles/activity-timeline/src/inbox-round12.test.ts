@@ -10,13 +10,22 @@ const over = (colour: Oklch, alpha: number, under: Oklch): string => {
   const channels = (hex: string): number[] => [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16))
   const top = channels(PaletteMath.toHex(colour))
   const bottom = channels(PaletteMath.toHex(under))
-  return `#${top.map((value, index) => Math.round(value * alpha + (bottom[index] ?? 0) * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`
+  return `#${top
+    .map((value, index) =>
+      Math.round(value * alpha + (bottom[index] ?? 0) * (1 - alpha))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
 }
 
 const panel = readFileSync(new URL('./inbox-panel.tsx', import.meta.url), 'utf8')
 const list = panel.slice(panel.indexOf('const triageable = '))
 const answersRow = panel.slice(panel.indexOf('const answers = !answerable'), panel.indexOf('const evidence ='))
-const writeOwn = answersRow.slice(answersRow.lastIndexOf('<Button', answersRow.indexOf('data-inbox-write-own=""')), answersRow.indexOf('</Button>', answersRow.indexOf('data-inbox-write-own=""')))
+const writeOwn = answersRow.slice(
+  answersRow.lastIndexOf('<Button', answersRow.indexOf('data-inbox-write-own=""')),
+  answersRow.indexOf('</Button>', answersRow.indexOf('data-inbox-write-own=""')),
+)
 
 describe('the phone Inbox segmented control (council round 12 C3)', () => {
   it('spans the row in the phone shell, its segments growing from one basis', () => {
@@ -53,7 +62,7 @@ describe('the phone Inbox fold (council round 12 C3)', () => {
 })
 
 describe('"Write your own…" (council round 12 C3)', () => {
-  it('takes the answers\' row, a full-width row on a touch screen', () => {
+  it("takes the answers' row, a full-width row on a touch screen", () => {
     // Council round 17 C2 made it borderless (inbox-round17.test.ts); its words stay in ink, not secondary.
     expect(writeOwn).not.toContain('text-muted-foreground')
     expect(writeOwn).toContain('InboxView.ANSWER_ROW')
@@ -79,7 +88,7 @@ describe('the two Review verbs on head bands (council round 12 C2)', () => {
     // 28px on a desktop; council round 14 C2 draws it 44pt on a touch screen (inbox-round14.test.ts).
     expect(cn(INBOX_CHIP, cn('dshx:shrink', InboxView.HEAD_VERB))).toContain('dshx:h-7')
     // One size and padding for both: the same chip, size and short-verb inset whatever the status.
-    expect(open).toContain('className={cn(\'dshx:max-w-full\', INBOX_CHIP, size, shortLabel !== null && InboxView.SHORT_VERB)}')
+    expect(open).toContain("className={cn('dshx:max-w-full', INBOX_CHIP, size, shortLabel !== null && InboxView.SHORT_VERB)}")
   })
 })
 
@@ -92,7 +101,7 @@ describe('"Recommended" (council round 12 C3)', () => {
     expect(panel).not.toContain('dshx:pointer-coarse:ml-auto')
   })
 
-  it.each(['light', 'dark'] as const)('holds AA in secondary ink on the recommended answer\'s 12%% tint over the card (%s)', scheme => {
+  it.each(['light', 'dark'] as const)("holds AA in secondary ink on the recommended answer's 12%% tint over the card (%s)", scheme => {
     const p = PaletteMath.palette({ ...WARM_STONE, scheme })
     // The card is layer 1: the page step in light, the panel step in dark.
     const tint = over(p.accent.fg, 0.12, p.neutral[scheme === 'light' ? 0 : 1]!)

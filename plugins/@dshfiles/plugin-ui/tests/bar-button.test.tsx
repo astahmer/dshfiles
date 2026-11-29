@@ -18,7 +18,15 @@ const classesOf = (element: Element): readonly string[] => element.getAttribute(
 const composite = (under: Oklch, over: Oklch, alpha: number): Oklch => {
   const channels = (color: Oklch): readonly number[] => [1, 3, 5].map(at => Number.parseInt(PaletteMath.toHex(color).slice(at, at + 2), 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 describe('Button variant="bar" (council round 13 A4)', () => {
@@ -32,7 +40,9 @@ describe('Button variant="bar" (council round 13 A4)', () => {
     const button = screen.getByRole('button', { name: 'Triage' })
     const classes = classesOf(button)
     expect(button.getAttribute('data-variant')).toBe('bar')
-    expect(classes).toEqual(expect.arrayContaining(['dshx:h-11', 'dshx:px-3', 'dshx:gap-1.5', 'dshx:text-sm', 'dshx:font-medium', 'dshx:text-muted-foreground']))
+    expect(classes).toEqual(
+      expect.arrayContaining(['dshx:h-11', 'dshx:px-3', 'dshx:gap-1.5', 'dshx:text-sm', 'dshx:font-medium', 'dshx:text-muted-foreground']),
+    )
     // The 44px seat replaces the control height; the glyph keeps the base 16px.
     expect(classes).not.toContain('dshx:h-(--dshx-control-h)')
     expect(classes).not.toContain('dshx:gap-2')

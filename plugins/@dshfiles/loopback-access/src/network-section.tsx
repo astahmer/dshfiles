@@ -207,7 +207,13 @@ export const NetworkPreferences = (props: {
           {/* The kit's Advanced fold, as every Settings section draws it (no native disclosure triangle). */}
           <Collapsible className="dshx:flex dshx:flex-col" onOpenChange={setAdvancedOpen} open={advancedOpen}>
             <CollapsibleTrigger asChild>
-              <Button className="dshx:-ml-2 dshx:mt-1 dshx:self-start dshx:text-muted-foreground" data-settings-advanced="" size="sm" type="button" variant="ghost">
+              <Button
+                className="dshx:-ml-2 dshx:mt-1 dshx:self-start dshx:text-muted-foreground"
+                data-settings-advanced=""
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
                 <ChevronRightIcon className={cn('dshx:transition-transform', advancedOpen && 'dshx:rotate-90')} />
                 {t('advanced')}
               </Button>

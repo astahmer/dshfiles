@@ -16,7 +16,9 @@ describe('the phone Triage button (council round 11 C1)', () => {
     expect(button).toMatch(/\{value\.triage\.label\}\s*$/u)
     expect(at).toBeLessThan(trailing.indexOf('<EllipsisIcon'))
     // The page publishes it with its name while something is open to triage, and never while triaging.
-    expect(list).toContain("usePublishInboxPhoneActions(triaging || !triageable ? phoneBar : { ...phoneBar, triage: { label: t('triage'), onSelect: () => void startTriage() } })")
+    expect(list).toContain(
+      "usePublishInboxPhoneActions(triaging || !triageable ? phoneBar : { ...phoneBar, triage: { label: t('triage'), onSelect: () => void startTriage() } })",
+    )
   })
 
   it('leaves the view switcher row to the segments and their tally: no icon, no clearance for one', () => {
@@ -31,7 +33,7 @@ describe('the phone approval card (council round 11 C1)', () => {
   // Council round 16 C3: the command sits in the kit evidence well (inbox-round16.test.ts).
   it('holds "Runs:" inside the well', () => {
     const runs = panel.slice(panel.indexOf('data-inbox-runs=""'), panel.indexOf('</code>', panel.indexOf('data-inbox-runs=""')))
-    expect(runs).toContain("<span data-evidence-label=\"\">{t('runs')}</span>")
+    expect(runs).toContain('<span data-evidence-label="">{t(\'runs\')}</span>')
   })
 
   // Council round 16 C2: 8px under the block (inbox-round16.test.ts), 4px above the card edge.
@@ -58,7 +60,7 @@ describe('the desktop Inbox card (council round 11 C2)', () => {
   it('seats the verb 12px before ⋯ (the seat gap plus 8px), and a compact pane keeps its 44pt seats touching', () => {
     expect(InboxView.HEAD_SEAT).toContain('dshx:gap-1')
     expect(InboxView.MENU_AFTER_VERB).toBe('dshx:not-first:ml-2 dshx:@max-pane-narrow:ml-0!')
-    const menu = panel.slice(panel.indexOf('data-inbox-card-menu=""'), panel.indexOf('aria-label={t(\'more\')}'))
+    const menu = panel.slice(panel.indexOf('data-inbox-card-menu=""'), panel.indexOf("aria-label={t('more')}"))
     expect(menu).toContain('InboxView.MENU_AFTER_VERB')
   })
 })

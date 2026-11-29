@@ -23,7 +23,9 @@ const rules = (media: string, selector: string): string => {
       }
     }
   }
-  return scopes.flatMap(scope => [...scope.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => (match[1] ?? '').trim() === selector).map(match => match[2] ?? '')).join('\n')
+  return scopes
+    .flatMap(scope => [...scope.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => (match[1] ?? '').trim() === selector).map(match => match[2] ?? ''))
+    .join('\n')
 }
 
 describe('the phone composer at rest (council round 10 C1)', () => {

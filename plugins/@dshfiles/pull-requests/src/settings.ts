@@ -5,11 +5,7 @@ import { defineSettings, type SettingsValue } from '@dshfiles/dshx/settings'
 export const pullRequestSettings = defineSettings({
   namespace: 'dshfiles-pull-requests',
   schema: Schema.object({
-    refreshOnThreadEvents: Schema.boolean()
-      .default(true)
-      .description(
-        'Refresh a thread’s pull requests after a push, at turn end and when a link is added.',
-      ),
+    refreshOnThreadEvents: Schema.boolean().default(true).description('Refresh a thread’s pull requests after a push, at turn end and when a link is added.'),
     eventDebounceSeconds: Schema.natural()
       .min(1)
       .max(60)
@@ -23,9 +19,7 @@ export const pullRequestSettings = defineSettings({
     githubPointsFloor: Schema.natural()
       .max(4_900)
       .default(500)
-      .description(
-        'GitHub GraphQL points left for other gh calls before polling waits for the hourly reset (0 never waits).',
-      ),
+      .description('GitHub GraphQL points left for other gh calls before polling waits for the hourly reset (0 never waits).'),
   }),
   applies: 'live',
 })

@@ -111,7 +111,11 @@ it('lists exactly one "Toggle thread panel" while Workbench owns the panel, with
   const mode = modeSource(true)
   releases.push(registerSidebarShortcuts(shortcuts, owner.controller, english, vi.fn(), mode))
   // SAFETY: the literal is the id Workbench registers (its client guards the same literal).
-  releases.push(shortcuts.register(threadPanelCommand({ id: WORKBENCH_TOGGLE_ID as ShortcutCommand['id'], label: () => 'Toggle thread panel', toggle: () => dock.toggle() })))
+  releases.push(
+    shortcuts.register(
+      threadPanelCommand({ id: WORKBENCH_TOGGLE_ID as ShortcutCommand['id'], label: () => 'Toggle thread panel', toggle: () => dock.toggle() }),
+    ),
+  )
   const toggles = commands.filter(command => command.label() === 'Toggle thread panel')
   expect(toggles.map(command => command.id)).toEqual([THREAD_PANEL_TOGGLE_ID])
   expect(toggles[0]?.defaults).toEqual(THREAD_PANEL_TOGGLE_DEFAULTS)

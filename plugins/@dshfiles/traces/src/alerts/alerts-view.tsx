@@ -36,7 +36,6 @@ import { AlertsOnScreen } from './alert-announcements.js'
 
 const numeric = 'dshx:text-right dshx:font-mono dshx:text-xs'
 
-
 const severityLabel = (severity: AlertSeverity, t: TracesAlertsTranslate): string =>
   severity === 'critical' ? t('severityCritical') : severity === 'warning' ? t('severityWarning') : t('severityInfo')
 
@@ -232,7 +231,9 @@ const RulesTable = (props: {
                 <span className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2">
                   {AlertBadges.status(rule, t)}
                   <span className="dshx:min-w-0 dshx:truncate dshx:font-medium">{rule.name}</span>
-                  {rule.builtin ? <span className="dshx:shrink-0 dshx:text-2xs dshx:text-muted-foreground dshx:@max-pane-narrow:hidden">{t('builtin')}</span> : null}
+                  {rule.builtin ? (
+                    <span className="dshx:shrink-0 dshx:text-2xs dshx:text-muted-foreground dshx:@max-pane-narrow:hidden">{t('builtin')}</span>
+                  ) : null}
                   {AlertBadges.muted(rule, props.now, t)}
                 </span>
                 <span className="dshx:min-w-0 dshx:truncate dshx:font-mono dshx:text-2xs dshx:text-muted-foreground">{filterOf(rule, t)}</span>

@@ -31,6 +31,9 @@ it('draws Compact with its own glyph, not the ring', () => {
 it('leaves other sources and a ranked (unsectioned) answer as they are', () => {
   const other = [{ name: 'btw', section: 'Add' }]
   expect(MenuPresentation.present('btw', other)).toBe(other)
-  const ranked = [{ name: 'goal', label: 'Goal' }, { name: 'plan', label: 'Plan' }]
+  const ranked = [
+    { name: 'goal', label: 'Goal' },
+    { name: 'plan', label: 'Plan' },
+  ]
   expect(MenuPresentation.present('command', ranked)).toEqual(ranked)
 })

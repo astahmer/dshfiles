@@ -7,9 +7,7 @@ export const backgroundJobsSettings = defineSettings({
     stopOutlivedAfterMinutes: Schema.natural()
       .max(10_080)
       .default(120)
-      .description(
-        'Stop a background job this many minutes after its thread goes idle, done or archived (0 never stops it).',
-      ),
+      .description('Stop a background job this many minutes after its thread goes idle, done or archived (0 never stops it).'),
     headerJobChip: Schema.boolean()
       .default(false)
       .description(

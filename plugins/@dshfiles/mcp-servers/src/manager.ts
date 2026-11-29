@@ -12,6 +12,7 @@ import {
   ManagerConfigUnavailable,
   McpServerNotFound,
   OAuthFlowFailed,
+  OAuthNotSignedIn,
   OAuthNotSupported,
   OAuthRegistrationUnsupported,
   RegistrySearchDisabled,
@@ -159,6 +160,16 @@ export class McpManager extends Context.Service<
     }) => Effect.Effect<
       { readonly authorizationUrl: string },
       ConfigError | McpServerNotFound | OAuthNotSupported | OAuthRegistrationUnsupported | OAuthFlowFailed
+    >
+    /**
+     * A current access token for a signed-in OAuth server, refreshed first when it is stale (single-flight through the
+     * grant store). For other Host plugins that call the same server (MCP events subscriptions); never sent to a client.
+     */
+    readonly oauthAccess: (
+      id: string,
+    ) => Effect.Effect<
+      { readonly url: string; readonly accessToken: string; readonly expiresAt: number | null },
+      ConfigError | McpServerNotFound | OAuthNotSupported | OAuthNotSignedIn
     >
     readonly signOut: (id: string) => Effect.Effect<ManagerSnapshot, ConfigError | McpServerNotFound | OAuthNotSupported | CredentialStoreFailed>
     readonly setPreferences: (preferences: ManagerPreferences) => Effect.Effect<ManagerSnapshot, ConfigError>
@@ -538,6 +549,18 @@ export class McpManager extends Context.Service<
           return { authorizationUrl }
         })
 
+        const oauthAccess = Effect.fn('mcp servers oauth access')(function* (id: string) {
+          const server = yield* oauthServer(id)
+          const before = yield* host.readGrant(grantKey(server)).pipe(Effect.catch(() => Effect.succeedNone))
+          const grant = yield* liveGrant(server).pipe(Effect.catch(() => Effect.succeedNone))
+          if (Option.isNone(grant)) return yield* new OAuthNotSignedIn({ id })
+          // A refresh here revokes the token the tool connection still holds on servers that rotate tokens (the
+          // Discord bridge does): reconnect it now instead of at the next 5-minute pass.
+          const refreshed = Option.isNone(before) || before.value.issuedAt !== grant.value.issuedAt
+          if (refreshed) yield* reconcile().pipe(Effect.ignore)
+          return { url: server.url, accessToken: grant.value.accessToken, expiresAt: grant.value.expiresAt ?? null }
+        })
+
         const signOut = Effect.fn('mcp servers sign out')(function* (id: string) {
           const server = yield* oauthServer(id)
           yield* host.deleteGrant(grantKey(server))
@@ -604,6 +627,7 @@ export class McpManager extends Context.Service<
           setConnection,
           remove,
           authorize,
+          oauthAccess,
           signOut,
           setPreferences,
           searchRegistry,

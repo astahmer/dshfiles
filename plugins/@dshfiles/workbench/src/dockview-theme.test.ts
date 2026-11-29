@@ -13,7 +13,8 @@ describe('the tab chrome (round five T5, council round 6 B6)', () => {
   })
 
   it('marks the selected tab in ink, never the attention indigo (council round 6: indigo means attention only)', () => {
-    const marker = /\.dv-active-group > \.dv-tabs-and-actions-container \.dv-tabs-container > \.dv-tab\.dv-active-tab::before \{\s*background-color: ([^;]+);/u.exec(css)
+    const marker =
+      /\.dv-active-group > \.dv-tabs-and-actions-container \.dv-tabs-container > \.dv-tab\.dv-active-tab::before \{\s*background-color: ([^;]+);/u.exec(css)
     expect(marker?.[1]).toBe('var(--dsw-alias-label-primary)')
     expect(css).not.toMatch(/dv-active-tab::before \{[^}]*tone-accent/u)
   })

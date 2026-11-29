@@ -41,7 +41,9 @@ describe('PatchView collapsed-lines bar (council round 7 A3)', () => {
     PatchLook.relabelSeparators(root)
     expect(labels(root)).toContain('9 unchanged lines')
     // One line is singular.
-    const one = markup('<div data-separator="line-info"><div data-separator-wrapper=""><div data-separator-content=""><span data-unmodified-lines="">1 unmodified line</span></div></div></div>')
+    const one = markup(
+      '<div data-separator="line-info"><div data-separator-wrapper=""><div data-separator-content=""><span data-unmodified-lines="">1 unmodified line</span></div></div></div>',
+    )
     PatchLook.relabelSeparators(one)
     expect(labels(one)).toEqual(['1 unchanged line'])
   })
@@ -49,7 +51,8 @@ describe('PatchView collapsed-lines bar (council round 7 A3)', () => {
   it('relabels each render through onPostRender, inside the shadow root', () => {
     const host = document.createElement('div')
     const shadow = host.attachShadow({ mode: 'open' })
-    shadow.innerHTML = '<div data-separator="line-info" data-expand-index="0"><div data-separator-wrapper=""><div data-separator-content=""><span data-unmodified-lines="">3 unmodified lines</span></div></div></div>'
+    shadow.innerHTML =
+      '<div data-separator="line-info" data-expand-index="0"><div data-separator-wrapper=""><div data-separator-content=""><span data-unmodified-lines="">3 unmodified lines</span></div></div></div>'
     PatchLook.options(false).onPostRender?.(host, undefined as never, 'update')
     expect(labels(shadow)).toEqual(['Show 3 unchanged lines'])
   })
@@ -61,11 +64,15 @@ describe('PatchView collapsed-lines bar (council round 7 A3)', () => {
     // The gutter is the line-number column: its digits, 2ch before and 1ch after them, and the 2px rule, in the code face.
     expect(css).toContain('--dshx-diff-gutter: calc(var(--diffs-min-number-column-width, var(--diffs-min-number-column-width-default, 3ch)) + 3ch + 2px);')
     expect(css).toMatch(/\[data-separator=line-info\] \[data-separator-wrapper\]\s*\{[^}]*font-family:\s*var\(--diffs-font-family/u)
-    expect(css).toMatch(/\[data-separator=line-info\]\[data-expand-index\] \[data-separator-wrapper\][^{]*\{[^}]*grid-template-columns:\s*var\(--dshx-diff-gutter\) auto;/u)
+    expect(css).toMatch(
+      /\[data-separator=line-info\]\[data-expand-index\] \[data-separator-wrapper\][^{]*\{[^}]*grid-template-columns:\s*var\(--dshx-diff-gutter\) auto;/u,
+    )
     // The label starts where the code does (classic indicators pad a line 2ch): after the chevron's gutter, or the
     // gutter itself when there is no chevron.
     expect(css).toMatch(/\[data-separator=line-info\]\[data-expand-index\] \[data-separator-content\]\s*\{[^}]*padding-inline:\s*2ch 1ch;/u)
-    expect(css).toMatch(/\[data-separator=line-info\]:not\(\[data-expand-index\]\) \[data-separator-content\]\s*\{[^}]*padding-inline:\s*calc\(var\(--dshx-diff-gutter\) \+ 2ch\) 1ch;/u)
+    expect(css).toMatch(
+      /\[data-separator=line-info\]:not\(\[data-expand-index\]\) \[data-separator-content\]\s*\{[^}]*padding-inline:\s*calc\(var\(--dshx-diff-gutter\) \+ 2ch\) 1ch;/u,
+    )
     expect(css).toMatch(/\[data-unmodified-lines\]\s*\{[^}]*font-family:\s*var\(--diffs-header-font-family/u)
     expect(css).toMatch(/\[data-expand-button\] \[data-icon\]\s*\{[^}]*width:\s*14px;[^}]*height:\s*14px;/u)
     expect(css).toMatch(/\[data-separator=line-info\] \[data-expand-button\]\s*\{[^}]*border-radius:\s*0;/u)

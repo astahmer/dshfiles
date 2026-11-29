@@ -67,13 +67,22 @@ describe('dialog and palette elevation (council round 3 A8)', () => {
     expect(light).toContain('--dshx-kbd-fill: var(--dshx-tone-2, var(--dsw-alias-bg-module-platform));')
     expect(light).toContain('--dshx-kbd-border: var(--dsw-alias-border-l2);')
     // The platform symbol faces come before the generic fallback, so ⌘ ⌥ ⇧ never fall to a serif face.
-    expect(light).toMatch(/--dshx-kbd-font: var\(--dsw-font-family, ui-sans-serif, system-ui\), -apple-system, BlinkMacSystemFont, 'Segoe UI Symbol', [^;]*, sans-serif;/u)
+    expect(light).toMatch(
+      /--dshx-kbd-font: var\(--dsw-font-family, ui-sans-serif, system-ui\), -apple-system, BlinkMacSystemFont, 'Segoe UI Symbol', [^;]*, sans-serif;/u,
+    )
     // No dark override: the same chip in both schemes.
     expect(block('  body[data-ds-dark-theme]')).not.toMatch(/--dshx-kbd-/u)
     const view = render(<Kbd>⌘1</Kbd>)
     const cap = classes(view.container.querySelector('[data-slot="kbd"]'))
     expect(cap).toEqual(
-      expect.arrayContaining(['dshx:h-5', 'dshx:border', 'dshx:border-(--dshx-kbd-border)', 'dshx:bg-(--dshx-kbd-fill)', 'dshx:font-(family-name:--dshx-kbd-font)', 'dshx:tabular-nums']),
+      expect.arrayContaining([
+        'dshx:h-5',
+        'dshx:border',
+        'dshx:border-(--dshx-kbd-border)',
+        'dshx:bg-(--dshx-kbd-fill)',
+        'dshx:font-(family-name:--dshx-kbd-font)',
+        'dshx:tabular-nums',
+      ]),
     )
     expect(cap).not.toContain('dshx:font-sans')
   })
@@ -96,7 +105,8 @@ describe('dialog and palette elevation (council round 3 A8)', () => {
       const channels = [1, 3, 5].map(at => Math.round(Number.parseInt(PaletteMath.toHex(under).slice(at, at + 2), 16) * 0.5))
       return PaletteMath.hexToOklch(`#${channels.map(value => value.toString(16).padStart(2, '0')).join('')}`)
     }
-    for (const step of [0, 1]) expect(PaletteMath.contrastRatio(fill, scrimmed(p.neutral[step]!)), `fill over scrimmed step ${step}`).toBeGreaterThanOrEqual(1.25)
+    for (const step of [0, 1])
+      expect(PaletteMath.contrastRatio(fill, scrimmed(p.neutral[step]!)), `fill over scrimmed step ${step}`).toBeGreaterThanOrEqual(1.25)
   })
 
   it('lifts the selection wash and the faint step inside a dark dialog, so the highlighted row still reads (round 4 A5)', () => {

@@ -24,8 +24,7 @@ export default defineClient({
     const openConversation = (ref: ResourceRef): string | null => {
       if (ref.provider !== 'dsh' || ref.kind !== 'conversation') return 'This source has no native opener. Its reference is shown as text.'
       const workspaces = ctx.workspaces.list.getSnapshot()
-      if (workspaces.phase !== 'ready' || workspaces.archivedSessionIds.some(id => id === ref.id))
-        return 'This thread is gone or archived. Nothing was opened.'
+      if (workspaces.phase !== 'ready' || workspaces.archivedSessionIds.some(id => id === ref.id)) return 'This thread is gone or archived. Nothing was opened.'
       const sessions = ctx.sessions.list.getSnapshot()
       const id = sessions.ids.find(candidate => candidate === ref.id)
       const session = id === undefined ? undefined : sessions.byId[id]

@@ -9,8 +9,6 @@ export const sidebarRightSettings = defineSettings({
       .max(50)
       .step(1)
       .default(4)
-      .description(
-        'How many other threads keep their side-panel tabs loaded (0 keeps every visited thread).',
-      ),
+      .description('How many other threads keep their side-panel tabs loaded (0 keeps every visited thread).'),
   }),
 })

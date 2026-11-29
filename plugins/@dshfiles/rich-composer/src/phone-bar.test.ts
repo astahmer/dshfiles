@@ -19,7 +19,8 @@ describe("the phone thread's ⋯ seat (council round 22, item 4)", () => {
 
 describe('the transcript under the phone top bar (council round 24, item 4)', () => {
   const PHONE = '@media (max-width: 639.98px), (pointer: coarse) and (max-height: 500px)'
-  const FADE = ":global(html[data-shell-phone-nav]) .body[data-content-phase='active']:not(.embeddedBody) .scrollBody:not(:has([data-conversation-composer-overlay]))::before"
+  const FADE =
+    ":global(html[data-shell-phone-nav]) .body[data-content-phase='active']:not(.embeddedBody) .scrollBody:not(:has([data-conversation-composer-overlay]))::before"
   /** The body of `selector`'s rule inside any `media` block. */
   const ruleIn = (media: string, selector: string): string => {
     for (let from = css.indexOf(media); from >= 0; from = css.indexOf(media, from + 1)) {
@@ -30,7 +31,7 @@ describe('the transcript under the phone top bar (council round 24, item 4)', ()
     return ''
   }
 
-  it('fades the transcript out over 8px under the bar\'s hairline, so no clipped glyph slivers show there', () => {
+  it("fades the transcript out over 8px under the bar's hairline, so no clipped glyph slivers show there", () => {
     // The scroller's top edge sliced the line scrolling past it: slivers of glyphs sat under the bar's hairline (17).
     const fade = ruleIn(PHONE, FADE)
     expect(fade).toMatch(/position: sticky;/)

@@ -13,7 +13,8 @@ function TooltipProvider({ delayDuration = 400, skipDelayDuration = 300, ...prop
 
 const NO_HOVER = '(hover: none)'
 
-const noHoverQuery = (): MediaQueryList | undefined => (typeof window === 'undefined' || !(window.matchMedia instanceof Function) ? undefined : window.matchMedia(NO_HOVER))
+const noHoverQuery = (): MediaQueryList | undefined =>
+  typeof window === 'undefined' || !(window.matchMedia instanceof Function) ? undefined : window.matchMedia(NO_HOVER)
 
 const subscribeNoHover = (onChange: () => void): (() => void) => {
   const query = noHoverQuery()

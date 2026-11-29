@@ -54,7 +54,17 @@ describe('the starter line (round five C4, council round 3)', () => {
       const classes = chip.className.split(/\s+/u)
       // Lighter than Resume and Inbox: 32px, no fill, no border, 8px padding, 6px gap, the label in secondary ink; the
       // hover steps to the selected surface.
-      for (const token of ['dshx:h-8', 'dshx:rounded-lg', 'dshx:bg-transparent', 'dshx:border-0', 'dshx:px-2', 'dshx:gap-1.5', 'dshx:text-muted-foreground', 'dshx:hover:bg-(--dshx-tone-selected)']) expect(classes).toContain(token)
+      for (const token of [
+        'dshx:h-8',
+        'dshx:rounded-lg',
+        'dshx:bg-transparent',
+        'dshx:border-0',
+        'dshx:px-2',
+        'dshx:gap-1.5',
+        'dshx:text-muted-foreground',
+        'dshx:hover:bg-(--dshx-tone-selected)',
+      ])
+        expect(classes).toContain(token)
       expect(classes).not.toContain('dshx:bg-secondary')
       expect(chip.querySelector('span:not([data-starter-tile])')?.className).not.toContain('dshx:text-foreground')
       const tile = chip.querySelector<HTMLElement>('[data-starter-tile]')

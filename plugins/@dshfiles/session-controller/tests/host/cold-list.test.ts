@@ -48,7 +48,7 @@ it('reads a cold Session projection once per list until that Session attaches', 
   expect(reads).toEqual(['cold-one', 'cold-one'])
 })
 
-it("lists a detached Session from its final cut while the cache still holds the creation checkpoint", async () => {
+it('lists a detached Session from its final cut while the cache still holds the creation checkpoint', async () => {
   const ctx = new Context()
   contexts.add(ctx)
   await ctx.plugin(SessionStore)

@@ -31,10 +31,14 @@ export const memorySettings = defineSettings({
       .max(3_600_000)
       .default(60_000)
       .description('How long a thread stays without a turn before its digest is built. A new turn cancels the wait.'),
-    summarizerProvider: Schema.string().role('model-provider')
+    summarizerProvider: Schema.string()
+      .role('model-provider')
       .default('')
       .description("Override provider for the few digests that need a model. Empty uses the thread's provider with its cheap model."),
-    summarizerModel: Schema.string().role('model', { provider: 'summarizerProvider' }).default('').description('Override model for those digests, on the Summarizer provider above.'),
+    summarizerModel: Schema.string()
+      .role('model', { provider: 'summarizerProvider' })
+      .default('')
+      .description('Override model for those digests, on the Summarizer provider above.'),
     summarizerEffort: effort.default('off').description('Reasoning effort of digest calls; off by default.'),
     cheapModels: Schema.array(
       Schema.object({
@@ -51,11 +55,7 @@ export const memorySettings = defineSettings({
         { kind: 'deepseek', models: ['deepseek-flash'], effort: '' },
       ])
       .description("A digest that needs a model uses the thread's provider with the first configured cheap model it offers."),
-    jevEnabled: Schema.boolean()
-      .default(false)
-      .description(
-        'Ask TypeSafe\'s Jev which messages to remember and which notes are outdated (needs the Jev key).',
-      ),
+    jevEnabled: Schema.boolean().default(false).description("Ask TypeSafe's Jev which messages to remember and which notes are outdated (needs the Jev key)."),
     // Moved to the one shared key in Settings › Tools & MCP › Jev (settings-shell). Kept, hidden, as the fallback while
     // the shared key is empty, so moving it loses nothing and clearing the shared key restores this value.
     jevSecret: Schema.string()
@@ -77,9 +77,7 @@ export const memorySettings = defineSettings({
       .description('How memory search ranks. Hybrid only runs when the Embedding provider loads; otherwise BM25 serves and the Memory panel says why.'),
     embeddingProvider: Schema.string()
       .default('')
-      .description(
-        'Path to an ES module whose default export, `createEmbedder()`, embeds texts for search (see the README).',
-      ),
+      .description('Path to an ES module whose default export, `createEmbedder()`, embeds texts for search (see the README).'),
     retentionDays: Schema.natural()
       .min(0)
       .max(3_650)

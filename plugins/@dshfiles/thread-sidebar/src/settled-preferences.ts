@@ -19,7 +19,10 @@ export type SettledSource =
 const notServed = (error: unknown): boolean => isApiError(error) && (isApiOwnerMissing(error) || error.remoteCode === 'bad-request')
 
 const sourceOf = (
-  read: { readonly data: { readonly settledSessionIds: readonly string[]; readonly settledAt: Readonly<Record<string, number>> } | undefined; readonly error: unknown } | null,
+  read: {
+    readonly data: { readonly settledSessionIds: readonly string[]; readonly settledAt: Readonly<Record<string, number>> } | undefined
+    readonly error: unknown
+  } | null,
 ): SettledSource => {
   if (read === null) return { kind: 'settings' }
   if (read.data !== undefined) return { kind: 'store', status: { settledSessionIds: [...read.data.settledSessionIds], settledAt: { ...read.data.settledAt } } }

@@ -26,7 +26,12 @@ describe('kit disclosure (council round 5 A5)', () => {
     expect(chevron).not.toBeNull()
     expect(chevron?.getAttribute('aria-hidden')).toBe('true')
     expect(classes(chevron)).toEqual(
-      expect.arrayContaining(['dshx:size-4', 'dshx:text-muted-foreground', 'dshx:group-data-[state=open]/disclosure:rotate-90', 'dshx:motion-reduce:transition-none']),
+      expect.arrayContaining([
+        'dshx:size-4',
+        'dshx:text-muted-foreground',
+        'dshx:group-data-[state=open]/disclosure:rotate-90',
+        'dshx:motion-reduce:transition-none',
+      ]),
     )
     expect(trigger.firstElementChild).toBe(chevron)
     expect(trigger.getAttribute('aria-expanded')).toBe('false')

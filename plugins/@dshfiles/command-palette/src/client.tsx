@@ -222,10 +222,7 @@ const PaletteCatalog = (props: PaletteCatalogProps): JSX.Element => {
     threadStatusSource?.getSnapshot ?? noStatusSnapshot,
     threadStatusSource?.getSnapshot ?? noStatusSnapshot,
   )
-  const threadStatusOf = useMemo(
-    () => (threadStatuses === null ? undefined : (thread: ThreadCandidate) => threadStatuses.get(thread.id)),
-    [threadStatuses],
-  )
+  const threadStatusOf = useMemo(() => (threadStatuses === null ? undefined : (thread: ThreadCandidate) => threadStatuses.get(thread.id)), [threadStatuses])
   const paletteConfig = useSettings(paletteSettings).value
   const threadsScope = paletteConfig?.threadsScope ?? defaultSettings.threadsScope
   const messageSelectBehavior = paletteConfig?.messageSelectBehavior ?? defaultSettings.messageSelectBehavior

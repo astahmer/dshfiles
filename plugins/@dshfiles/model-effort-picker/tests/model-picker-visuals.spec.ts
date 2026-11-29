@@ -29,7 +29,11 @@ describe('composer model chip mark', () => {
   it('opens no tooltip faster than the kit default (400 ms)', () => {
     const fast = readdirSync(new URL('../src/', import.meta.url))
       .filter(name => name.endsWith('.tsx') && !name.includes('.test.'))
-      .filter(name => [...readFileSync(new URL(name, new URL('../src/', import.meta.url)), 'utf8').matchAll(/delayDuration=\{(\d+)\}/gu)].some(match => Number(match[1]) < 400))
+      .filter(name =>
+        [...readFileSync(new URL(name, new URL('../src/', import.meta.url)), 'utf8').matchAll(/delayDuration=\{(\d+)\}/gu)].some(
+          match => Number(match[1]) < 400,
+        ),
+      )
     expect(fast).toEqual([])
   })
 

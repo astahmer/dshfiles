@@ -16,7 +16,12 @@ describe('tag colours', () => {
     ])
     expect(TagColors.withSlot(entries, 'billing', null)).toEqual([])
     // A slot outside the palette (hand-edited settings) is ignored, so the tag keeps its default.
-    expect(TagColors.mapOf([{ tag: 'docs', slot: 9 }, { tag: 'ux', slot: 2 }])).toEqual(new Map([['ux', 2]]))
+    expect(
+      TagColors.mapOf([
+        { tag: 'docs', slot: 9 },
+        { tag: 'ux', slot: 2 },
+      ]),
+    ).toEqual(new Map([['ux', 2]]))
   })
 
   it.effect('the write tool path sets a slot, backlog_list reports it, and clearing reverses it', () =>

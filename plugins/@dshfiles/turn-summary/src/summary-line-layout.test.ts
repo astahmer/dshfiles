@@ -11,7 +11,7 @@ describe('the turn summary line', () => {
     expect(rootClasses).toContain('dshx:max-w-[var(--dsh-chat-prose-measure,100%)]')
   })
 
-  it('shares the tool rows\' size: the kit\'s text-sm, 13px (15px on a phone), not text-xs (round three C16)', () => {
+  it("shares the tool rows' size: the kit's text-sm, 13px (15px on a phone), not text-xs (round three C16)", () => {
     expect(rootClasses).toContain('dshx:text-sm')
     expect(rootClasses).not.toContain('dshx:text-xs')
   })

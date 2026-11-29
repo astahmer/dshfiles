@@ -174,7 +174,9 @@ function syntaxColor(hue: number, scheme: Scheme, p: Palette = PaletteMath.palet
 function commentColor(p: Palette): Oklch {
   const dark = p.scheme === 'dark'
   const diff = DiffLook.surfaces(p)
-  const under = [p.neutral[0], p.neutral[1], p.neutral[2], diff.body, diff.addition, diff.deletion, diff.separator].filter((color): color is Oklch => color !== undefined)
+  const under = [p.neutral[0], p.neutral[1], p.neutral[2], diff.body, diff.addition, diff.deletion, diff.separator].filter(
+    (color): color is Oklch => color !== undefined,
+  )
   let color: Oklch = p.neutral[8] ?? { l: dark ? 0.66 : 0.52, c: 0, h: 0 }
   for (let i = 0; i < 20 && Math.min(...under.map(back => PaletteMath.contrastRatio(color, back))) < 4.6; i += 1)
     color = { ...color, l: Number((color.l + (dark ? 0.005 : -0.005)).toFixed(4)) }

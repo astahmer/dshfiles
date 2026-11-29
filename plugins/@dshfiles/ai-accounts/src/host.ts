@@ -1045,7 +1045,18 @@ const AccountPoolLive = Layer.unwrap(
 
 export default DshxPlugin.make({
   name: 'llm-ai-accounts',
-  inject: ['llm', 'connection', 'webServer', 'storageDomain', 'sessionController', 'workspaceRegistry', 'credentials', 'agents', 'sessionProjections'],
+  inject: [
+    'llm',
+    'subprocess',
+    'connection',
+    'webServer',
+    'storageDomain',
+    'sessionController',
+    'workspaceRegistry',
+    'credentials',
+    'agents',
+    'sessionProjections',
+  ],
   settings: [aiAccountsSettings],
   layer: Layer.merge(AccountsHostLive, QuotaAttention.layer.pipe(Layer.provide(HostApis.layer))).pipe(
     Layer.provideMerge(

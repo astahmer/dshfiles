@@ -320,7 +320,11 @@ describe('API registry', () => {
 
   it('carries the HTTP status and endpoint of a transport failure as fields, so no caller parses the message', async () => {
     const failing = (message: string) =>
-      ApiRuntimeModel.createClient({ get: name => (name === 'connection' ? { rpc: { call: vi.fn(async () => Promise.reject(new Error(message))) } } : undefined) }, threads, '@test/caller')
+      ApiRuntimeModel.createClient(
+        { get: name => (name === 'connection' ? { rpc: { call: vi.fn(async () => Promise.reject(new Error(message))) } } : undefined) },
+        threads,
+        '@test/caller',
+      )
     const http = await failing('transport failure for /api/test/threads/threads/status: HTTP 500').safe.status({})
     expect(!http.ok && { kind: http.error.kind, status: http.error.status, endpoint: http.error.endpoint }).toEqual({
       kind: 'transport',

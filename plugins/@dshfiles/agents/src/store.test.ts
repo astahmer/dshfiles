@@ -446,7 +446,13 @@ describe('AgentsRegistry', () => {
             )
             const registry = Context.get(services, AgentsRegistry)
             const route = { provider: 'beta', model: 'review-model' }
-            yield* registry.save({ ...draftOf('reviewer'), route, preset: 'review', instructions: 'Be strict.', tools: { tools: { bash: { enabled: false } }, groups: {} } })
+            yield* registry.save({
+              ...draftOf('reviewer'),
+              route,
+              preset: 'review',
+              instructions: 'Be strict.',
+              tools: { tools: { bash: { enabled: false } }, groups: {} },
+            })
             yield* registry.save({ ...draftOf('ops') })
             yield* registry.save({ ...draftOf('lead'), subagents: { allowed: ['reviewer'], default: 'reviewer' } })
             yield* registry.recordThreadAgent('parent-thread', 'lead')

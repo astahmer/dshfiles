@@ -7,9 +7,9 @@ const locales = readFileSync(new URL('./inbox-locales.ts', import.meta.url), 'ut
 
 describe('the desktop Inbox (council round 15 C1)', () => {
   it('draws no tally beside the page title; the Needs you tab keeps it', () => {
-    const page = panel.slice(panel.indexOf("mark={<InboxIcon />}\n      markTone=\"inbox\"\n      heading={t('title')}"))
+    const page = panel.slice(panel.indexOf('mark={<InboxIcon />}\n      markTone="inbox"\n      heading={t(\'title\')}'))
     expect(page.slice(0, page.indexOf('className='))).not.toContain('statusCounts=')
-    expect(panel).toContain("statusCounts: InboxView.titleCounts(counts)")
+    expect(panel).toContain('statusCounts: InboxView.titleCounts(counts)')
   })
 
   it('puts the card meta on its own line under the title on every width, with no "·" before the mark', () => {
@@ -31,10 +31,10 @@ describe('the desktop Inbox (council round 15 C1)', () => {
   })
 })
 
-describe('the failed card\'s reason well (council round 15 C2)', () => {
+describe("the failed card's reason well (council round 15 C2)", () => {
   const failed = (reason: string, detail: string | null = null) => ({ source: 'thread-sidebar.finished-turn', severity: 'failed' as const, reason, detail })
 
-  it('reads a provider error\'s first line', () => {
+  it("reads a provider error's first line", () => {
     expect(InboxView.failureWell(failed('“Upgrade the router to v8” failed', '\n  The model provider is overloaded (HTTP 529).\n  at stack'))).toEqual({
       kind: 'error',
       line: 'The model provider is overloaded (HTTP 529).',

@@ -40,7 +40,7 @@ describe('one Inbox card body measure (council round 17 C1)', () => {
     for (const edge of ['border', 'bg-', 'shadow']) expect(InboxView.WRITE_OWN).not.toContain(edge)
   })
 
-  it('seats the phone bar on the shell\'s one top-bar rule: 44pt seats 4pt from each edge, glyphs at x 26 and 364 (C3)', () => {
+  it("seats the phone bar on the shell's one top-bar rule: 44pt seats 4pt from each edge, glyphs at x 26 and 364 (C3)", () => {
     const bar = readFileSync(new URL('./inbox-phone-bar.tsx', import.meta.url), 'utf8')
     // The seat insets the phone shell publishes (lane B2), with the 4px they hold when it has not yet.
     expect(InboxView.PHONE_BAR_LEADING).toContain('dshx:left-[var(--dsh-phone-seat-left,4px)]')

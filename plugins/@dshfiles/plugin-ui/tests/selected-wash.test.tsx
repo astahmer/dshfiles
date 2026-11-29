@@ -78,7 +78,11 @@ describe('selected wash (round five K2, quieter in A1, neutral in council round 
     )
     const item = palette.container.querySelector('[data-slot="command-item"]')!
     expect(item.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['dshx:data-[selected=true]:bg-selected-wash', 'dshx:data-[selected=true]:text-foreground', 'dshx:data-[selected=true]:selected-marker']),
+      expect.arrayContaining([
+        'dshx:data-[selected=true]:bg-selected-wash',
+        'dshx:data-[selected=true]:text-foreground',
+        'dshx:data-[selected=true]:selected-marker',
+      ]),
     )
     expect(item.className).not.toContain('data-[selected=true]:bg-accent')
 
@@ -121,7 +125,7 @@ describe('selected wash (round five K2, quieter in A1, neutral in council round 
 describe('selected card (council round 3 A1, round 8 A2)', () => {
   const card = /@utility selected-card\s*\{([\s\S]*?)\n\}/u.exec(roles)?.[1] ?? ''
 
-  it('draws a 1.5px edge in the ink at 80% on the card\'s own surface, with no fill, no inset marker and no layout shift (council round 9 A3)', () => {
+  it("draws a 1.5px edge in the ink at 80% on the card's own surface, with no fill, no inset marker and no layout shift (council round 9 A3)", () => {
     // Council round 8 A2: the edge and the check carry the choice; the card keeps its normal surface.
     expect(card.replace(/&::after\s*\{[^}]*\}/u, '')).not.toMatch(/background/u)
     // A 1px border plus a 0.5px inset ring in the ink at 80%: 1.5px on a bordered card, without changing its box.
@@ -150,7 +154,13 @@ describe('selected card (council round 3 A1, round 8 A2)', () => {
     for (const step of [0, 1, 2, 3]) expect(PaletteMath.contrastRatio(p.neutral[10]!, p.neutral[step]!), `step ${step}`).toBeGreaterThanOrEqual(3)
     // The edge is the ink at 80% composited over the card surface (sRGB alpha), still 3:1 on every step.
     const over = (top: string, under: string, alpha: number): string =>
-      `#${[1, 3, 5].map(at => Math.round(Number.parseInt(top.slice(at, at + 2), 16) * alpha + Number.parseInt(under.slice(at, at + 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`
+      `#${[1, 3, 5]
+        .map(at =>
+          Math.round(Number.parseInt(top.slice(at, at + 2), 16) * alpha + Number.parseInt(under.slice(at, at + 2), 16) * (1 - alpha))
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')}`
     for (const step of [0, 1, 2, 3]) {
       const surface = PaletteMath.toHex(p.neutral[step]!)
       const edge = PaletteMath.hexToOklch(over(PaletteMath.toHex(p.neutral[10]!), surface, 0.8))

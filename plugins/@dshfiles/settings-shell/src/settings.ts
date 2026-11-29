@@ -15,18 +15,12 @@ export const settingsShellSettings = defineSettings({
       .default(false)
       .collapse()
       .description("Show DeepSeek Harness's own preview notice before the first thread. Off: Getting started's setup card is the only first-run surface."),
-    releaseCheck: Schema.boolean()
-      .default(true)
-      .description(
-        'Check GitHub every few hours for a newer DSH and badge Settings when there is one.',
-      ),
+    releaseCheck: Schema.boolean().default(true).description('Check GitHub every few hours for a newer DSH and badge Settings when there is one.'),
     // The one TypeSafe Jev key (docs/ade-ux §4.6): backlog and memory read it; their own older keys are the fallback.
     jevSecret: Schema.string()
       .role('secret-ref')
       .default('')
-      .description(
-        "The TypeSafe key Backlog triage and Memory use, as secret:ALIAS. Blank uses TYPESAFE_API_KEY from DSH’s environment.",
-      ),
+      .description('The TypeSafe key Backlog triage and Memory use, as secret:ALIAS. Blank uses TYPESAFE_API_KEY from DSH’s environment.'),
   }),
   applies: 'live',
 })

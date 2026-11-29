@@ -21,12 +21,10 @@ const withSlot = (entries: readonly TagColorEntry[], tag: string, slot: number |
 
 /** The chosen slots of the tags these items carry, sorted by tag: what `backlog_list` reports beside them. */
 const ofTags = (chosen: ReadonlyMap<string, number>, items: readonly { readonly tags: readonly string[] }[]): TagColorEntry[] =>
-  [...new Set(items.flatMap(item => item.tags))]
-    .sort()
-    .flatMap(tag => {
-      const slot = chosen.get(tag)
-      return slot === undefined ? [] : [{ tag, slot }]
-    })
+  [...new Set(items.flatMap(item => item.tags))].sort().flatMap(tag => {
+    const slot = chosen.get(tag)
+    return slot === undefined ? [] : [{ tag, slot }]
+  })
 
 /**
  * A Backlog tag's chosen identity colour (round eight, lane T), shared by the Host and the panel. Unpicked tags keep

@@ -33,7 +33,7 @@ describe('the answer is the strongest control on an Inbox card (council round 16
     expect(InboxView.onBand('failed')).toBe(true)
   })
 
-  it('draws a phone\'s Review 44pt tall over the full width, 8pt under the evidence', () => {
+  it("draws a phone's Review 44pt tall over the full width, 8pt under the evidence", () => {
     expect(InboxView.FOOT_VERB).toContain('dshx:@max-pane-narrow:w-full')
     expect(InboxView.FOOT_VERB).toContain('dshx:@max-pane-narrow:h-11!')
     expect(InboxView.FOOT_VERB).not.toContain('h-9')
@@ -43,12 +43,12 @@ describe('the answer is the strongest control on an Inbox card (council round 16
 })
 
 describe('Inbox card bodies on the kit evidence well (council round 16 C3)', () => {
-  it('quotes an approval\'s command in the neutral well across the text measure, desktop and phone', () => {
+  it("quotes an approval's command in the neutral well across the text measure, desktop and phone", () => {
     const well = element('data-inbox-runs=""', 'EvidenceWell')
     expect(panel).toContain("import { EvidenceWell } from '@dshfiles/plugin-ui/components/ui/evidence-well'")
     expect(well).not.toContain('tone=')
     expect(well).toContain('className={InboxView.TEXT_MEASURE}')
-    expect(well).toContain("<span data-evidence-label=\"\">{t('runs')}</span>")
+    expect(well).toContain('<span data-evidence-label="">{t(\'runs\')}</span>')
     expect(well).toContain('<code className={InboxView.WELL_CODE}>')
     // No recipe of its own: the kit owns padding, fill, radius and font; nothing switches on a narrow pane.
     for (const own of ['bg-muted', 'rounded-md', 'py-1.5', '@max-pane-narrow', 'font-mono', 'indent']) expect(well).not.toContain(own)
@@ -63,7 +63,7 @@ describe('Inbox card bodies on the kit evidence well (council round 16 C3)', () 
     const well = element('data-inbox-failure-well={failure.kind}', 'EvidenceWell')
     expect(well).toContain('tone="danger"')
     expect(well).toContain('InboxView.WELL_CLAMP_ERROR')
-    expect(panel).toContain("<span data-evidence-label=\"\">{t('failedErrorLabel')}</span> {failure.line}")
+    expect(panel).toContain('<span data-evidence-label="">{t(\'failedErrorLabel\')}</span> {failure.line}')
     expect(panel).toContain("failure === null || failure.kind === 'stopped-on-error' ? null")
     expect(panel).toMatch(/failure !== null \? \(\s*failureText === null \? null : \(/u)
     expect(locales).toContain("failedErrorLabel: 'Error:',")

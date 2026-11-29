@@ -73,7 +73,13 @@ const readBoth = Effect.gen(function* () {
   const settings = yield* ThreadSidebarSettings
   const value = yield* settings.get
   const snapshot = yield* store.snapshot
-  return { settledSessionIds: snapshot.settledSessionIds, settledAt: snapshot.settledAt, settingsIds: value.settledSessionIds, settingsAt: value.settledAt, value }
+  return {
+    settledSessionIds: snapshot.settledSessionIds,
+    settledAt: snapshot.settledAt,
+    settingsIds: value.settledSessionIds,
+    settingsAt: value.settledAt,
+    value,
+  }
 })
 
 describe('SettledStore', () => {

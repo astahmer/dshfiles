@@ -29,7 +29,9 @@ describe('dshx-hit-44', () => {
   it('is a plain class whose ::after widens the hit area to 44px on a coarse pointer only', () => {
     const coarse = styles.slice(styles.indexOf('@media (pointer: coarse)'))
     expect(coarse).toMatch(/:where\(\.dshx-hit-44\)\s*\{\s*position: relative;/u)
-    expect(coarse).toMatch(/:where\(\.dshx-hit-44\)::after\s*\{\s*content: '';\s*position: absolute;\s*inset: min\(0px, calc\(\(100% - 44px\) \/ 2\)\) min\(0px, calc\(\(100% - 44px\) \/ 2\)\);/u)
+    expect(coarse).toMatch(
+      /:where\(\.dshx-hit-44\)::after\s*\{\s*content: '';\s*position: absolute;\s*inset: min\(0px, calc\(\(100% - 44px\) \/ 2\)\) min\(0px, calc\(\(100% - 44px\) \/ 2\)\);/u,
+    )
     expect(styles.slice(0, styles.indexOf('.dshx-hit-44'))).toContain('@media (pointer: coarse)')
   })
 })
@@ -66,7 +68,8 @@ describe('destructive button in dark', () => {
   })
 
   it('holds 4.5:1 for white text in both schemes', () => {
-    const mix = /body\[data-ds-dark-theme\]\s*\{[^}]*--dshx-destructive-solid: color-mix\(in oklch, var\(--dsw-alias-state-error-primary\) (\d+)%, black\);/u.exec(roles)
+    const mix =
+      /body\[data-ds-dark-theme\]\s*\{[^}]*--dshx-destructive-solid: color-mix\(in oklch, var\(--dsw-alias-state-error-primary\) (\d+)%, black\);/u.exec(roles)
     expect(mix).not.toBeNull()
     const share = Number(mix?.[1]) / 100
     const white = { l: 1, c: 0, h: 0 }

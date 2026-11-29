@@ -72,9 +72,7 @@ export function ResourcesPanel(props: { api: ResourcePacksClient; openConversati
         </Button>
       </header>
       {unavailable ? (
-        <p role="alert">
-          Resources did not load. Restart DSH, then reopen this page.
-        </p>
+        <p role="alert">Resources did not load. Restart DSH, then reopen this page.</p>
       ) : (
         <>
           <div className="dshx:flex dshx:flex-wrap dshx:items-end dshx:gap-3">

@@ -149,7 +149,9 @@ describe('settings form rows', () => {
 })
 
 describe('a setting edited as JSON', () => {
-  const schema = wire(Schemastery.object({ allowedModels: Schemastery.array(Schemastery.object({ provider: Schemastery.object({ id: Schemastery.string() }) })).default([]) }))
+  const schema = wire(
+    Schemastery.object({ allowedModels: Schemastery.array(Schemastery.object({ provider: Schemastery.object({ id: Schemastery.string() }) })).default([]) }),
+  )
   const fields = SettingsSchemaModel.settingFields({ schema, secrets: [], text })
   const snapshot: ConfigFormSnapshot<unknown> = {
     status: 'ready',
@@ -400,7 +402,12 @@ describe('a list of rules (Policies)', () => {
     const mutate = vi.fn<ConfigForm<unknown>['mutate']>(async () => true)
     await act(async () =>
       root.render(
-        <SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'no force push', tool: 'bash', enabled: true }]), mutate)} namespace="policies" t={t} />,
+        <SettingsForm
+          fields={fields}
+          form={formOf(snapshotWith([{ name: 'no force push', tool: 'bash', enabled: true }]), mutate)}
+          namespace="policies"
+          t={t}
+        />,
       ),
     )
     expect(row('rules')?.querySelector('textarea')).toBeNull()
@@ -415,11 +422,20 @@ describe('a list of rules (Policies)', () => {
 
   it('adds a rule with the schema defaults and removes one by name', async () => {
     const mutate = vi.fn<ConfigForm<unknown>['mutate']>(async () => true)
-    await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'a', tool: '*', enabled: true }]), mutate)} namespace="policies" t={t} />))
+    await act(async () =>
+      root.render(<SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'a', tool: '*', enabled: true }]), mutate)} namespace="policies" t={t} />),
+    )
     const add = [...(row('rules')?.querySelectorAll('button') ?? [])].find(button => button.textContent === 'form.add')
     await act(async () => add?.click())
     expect(mutate).toHaveBeenLastCalledWith([
-      { op: 'set', path: ['rules'], value: [{ name: 'a', tool: '*', enabled: true }, { name: '', tool: '*', enabled: true }] },
+      {
+        op: 'set',
+        path: ['rules'],
+        value: [
+          { name: 'a', tool: '*', enabled: true },
+          { name: '', tool: '*', enabled: true },
+        ],
+      },
     ])
     const remove = row('rules')?.querySelector<HTMLButtonElement>('button[aria-label^="form.remove"]')
     expect(remove?.getAttribute('aria-label')).toBe('form.remove {"item":"a"}')
@@ -428,7 +444,9 @@ describe('a list of rules (Policies)', () => {
   })
 
   it('draws backticked words in descriptions as code, never as literal backticks', async () => {
-    await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'a', tool: '*', enabled: true }]))} namespace="policies" t={t} />))
+    await act(async () =>
+      root.render(<SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'a', tool: '*', enabled: true }]))} namespace="policies" t={t} />),
+    )
     const codes = [...(row('rules')?.querySelectorAll('code') ?? [])].map(code => code.textContent)
     expect(codes).toEqual(['dsh_policies', '*'])
     expect(row('rules')?.textContent).not.toContain('`')
@@ -474,4 +492,3 @@ describe('provider and model fields (round ten)', () => {
     expect(row('triageProvider')?.querySelector('input')).not.toBeNull()
   })
 })
-

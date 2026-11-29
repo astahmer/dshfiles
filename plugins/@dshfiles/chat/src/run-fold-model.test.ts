@@ -109,7 +109,7 @@ describe('RunFoldModel.summary', () => {
     expect(parts.map(part => part.tone)).toEqual(['plain', 'plain', 'needs-you', 'failed'])
   })
 
-  it("reads the one count formula, counting calls, with a call that never started apart (council round 22, item 3)", () => {
+  it('reads the one count formula, counting calls, with a call that never started apart (council round 22, item 3)', () => {
     const calls: RunFoldText = { ...agent, calls: value => `${String(value)} calls`, notStarted: value => `${String(value)} didn't start` }
     const states = [...Array.from({ length: 6 }, () => state('working')), state('failed'), { status: 'failed' as const, notStarted: true }]
     const parts = RunFoldModel.summary([{ text: calls, states }], words)

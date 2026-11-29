@@ -191,7 +191,8 @@ export class SharedRuntime {
           // DSHX Client runtime snapshot keys have their own consumer plugin.
           if (bundled(specifier) || specifier.startsWith('@dshfiles/dshx/')) continue
           const resolved = await this.resolve(specifier, from).catch(() => null)
-          if (resolved !== null && resolved.external === false && isAbsolute(resolved.id) && !resolved.id.includes('/node_modules/')) byFile.set(resolved.id, specifier)
+          if (resolved !== null && resolved.external === false && isAbsolute(resolved.id) && !resolved.id.includes('/node_modules/'))
+            byFile.set(resolved.id, specifier)
         }
       },
       async resolveId(source, importer, resolveOptions) {

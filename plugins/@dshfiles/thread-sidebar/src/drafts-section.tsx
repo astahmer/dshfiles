@@ -51,10 +51,7 @@ export const DraftsSection = <Row extends DraftRow>(props: {
   return (
     <section className="dshx:mt-1" aria-label={t('threadSidebarDrafts')}>
       <div
-        className={cn(
-          props.headerClassName,
-          'dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:px-1 dshx:text-sm dshx:text-muted-foreground',
-        )}
+        className={cn(props.headerClassName, 'dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:px-1 dshx:text-sm dshx:text-muted-foreground')}
       >
         <button
           type="button"

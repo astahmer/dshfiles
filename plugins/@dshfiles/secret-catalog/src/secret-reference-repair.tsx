@@ -200,7 +200,11 @@ export const SecretReferenceRepair = (props: SecretReferenceRepairProps): JSX.El
               <Spinner /> {t('loadingMetadata')}
             </span>
           ) : null}
-          {pickable.isError ? <span className="dshx:text-destructive"><InlineCode text={t('loadFailed')} /></span> : null}
+          {pickable.isError ? (
+            <span className="dshx:text-destructive">
+              <InlineCode text={t('loadFailed')} />
+            </span>
+          ) : null}
           {pickable.data !== undefined && pickRows.length === 0 ? <span className="dshx:text-muted-foreground">{t('noBindableAliases')}</span> : null}
           <ul aria-label={t('secretAliases')} className="dshx:flex dshx:max-h-48 dshx:flex-col dshx:gap-0.5 dshx:overflow-y-auto">
             {pickRows.map(row => (

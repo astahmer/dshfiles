@@ -214,7 +214,10 @@ describe('JobPreviewSection', () => {
 
   it('links a job owned by another thread to that thread', () => {
     // SAFETY: the card treats the owner as an opaque id.
-    renderCard({ expanded: true }, fakeJobs([row({ owner: 'session-2' as NonNullable<JobView['owner']>, status: 'completed', finishedAt: STARTED_AT + 5_000 })]))
+    renderCard(
+      { expanded: true },
+      fakeJobs([row({ owner: 'session-2' as NonNullable<JobView['owner']>, status: 'completed', finishedAt: STARTED_AT + 5_000 })]),
+    )
     fireEvent.click(screen.getByRole('button', { name: /previewThread/ }))
     expect(bindings.openThread).toHaveBeenCalledWith('session-2')
     expect(screen.queryByText('previewThisThread')).toBeNull()

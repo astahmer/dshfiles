@@ -84,7 +84,10 @@ describe('namespaceLabelsFor', () => {
   it('keeps only the chain languages, no package description and no unshown description', () => {
     const [memory] = namespaceLabelsFor([translated], ['fr', 'en'])
     expect(memory?.title).toEqual({ en: 'Memory', fr: 'Memory en français' })
-    expect(memory?.description).toEqual({ en: 'Digests and notes of earlier threads, searchable by the agent.', fr: 'Digests and notes of earlier threads, searchable by the agent. en français' })
+    expect(memory?.description).toEqual({
+      en: 'Digests and notes of earlier threads, searchable by the agent.',
+      fr: 'Digests and notes of earlier threads, searchable by the agent. en français',
+    })
     expect(memory).not.toHaveProperty('bundleDescription')
     const [core] = namespaceLabelsFor([coreRow], ['zh', 'en'])
     expect(core).not.toHaveProperty('description')
@@ -98,17 +101,20 @@ describe('namespaceLabelsFor', () => {
 
 describe('languageChainOf', () => {
   it('follows the active locale fallback chain to English the way core resolves text', () => {
-    const locales = [
-      { id: 'en' },
-      { id: 'zh', fallback: 'en' },
-      { id: 'pt', fallback: 'en' },
-      { id: 'pt-BR', fallback: 'pt' },
-    ]
+    const locales = [{ id: 'en' }, { id: 'zh', fallback: 'en' }, { id: 'pt', fallback: 'en' }, { id: 'pt-BR', fallback: 'pt' }]
     expect(languageChainOf({ active: 'en', locales })).toEqual(['en'])
     expect(languageChainOf({ active: 'zh', locales })).toEqual(['zh', 'en'])
     expect(languageChainOf({ active: 'pt-BR', locales })).toEqual(['pt-br', 'pt', 'en'])
     expect(languageChainOf({ active: 'xx', locales })).toEqual(['en'])
-    expect(languageChainOf({ active: 'a', locales: [{ id: 'a', fallback: 'b' }, { id: 'b', fallback: 'a' }] })).toEqual(['a', 'b', 'en'])
+    expect(
+      languageChainOf({
+        active: 'a',
+        locales: [
+          { id: 'a', fallback: 'b' },
+          { id: 'b', fallback: 'a' },
+        ],
+      }),
+    ).toEqual(['a', 'b', 'en'])
   })
 })
 

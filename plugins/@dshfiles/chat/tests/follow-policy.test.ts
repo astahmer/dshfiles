@@ -61,9 +61,13 @@ describe('scroll follow', () => {
   })
 })
 
-describe('what counts as the reader\'s own input', () => {
+describe("what counts as the reader's own input", () => {
   const settled: OwnInputFacts = {
-    lastKey: 'answer-1', lastIsUser: false, steeringId: null, submissionId: null, pendingInteraction: null,
+    lastKey: 'answer-1',
+    lastIsUser: false,
+    steeringId: null,
+    submissionId: null,
+    pendingInteraction: null,
   }
 
   it('follows a message the reader sent, as before', () => {

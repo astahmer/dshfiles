@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "mcp-events-subscriptions",
+      "title": "Wake a long-running thread with MCP Events",
+      "summary": "A thread can wait for an event from an MCP Events server and wake when it arrives.",
+      "details": "A thread subscribes to an event of a configured MCP Events server (SEP-3415, Final). Push delivery (events/stream) is used when the server offers it: one held stream per subscription, heartbeat liveness, cursor resume with jittered reconnect, no public URL. Otherwise webhook delivery through the public URL: the signed verification challenge, Standard Webhooks checks, renewal before refreshBefore and moving when the URL changes. Events are stored before they are acknowledged, deduplicated per subscription, and each burst reaches the thread as one message that wakes it. Poll delivery is refused on purpose.",
+      "surfaces": ["host", "integration", "api", "tool"],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "host: push streams and the webhook receiver; tools mcp_events_status, mcp_events_catalog, mcp_events_subscribe, mcp_events_remove",
+      "configuration": [
+        {
+          "key": "preferPush",
+          "defaultValue": "true",
+          "constraints": "Off forces webhook delivery even when push is offered.",
+          "coveredBy": ["mcp-events.push"]
+        },
+        {
+          "key": "publicUrl",
+          "defaultValue": "\"\"",
+          "constraints": "Empty uses Settings › Public access; otherwise HTTPS without credentials, query or fragment. Webhook mode only.",
+          "coveredBy": ["mcp-events.settings-model"]
+        },
+        {
+          "key": "servers",
+          "defaultValue": "[]",
+          "constraints": "Each server has an id, a Streamable HTTP URL and an optional secret:ALIAS bearer token reference.",
+          "coveredBy": ["mcp-events.webhook-subscription", "mcp-events.push"]
+        }
+      ],
+      "states": ["pending", "active", "failed"],
+      "failureModes": [
+        "A poll-only event is refused with the modes DSH can receive.",
+        "A push stream the server refuses or terminates (-32023/-32024/-32026/-32602/-32020) is marked failed and the thread gets a notice; a dropped or silent stream (3 × heartbeat) reconnects with its cursor after a jittered backoff.",
+        "Webhook mode without a usable public URL refuses and names Settings › Public access.",
+        "When the server cannot verify the callback (-32015 / -32027), subscribe refuses and says to check Public access.",
+        "Unsigned, forged or stale deliveries get 400/401; deliveries to a removed route, and to a generic webhook stored by an older version, get 410 Gone.",
+        "-32025 (quota) says to remove unused subscriptions; -32020 (header mismatch) says to list the catalog again."
+      ],
+      "externalDependencies": [
+        {
+          "id": "MCP Events server",
+          "boundary": "events/list, events/stream (SSE) and events/subscribe|unsubscribe over Streamable HTTP (MCP 2.0 server/discover or the initialize era), and signed webhook POSTs back to the receiver.",
+          "deterministicFake": "src/events.integration.test.ts runs an initialize-era MCP Events server over real HTTP: SSE push streams with heartbeats, drops and termination, and webhook delivery with a signed challenge through a fake tunnel."
+        },
+        {
+          "id": "@dshfiles/session-controller",
+          "boundary": "Each batch is one sessionsApi.message call (target next-step, wake true) made as @dshfiles/mcp-events.",
+          "deterministicFake": "src/events.integration.test.ts mounts a sessionsApi owner that records the messages."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "mcp events receive",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "subscribes over webhook, verifies the callback, and wakes the thread once per burst, without duplicates"
+        },
+        {
+          "kind": "custom",
+          "span": "mcp events push connect",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "prefers push: holds one stream, delivers its events, resumes from the cursor after a drop and drops replays"
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "mcp-events.push-to-thread",
+          "featureFile": "tooling/dshx/e2e/features/mcp-events.feature"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.push",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "prefers push: holds one stream, delivers its events, resumes from the cursor after a drop and drops replays"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.push-terminated",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "marks a push subscription failed and tells its thread when the server terminates it, and refuses poll-only events"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.webhook-subscription",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "subscribes over webhook, verifies the callback, and wakes the thread once per burst, without duplicates"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.remove",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "refuses unsigned deliveries, and a removed subscription unsubscribes and answers 410 Gone"
+        },
+        {
+          "kind": "unit-test",
+          "id": "mcp-events.standard-webhooks",
+          "file": "plugins/@dshfiles/mcp-events/src/units.test.ts",
+          "testName": "matches the published Standard Webhooks test vector"
+        },
+        {
+          "kind": "unit-test",
+          "id": "mcp-events.settings-model",
+          "file": "plugins/@dshfiles/mcp-events/src/units.test.ts",
+          "testName": "requires an https public URL and keeps its base path"
+        },
+        {
+          "kind": "unit-test",
+          "id": "mcp-events.final-spec",
+          "file": "plugins/@dshfiles/mcp-events/src/units.test.ts",
+          "testName": "decodes the example push frames"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.legacy-webhook-gone",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "answers 410 Gone on a generic webhook route stored by an older version, so its sender stops"
+        }
+      ]
+    },
+    {
+      "id": "mcp-events-agents",
+      "title": "Agents with standing event subscriptions",
+      "summary": "An agent can keep a standing event subscription that starts or wakes its own threads.",
+      "details": "A subscription can belong to an agent instead of a thread. Its events reach the agent's inbox thread, or one agent thread per value of a JSON Pointer in the event data (e.g. one per chat channel), created as the agent (preset, model route, title), recorded in Agents, and introduced by the agent's opening message on the first delivery. A fresh inbox can be started by hand or after N event messages, and the new one is told where the old one is. Thread subscriptions can end after a time or a number of events and tell the thread why. A server entry can reuse the OAuth sign-in of an MCP Servers entry, so one sign-in covers a bridge's tools and its events.",
+      "surfaces": ["host", "api", "tool"],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "host: agent inboxes; tools mcp_events_subscribe (agent, routing, keyPath, expiresInMs, maxEvents), mcp_events_inbox_rollover",
+      "configuration": [
+        {
+          "key": "inboxRolloverEvents",
+          "defaultValue": "0",
+          "constraints": "0 keeps one inbox; N starts a fresh one after N event messages.",
+          "coveredBy": ["mcp-events.agent-inbox-host"]
+        },
+        {
+          "key": "servers[].oauthServer",
+          "defaultValue": "\"\"",
+          "constraints": "The id of an MCP Servers entry that uses OAuth and is signed in.",
+          "coveredBy": ["mcp-events.oauth-server"]
+        }
+      ],
+      "states": ["no-inbox", "inbox", "per-key-threads", "rolled-over"],
+      "failureModes": [
+        "An unknown or switched-off agent is refused with where to create or enable it.",
+        "per-key routing without a JSON Pointer keyPath is refused with an example.",
+        "A server whose MCP Servers sign-in is missing names the entry to sign in to.",
+        "An agent thread that cannot be created keeps its events stored and retries with backoff."
+      ],
+      "externalDependencies": [
+        {
+          "id": "@dshfiles/agents",
+          "boundary": "agents.get, agents.list, agents.recordUse, agents.recordThreadAgent and agents.threadAccess (receiving thread identity for event-note overrides), called as @dshfiles/mcp-events.",
+          "deterministicFake": "src/events.integration.test.ts mounts an agents API owner with one agent."
+        },
+        {
+          "id": "@dshfiles/mcp-servers",
+          "boundary": "mcp-servers.oauthAccess (Host plugins only) for a signed-in OAuth entry's token and URL.",
+          "deterministicFake": "src/events.integration.test.ts mounts an mcp-servers API owner that returns a token or refuses."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "mcp-events.agent-inbox",
+          "featureFile": "tooling/dshx/e2e/features/mcp-events.feature"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.agent-inbox-host",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "delivers an agent's standing subscription to its inbox thread, created as the agent and introduced once, and rolls over on request"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.thread-agent-note",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "uses the receiving thread agent note, including empty overrides and live agent changes"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.per-key",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "routes per-key subscriptions to one agent thread per key, and the inbox for events without one"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.max-events",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "ends a thread subscription once it received its maximum and tells the thread why"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.oauth-server",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "uses the OAuth sign-in of an MCP Servers entry for a server that names one, and says where to sign in when it is missing"
+        },
+        {
+          "kind": "unit-test",
+          "id": "mcp-events.subscription-form",
+          "file": "plugins/@dshfiles/mcp-events/src/units.test.ts",
+          "testName": "turns each receiver into the subscribe input the tool takes"
+        }
+      ]
+    },
+    {
+      "id": "mcp-events-settings",
+      "title": "Subscribe agents and threads from Settings",
+      "summary": "Subscribe agents and threads to MCP events from Settings, and see or remove each subscription.",
+      "details": "Settings › MCP events subscribes an agent (its inbox, or one thread per key) or a thread to a server's event, with an optional event limit, using the same contract as mcp_events_subscribe; the event list says whether each arrives by push or webhook. It lists every subscription with its receiver, delivery mode, count, limits and last error, removes one, lists agent inboxes with a Fresh inbox action, and shows the webhook receiver and public URL.",
+      "reach": [
+        "seed tool-call-thread",
+        "click button \"Account menu\"",
+        "click menuitem \"Settings*\"",
+        "click button \"MCP events\"",
+        "expect region \"Event routes\""
+      ],
+      "surfaces": ["client", "host", "settings", "api", "tool"],
+      "surface": "settingsSection",
+      "destination": "settings",
+      "currentSurface": "settings: MCP events",
+      "configuration": [],
+      "states": ["no-servers", "no-subscriptions", "subscriptions", "agent-inboxes", "receiver-port-in-use", "public-url-missing"],
+      "failureModes": [
+        "An old Host without this plugin leaves the section with a restart-and-retry message instead of controls.",
+        "A subscription that failed shows its last error and stays listed until removed."
+      ],
+      "externalDependencies": [],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "mcp-events.settings-route",
+          "featureFile": "tooling/dshx/e2e/features/mcp-events.feature"
+        },
+        {
+          "kind": "host-test",
+          "id": "mcp-events.settings-remove",
+          "file": "plugins/@dshfiles/mcp-events/src/events.integration.test.ts",
+          "testName": "refuses unsigned deliveries, and a removed subscription unsubscribes and answers 410 Gone"
+        }
+      ],
+      "onboarding": {
+        "prerequisites": ["account"],
+        "firstAction": "Ask a thread to watch an event: it lists a server's events with mcp_events_catalog and subscribes with mcp_events_subscribe.",
+        "doneWhen": "The subscription is listed in Settings › MCP events and its events arrive in the thread.",
+        "open": {
+          "settings": {
+            "section": "dshfiles-mcp-events"
+          }
+        }
+      }
+    }
+  ]
+}

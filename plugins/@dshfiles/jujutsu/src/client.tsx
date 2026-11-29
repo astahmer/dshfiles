@@ -1114,7 +1114,9 @@ export const JujutsuPanel = (props: JujutsuPanelProps): JSX.Element => {
     if (reviewQuery.data === undefined) {
       const next = applyLocalReviewChanges({ store: localReviewStore, changes, repositoryRoot, commitId })
       const fallbackSaved = changes.some(change => change.reviewed) ? 'Review progress saved in this browser.' : 'Review mark cleared.'
-      setReviewNotice(writeLocalReviewStore(next) ? fallbackSaved : 'Browser storage is blocked, so review progress was not saved. Allow site storage in this browser.')
+      setReviewNotice(
+        writeLocalReviewStore(next) ? fallbackSaved : 'Browser storage is blocked, so review progress was not saved. Allow site storage in this browser.',
+      )
       return
     }
 
@@ -1981,7 +1983,10 @@ export const JujutsuPanel = (props: JujutsuPanelProps): JSX.Element => {
       <TooltipTrigger asChild>
         <Button
           aria-label="Choose repository"
-          className={cn('dshx:min-w-0 dshx:justify-start dshx:gap-2 dshx:px-2 dshx:font-normal', pageSurface ? 'dshx:h-7 dshx:max-w-64' : 'dshx:h-8 dshx:flex-1')}
+          className={cn(
+            'dshx:min-w-0 dshx:justify-start dshx:gap-2 dshx:px-2 dshx:font-normal',
+            pageSurface ? 'dshx:h-7 dshx:max-w-64' : 'dshx:h-8 dshx:flex-1',
+          )}
           onClick={() => setPickerOpen(true)}
           type="button"
           variant="outline"
@@ -2251,7 +2256,13 @@ export const JujutsuPanel = (props: JujutsuPanelProps): JSX.Element => {
                         <AlertDescription className="dshx:flex dshx:items-center dshx:gap-2 dshx:text-xs">
                           <span className="dshx:min-w-0 dshx:flex-1">{message}</span>
                           {actionSnapshot.context.error === message && (
-                            <Button aria-label="Dismiss alert" onClick={() => sendAction({ type: 'dismissError' })} size="icon-xs" type="button" variant="ghost">
+                            <Button
+                              aria-label="Dismiss alert"
+                              onClick={() => sendAction({ type: 'dismissError' })}
+                              size="icon-xs"
+                              type="button"
+                              variant="ghost"
+                            >
                               <XIcon />
                             </Button>
                           )}
@@ -2286,7 +2297,11 @@ export const JujutsuPanel = (props: JujutsuPanelProps): JSX.Element => {
                     </Alert>
                   )}
                   {copyNotice !== null && (
-                    <Alert className="dshx:px-3 dshx:py-2" role={copyNotice.copied ? 'status' : 'alert'} variant={copyNotice.copied ? 'default' : 'destructive'}>
+                    <Alert
+                      className="dshx:px-3 dshx:py-2"
+                      role={copyNotice.copied ? 'status' : 'alert'}
+                      variant={copyNotice.copied ? 'default' : 'destructive'}
+                    >
                       <AlertDescription className="dshx:text-xs">
                         {copyNotice.copied ? `${copyNotice.label} copied.` : `Could not copy ${copyNotice.label.toLocaleLowerCase()}.`}
                       </AlertDescription>

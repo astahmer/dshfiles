@@ -51,28 +51,32 @@ export interface ListFilterPanelProps {
   readonly t: ThreadSidebarTranslate
   /** The phone scope: the project picker leads the sheet. */
   readonly project?: ReactNode | undefined
-  readonly presets?: {
-    readonly items: readonly ListFilterPreset[]
-    readonly activeId: string
-    readonly edited: boolean
-    readonly onApply: (id: string) => void
-    readonly onSaveChanges: () => void
-    readonly onDiscard: () => void
-    /** The built-in preset (All threads), which edits never overwrite: its row offers Save as new preset… instead. */
-    readonly builtInId?: string | undefined
-    readonly onSaveAs?: (() => void) | undefined
-    /** The presets' own verbs (save as, rename, update, delete, mark read…), a small menu beside the heading. */
-    readonly options: ReactNode
-  } | undefined
+  readonly presets?:
+    | {
+        readonly items: readonly ListFilterPreset[]
+        readonly activeId: string
+        readonly edited: boolean
+        readonly onApply: (id: string) => void
+        readonly onSaveChanges: () => void
+        readonly onDiscard: () => void
+        /** The built-in preset (All threads), which edits never overwrite: its row offers Save as new preset… instead. */
+        readonly builtInId?: string | undefined
+        readonly onSaveAs?: (() => void) | undefined
+        /** The presets' own verbs (save as, rename, update, delete, mark read…), a small menu beside the heading. */
+        readonly options: ReactNode
+      }
+    | undefined
   readonly status?: { readonly selected: readonly ThreadStatusFilter[]; readonly onChange: (filters: readonly ThreadStatusFilter[]) => void } | undefined
   readonly source?: { readonly value: ThreadSourceFilter; readonly onChange: (value: ThreadSourceFilter) => void } | undefined
-  readonly group?: {
-    readonly value: ThreadGroupBy
-    readonly options: readonly ThreadGroupBy[]
-    /** Each grouping's shown label ("Manual") and its full name ("Arrange manually"), so the five fit one row. */
-    readonly labels: Readonly<Record<ThreadGroupBy, { readonly short: string; readonly name: string }>>
-    readonly onChange: (value: ThreadGroupBy) => void
-  } | undefined
+  readonly group?:
+    | {
+        readonly value: ThreadGroupBy
+        readonly options: readonly ThreadGroupBy[]
+        /** Each grouping's shown label ("Manual") and its full name ("Arrange manually"), so the five fit one row. */
+        readonly labels: Readonly<Record<ThreadGroupBy, { readonly short: string; readonly name: string }>>
+        readonly onChange: (value: ThreadGroupBy) => void
+      }
+    | undefined
   /** Each source's shown label ("Main") and its full name ("Main threads"), so the three fit one line. */
   readonly sourceLabels: Readonly<Record<ThreadSourceFilter, { readonly short: string; readonly name: string }>>
   /** Back to All threads with no filter on, the grouping kept; disabled while no filter narrows the list. */
@@ -95,7 +99,10 @@ const ANNOUNCE_HOLD_MS = 1000
  * list has answered, then cleared, so the action is never repeated; a count change no action made is said alone. Opening
  * says nothing.
  */
-const ShownAnnouncer = (props: { readonly note: { readonly text: string; readonly seq: number } | undefined; readonly shown: string | undefined }): JSX.Element => {
+const ShownAnnouncer = (props: {
+  readonly note: { readonly text: string; readonly seq: number } | undefined
+  readonly shown: string | undefined
+}): JSX.Element => {
   const [message, setMessage] = useState('')
   const spoken = useRef(props.shown)
   const latest = useRef(props.shown)
@@ -180,7 +187,11 @@ const ChipMarkGlyph = (props: { readonly mark: ChipMark }): JSX.Element => {
 const ChipSeat = (props: { readonly on: boolean; readonly filter: ThreadStatusFilter }): JSX.Element => (
   <span className="dshx:inline-flex dshx:size-3 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true" data-chip-seat="">
     {/* The kit's selected ink (round ten, MenuCheckGlyph's control-on), at the chip's 12px seat. */}
-    {props.on ? <CheckIcon className="dshx:size-3 dshx:text-control-on" strokeWidth={2.5} data-chip-check="" /> : <ChipMarkGlyph mark={STATUS_CHIP_MARK[props.filter]} />}
+    {props.on ? (
+      <CheckIcon className="dshx:size-3 dshx:text-control-on" strokeWidth={2.5} data-chip-check="" />
+    ) : (
+      <ChipMarkGlyph mark={STATUS_CHIP_MARK[props.filter]} />
+    )}
   </span>
 )
 
@@ -405,7 +416,12 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
         <div className="dshx:px-3 dshx:py-0.5">{props.project}</div>
       )}
       {presets === undefined ? null : (
-        <section ref={presetsRef} className={cn(SECTION, 'dshx:relative dshx:grid-cols-[minmax(0,1fr)] dshx:pb-2')} aria-labelledby={`${ids}-presets`} data-thread-presets="">
+        <section
+          ref={presetsRef}
+          className={cn(SECTION, 'dshx:relative dshx:grid-cols-[minmax(0,1fr)] dshx:pb-2')}
+          aria-labelledby={`${ids}-presets`}
+          data-thread-presets=""
+        >
           {/* A 44px row on a coarse pointer, so the ⋯'s 44px hit area stays in it (round 28, item 12). */}
           <div className="dshx:-my-1 dshx:flex dshx:items-center dshx:justify-between dshx:gap-2 dshx:pointer-coarse:my-0 dshx:pointer-coarse:h-11">
             <h3 id={`${ids}-presets`} className={HEADING}>
@@ -435,50 +451,58 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
               const editing = active && presets.edited
               return (
                 <div key={preset.id} data-preset-row="">
-                <ToggleGroupItem
-                  value={preset.id}
-                  // An edited preset is announced, not only drawn (round 28, item 3): its name says so, and it stays
-                  // checked (round 28, item 5), so aria-checked alone marks the active preset (council round 32, item 9).
-                  aria-label={active && presets.edited ? `${presetName(t, preset)}, ${t('threadSidebarPresetEditedShort')}` : presetName(t, preset)}
-                  data-preset-active={active ? '' : undefined}
-                  className={cn(
-                    'dshx:h-8 dshx:w-full dshx:justify-start dshx:gap-2 dshx:rounded-md dshx:px-1.5 dshx:text-sm dshx:font-normal dshx:text-foreground dshx:hover:bg-accent dshx:hover:text-foreground dshx:data-[state=on]:font-medium dshx:pointer-coarse:h-11',
-                    // On a coarse pointer the edited row takes a second 44pt line for Discard and Save (council round 30,
-                    // item 1), so line 1 never truncates "edited" beside them.
-                    editing && 'dshx:pointer-coarse:h-auto dshx:pointer-coarse:flex-wrap dshx:pointer-coarse:gap-y-0',
-                  )}
-                >
-                  {/* Only the name truncates; "· edited" always shows whole (council round 30, item 1). */}
-                  <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:text-left dshx:pointer-coarse:h-11" data-preset-label="">
-                    <span className="dshx:min-w-0 dshx:truncate" data-preset-name="">
-                      {preset.label}
+                  <ToggleGroupItem
+                    value={preset.id}
+                    // An edited preset is announced, not only drawn (round 28, item 3): its name says so, and it stays
+                    // checked (round 28, item 5), so aria-checked alone marks the active preset (council round 32, item 9).
+                    aria-label={active && presets.edited ? `${presetName(t, preset)}, ${t('threadSidebarPresetEditedShort')}` : presetName(t, preset)}
+                    data-preset-active={active ? '' : undefined}
+                    className={cn(
+                      'dshx:h-8 dshx:w-full dshx:justify-start dshx:gap-2 dshx:rounded-md dshx:px-1.5 dshx:text-sm dshx:font-normal dshx:text-foreground dshx:hover:bg-accent dshx:hover:text-foreground dshx:data-[state=on]:font-medium dshx:pointer-coarse:h-11',
+                      // On a coarse pointer the edited row takes a second 44pt line for Discard and Save (council round 30,
+                      // item 1), so line 1 never truncates "edited" beside them.
+                      editing && 'dshx:pointer-coarse:h-auto dshx:pointer-coarse:flex-wrap dshx:pointer-coarse:gap-y-0',
+                    )}
+                  >
+                    {/* Only the name truncates; "· edited" always shows whole (council round 30, item 1). */}
+                    <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:text-left dshx:pointer-coarse:h-11" data-preset-label="">
+                      <span className="dshx:min-w-0 dshx:truncate" data-preset-name="">
+                        {preset.label}
+                      </span>
+                      {editing ? (
+                        <span className="dshx:shrink-0 dshx:text-xs dshx:font-normal dshx:whitespace-pre dshx:text-muted-foreground" data-preset-edited-tag="">
+                          {` · ${t('threadSidebarPresetEditedShort')}`}
+                        </span>
+                      ) : null}
                     </span>
                     {editing ? (
-                      <span className="dshx:shrink-0 dshx:text-xs dshx:font-normal dshx:whitespace-pre dshx:text-muted-foreground" data-preset-edited-tag="">
-                        {` · ${t('threadSidebarPresetEditedShort')}`}
-                      </span>
+                      // The mouse seat Save and Discard lie over: two 24px icons and their 2px gap, before the count.
+                      <span aria-hidden="true" className="dshx:w-[50px] dshx:shrink-0 dshx:pointer-coarse:hidden" data-preset-actions-seat="" />
                     ) : null}
-                  </span>
-                  {editing ? (
-                    // The mouse seat Save and Discard lie over: two 24px icons and their 2px gap, before the count.
-                    <span aria-hidden="true" className="dshx:w-[50px] dshx:shrink-0 dshx:pointer-coarse:hidden" data-preset-actions-seat="" />
-                  ) : null}
-                  {/* One fixed end column on every row, edited or not (council round 29, item 6): a 20px right-aligned
+                    {/* One fixed end column on every row, edited or not (council round 29, item 6): a 20px right-aligned
                       count in the secondary ink, empty at zero (DESIGN.md › Layout › Counts). */}
-                  <span className="dshx:w-5 dshx:shrink-0 dshx:text-right dshx:text-xs dshx:tabular-nums dshx:text-muted-foreground" data-preset-count="">
-                    {preset.count === null || preset.count === 0 ? '' : preset.count}
-                  </span>
-                  {/* The kit's one selected mark (round ten): a 16px control-on check in a trailing seat every row keeps, so
+                    <span className="dshx:w-5 dshx:shrink-0 dshx:text-right dshx:text-xs dshx:tabular-nums dshx:text-muted-foreground" data-preset-count="">
+                      {preset.count === null || preset.count === 0 ? '' : preset.count}
+                    </span>
+                    {/* The kit's one selected mark (round ten): a 16px control-on check in a trailing seat every row keeps, so
                       checking one never moves its label; "· edited" says it changed (no dot: council round 29, item 1). */}
-                  {/* Its own seat 8px past the count's (round ten: "2 ✓" read as one token), on top of the row's gap. */}
-                  <span className="dshx:ml-2 dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true" data-preset-seat="">
-                    {active ? <MenuCheckGlyph /> : null}
-                  </span>
-                  {editing ? (
-                    // The coarse-pointer seat: the row's second line, under the label.
-                    <span aria-hidden="true" className="dshx:hidden dshx:pointer-coarse:block dshx:pointer-coarse:h-11 dshx:pointer-coarse:basis-full" data-preset-actions-seat="" />
-                  ) : null}
-                </ToggleGroupItem>
+                    {/* Its own seat 8px past the count's (round ten: "2 ✓" read as one token), on top of the row's gap. */}
+                    <span
+                      className="dshx:ml-2 dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center"
+                      aria-hidden="true"
+                      data-preset-seat=""
+                    >
+                      {active ? <MenuCheckGlyph /> : null}
+                    </span>
+                    {editing ? (
+                      // The coarse-pointer seat: the row's second line, under the label.
+                      <span
+                        aria-hidden="true"
+                        className="dshx:hidden dshx:pointer-coarse:block dshx:pointer-coarse:h-11 dshx:pointer-coarse:basis-full"
+                        data-preset-actions-seat=""
+                      />
+                    ) : null}
+                  </ToggleGroupItem>
                 </div>
               )
             })}
@@ -491,12 +515,24 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
               // radios. On a coarse pointer their words start near the label's x: the label now leads its row (the check
               // moved to the trailing seat, round ten), so the second line needs no inset beyond the buttons' own padding.
               <div ref={actionsRef} className="dshx:absolute dshx:flex dshx:items-center dshx:gap-0.5 dshx:pointer-coarse:gap-1" data-preset-actions="">
-                <RowIconButton label={t('threadSidebarPresetDiscardChanges', { name: preset.label })} text={t('threadSidebarPresetDiscardShort')} tone="quiet" onClick={focusPresetThen(presets.onDiscard)} data-preset-discard-changes="">
+                <RowIconButton
+                  label={t('threadSidebarPresetDiscardChanges', { name: preset.label })}
+                  text={t('threadSidebarPresetDiscardShort')}
+                  tone="quiet"
+                  onClick={focusPresetThen(presets.onDiscard)}
+                  data-preset-discard-changes=""
+                >
                   <RotateCcwIcon />
                 </RowIconButton>
                 {preset.id === presets.builtInId ? (
                   // The built-in All threads is never overwritten (council round 28, item 13): its edits become a new preset.
-                  <RowIconButton label={t('threadSidebarPresetSaveAsNew')} text={t('threadSidebarPresetSaveAsNew')} tone="primary" onClick={() => presets.onSaveAs?.()} data-preset-save-as="">
+                  <RowIconButton
+                    label={t('threadSidebarPresetSaveAsNew')}
+                    text={t('threadSidebarPresetSaveAsNew')}
+                    tone="primary"
+                    onClick={() => presets.onSaveAs?.()}
+                    data-preset-save-as=""
+                  >
                     <BookmarkPlusIcon />
                   </RowIconButton>
                 ) : (
@@ -678,7 +714,10 @@ const StatusChips = (props: {
     .filter(filter => revealed.includes(filter))
     .map(filter => props.t(threadStatusFilterLabelKeys[filter]))
   const forcedLabel = props.t('threadSidebarFilterMoreSelected', {
-    names: holding.length === 1 ? (holding[0] ?? '') : `${holding.slice(0, -1).join(props.t('threadSidebarListComma'))}${props.t('threadSidebarListAnd')}${holding.at(-1) ?? ''}`,
+    names:
+      holding.length === 1
+        ? (holding[0] ?? '')
+        : `${holding.slice(0, -1).join(props.t('threadSidebarListComma'))}${props.t('threadSidebarListAnd')}${holding.at(-1) ?? ''}`,
   })
   /** Apply a group's next value, naming the chip it turned on or off. */
   const toggle = (next: readonly ThreadStatusFilter[], others: readonly ThreadStatusFilter[]): void => {
@@ -687,7 +726,9 @@ const StatusChips = (props: {
     const off = props.selected.find(filter => !combined.includes(filter))
     const flipped = on ?? off
     if (flipped !== undefined)
-      props.onNote(props.t(on === undefined ? 'threadSidebarFilterChangeOff' : 'threadSidebarFilterChangeOn', { name: props.t(threadStatusFilterLabelKeys[flipped]) }))
+      props.onNote(
+        props.t(on === undefined ? 'threadSidebarFilterChangeOff' : 'threadSidebarFilterChangeOn', { name: props.t(threadStatusFilterLabelKeys[flipped]) }),
+      )
     props.onChange(combined)
   }
   const chip = (filter: ThreadStatusFilter): JSX.Element => (
@@ -744,7 +785,10 @@ const StatusChips = (props: {
           // wording): it read as a disabled "Fewer statuses" with a hint line under it. It starts at the section's left
           // edge, with the heading and the chips (council round 35 P4): with no chevron, the disclosure's indent read as a
           // stray offset. Three held statuses run past one line at 320px: it wraps rather than cutting the names.
-          <p className="dshx:flex dshx:min-h-7 dshx:min-w-0 dshx:cursor-default dshx:items-center dshx:py-1 dshx:text-xs dshx:text-muted-foreground dshx:pointer-coarse:min-h-11" data-thread-status-forced="">
+          <p
+            className="dshx:flex dshx:min-h-7 dshx:min-w-0 dshx:cursor-default dshx:items-center dshx:py-1 dshx:text-xs dshx:text-muted-foreground dshx:pointer-coarse:min-h-11"
+            data-thread-status-forced=""
+          >
             {forcedLabel}
           </p>
         ) : (

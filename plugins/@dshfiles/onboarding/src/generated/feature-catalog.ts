@@ -102,7 +102,13 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "backlog",
       "description": "One capture feed for notes, tasks and agent work that organizes and ages itself.",
       "ui": true,
-      "features": 52
+      "features": 53
+    },
+    {
+      "name": "backlog-gitea",
+      "description": "Gitea and Forgejo repositories as a backlog sync provider: issues, open/closed status, labels, issue dependencies and comments.",
+      "ui": false,
+      "features": 1
     },
     {
       "name": "backlog-jira",
@@ -297,6 +303,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 13
     },
     {
+      "name": "keep-awake",
+      "description": "Hold one OS sleep inhibitor while this Host runs a turn, a subagent or a background job, and release it the moment the runtime is idle.",
+      "ui": false,
+      "features": 1
+    },
+    {
       "name": "loopback-access",
       "description": "Keep localhost access to the same authenticated DSH when its Web server binds a LAN interface.",
       "ui": true,
@@ -311,6 +323,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
     {
       "name": "mcp-endpoint",
       "description": "An MCP server (streamable HTTP, bearer token) on the DSH Web server, so Claude Code or Codex in a terminal can list, start, message, wait on and stop DSH threads.",
+      "ui": true,
+      "features": 3
+    },
+    {
+      "name": "mcp-events",
+      "description": "Event inbox for long-running DSH threads: MCP Events webhook subscriptions and generic webhooks (Grok routines, CI, anything that POSTs) wake a bound thread with the events.",
       "ui": true,
       "features": 3
     },
@@ -427,6 +445,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "description": "Save and reuse shared prompt snippets.",
       "ui": true,
       "features": 5
+    },
+    {
+      "name": "public-access",
+      "description": "Publish the routes plugins register (MCP events webhooks…) through a Cloudflare tunnel, Tailscale Funnel/Serve or a manual URL, with a supervised tunnel process and a reachability probe.",
+      "ui": true,
+      "features": 1
     },
     {
       "name": "pull-requests",
@@ -670,9 +694,9 @@ export const FEATURE_CATALOG: FeatureCatalog = {
     },
     {
       "name": "tweet-context",
-      "description": "Agent tool for public X posts, photos, quotes, same-author threads, and content-aware video frames.",
+      "description": "Agent tools for public X posts (photos, quotes, same-author threads, content-aware video frames) and for the timing and key frames of a local video or GIF animation.",
       "ui": false,
-      "features": 1
+      "features": 2
     },
     {
       "name": "ui-styles",
@@ -8199,6 +8223,237 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       }
     },
     {
+      "key": "backlog#start-thread-workspace-choice",
+      "plugin": "backlog",
+      "id": "start-thread-workspace-choice",
+      "title": "Choose where a thread from an item works",
+      "summary": "Choose whether a thread started from an item works in a new workspace or in the project checkout.",
+      "destination": "work",
+      "currentSurface": "left-nav: Backlog › Start thread › Workspace",
+      "reach": [
+        {
+          "text": "click tab \"Work\"",
+          "action": "click",
+          "by": "tab",
+          "name": "Work",
+          "value": null
+        },
+        {
+          "text": "click button \"Backlog\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog",
+          "value": null
+        },
+        {
+          "text": "expect textbox \"Capture\"",
+          "action": "expect",
+          "by": "textbox",
+          "name": "Capture",
+          "value": null
+        },
+        {
+          "text": "click button \"Feed\"",
+          "action": "click",
+          "by": "button",
+          "name": "Feed",
+          "value": null
+        },
+        {
+          "text": "fill textbox \"Capture\" \"Pick where the thread works\"",
+          "action": "fill",
+          "by": "textbox",
+          "name": "Capture",
+          "value": "Pick where the thread works"
+        },
+        {
+          "text": "press Enter",
+          "action": "press",
+          "by": null,
+          "name": null,
+          "value": "Enter"
+        },
+        {
+          "text": "expect text \"Pick where the thread works\"",
+          "action": "expect",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "rightclick text \"Pick where the thread works\"",
+          "action": "rightclick",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Start thread…\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Start thread…",
+          "value": null
+        },
+        {
+          "text": "expect dialog \"Start thread\"",
+          "action": "expect",
+          "by": "dialog",
+          "name": "Start thread",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread project\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread project",
+          "value": null
+        },
+        {
+          "text": "click option \"sample*\"",
+          "action": "click",
+          "by": "option",
+          "name": "sample*",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread workspace\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread workspace",
+          "value": null
+        },
+        {
+          "text": "expect option \"New workspace*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "New workspace*",
+          "value": null
+        },
+        {
+          "text": "expect option \"Project checkout*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "Project checkout*",
+          "value": null
+        }
+      ],
+      "reachNarrow": [
+        {
+          "text": "click button \"More\"",
+          "action": "click",
+          "by": "button",
+          "name": "More",
+          "value": null
+        },
+        {
+          "text": "click button \"Work Backlog items and schedules that start threads.\"",
+          "action": "click",
+          "by": "button",
+          "name": "Work Backlog items and schedules that start threads.",
+          "value": null
+        },
+        {
+          "text": "click button \"Backlog\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog",
+          "value": null
+        },
+        {
+          "text": "expect textbox \"Capture\"",
+          "action": "expect",
+          "by": "textbox",
+          "name": "Capture",
+          "value": null
+        },
+        {
+          "text": "click button \"Feed\"",
+          "action": "click",
+          "by": "button",
+          "name": "Feed",
+          "value": null
+        },
+        {
+          "text": "fill textbox \"Capture\" \"Pick where the thread works\"",
+          "action": "fill",
+          "by": "textbox",
+          "name": "Capture",
+          "value": "Pick where the thread works"
+        },
+        {
+          "text": "press Enter",
+          "action": "press",
+          "by": null,
+          "name": null,
+          "value": "Enter"
+        },
+        {
+          "text": "expect text \"Pick where the thread works\"",
+          "action": "expect",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "rightclick text \"Pick where the thread works\"",
+          "action": "rightclick",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Start thread…\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Start thread…",
+          "value": null
+        },
+        {
+          "text": "expect dialog \"Start thread\"",
+          "action": "expect",
+          "by": "dialog",
+          "name": "Start thread",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread project\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread project",
+          "value": null
+        },
+        {
+          "text": "click option \"sample*\"",
+          "action": "click",
+          "by": "option",
+          "name": "sample*",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread workspace\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread workspace",
+          "value": null
+        },
+        {
+          "text": "expect option \"New workspace*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "New workspace*",
+          "value": null
+        },
+        {
+          "text": "expect option \"Project checkout*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "Project checkout*",
+          "value": null
+        }
+      ],
+      "onboarding": null
+    },
+    {
       "key": "backlog#jev-secret-setup",
       "plugin": "backlog",
       "id": "jev-secret-setup",
@@ -11790,6 +12045,47 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "action": "expect",
           "by": "region",
           "name": "Hosts",
+          "value": null
+        }
+      ],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "backlog-gitea#gitea-provider",
+      "plugin": "backlog-gitea",
+      "id": "gitea-provider",
+      "title": "Sync backlog items with a Gitea or Forgejo repository",
+      "summary": "Sync backlog items with the issues of a Gitea or Forgejo repository.",
+      "destination": "none",
+      "currentSurface": "Backlog settings › Remote sync › Add Gitea connection (rendered by @dshfiles/backlog)",
+      "reach": [
+        {
+          "text": "click button \"Backlog\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog",
+          "value": null
+        },
+        {
+          "text": "click button \"Backlog settings\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog settings",
+          "value": null
+        },
+        {
+          "text": "click button \"Add Gitea connection\"",
+          "action": "click",
+          "by": "button",
+          "name": "Add Gitea connection",
+          "value": null
+        },
+        {
+          "text": "expect textbox \"Instance URL\"",
+          "action": "expect",
+          "by": "textbox",
+          "name": "Instance URL",
           "value": null
         }
       ],
@@ -17874,6 +18170,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
+      "key": "keep-awake#hold-awake",
+      "plugin": "keep-awake",
+      "id": "hold-awake",
+      "title": "Hold the machine awake while a turn, subagent or job runs",
+      "summary": "Keep the machine from sleeping while a turn, subagent or background job runs.",
+      "destination": "none",
+      "currentSurface": "host: runtime activity",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
       "key": "loopback-access#localhost-with-lan",
       "plugin": "loopback-access",
       "id": "localhost-with-lan",
@@ -18497,6 +18805,89 @@ export const FEATURE_CATALOG: FeatureCatalog = {
         "open": {
           "settings": {
             "section": "dshfiles-mcp-endpoint"
+          }
+        }
+      }
+    },
+    {
+      "key": "mcp-events#mcp-events-subscriptions",
+      "plugin": "mcp-events",
+      "id": "mcp-events-subscriptions",
+      "title": "Wake a long-running thread with MCP Events",
+      "summary": "A thread can wait for an event from an MCP Events server and wake when it arrives.",
+      "destination": "none",
+      "currentSurface": "host: push streams and the webhook receiver; tools mcp_events_status, mcp_events_catalog, mcp_events_subscribe, mcp_events_remove",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "mcp-events#mcp-events-agents",
+      "plugin": "mcp-events",
+      "id": "mcp-events-agents",
+      "title": "Agents with standing event subscriptions",
+      "summary": "An agent can keep a standing event subscription that starts or wakes its own threads.",
+      "destination": "none",
+      "currentSurface": "host: agent inboxes; tools mcp_events_subscribe (agent, routing, keyPath, expiresInMs, maxEvents), mcp_events_inbox_rollover",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "mcp-events#mcp-events-settings",
+      "plugin": "mcp-events",
+      "id": "mcp-events-settings",
+      "title": "Subscribe agents and threads from Settings",
+      "summary": "Subscribe agents and threads to MCP events from Settings, and see or remove each subscription.",
+      "destination": "settings",
+      "currentSurface": "settings: MCP events",
+      "reach": [
+        {
+          "text": "seed tool-call-thread",
+          "action": "seed",
+          "by": null,
+          "name": null,
+          "value": "tool-call-thread"
+        },
+        {
+          "text": "click button \"Account menu\"",
+          "action": "click",
+          "by": "button",
+          "name": "Account menu",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Settings*\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Settings*",
+          "value": null
+        },
+        {
+          "text": "click button \"MCP events\"",
+          "action": "click",
+          "by": "button",
+          "name": "MCP events",
+          "value": null
+        },
+        {
+          "text": "expect region \"Event routes\"",
+          "action": "expect",
+          "by": "region",
+          "name": "Event routes",
+          "value": null
+        }
+      ],
+      "reachNarrow": null,
+      "onboarding": {
+        "prerequisites": [
+          "account"
+        ],
+        "firstAction": "Ask a thread to watch an event: it lists a server's events with mcp_events_catalog and subscribes with mcp_events_subscribe.",
+        "doneWhen": "The subscription is listed in Settings › MCP events and its events arrive in the thread.",
+        "open": {
+          "settings": {
+            "section": "dshfiles-mcp-events"
           }
         }
       }
@@ -21263,7 +21654,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "project-automations",
       "id": "project-automations",
       "title": "Start threads in a project on a schedule",
-      "summary": "Start a thread in a project on a schedule, with its own prompt, agent and model.",
+      "summary": "Start a thread in a project on a schedule, with its own prompt, agent, model and workspace.",
       "destination": "work",
       "currentSurface": "rail: Work › Automations (already on the rail)",
       "reach": [
@@ -21675,6 +22066,55 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       ],
       "reachNarrow": null,
       "onboarding": null
+    },
+    {
+      "key": "public-access#public-access-tunnel",
+      "plugin": "public-access",
+      "id": "public-access-tunnel",
+      "title": "Publish plugin routes through Cloudflare, Tailscale or a manual URL",
+      "summary": "Publish the routes plugins expose, such as MCP event webhooks, through Cloudflare, Tailscale or your own URL.",
+      "destination": "settings",
+      "currentSurface": "settings: Public access; tools public_access_status, public_access_restart",
+      "reach": [
+        {
+          "text": "click button \"Account menu\"",
+          "action": "click",
+          "by": "button",
+          "name": "Account menu",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Settings*\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Settings*",
+          "value": null
+        },
+        {
+          "text": "click button \"Public access\"",
+          "action": "click",
+          "by": "button",
+          "name": "Public access",
+          "value": null
+        },
+        {
+          "text": "expect region \"Public access status\"",
+          "action": "expect",
+          "by": "region",
+          "name": "Public access status",
+          "value": null
+        }
+      ],
+      "reachNarrow": null,
+      "onboarding": {
+        "firstAction": "Open Settings › Public access and pick a provider, such as a Cloudflare quick tunnel.",
+        "doneWhen": "The status says ready and shows a public URL.",
+        "open": {
+          "settings": {
+            "section": "dshfiles-public-access"
+          }
+        }
+      }
     },
     {
       "key": "pull-requests#github-pull-request-links",
@@ -22287,13 +22727,13 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
-      "key": "rich-composer#rename-thread-title",
+      "key": "rich-composer#conversation-header",
       "plugin": "rich-composer",
-      "id": "rename-thread-title",
-      "title": "Rename a thread from its header title",
-      "summary": "Click the thread title in the header to rename it.",
-      "destination": "threads",
-      "currentSurface": "thread-header: click title to rename",
+      "id": "conversation-header",
+      "title": "Keep the thread header compact",
+      "summary": "The tab carries the thread title and its rename, so the header doesn't repeat them.",
+      "destination": "none",
+      "currentSurface": "conversation header",
       "reach": [
         {
           "text": "seed tool-call-thread",
@@ -22303,35 +22743,29 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": "tool-call-thread"
         },
         {
-          "text": "click title \"Click to rename\"",
-          "action": "click",
-          "by": "title",
-          "name": "Click to rename",
-          "value": null
-        },
-        {
-          "text": "fill textbox \"Rename thread\" \"Header rename\"",
-          "action": "fill",
-          "by": "textbox",
-          "name": "Rename thread",
-          "value": "Header rename"
-        },
-        {
-          "text": "press Enter",
-          "action": "press",
-          "by": null,
-          "name": null,
-          "value": "Enter"
-        },
-        {
-          "text": "expect button \"Header rename\"",
+          "text": "expect button \"More thread actions\"",
           "action": "expect",
           "by": "button",
-          "name": "Header rename",
+          "name": "More thread actions",
           "value": null
         }
       ],
-      "reachNarrow": null,
+      "reachNarrow": [
+        {
+          "text": "seed tool-call-thread",
+          "action": "seed",
+          "by": null,
+          "name": null,
+          "value": "tool-call-thread"
+        },
+        {
+          "text": "expect button \"Thread menu\"",
+          "action": "expect",
+          "by": "button",
+          "name": "Thread menu",
+          "value": null
+        }
+      ],
       "onboarding": null
     },
     {
@@ -25650,7 +26084,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "See what a working thread is doing right now",
       "summary": "A working thread's row shows its current step and how long the turn has run.",
       "destination": "threads",
-      "currentSurface": "thread-list: working row second line; session header utilities; document title",
+      "currentSurface": "thread-list: working row second line; document title",
       "reach": [
         {
           "text": "expect region \"Threads\"",
@@ -27150,53 +27584,11 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "currentSurface": "thread-header: Pin / More menu",
       "reach": [
         {
-          "text": "click button \"New thread\"",
-          "action": "click",
-          "by": "button",
-          "name": "New thread",
-          "value": null
-        },
-        {
-          "text": "click button \"Choose project\"",
-          "action": "click",
-          "by": "button",
-          "name": "Choose project",
-          "value": null
-        },
-        {
-          "text": "fill textbox \"Search projects or enter a folder path\" \"sample\"",
-          "action": "fill",
-          "by": "textbox",
-          "name": "Search projects or enter a folder path",
-          "value": "sample"
-        },
-        {
-          "text": "expect option \"sample*\"",
-          "action": "expect",
-          "by": "option",
-          "name": "sample*",
-          "value": null
-        },
-        {
-          "text": "press Enter",
-          "action": "press",
+          "text": "seed tool-call-thread",
+          "action": "seed",
           "by": null,
           "name": null,
-          "value": "Enter"
-        },
-        {
-          "text": "fill textbox \"Describe what you want to build, / commands, @ files or threads\" \"Header actions target\"",
-          "action": "fill",
-          "by": "textbox",
-          "name": "Describe what you want to build, / commands, @ files or threads",
-          "value": "Header actions target"
-        },
-        {
-          "text": "press Enter",
-          "action": "press",
-          "by": null,
-          "name": null,
-          "value": "Enter"
+          "value": "tool-call-thread"
         },
         {
           "text": "expect group \"Thread actions\"",
@@ -28807,7 +29199,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "traces",
       "id": "trace-explorer",
       "title": "Trace list and span waterfall",
-      "summary": "List traces with filters, and open one as a timeline of its spans.",
+      "summary": "List traces with filters, and open one as a timeline of its spans that you can zoom.",
       "destination": "observe",
       "currentSurface": "left-nav: Traces: Explorer › Traces",
       "reach": [
@@ -28865,6 +29257,20 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "action": "expect",
           "by": "complementary",
           "name": "Span detail",
+          "value": null
+        },
+        {
+          "text": "click button \"Zoom to selected span\"",
+          "action": "click",
+          "by": "button",
+          "name": "Zoom to selected span",
+          "value": null
+        },
+        {
+          "text": "expect button \"Show full trace\"",
+          "action": "expect",
+          "by": "button",
+          "name": "Show full trace",
           "value": null
         }
       ],
@@ -29742,6 +30148,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "summary": "The agent can read a public X post with its photos, video frames and thread replies.",
       "destination": "none",
       "currentSurface": "agent tool: tweet_context",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "tweet-context#local-animation-reference",
+      "plugin": "tweet-context",
+      "id": "local-animation-reference",
+      "title": "Read the timing and key frames of a local video or GIF animation",
+      "summary": "Read the timing and key frames of a local video or GIF so an agent can rebuild the animation.",
+      "destination": "none",
+      "currentSurface": "agent tool: animation_frames",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null

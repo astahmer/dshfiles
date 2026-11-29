@@ -15,7 +15,7 @@ describe('Settings selection at the tint rung (round five P4, K2)', () => {
 
   it('draws the chosen appearance cube as the kit selected card: wash, ring edge and check, no row marker', () => {
     const general = read('native/general-section.tsx')
-    const cube = "[&_[class*=_themeCube][aria-pressed=true]]"
+    const cube = '[&_[class*=_themeCube][aria-pressed=true]]'
     // Council round 3 B3: one card selection look (kit A1) instead of a hand-built border, tick and the row marker.
     expect(general).toContain(`dshx:${cube}:selected-card!`)
     expect(general).not.toContain(`dshx:${cube}:selected-marker!`)

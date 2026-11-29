@@ -24,7 +24,12 @@ export const STRIP_SEAT_CHANGES = 'data-strip-changes'
  * title, changes the thread, it needs one more seat of clearance (council round 28, item 1: no Done or Snooze first
  * next to the title), so a click that overshoots the title's end lands on nothing.
  */
-const seatsThatFit = (input: { readonly stripRight: number; readonly glyphRight: number; readonly actions: number; readonly firstChangesState: boolean }): number => {
+const seatsThatFit = (input: {
+  readonly stripRight: number
+  readonly glyphRight: number
+  readonly actions: number
+  readonly firstChangesState: boolean
+}): number => {
   const clear = STRIP_CLEAR_PX + (input.firstChangesState ? STRIP_SEAT_PX + STRIP_GAP_PX : 0)
   let fit = 0
   for (let k = 1; k <= input.actions; k += 1) {

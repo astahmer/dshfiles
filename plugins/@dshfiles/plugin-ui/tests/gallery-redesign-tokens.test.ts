@@ -26,7 +26,9 @@ const declared = (css: string, selector: string, name: string): string | undefin
     .flatMap(rule => [...rule.matchAll(new RegExp(`^\\s*${name}: ([^;]+);`, 'gmu'))].map(match => match[1]))
     .at(-1)
 
-const cases = GALLERY_THEMES.flatMap(theme => schemes.flatMap(scheme => (theme[scheme] === undefined ? [] : [{ theme, scheme, name: `${theme.id} ${scheme}` }])))
+const cases = GALLERY_THEMES.flatMap(theme =>
+  schemes.flatMap(scheme => (theme[scheme] === undefined ? [] : [{ theme, scheme, name: `${theme.id} ${scheme}` }])),
+)
 
 const pinned = [DRACULA_THEME, ...GALLERY_THEMES].flatMap(theme =>
   schemes.flatMap(scheme => (theme[scheme] === undefined ? [] : [{ theme, scheme, name: `${theme.id} ${scheme}` }])),
@@ -55,7 +57,13 @@ describe('the redesign tokens over every gallery theme', () => {
   it.each(cases)('$name: generated edges, chips, segments and fills hold their contrast on the pinned colours', ({ theme, scheme }) => {
     const colours = theme[scheme]!.colours
     const g = PaletteMath.palette({ ...ThemeDefinitionModel.baseInput(theme, scheme), scheme })
-    const [bg, panel, raised, muted, text] = [colours.bg, colours.panel, colours.raised, colours.muted, colours.text].map(hex) as [Oklch, Oklch, Oklch, Oklch, Oklch]
+    const [bg, panel, raised, muted, text] = [colours.bg, colours.panel, colours.raised, colours.muted, colours.text].map(hex) as [
+      Oklch,
+      Oklch,
+      Oklch,
+      Oklch,
+      Oklch,
+    ]
     const selected = hex(colours.selected)
     const wash = { l: g.selectedWash.l, c: Math.min(selected.c, 0.03), h: selected.h }
     for (const surface of [bg, panel, raised]) expect(cr(g.fieldBorder, surface), 'field edge').toBeGreaterThanOrEqual(3)

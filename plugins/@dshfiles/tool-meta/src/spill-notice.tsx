@@ -38,7 +38,10 @@ export const SpillNotice = ({ owner }: { readonly owner: ToolCallOwnerProps }): 
   const spill = owner.phase === 'result' ? spillNoticeOf(outputText(owner)) : undefined
   if (spill === undefined) return null
   return (
-    <p className="dshx-root dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-x-2 dshx:gap-y-1 dshx:px-1 dshx:text-xs dshx:text-muted-foreground" data-tool-spill="">
+    <p
+      className="dshx-root dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-x-2 dshx:gap-y-1 dshx:px-1 dshx:text-xs dshx:text-muted-foreground"
+      data-tool-spill=""
+    >
       <span>{`Showing the last ${sizeText(spill.shownBytes)} of the output.`}</span>
       <Button className="dshx:h-auto dshx:p-0 dshx:text-xs" onClick={() => owner.openFile(spill.path)} size="xs" type="button" variant="link">
         <FileTextIcon aria-hidden />

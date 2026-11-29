@@ -187,7 +187,7 @@ describe('SubagentHeaderLineage route provenance', () => {
     expect(document.querySelectorAll('[data-slot="route-model"]')).toHaveLength(1)
   })
 
-  it('says a running child\'s state right after its model, not in the header\'s middle (council round 22, item 7)', () => {
+  it("says a running child's state right after its model, not in the header's middle (council round 22, item 7)", () => {
     const running: SessionListState = { ...sessionList, byId: { [CHILD]: { ...childSummary, running: true } } }
     const { container } = render(<SubagentHeaderLineage {...props()} useSessions={select => select(running)} />)
     const model = container.querySelector('[data-subagent-route]')
@@ -254,7 +254,9 @@ describe('SubagentHeaderLineage route provenance', () => {
   it('shows a child whose turn failed as Failed, and keeps Stopped for one the user stopped (round 21 D4)', () => {
     const ended: SessionListState = {
       ...sessionList,
-      byId: { [CHILD]: { ...childSummary, projectionValues: { ...childSummary.projectionValues, subagentTiming: { settledMs: 0, lastTurnCompleted: false } } } },
+      byId: {
+        [CHILD]: { ...childSummary, projectionValues: { ...childSummary.projectionValues, subagentTiming: { settledMs: 0, lastTurnCompleted: false } } },
+      },
     }
     failedTurns.set(CHILD, { sessionId: CHILD, failedAt: 1, reason: 'error' })
     render(<SubagentCatalogAction {...props()} sessionId={PARENT} useSessions={select => select(ended)} />)

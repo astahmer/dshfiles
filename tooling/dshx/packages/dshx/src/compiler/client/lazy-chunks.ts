@@ -215,12 +215,7 @@ export class ClientLazyChunks {
       load(id) {
         if (id !== ENTRY_CJS_TABLE) return null
         const cjs = [...state.shared].filter(([, module]) => module.commonJs)
-        return [
-          'module.exports = {',
-          ...cjs.map(([key, module]) => `  ${JSON.stringify(key)}: require(${JSON.stringify(module.id)}),`),
-          '}',
-          '',
-        ].join('\n')
+        return ['module.exports = {', ...cjs.map(([key, module]) => `  ${JSON.stringify(key)}: require(${JSON.stringify(module.id)}),`), '}', ''].join('\n')
       },
       transform(code, id) {
         if (id !== options.entryId) return null
@@ -282,7 +277,14 @@ export class ClientLazyChunks {
               const key = sharedKey(options.root, module)
               const known = state.shared.get(key)
               if (known !== undefined) known.targets.add(id)
-              else state.shared.set(key, { id: module, names: names ?? [], commonJs: this.getModuleInfo(module)?.inputFormat === 'cjs', used: new Set(), targets: new Set([id]) })
+              else
+                state.shared.set(key, {
+                  id: module,
+                  names: names ?? [],
+                  commonJs: this.getModuleInfo(module)?.inputFormat === 'cjs',
+                  used: new Set(),
+                  targets: new Set([id]),
+                })
             }
             // Build it again over facades: what it reads from each is what the entry must bind.
             chunk = await options.buildChunk(id, fileName)
@@ -426,7 +428,11 @@ export class ClientLazyChunks {
   }
 
   /** Reduce one standalone Vite build of an import() target to the chunk the entry loads. */
-  static chunkBuild(output: readonly (Rollup.OutputChunk | Rollup.OutputAsset)[], fileName: string, nested: ReadonlyMap<string, string> = new Map()): LazyChunkBuild {
+  static chunkBuild(
+    output: readonly (Rollup.OutputChunk | Rollup.OutputAsset)[],
+    fileName: string,
+    nested: ReadonlyMap<string, string> = new Map(),
+  ): LazyChunkBuild {
     const chunks = output.filter((item): item is Rollup.OutputChunk => item.type === 'chunk')
     const assets = output.filter((item): item is Rollup.OutputAsset => item.type === 'asset')
     const chunk = chunks.find(item => item.fileName === fileName)

@@ -123,7 +123,8 @@ const en = {
   customSubtitle: 'Add a remote URL or a local command.',
   editTitle: 'Edit MCP server',
   editSubtitle: 'Change the endpoint, command, credentials, or tool namespace.',
-  cwdWarning: 'No working directory: the command runs in the folder DSH started in, so relative paths (a database file, .env) resolve there. Set one to change that.',
+  cwdWarning:
+    'No working directory: the command runs in the folder DSH started in, so relative paths (a database file, .env) resolve there. Set one to change that.',
   signIn: 'Sign in',
   signOut: 'Sign out',
   signInRequired: 'Sign-in required',

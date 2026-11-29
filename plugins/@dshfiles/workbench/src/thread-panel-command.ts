@@ -39,10 +39,7 @@ export const threadPanelCommand = (input: { readonly id: ShortcutCommandId; read
  * only (edits are profile-local). The old override is left in place: a deployment without Workbench still reads it.
  * Nothing happens when the user never changed the old binding or already set this one.
  */
-export const migrateLegacyToggleBinding = (
-  shortcuts: Pick<Shortcuts, 'config' | 'edit' | 'runtime' | 'platform'>,
-  id: ShortcutCommandId,
-): (() => void) => {
+export const migrateLegacyToggleBinding = (shortcuts: Pick<Shortcuts, 'config' | 'edit' | 'runtime' | 'platform'>, id: ShortcutCommandId): (() => void) => {
   let settled = false
   let pending = false
   const attempt = (): void => {

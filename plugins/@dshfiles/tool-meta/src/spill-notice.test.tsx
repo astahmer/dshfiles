@@ -12,8 +12,12 @@ const owner = (text: string, openFile = vi.fn()): ToolCallOwnerProps =>
   ({ callId: 'c', toolName: 'bash', phase: 'result', openFile, block: { isError: false, content: [{ type: 'text', text }] } }) as unknown as ToolCallOwnerProps
 
 describe('a tool output DSH cut and stored', () => {
-  it('reads the stored path and how much the card shows from core\'s spill notice', () => {
-    expect(spillNoticeOf(`${shown}${NOTICE}`)).toEqual({ path: '/var/folders/x1/T/dsh-spill/d9e80f00b699-bash.txt', shownBytes: shown.length, omittedBytes: 14_463 })
+  it("reads the stored path and how much the card shows from core's spill notice", () => {
+    expect(spillNoticeOf(`${shown}${NOTICE}`)).toEqual({
+      path: '/var/folders/x1/T/dsh-spill/d9e80f00b699-bash.txt',
+      shownBytes: shown.length,
+      omittedBytes: 14_463,
+    })
     expect(spillNoticeOf('plain output')).toBeUndefined()
   })
 

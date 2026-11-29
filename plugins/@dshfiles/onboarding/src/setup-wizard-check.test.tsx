@@ -23,7 +23,17 @@ const routes: RouteServices = {
 const renderWizard = (loadOverview: () => Promise<Overview>) =>
   render(
     <PluginQueryProvider>
-      <SetupWizard insertPrompt={() => undefined} loadOverview={loadOverview} onClose={() => undefined} onFinish={() => undefined} onStepChange={() => undefined} open phone={false} routes={routes} step="account" />
+      <SetupWizard
+        insertPrompt={() => undefined}
+        loadOverview={loadOverview}
+        onClose={() => undefined}
+        onFinish={() => undefined}
+        onStepChange={() => undefined}
+        open
+        phone={false}
+        routes={routes}
+        step="account"
+      />
     </PluginQueryProvider>,
   )
 

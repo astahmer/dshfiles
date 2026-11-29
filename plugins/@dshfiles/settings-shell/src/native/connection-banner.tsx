@@ -14,7 +14,10 @@ import { useObservable } from './use-observable.js'
 
 type Shown = NonNullable<ConnectionStripState>
 
-const SENTENCE = { reconnecting: 'connection.checking', offline: 'connection.offline', connected: 'connection.connected' } as const satisfies Record<Shown, string>
+const SENTENCE = { reconnecting: 'connection.checking', offline: 'connection.offline', connected: 'connection.connected' } as const satisfies Record<
+  Shown,
+  string
+>
 const HEALTH = { reconnecting: 'limited', offline: 'down', connected: 'ok' } as const satisfies Record<Shown, Health>
 
 export const ConnectionBanner = (props: {

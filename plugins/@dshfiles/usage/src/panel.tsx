@@ -209,11 +209,7 @@ export const UsagePanel = (props: { readonly openThread: OpenThread; readonly pa
             <>
               {/* Two groups, 16 px apart: the range (segments and Custom), then the view triggers, each named in one
                   grammar ("Grain: Daily", "Group: Model", "Purpose: All") (council round 11, D1). */}
-              <div
-                className="dshx:flex dshx:min-w-0 dshx:flex-wrap dshx:items-center dshx:gap-x-4 dshx:gap-y-2"
-                role="group"
-                aria-label="Filters"
-              >
+              <div className="dshx:flex dshx:min-w-0 dshx:flex-wrap dshx:items-center dshx:gap-x-4 dshx:gap-y-2" role="group" aria-label="Filters">
                 {/* On a narrow pane the range fits its line: Custom becomes its calendar glyph (its name stays for screen
                     readers) instead of pushing the segments into a sideways scroller. */}
                 <div className="dshx:flex dshx:min-w-0 dshx:max-w-full dshx:flex-wrap dshx:items-center dshx:gap-2" data-usage-filter-group="range">

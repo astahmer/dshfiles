@@ -213,17 +213,17 @@ thread**) opens the setting.
 
 All apply live; none needs a restart.
 
-| Key            | Default | Effect                                                                                                 |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `wizard`       | `true`  | Show the setup wizard while no thread is open. The palette command still replays it when off.          |
+| Key            | Default | Effect                                                                                                                     |
+| -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `wizard`       | `true`  | Show the setup wizard while no thread is open. The palette command still replays it when off.                              |
 | `starterTasks` | `true`  | Offer three tasks for the project on the new-thread screen (with an explaining line until the first thread has a message). |
-| `checklist`    | `true`  | Show the checklist; off skips every Host check, the GitHub one included.                               |
-| `githubCheck`  | `true`  | Run `gh auth status --hostname github.com` on the Host (5 s timeout, cached 60 s); off reports `off`.  |
-| `packs`        | `true`  | Show the packs section.                                                                                |
-| `curatedOnly`  | `true`  | List only curated features until you search.                                                           |
-| `whatsNew`     | `true`  | Show What's new; off hides it and reads no history, for the page and `onboarding_whats_new` alike.     |
-| `suggestions`  | `false` | Suggest unused features from local tool use (Usage plugin counts, 10 min cache); off reads nothing.    |
-| `tryIt`        | `false` | Offer Try it, a demo thread that spends tokens once you confirm; off hides it and the tool refuses.    |
+| `checklist`    | `true`  | Show the checklist; off skips every Host check, the GitHub one included.                                                   |
+| `githubCheck`  | `true`  | Run `gh auth status --hostname github.com` on the Host (5 s timeout, cached 60 s); off reports `off`.                      |
+| `packs`        | `true`  | Show the packs section.                                                                                                    |
+| `curatedOnly`  | `true`  | List only curated features until you search.                                                                               |
+| `whatsNew`     | `true`  | Show What's new; off hides it and reads no history, for the page and `onboarding_whats_new` alike.                         |
+| `suggestions`  | `false` | Suggest unused features from local tool use (Usage plugin counts, 10 min cache); off reads nothing.                        |
+| `tryIt`        | `false` | Offer Try it, a demo thread that spends tokens once you confirm; off hides it and the tool refuses.                        |
 
 ## Agent tools
 

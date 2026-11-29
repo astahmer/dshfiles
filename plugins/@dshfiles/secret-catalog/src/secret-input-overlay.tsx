@@ -318,7 +318,11 @@ export const SecretInputOverlay = (props: SecretInputOverlayProps): JSX.Element 
                   <Spinner /> {props.t('loadingMetadata')}
                 </div>
               ) : null}
-              {listQuery.isError ? <p className="dshx:px-1 dshx:text-xs dshx:text-destructive"><InlineCode text={props.t('loadFailed')} /></p> : null}
+              {listQuery.isError ? (
+                <p className="dshx:px-1 dshx:text-xs dshx:text-destructive">
+                  <InlineCode text={props.t('loadFailed')} />
+                </p>
+              ) : null}
               {!listQuery.isPending && listQuery.isError !== true ? (
                 <ul aria-label={props.t('secretAliases')} className="dshx:flex dshx:flex-col dshx:gap-0.5">
                   {rows.map(row => (

@@ -175,11 +175,7 @@ export class ThreadListNavigationModel {
    * Where focus goes once a verb (Done, Snooze) takes the focused row out of the list: the row after it that is still
    * listed, else the one before it, so a run of E presses walks down the list and focus never falls to the page body.
    */
-  static afterRemoval(input: {
-    readonly orderedIds: readonly string[]
-    readonly focusedId: string
-    readonly listed: ReadonlySet<string>
-  }): string | undefined {
+  static afterRemoval(input: { readonly orderedIds: readonly string[]; readonly focusedId: string; readonly listed: ReadonlySet<string> }): string | undefined {
     const index = input.orderedIds.indexOf(input.focusedId)
     if (index === -1) return undefined
     for (const id of input.orderedIds.slice(index + 1)) if (id !== input.focusedId && input.listed.has(id)) return id

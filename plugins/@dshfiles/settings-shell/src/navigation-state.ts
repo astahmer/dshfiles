@@ -8,7 +8,8 @@ const matchCount = (entry: SettingsEntry, counts: ReadonlyMap<string, number>): 
 }
 
 /** The category only links a page elsewhere: it holds no settings of its own. */
-const linkOnly = (entry: SettingsEntry): boolean => (entry.link !== undefined && entry.sectionId === undefined && entry.pages.length === 0) || entry.repeatsPage === true
+const linkOnly = (entry: SettingsEntry): boolean =>
+  (entry.link !== undefined && entry.sectionId === undefined && entry.pages.length === 0) || entry.repeatsPage === true
 
 /** The page a link-only category stands for, which a phone opens directly instead of a stub that only links it. */
 const linkedPage = (entry: SettingsEntry): string | undefined => (linkOnly(entry) ? (entry.link?.panelId ?? entry.page) : undefined)
@@ -46,17 +47,15 @@ const navigationState = (input: {
 }
 
 /** A count the page reads (columns, phone bars) and the attach function that raises it until its release runs once. */
-const attacher =
-  (count: { readonly getSnapshot: () => number; readonly set: (next: number) => void }) =>
-  (): (() => void) => {
-    count.set(count.getSnapshot() + 1)
-    let attached = true
-    return () => {
-      if (!attached) return
-      attached = false
-      count.set(count.getSnapshot() - 1)
-    }
+const attacher = (count: { readonly getSnapshot: () => number; readonly set: (next: number) => void }) => (): (() => void) => {
+  count.set(count.getSnapshot() + 1)
+  let attached = true
+  return () => {
+    if (!attached) return
+    attached = false
+    count.set(count.getSnapshot() - 1)
   }
+}
 
 export class SettingsNavigationModel {
   static readonly attacher = attacher

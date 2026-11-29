@@ -20,13 +20,13 @@ const dismiss = api.toast.show({ title: 'Saved', tone: 'success', action: { labe
 One dialog is open at a time; a request made while another is open waits, in arrival order. Cancel, Escape and a
 press outside each dialog answer `false` (confirm) or `undefined`, never `decide`'s alternative.
 
-| Call      | Shows                                                                                                     |
-| --------- | --------------------------------------------------------------------------------------------------------- |
-| `confirm` | Alert dialog with Cancel and confirm. `danger` makes confirm destructive and starts focus on Cancel.      |
+| Call      | Shows                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `confirm` | Alert dialog with Cancel and confirm. `danger` makes confirm destructive and starts focus on Cancel.       |
 | `decide`  | Alert dialog with Cancel, an outlined `alternative` and `confirm`; answers `'confirm'` or `'alternative'`. |
-| `alert`   | Alert dialog with one OK button.                                                                          |
-| `prompt`  | Dialog with one field, its initial value selected. `secret` hides the text. An empty submit does nothing. |
-| `select`  | Dialog with a searchable list (title and description), grouped by `group`, the `current` option marked.   |
+| `alert`   | Alert dialog with one OK button.                                                                           |
+| `prompt`  | Dialog with one field, its initial value selected. `secret` hides the text. An empty submit does nothing.  |
+| `select`  | Dialog with a searchable list (title and description), grouped by `group`, the `current` option marked.    |
 
 ## Toasts
 

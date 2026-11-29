@@ -89,6 +89,13 @@ const shortName = (command: string): string => {
   return executable.split('/').at(-1) ?? executable
 }
 
+/**
+ * Tunnel clients a Host plugin starts itself (Public access, phone pairing, thread sharing). They listen on a local
+ * metrics port and run in the Host's folder, so the workspace rule would show them on every thread opened there.
+ * An agent's own tunnel still shows: it runs as one of its background jobs.
+ */
+const HOST_TUNNEL_CLIENTS: ReadonlySet<string> = new Set(['cloudflared', 'tailscale', 'tailscaled', 'ngrok'])
+
 const withTilde = (path: string, home: string): string => (home !== '' && path.startsWith(home) ? `~${path.slice(home.length)}` : path)
 
 const urlFor = (address: string, port: number): string => {
@@ -164,6 +171,7 @@ const attributeDevServers = (input: {
     const cwd = input.cwds.get(pid) ?? ''
     const root = hostChildOf(pid, byPid, input.hostPid)
     const job = root === undefined ? undefined : matchJob(root, input.jobs)
+    if (root !== undefined && job === undefined && HOST_TUNNEL_CLIENTS.has(shortName(row.command))) continue
     const jobOwner = job?.owner ?? null
     const sessionIds = jobOwner !== null ? [jobOwner] : cwd === '' ? [] : sessionsByWorkspace(cwd, input.sessions)
     if (sessionIds.length === 0) continue

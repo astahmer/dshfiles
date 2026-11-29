@@ -79,7 +79,7 @@ const RevisionTargetCombobox = ({ revisions, selectedId, search, onSelect, onSea
   const [open, setOpen] = useState(false)
   const candidates = revisions.filter(revision => RevisionGraphModel.matchesRevisionSearch(revision, search)).slice(0, 50)
   const selectedRevision = revisions.find(revision => revision.commitId === selectedId)
-  const selectedDescription = (selectedRevision === undefined ? NO_DESCRIPTION : revisionTitleText(selectedRevision))
+  const selectedDescription = selectedRevision === undefined ? NO_DESCRIPTION : revisionTitleText(selectedRevision)
 
   return (
     <Popover onOpenChange={setOpen} open={open}>

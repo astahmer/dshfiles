@@ -76,9 +76,13 @@ const read = (input: {
   Effect.runPromise(
     WhatsNewHistory.use(history => Effect.forEach(Array.from({ length: input.times ?? 1 }), () => history.read(input.request ?? {}))).pipe(
       Effect.provide(
-        WhatsNewHistory.layerFrom({ manager: () => manager(input.source), plugins, features: input.features ?? [], jjExecutable: jj.file, gitExecutable: git.file }).pipe(
-          Layer.provide(NodeServices.layer),
-        ),
+        WhatsNewHistory.layerFrom({
+          manager: () => manager(input.source),
+          plugins,
+          features: input.features ?? [],
+          jjExecutable: jj.file,
+          gitExecutable: git.file,
+        }).pipe(Layer.provide(NodeServices.layer)),
       ),
       Effect.provide(DshxEffect.tracerLayer),
     ),
@@ -124,13 +128,26 @@ describe('What’s new history on the Host', () => {
     const write = (ids: readonly [string, string][]) =>
       writeFileSync(catalogFile, JSON.stringify({ schemaVersion: 1, features: ids.map(([id, title]) => ({ id, title, summary: '' })) }))
     gitRun(root, ['init', '--quiet', '--initial-branch', 'main'])
-    write([['board', 'Board'], ['capture', 'Capture an item']])
+    write([
+      ['board', 'Board'],
+      ['capture', 'Capture an item'],
+    ])
     gitRun(root, ['add', '.'])
     gitRun(root, ['commit', '--quiet', '-m', 'chore(backlog): seed'], '2026-11-07T09:00:00Z')
-    write([['board', 'Board'], ['capture', 'Capture an item'], ['snap', 'Snap columns on a phone'], ['plumbing', 'Host queue']])
+    write([
+      ['board', 'Board'],
+      ['capture', 'Capture an item'],
+      ['snap', 'Snap columns on a phone'],
+      ['plumbing', 'Host queue'],
+    ])
     gitRun(root, ['add', '.'])
     gitRun(root, ['commit', '--quiet', '-m', 'feat(backlog): publish the column module'], '2026-11-08T09:00:00Z')
-    write([['board', 'Board'], ['capture', 'Capture or paste an item'], ['snap', 'Snap columns on a phone'], ['plumbing', 'Host queue']])
+    write([
+      ['board', 'Board'],
+      ['capture', 'Capture or paste an item'],
+      ['snap', 'Snap columns on a phone'],
+      ['plumbing', 'Host queue'],
+    ])
     gitRun(root, ['add', '.'])
     gitRun(root, ['commit', '--quiet', '-m', 'feat(backlog): paste into capture'], '2026-11-09T09:00:00Z')
     const [value] = await read({

@@ -75,7 +75,14 @@ const thread = (overrides: Partial<ThreadView> = {}): ThreadView => ({
 const sessions = (): ISessions => {
   const snapshot = {
     byId: {
-      [SESSION]: { id: SESSION, cwd: PATH, running: false, title: 'Land thread', displayTitle: 'Land thread', projectionValues: { userQuestions: { active: [] } } },
+      [SESSION]: {
+        id: SESSION,
+        cwd: PATH,
+        running: false,
+        title: 'Land thread',
+        displayTitle: 'Land thread',
+        projectionValues: { userQuestions: { active: [] } },
+      },
     },
   }
   // SAFETY: the control reads only the session list's snapshot and subscription, and this snapshot holds the thread's session.

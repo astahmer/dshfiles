@@ -65,10 +65,12 @@ export const installFdWatchdog = (ctx: Context, row: FdWatchdogRow | undefined):
   }
 
   // Host scheduling runs on Effect's clock in a fiber this fiber owns, never a global timer.
-  const beat: Effect.Effect<void> = Effect.forever(Effect.gen(function* () {
-    yield* Effect.sleep(resolved.intervalMs)
-    yield* Effect.promise(async () => tick())
-  }))
+  const beat: Effect.Effect<void> = Effect.forever(
+    Effect.gen(function* () {
+      yield* Effect.sleep(resolved.intervalMs)
+      yield* Effect.promise(async () => tick())
+    }),
+  )
   ctx.effect(() => {
     const fiber = Effect.runFork(beat)
     return () => {

@@ -32,49 +32,49 @@ export const LandConfirmDialog = (props: {
 }): JSX.Element => {
   const confirmed = useRef(false)
   return (
-  <AlertDialog
-    onOpenChange={open => {
-      if (open) confirmed.current = false
-      props.onOpenChange(open)
-    }}
-    open={props.open}
-  >
-    <AlertDialogContent
-      onCloseAutoFocus={event => {
-        event.preventDefault()
-        focusAfterLandDialog({ confirmed: confirmed.current, trigger: props.trigger?.(), sessionId: props.sessionId })
-        confirmed.current = false
+    <AlertDialog
+      onOpenChange={open => {
+        if (open) confirmed.current = false
+        props.onOpenChange(open)
       }}
+      open={props.open}
     >
-      <AlertDialogHeader>
-        <AlertDialogTitle>
-          {props.revisions.length === 1
-            ? props.t('landConfirmTitleOne', { bookmark: props.bookmark })
-            : props.t('landConfirmTitleMany', { count: props.revisions.length, bookmark: props.bookmark })}
-        </AlertDialogTitle>
-        <AlertDialogDescription>{props.t('landConfirmDescription', { bookmark: props.bookmark })}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <ul className="dshx:flex dshx:max-h-48 dshx:flex-col dshx:gap-1 dshx:overflow-y-auto dshx:text-xs" data-testid="workspace-land-preview">
-        {props.revisions.map(revision => (
-          <li className="dshx:flex dshx:min-w-0 dshx:items-start dshx:gap-2" key={revision.commitId}>
-            <span className="dshx:shrink-0 dshx:font-mono dshx:text-muted-foreground">{revision.changeId.slice(0, 8)}</span>
-            <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{revision.description.split('\n')[0] || props.t('landConfirmNoDescription')}</span>
-            {revision.conflict ? <Badge variant="destructive">{props.t('conflict')}</Badge> : null}
-          </li>
-        ))}
-      </ul>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{props.t('cancel')}</AlertDialogCancel>
-        <AlertDialogAction
-          onClick={() => {
-            confirmed.current = true
-            props.onConfirm()
-          }}
-        >
-          {props.t('rebaseOnto', { bookmark: props.bookmark })}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+      <AlertDialogContent
+        onCloseAutoFocus={event => {
+          event.preventDefault()
+          focusAfterLandDialog({ confirmed: confirmed.current, trigger: props.trigger?.(), sessionId: props.sessionId })
+          confirmed.current = false
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {props.revisions.length === 1
+              ? props.t('landConfirmTitleOne', { bookmark: props.bookmark })
+              : props.t('landConfirmTitleMany', { count: props.revisions.length, bookmark: props.bookmark })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{props.t('landConfirmDescription', { bookmark: props.bookmark })}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <ul className="dshx:flex dshx:max-h-48 dshx:flex-col dshx:gap-1 dshx:overflow-y-auto dshx:text-xs" data-testid="workspace-land-preview">
+          {props.revisions.map(revision => (
+            <li className="dshx:flex dshx:min-w-0 dshx:items-start dshx:gap-2" key={revision.commitId}>
+              <span className="dshx:shrink-0 dshx:font-mono dshx:text-muted-foreground">{revision.changeId.slice(0, 8)}</span>
+              <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{revision.description.split('\n')[0] || props.t('landConfirmNoDescription')}</span>
+              {revision.conflict ? <Badge variant="destructive">{props.t('conflict')}</Badge> : null}
+            </li>
+          ))}
+        </ul>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{props.t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              confirmed.current = true
+              props.onConfirm()
+            }}
+          >
+            {props.t('rebaseOnto', { bookmark: props.bookmark })}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

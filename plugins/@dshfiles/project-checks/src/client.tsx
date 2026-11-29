@@ -324,9 +324,7 @@ function ProjectChecksPanel(props: { readonly sessionId: string; readonly panel:
         <h3 id="project-hooks-title" className="dshx:text-xs dshx:font-semibold dshx:text-muted-foreground">
           Native hook results
         </h3>
-        <p className="dshx:text-xs dshx:text-muted-foreground">
-          Only hooks that ran are listed.
-        </p>
+        <p className="dshx:text-xs dshx:text-muted-foreground">Only hooks that ran are listed.</p>
         {hooks.length === 0 ? <p className="dshx:py-2 dshx:text-xs dshx:text-muted-foreground">No native hook records are available for this thread.</p> : null}
         <ItemGroup className="dshx:divide-y dshx:rounded-md dshx:border dshx:empty:hidden">
           {hooks.map(event => (

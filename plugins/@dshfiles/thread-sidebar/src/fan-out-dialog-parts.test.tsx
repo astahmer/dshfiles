@@ -199,7 +199,9 @@ describe('the fan-out sheet matches the picker sheet on the phone (council picke
   const shell = readFileSync(new URL('./sidebar-shell.tsx', import.meta.url), 'utf8')
 
   it("takes the picker's surface, heading size and Close axis", () => {
-    expect(shell).toContain('dshx:in-[html[data-shell-phone-nav]]:[&>[data-slot=dialog-close]]:right-2 dshx:dark:in-[html[data-shell-phone-nav]]:[--dshx-dialog-fill:var(--dshx-tone-2)]')
+    expect(shell).toContain(
+      'dshx:in-[html[data-shell-phone-nav]]:[&>[data-slot=dialog-close]]:right-2 dshx:dark:in-[html[data-shell-phone-nav]]:[--dshx-dialog-fill:var(--dshx-tone-2)]',
+    )
     expect(shell).toContain('<DialogTitle className="dshx:in-[html[data-shell-phone-nav]]:text-heading">')
   })
 })
@@ -217,7 +219,9 @@ describe('Edit models starts on the content column (council picker round 8, X5)'
   const shell = readFileSync(new URL('./sidebar-shell.tsx', import.meta.url), 'utf8')
 
   it("takes Add fallback's pattern: no side padding, a leading 14 px pencil, muted, ink on hover", () => {
-    expect(shell).toContain('dshx:h-8 dshx:gap-1 dshx:px-0! dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11')
+    expect(shell).toContain(
+      'dshx:h-8 dshx:gap-1 dshx:px-0! dshx:font-normal dshx:text-muted-foreground dshx:hover:bg-transparent dshx:hover:text-foreground dshx:pointer-coarse:h-11',
+    )
     expect(shell).toMatch(/<PencilIcon aria-hidden="true" className="dshx:size-3\.5" \/>\s*\{text\(props\.t, 'threadSidebarFanOutEditModels'\)\}/u)
   })
 })
@@ -231,7 +235,8 @@ describe('Edit models on its own line on the phone (picker closing, Y4)', () => 
   })
 
   it("gives the keyboard-up summary's Edit the 14 px pencil, muted, at 400", () => {
-    expect(parts).toMatch(/className="dshx:gap-1 dshx:font-normal dshx:text-muted-foreground dshx:hover:text-foreground dshx:pointer-coarse:h-11"[\s\S]{0,200}<PencilIcon aria-hidden="true" className="dshx:size-3\.5" \/>/u)
+    expect(parts).toMatch(
+      /className="dshx:gap-1 dshx:font-normal dshx:text-muted-foreground dshx:hover:text-foreground dshx:pointer-coarse:h-11"[\s\S]{0,200}<PencilIcon aria-hidden="true" className="dshx:size-3\.5" \/>/u,
+    )
   })
 })
-

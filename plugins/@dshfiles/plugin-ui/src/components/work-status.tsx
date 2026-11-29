@@ -162,7 +162,12 @@ export const StatusGlyph = React.forwardRef<HTMLSpanElement, StatusGlyphProps>(f
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : (label ?? glyphLabels[status])}
       aria-hidden={decorative ? true : undefined}
-      className={cn('dshx:inline-flex dshx:shrink-0 dshx:items-center dshx:justify-center', size === 'small' ? 'dshx:size-2.5' : 'dshx:size-4', glyphClass[status], className)}
+      className={cn(
+        'dshx:inline-flex dshx:shrink-0 dshx:items-center dshx:justify-center',
+        size === 'small' ? 'dshx:size-2.5' : 'dshx:size-4',
+        glyphClass[status],
+        className,
+      )}
       {...props}
     >
       <span key={status} data-glyph-mark="" className={cn('dshx:inline-flex dshx:items-center dshx:justify-center', changed && markEnter)}>

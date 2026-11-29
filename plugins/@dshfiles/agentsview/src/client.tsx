@@ -8,7 +8,6 @@ import { PanelGlyph } from './panel-glyph.js'
 
 const PANEL_ID = 'dshfiles-agentsview'
 
-
 export default defineClient({
   name: '@dshfiles/agentsview',
   locales: [agentsviewLocale],

@@ -9,11 +9,15 @@ let host: HTMLElement | undefined
 
 beforeAll(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
-  Reflect.set(globalThis, 'ResizeObserver', class {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  })
+  Reflect.set(
+    globalThis,
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  )
 })
 
 afterEach(() => {
@@ -29,7 +33,15 @@ test('the capture box keeps one standing hint and lists the rest only when asked
   expect(host.textContent).toBe('↵ add')
   expect(document.body.textContent).not.toContain('Set the kind')
   act(() => document.querySelector<HTMLButtonElement>('button[aria-label="Capture shortcuts"]')?.click())
-  for (const hint of ['New line', 'Set the kind', 'Add a tag', 'Link an item, a thread or a project', 'Set the project', 'Start from a template', 'Attach a file']) {
+  for (const hint of [
+    'New line',
+    'Set the kind',
+    'Add a tag',
+    'Link an item, a thread or a project',
+    'Set the project',
+    'Start from a template',
+    'Attach a file',
+  ]) {
     expect(document.body.textContent).toContain(hint)
   }
 })

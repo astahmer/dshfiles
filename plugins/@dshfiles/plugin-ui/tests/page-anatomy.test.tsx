@@ -148,7 +148,8 @@ describe('page container (council round 3 A5)', () => {
     expect(resolved('--container-pane-wide')).toBe(1280)
     expect(resolved('--container-lane-wide')).toBe(960)
     // Content width at a given pane: min(pane - 2 × 24px padding, cap), the cap 960 from a 1280px pane up.
-    const content = (pane: number): number => Math.min(pane - 48, pane >= resolved('--container-pane-wide') ? resolved('--container-lane-wide') : resolved('--container-lane'))
+    const content = (pane: number): number =>
+      Math.min(pane - 48, pane >= resolved('--container-pane-wide') ? resolved('--container-lane-wide') : resolved('--container-lane'))
     expect(content(1440)).toBe(960)
     expect(content(1279)).toBe(880)
     expect(content(900)).toBe(852)
@@ -205,7 +206,9 @@ describe('page title mark (council round 7 A2)', () => {
 
   it.each(['page', 'header'] as const)('draws the destination glyph before the h1 in its nav tone, 18px, 8px gap, no tile (%s)', kind => {
     const view =
-      kind === 'page' ? render(<Page heading="Usage" mark={<Glyph />} markTone="observe" />) : render(<PageHeader heading="Usage" mark={<Glyph />} markTone="observe" />)
+      kind === 'page'
+        ? render(<Page heading="Usage" mark={<Glyph />} markTone="observe" />)
+        : render(<PageHeader heading="Usage" mark={<Glyph />} markTone="observe" />)
     const heading = view.getByRole('heading', { level: 1 })
     const mark = view.container.querySelector('[data-slot="page-title-mark"]')!
     expect(mark).not.toBeNull()

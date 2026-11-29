@@ -61,7 +61,10 @@ describe('subagent route labels', () => {
 
   it('names the model a subagent runs on from its real route, then its descriptor, then its call; never a backend (council round 17 B1.1)', () => {
     const inherited = { mode: 'continuable', provider: 'in-process', agentProvider: 'dshx_fake_commandcode', agentModel: 'gpt-6-luna' }
-    expect(SubagentRouteLabelModel.subagentRoute({ route: 'openai/gpt-6.2-astra', identity: inherited })).toEqual({ provider: 'openai', model: 'gpt-6.2-astra' })
+    expect(SubagentRouteLabelModel.subagentRoute({ route: 'openai/gpt-6.2-astra', identity: inherited })).toEqual({
+      provider: 'openai',
+      model: 'gpt-6.2-astra',
+    })
     // A held child has not answered yet: the route it was started on (the parent's) still names its model.
     expect(SubagentRouteLabelModel.subagentRoute({ route: null, identity: inherited })).toEqual({ provider: 'dshx_fake_commandcode', model: 'gpt-6-luna' })
     expect(

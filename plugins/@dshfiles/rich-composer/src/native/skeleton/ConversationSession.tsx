@@ -105,65 +105,6 @@ function equalBreadcrumbs(left: readonly Breadcrumb[], right: readonly Breadcrum
     })
 }
 
-interface SessionTitleEditorProps {
-  readonly title: string
-  readonly label: string
-  readonly error: string | undefined
-  /** Resolves whether the rename landed; a failed one leaves the editor open for another try. */
-  readonly onCommit: (title: string) => Promise<boolean>
-  readonly onCancel: () => void
-}
-
-/** In-place editor for the current Session title: Enter or blur commits, Escape cancels. */
-function SessionTitleEditor({ title, label, error, onCommit, onCancel }: SessionTitleEditorProps): JSX.Element {
-  const [draft, setDraft] = useState(title)
-  const settled = useRef(false)
-  const input = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    input.current?.focus()
-    input.current?.select()
-  }, [])
-  const settle = (mode: 'commit' | 'cancel'): void => {
-    if (settled.current) return
-    settled.current = true
-    const next = draft.trim()
-    if (mode === 'cancel' || next === '' || next === title.trim()) {
-      onCancel()
-      return
-    }
-    void onCommit(next).then(committed => {
-      if (!committed) settled.current = false
-    })
-  }
-  return (
-    <span className={css.titleEditor}>
-      <input
-        ref={input}
-        aria-label={label}
-        aria-invalid={error === undefined ? undefined : true}
-        className={css.titleInput}
-        maxLength={200}
-        spellCheck={false}
-        value={draft}
-        onChange={event => setDraft(event.currentTarget.value)}
-        onBlur={() => settle('commit')}
-        onClick={event => event.stopPropagation()}
-        onKeyDown={event => {
-          event.stopPropagation()
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            settle('commit')
-          } else if (event.key === 'Escape') {
-            event.preventDefault()
-            settle('cancel')
-          }
-        }}
-      />
-      {error === undefined ? null : <span role="alert" className={css.titleError}>{error}</span>}
-    </span>
-  )
-}
-
 /**
  * The phone shell (thread-sidebar's stack navigation: `data-shell-phone-nav` on the document under the kit's phone
  * shell rule, @dshfiles/plugin-ui/lib/phone-shell: under 640px wide or a coarse pointer under 500px tall) draws its
@@ -194,11 +135,11 @@ const usePhoneShell = (): boolean => useSyncExternalStore(phoneShell.subscribe, 
 /**
  * Renders Session header chrome above the resident conversation scrollport.
  * @param props - Strict Session store, view ledger, navigation, render, and locale shares.
- * @returns Session navigation controls, with title and tabs after conversation starts.
+ * @returns Session navigation controls and view actions after conversation starts.
  */
 export function ConversationSessionHeader({
   sessionId, hideChrome, useSessions, useConversationViews, useStore,
-  renderSlot, renderFactorySlot, open, rename, useContextMenu, selectView, setPinned, t, useEntryPins, useEntryActions,
+  renderSlot, renderFactorySlot, open, useContextMenu, selectView, setPinned, t, useEntryPins, useEntryActions,
 }: ConversationSessionHeaderProps) {
   const { getTriggerProps } = useContextMenu()
   const tabs = useConversationViews(value => value)
@@ -208,10 +149,6 @@ export function ConversationSessionHeader({
   // Traces and Requests as facets (thread-view-facets.tsx), the header's `⋯` opens them and the stage is always Chat.
   // A composition without a right pane keeps this view switch, so those views stay reachable.
   const facetsHosted = useSyncExternalStore(ThreadViewsModel.subscribe, ThreadViewsModel.hosted, ThreadViewsModel.hosted)
-  // dshfiles (unslop H1, DESIGN.md "the thread header is one row with one `⋯`"): where the thread menu lists this
-  // header's More actions (thread-sidebar reads them through ThreadViewsModel.headerMenu), the header draws no second
-  // `⋯`. A composition without that menu keeps the native button, so the actions stay reachable.
-  const headerMenuHosted = useSyncExternalStore(ThreadViewsModel.subscribe, ThreadViewsModel.headerMenuHosted, ThreadViewsModel.headerMenuHosted)
   const ancestry = useSessions(s => deriveAncestry(s, sessionId), equalBreadcrumbs)
   const phone = usePhoneShell()
   const { service: phoneMenu, snapshot: phoneMenuState } = usePhoneThreadMenu()
@@ -248,23 +185,6 @@ export function ConversationSessionHeader({
       if (phoneMenu?.state.get().closeReason !== 'pick' && previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
     }
   }, [phone, phoneToolsOpen, phoneMenu])
-  const [renaming, setRenaming] = useState(false)
-  const [renameError, setRenameError] = useState<string>()
-  useEffect(() => {
-    setRenaming(false)
-    setRenameError(undefined)
-  }, [sessionId])
-  const commitRename = async (title: string): Promise<boolean> => {
-    try {
-      await rename(sessionId, title)
-      setRenaming(false)
-      setRenameError(undefined)
-      return true
-    } catch {
-      setRenameError(t('session.renameFailed'))
-      return false
-    }
-  }
   // dshfiles (parent decision for the 2026-11-11 upstream merge): our ⋯ sheet stays the phone thread menu, and it is the
   // launcher of upstream's PhoneThreadMenu, so composer tools registered there (side question, saved prompts,
   // annotations, …) hide in place and are listed in the sheet. Without that contract the sheet keeps its own state.
@@ -420,6 +340,12 @@ export function ConversationSessionHeader({
       )}
     </>
   )
+  const headerMenu = !hideChrome && renderSlot('conversation.session.header.menu', {}, {
+    fallback: renderFactorySlot('contextMenu.button', {
+      target: { kind: 'sessionHeader', value: { sessionId } },
+      label: t('header.more'), className: css.headerMenuButton, size: 'sm',
+    }),
+  })
   if (phone) {
     if (hideChrome) return null
     const anchor = <span ref={phoneAnchorRef} className={css.phoneBarAnchor} aria-hidden data-conversation-phone-anchor="" />
@@ -470,6 +396,7 @@ export function ConversationSessionHeader({
           </div>
           <div className={css.phoneSheetRows} data-phone-sheet-rows="">
             {renderSlot('conversation.session.header.utilities', {})}
+            {headerMenu}
           </div>
           {phoneTools.length > 0 && (
             <div className={css.phoneSheetTools} data-phone-sheet-tools="">
@@ -511,48 +438,14 @@ export function ConversationSessionHeader({
               <nav className={css.crumbs} aria-label={t('session.hierarchy')}>
                 {ancestry.map((summary, index) => {
                   const last = index === ancestry.length - 1
-                  // The current crumb is editable in place. Ancestor crumbs stay
-                  // buttons because they navigate; a subagent current crumb keeps
-                  // its lineage switcher and is not renamed from here.
+                  // The active title already lives in the workspace tab. Keep only
+                  // ancestor navigation and the subagent lineage switcher here.
                   const title = last
                     ? summary.subagent
-                      ? (
-                        <span className={clsx(css.crumb, css.crumbSubagent, css.crumbCurrent)}>
-                          {summary.displayTitle}
-                        </span>
-                      )
-                      : renaming
-                        ? (
-                          <SessionTitleEditor
-                            title={summary.displayTitle}
-                            label={t('session.renameTitle')}
-                            error={renameError}
-                            onCommit={commitRename}
-                            onCancel={() => {
-                              setRenaming(false)
-                              setRenameError(undefined)
-                            }}
-                          />
-                        )
-                        : (
-                          <button
-                            type="button"
-                            className={clsx(css.crumb, css.crumbCurrent, css.crumbEditable)}
-                            title={t('session.renameHint')}
-                            onClick={() => {
-                              setRenameError(undefined)
-                              setRenaming(true)
-                            }}
-                          >
-                            {summary.displayTitle}
-                          </button>
-                        )
+                      ? <span className={clsx(css.crumb, css.crumbSubagent, css.crumbCurrent)}>{summary.displayTitle}</span>
+                      : null
                     : (
-                      <button
-                        type="button"
-                        className={css.crumb}
-                        onClick={() => { open(summary.id) }}
-                      >
+                      <button type="button" className={css.crumb} onClick={() => { open(summary.id) }}>
                         {summary.displayTitle}
                       </button>
                     )
@@ -586,7 +479,6 @@ export function ConversationSessionHeader({
                     </span>
                   )
                 })}
-                {ancestry.length === 0 && <span className={css.crumbCurrent}>{sessionId}</span>}
               </nav>
               <div className={css.headerActions}>
                 {renderSlot('conversation.session.header.actions', {})}
@@ -596,10 +488,7 @@ export function ConversationSessionHeader({
             <div className={css.headerUtilities}>
               {renderSlot('conversation.session.header.changes', {})}
               {renderSlot('conversation.session.header.utilities', {})}
-              {headerMenuHosted ? null : renderFactorySlot('contextMenu.button', {
-                target: { kind: 'sessionHeader', value: { sessionId } },
-                label: t('header.more'), className: css.headerMenuButton, size: 'sm',
-              })}
+              {headerMenu}
             </div>
           </>
         )}

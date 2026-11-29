@@ -76,7 +76,8 @@ const SECTIONS: readonly HubSection[] = [
     summary: 'Installed plugins and the marketplace that adds more.',
     trust: 'executable-code',
     trustLabel: 'Executable code',
-    trustDetail: 'A DSH plugin runs code on the computer that runs DSH and in this browser. Install only plugins you trust; the Plugins page owns installs and updates.',
+    trustDetail:
+      'A DSH plugin runs code on the computer that runs DSH and in this browser. Install only plugins you trust; the Plugins page owns installs and updates.',
     manager: { panelId: 'plugins', label: 'Plugins', owner: 'DSH core (marketplace tab from dshmarket)' },
     agentTools: [],
   },

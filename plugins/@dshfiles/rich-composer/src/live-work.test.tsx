@@ -10,7 +10,10 @@ import { LiveWork, LiveWorkSummary, PhoneDockHead, useLiveWorkCounts } from './l
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'native/skeleton/ConversationRoot.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'native/skeleton/ConversationRoot.module.css'), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+)
 const DOCK = ":global([data-slot='conversation.input.dock'])"
 
 /** The body of every rule inside `@media (max-width: 27.99rem)`, keyed by selector. */
@@ -49,10 +52,7 @@ const english = (key: string, params: { readonly count: number }): string =>
     'liveWork.subagents': '{count} subagents',
     'liveWork.working': '{count} working',
     'liveWork.failed': '{count} failed',
-  })[key]!.replace(
-    '{count}',
-    String(params.count),
-  )
+  })[key]!.replace('{count}', String(params.count))
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -61,9 +61,7 @@ afterEach(() => {
 
 describe('Live work on a narrow phone (unslop r5 C1)', () => {
   it('counts the rows the job and subagent docks render, and a closed fold by its stated count', () => {
-    const dock = markup(
-      `<div data-dshfiles-live-preview-dock="jobs">${jobRow}</div><div data-dshfiles-live-preview-dock="subagents">${agentRow}</div>`,
-    )
+    const dock = markup(`<div data-dshfiles-live-preview-dock="jobs">${jobRow}</div><div data-dshfiles-live-preview-dock="subagents">${agentRow}</div>`)
     expect(LiveWork.count(dock)).toEqual({ jobs: 1, subagents: 1 })
     const folded = markup(
       '<div data-dshfiles-live-preview-dock="jobs"><button data-dshfiles-live-preview-fold="jobs"><svg></svg><span>3 running</span><span>4m 02s</span></button></div>',
@@ -81,12 +79,18 @@ describe('Live work on a narrow phone (unslop r5 C1)', () => {
 
   it('counts subagents with the one formula every child summary uses (council round 22, items 3 and 5)', () => {
     // "Live work · 6 subagents" sat above "6 subagents working"; the header alone now reads "Live work · 6 working".
-    expect(LiveWork.detail({ jobs: 0, subagents: 6 }, english)).toBe(workCountLabel({ working: 6 }, { working: n => `${n} working`, failed: n => `${n} failed` }))
+    expect(LiveWork.detail({ jobs: 0, subagents: 6 }, english)).toBe(
+      workCountLabel({ working: 6 }, { working: n => `${n} working`, failed: n => `${n} failed` }),
+    )
     expect(LiveWork.detail({ jobs: 0, subagents: 6 }, english)).toBe('6 working')
   })
 
   it('counts the outlet live under 28rem and draws one 44px disclosure; nothing without live work', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 27.99rem)', addEventListener: () => undefined, removeEventListener: () => undefined }))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 27.99rem)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
     const host = document.createElement('div')
     document.body.append(host)
     const Stack = () => {
@@ -175,7 +179,7 @@ describe('the phone dock edge (round five C1, council round 4)', () => {
   const PHONE = '@media (max-width: 639.98px), (pointer: coarse) and (max-height: 500px)'
   const phone = ':global(html[data-shell-phone-nav])'
 
-  it('keeps the seat\'s 8px top band on the phone, opaque under the dock (council round 17 C4)', () => {
+  it("keeps the seat's 8px top band on the phone, opaque under the dock (council round 17 C4)", () => {
     const seat = ruleIn(PHONE, `${phone} .body[data-content-phase='active'] .composerSeat`)
     expect(seat).toMatch(/padding-top:\s*8px/)
     // The band itself is clear: the 16px fade drawn over it and above it (below) is the transcript's one edge.
@@ -188,7 +192,9 @@ describe('the phone dock edge (round five C1, council round 4)', () => {
     const band = /\n\.body\[data-content-phase='active'\] \.composerSeat::before \{([^}]*)\}/u.exec(css)?.[1] ?? ''
     expect(band).toMatch(/bottom: calc\(100% - var\(--dsh-composer-seat-fade-inset, 0px\)\);/)
     expect(band).toMatch(/pointer-events: none;/)
-    expect(band).toMatch(/linear-gradient\(\s*180deg,\s*color-mix\(in srgb, var\(--dsw-alias-bg-base\) 0%, transparent\) 0px,\s*var\(--dsw-alias-bg-base\) 16px,/)
+    expect(band).toMatch(
+      /linear-gradient\(\s*180deg,\s*color-mix\(in srgb, var\(--dsw-alias-bg-base\) 0%, transparent\) 0px,\s*var\(--dsw-alias-bg-base\) 16px,/,
+    )
     // Over the text column only, so the back-to-bottom control in the gutter stays whole.
     expect(band).toMatch(/width: min\(calc\(100% - var\(--dsh-composer-side-clearance, 0px\) \* 2\), var\(--dsh-composer-card-max-width\)\);/)
     // On the phone it ends at the dock, 8px into the seat, under the seat's clear top band.
@@ -210,12 +216,18 @@ describe('the phone dock edge (round five C1, council round 4)', () => {
   // Council round 35 P7 (Opus): in the head the control read as a word of the Live work strip. The head offers no seat, so
   // Chat's "Back to bottom" floats as on a desktop: its 36px round button, 12px above the composer stack, right-aligned.
   it('holds Live work only: no seat for the jump control, which floats above the dock as on a desktop', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 27.99rem)', addEventListener: () => undefined, removeEventListener: () => undefined }))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 27.99rem)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
     const host = document.createElement('div')
     document.body.append(host)
     const root = createRoot(host)
     await act(async () =>
-      root.render(<PhoneDockHead className="head" counts={{ jobs: 1, subagents: 0 }} open={false} onToggle={() => undefined} label="Live work" detail="1 job" />),
+      root.render(
+        <PhoneDockHead className="head" counts={{ jobs: 1, subagents: 0 }} open={false} onToggle={() => undefined} label="Live work" detail="1 job" />,
+      ),
     )
     const head = host.querySelector('[data-composer-dock-head]')
     expect(head?.children).toHaveLength(1)
@@ -257,7 +269,7 @@ describe('Live work attached to the composer on a phone (council round 9 C4)', (
   // Open or closed, with nothing else in the dock between the strip and the card (open: council round 23, item 5).
   const attached = `${phone} .composerStack:not(:has(> ${DOCK} > :not([data-dshfiles-live-preview-dock])))`
 
-  it('draws the strip as the composer card\'s top: its fill and hairline, 1px wider, meeting the card\'s ring', () => {
+  it("draws the strip as the composer card's top: its fill and hairline, 1px wider, meeting the card's ring", () => {
     const head = ruleIn(NARROW, `${attached} > .dockHead:has(> [data-live-work-summary])`)
     // Council round 11 C4: the nav surface; round 19 C2: the card's field edge on its top and sides.
     expect(head).toMatch(/background: var\(--dshx-surface-nav, /)
@@ -269,7 +281,7 @@ describe('Live work attached to the composer on a phone (council round 9 C4)', (
     expect(head).toMatch(/margin-bottom: calc\(-1 \* var\(--dsh-composer-stack-gap\) - 1px\);/)
   })
 
-  it('lets the row take the shared fill, inset like the desktop dock rows, and squares the card\'s top corners', () => {
+  it("lets the row take the shared fill, inset like the desktop dock rows, and squares the card's top corners", () => {
     const row = ruleIn(NARROW, `${attached} > .dockHead > [data-live-work-summary]`)
     expect(row).toMatch(/background: transparent;/)
     expect(row).toMatch(/padding-inline: 8px 4px;/)
@@ -296,9 +308,15 @@ describe('one header for live subagents on a phone (council round 22, item 5)', 
     expect(card).toMatch(/border-radius: var\(--dsw-radius-lg\);/)
     expect(card).toMatch(/background: var\(--dsw-specific-input-major\);/)
     // thread-sidebar's two-line row is 54px; the cap is council round 23 item 5's (below).
-    const row = ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > ${SUBAGENTS} > :is(:global([data-dshfiles-live-preview]), :global([data-dshfiles-live-preview-fold]))`)
+    const row = ruleIn(
+      NARROW,
+      `${phone} .composerStack > ${DOCK} > ${SUBAGENTS} > :is(:global([data-dshfiles-live-preview]), :global([data-dshfiles-live-preview-fold]))`,
+    )
     for (const flat of [/margin-block: 0;/, /border: 0;/, /border-radius: 0;/]) expect(row).toMatch(flat)
-    const divider = ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > ${SUBAGENTS} > :global([data-dshfiles-live-preview]) ~ :global([data-dshfiles-live-preview])`)
+    const divider = ruleIn(
+      NARROW,
+      `${phone} .composerStack > ${DOCK} > ${SUBAGENTS} > :global([data-dshfiles-live-preview]) ~ :global([data-dshfiles-live-preview])`,
+    )
     expect(divider).toMatch(/border-top: 1px solid var\(--dshx-tone-line, var\(--dsw-alias-border-l2\)\);/)
   })
 
@@ -327,14 +345,22 @@ describe('one header for live subagents on a phone (council round 22, item 5)', 
     // No room of its own. Its first 8px hold the fill: at a snap position that is the edge's padding and the next
     // row's divider 7px in, which a plain linear fade left half drawn, a second hairline beside the frame's edge.
     expect(top).toMatch(/margin-bottom: -16px;/)
-    expect(top).toMatch(/linear-gradient\(180deg, var\(--dsw-specific-input-major\) 8px, color-mix\(in srgb, var\(--dsw-specific-input-major\) 0%, transparent\)\)/)
+    expect(top).toMatch(
+      /linear-gradient\(180deg, var\(--dsw-specific-input-major\) 8px, color-mix\(in srgb, var\(--dsw-specific-input-major\) 0%, transparent\)\)/,
+    )
     const bottom = ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > ${SUBAGENTS}::after`)
     expect(bottom).toMatch(/bottom: 0;/)
     expect(bottom).toMatch(/margin-top: -16px;/)
-    expect(bottom).toMatch(/linear-gradient\(0deg, var\(--dsw-specific-input-major\) 8px, color-mix\(in srgb, var\(--dsw-specific-input-major\) 0%, transparent\)\)/)
+    expect(bottom).toMatch(
+      /linear-gradient\(0deg, var\(--dsw-specific-input-major\) 8px, color-mix\(in srgb, var\(--dsw-specific-input-major\) 0%, transparent\)\)/,
+    )
     // Shown only on an edge thread-sidebar's dock marks as able to scroll.
-    expect(ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > :global([data-dshfiles-live-preview-dock='subagents'][data-more-above])::before`)).toMatch(/opacity: 1;/)
-    expect(ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > :global([data-dshfiles-live-preview-dock='subagents'][data-more-below])::after`)).toMatch(/opacity: 1;/)
+    expect(ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > :global([data-dshfiles-live-preview-dock='subagents'][data-more-above])::before`)).toMatch(
+      /opacity: 1;/,
+    )
+    expect(ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > :global([data-dshfiles-live-preview-dock='subagents'][data-more-below])::after`)).toMatch(
+      /opacity: 1;/,
+    )
     // Beside running jobs the top fade sits under the 44px fold plate, not behind it.
     expect(ruleIn(NARROW, `${phone} .composerStack > ${DOCK}:has(> ${OTHER}) > ${SUBAGENTS}::before`)).toMatch(/top: 44px;/)
   })
@@ -362,7 +388,7 @@ describe('the phone Live work strip on the nav surface (council round 11 C4)', (
   })
 })
 
-describe('the open phone dock is the composer card\'s top section (council round 23, item 5)', () => {
+describe("the open phone dock is the composer card's top section (council round 23, item 5)", () => {
   const NARROW = '@media (max-width: 27.99rem)'
   const phone = ':global(html[data-shell-phone-nav])'
   const SUBAGENTS = ":global([data-dshfiles-live-preview-dock='subagents'])"
@@ -372,7 +398,7 @@ describe('the open phone dock is the composer card\'s top section (council round
   const joined = `${phone} .composerStack:not(:has(> ${DOCK} > :not([data-dshfiles-live-preview-dock])))`
   const open = `${phone} .composerStack[data-live-work-open]:not(:has(> ${DOCK} > :not([data-dshfiles-live-preview-dock])))`
 
-  it('keeps the strip framed as the card\'s top while open, its one hairline over the rows, no gap', () => {
+  it("keeps the strip framed as the card's top while open, its one hairline over the rows, no gap", () => {
     // Open, the strip floated flat on the page above a separate card of rows, 6px from it and 6px from the composer.
     const head = ruleIn(NARROW, `${joined} > .dockHead:has(> [data-live-work-summary])`)
     expect(head).toMatch(/border: 1px solid var\(--dshx-field-border, var\(--dsw-alias-border-l3\)\);/)
@@ -383,7 +409,7 @@ describe('the open phone dock is the composer card\'s top section (council round
     expect(ruleIn(NARROW, `${joined}:has(> .dockHead > [data-live-work-summary]) :global([data-composer-card])`)).toMatch(/border-top-left-radius: 0;/)
   })
 
-  it('runs the rows between the strip and the card on the card\'s side edges, with no frame or gap of their own', () => {
+  it("runs the rows between the strip and the card on the card's side edges, with no frame or gap of their own", () => {
     const outlet = ruleIn(NARROW, `${open} > ${DOCK}`)
     expect(outlet).toMatch(/row-gap: 0;/)
     // The card's 1px ring is the line between the rows and the input: the rows end on its top, never over it.
@@ -396,7 +422,7 @@ describe('the open phone dock is the composer card\'s top section (council round
     expect(ruleIn(NARROW, `${open} > ${DOCK} > ${LIVE} + ${LIVE}`)).toMatch(/border-top: 1px solid var\(--dshx-tone-line, var\(--dsw-alias-border-l2\)\);/)
   })
 
-  it('shows two whole rows over the next row\'s padding, snapping to whole rows so a model line never shows without its title', () => {
+  it("shows two whole rows over the next row's padding, snapping to whole rows so a model line never shows without its title", () => {
     // 54px two-line rows: two rows, their divider, then 8px (the next row's divider and padding, or at the end the row
     // above's bottom padding). Council round 24, item 4: the 31px title peek forced a blank half-row at the scroll end.
     expect(ruleIn(NARROW, `${open} > ${DOCK} > ${SUBAGENTS}`)).toMatch(/max-height: calc\(2 \* 54px \+ 1px \+ 8px\);/)
@@ -428,7 +454,7 @@ describe('the open phone dock is the composer card\'s top section (council round
     expect(minHeight(ruleIn(NARROW, `${open} > ${DOCK}:has(> ${OTHER}) > ${SUBAGENTS}${FOLD}`))).toBe(`calc(44px + ${ROW} + 1px)`)
   })
 
-  it('rests the last row on the frame\'s bottom edge at the scroll end, and no snap position cuts a row\'s text (council round 24, item 4)', () => {
+  it("rests the last row on the frame's bottom edge at the scroll end, and no snap position cuts a row's text (council round 24, item 4)", () => {
     // The last row carried a 30px spacer, so the end position showed a blank half-row under it (17b).
     expect(css).not.toMatch(/nth-of-type\(n \+ 3\):last-of-type/)
     const last = ruleIn(NARROW, `${phone} .composerStack > ${DOCK} > ${SUBAGENTS} > :global(section[data-dshfiles-live-preview]:last-of-type)`)

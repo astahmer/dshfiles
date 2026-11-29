@@ -38,7 +38,11 @@ const matchesFilter = (test: TestCase, filter: Filter): boolean => {
  * (DESIGN.md colour rule 3), so a list of passed files never repeats it.
  */
 const FileStatusIcon = (props: { readonly status: TestFile['status'] }) =>
-  props.status === 'passed' ? <CircleCheckIcon aria-hidden className="dshx:size-3.5 dshx:text-muted-foreground" /> : <StatusIcon status={props.status} variant="group" />
+  props.status === 'passed' ? (
+    <CircleCheckIcon aria-hidden className="dshx:size-3.5 dshx:text-muted-foreground" />
+  ) : (
+    <StatusIcon status={props.status} variant="group" />
+  )
 
 /** A passed test inside the card is a muted check for the same reason, whatever colour the kit gives a lone passed step. */
 const TestStatusIcon = (props: { readonly status: TestCase['status'] }) =>

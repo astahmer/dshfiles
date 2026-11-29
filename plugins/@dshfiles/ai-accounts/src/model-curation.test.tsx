@@ -71,7 +71,14 @@ describe('reference Models table', () => {
   })
   it('starts at five rows, reveals the real remaining count, and keeps custom ID entry behind disclosure', async () => {
     await mount({ ...AccountDraftModel.newAccountDraft({ kind: 'codex', existing: [] }), inheritModelSettings: false, favoriteModelIds: ['model-0'] })
-    expect([...container.querySelectorAll('th')].map(element => element.textContent)).toEqual(['Model', 'Reasoning effortAuto: provider default', 'Context window', 'Show model', 'Source', 'Actions'])
+    expect([...container.querySelectorAll('th')].map(element => element.textContent)).toEqual([
+      'Model',
+      'Reasoning effortAuto: provider default',
+      'Context window',
+      'Show model',
+      'Source',
+      'Actions',
+    ])
     expect(container.querySelectorAll('tbody tr')).toHaveLength(5)
     const more = [...container.querySelectorAll('button')].find(element => element.textContent?.includes('Show 4 more models'))
     await click(more ?? null)
@@ -192,7 +199,13 @@ describe('reference Models table', () => {
     // "Auto", its source said once at the column header (council round 17, D1); the accessible name keeps "Provider default".
     expect(container.querySelector('[role="combobox"][aria-label^="Default reasoning effort for Model 0"]')?.textContent).toBe('Auto')
     expect(container.querySelector('tbody')?.textContent).not.toContain('Inherited')
-    expect([...container.querySelectorAll('th')].map(element => element.textContent)).toEqual(['Model', 'Reasoning effortAuto: provider default', 'Context window', 'Show model', 'Actions'])
+    expect([...container.querySelectorAll('th')].map(element => element.textContent)).toEqual([
+      'Model',
+      'Reasoning effortAuto: provider default',
+      'Context window',
+      'Show model',
+      'Actions',
+    ])
     await act(async () => root?.unmount())
     container.remove()
     // One overridden row brings the Source column back.
@@ -216,7 +229,12 @@ describe('reference Models table', () => {
   })
 
   it('names models the way subagent surfaces do: a same-family vendor prefix drops, the full id stays findable (council round 25, item 4)', async () => {
-    const routed = ['deepseek/deepseek-v4-flash', 'google/gemini-3.8-flash', 'meta-llama/llama-5-70b'].map(id => ({ id, name: id, efforts: [], defaultEffort: null }))
+    const routed = ['deepseek/deepseek-v4-flash', 'google/gemini-3.8-flash', 'meta-llama/llama-5-70b'].map(id => ({
+      id,
+      name: id,
+      efforts: [],
+      defaultEffort: null,
+    }))
     await mount({ ...AccountDraftModel.newAccountDraft({ kind: 'codex', existing: [] }), inheritModelSettings: false }, false, routed)
     // What the row shows: the name cell's text without its screen-reader-only part.
     const names = (): string[] =>
@@ -293,14 +311,25 @@ describe('Models table cells (council round 11, D2)', () => {
     expect(container.querySelector('tbody')?.textContent).not.toContain('Provider')
     // The menu still names where the inherited value comes from. jsdom has no ResizeObserver or scrollIntoView for the popover.
     if (!('ResizeObserver' in globalThis))
-      Object.assign(globalThis, { ResizeObserver: class { observe(): void {} unobserve(): void {} disconnect(): void {} } })
+      Object.assign(globalThis, {
+        ResizeObserver: class {
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      })
     if (!('scrollIntoView' in Element.prototype)) Object.assign(Element.prototype, { scrollIntoView: () => undefined })
     await click(trigger)
     expect(document.body.textContent).toContain('Auto (Provider default · High)')
   })
 
   it('names an account-wide default at the column header, and an override in its row', async () => {
-    await mount({ ...AccountDraftModel.newAccountDraft({ kind: 'codex', existing: [] }), inheritModelSettings: false, defaultReasoningEffort: 'low', reasoningDefaults: { 'model-1': 'high' } })
+    await mount({
+      ...AccountDraftModel.newAccountDraft({ kind: 'codex', existing: [] }),
+      inheritModelSettings: false,
+      defaultReasoningEffort: 'low',
+      reasoningDefaults: { 'model-1': 'high' },
+    })
     const trigger = container.querySelector('[role="combobox"][aria-label^="Default reasoning effort for Model 0"]')
     expect(trigger?.textContent).toBe('Auto')
     expect(trigger?.getAttribute('aria-label')).toBe('Default reasoning effort for Model 0, Auto (Account default · Low)')
@@ -338,7 +367,13 @@ describe('Models table cells (council round 11, D2)', () => {
     const trigger = buttons().find(button => button.textContent === 'Model actions')
     expect(trigger?.getAttribute('aria-haspopup')).toBe('menu')
     if (!('ResizeObserver' in globalThis))
-      Object.assign(globalThis, { ResizeObserver: class { observe(): void {} unobserve(): void {} disconnect(): void {} } })
+      Object.assign(globalThis, {
+        ResizeObserver: class {
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      })
     await act(async () => {
       trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })

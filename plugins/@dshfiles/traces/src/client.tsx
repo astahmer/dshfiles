@@ -37,7 +37,6 @@ const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
   </svg>
 )
 
-
 type SessionViewProps = { readonly sessionId: string } & Partial<Pick<ConvViewOwnerProps, 'viewRequest' | 'openView' | 'completeViewRequest'>>
 
 export default defineClient({

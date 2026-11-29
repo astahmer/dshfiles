@@ -29,6 +29,8 @@ export const PeekHeading = (props: {
       {props.item.title}
     </span>
     <BacklogMentionHandle item={props.item} className="dshx:shrink-0 dshx:rounded-sm dshx:bg-muted dshx:px-1 dshx:text-2xs dshx:text-muted-foreground" />
-    {props.item.freshness === 'fresh' ? null : <span className="dshx:shrink-0 dshx:rounded-full dshx:bg-muted dshx:px-1.5 dshx:text-2xs">{props.item.freshness}</span>}
+    {props.item.freshness === 'fresh' ? null : (
+      <span className="dshx:shrink-0 dshx:rounded-full dshx:bg-muted dshx:px-1.5 dshx:text-2xs">{props.item.freshness}</span>
+    )}
   </nav>
 )

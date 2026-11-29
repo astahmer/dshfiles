@@ -29,7 +29,7 @@ describe('details body under its header (council picker round 4, T10)', () => {
   it('starts the heading, Add fallback and the rank numbers on one left edge, the help icon beside the label', () => {
     const fallbacks = source('fallbacks-section.tsx')
     expect(tagOf(fallbacks, 'data-model-fallbacks-toggle')).not.toMatch(/flex-1|justify-between/u)
-    expect(tagOf(fallbacks, "data-model-fallback-add")).toMatch(/dshx:px-0!/u)
+    expect(tagOf(fallbacks, 'data-model-fallback-add')).toMatch(/dshx:px-0!/u)
     expect(tagOf(fallbacks, 'data-model-fallback-rank')).not.toMatch(/text-right/u)
     expect(tagOf(fallbacks, 'data-model-fallback-rung')).not.toMatch(/dshx:pl-/u)
   })

@@ -27,11 +27,7 @@ interface KeyPress {
  * @param isRecommended - whether a label carries the recommendation (the card's `parseRecommendedLabel`).
  * @returns the index to focus, or undefined when the question has no options.
  */
-const initialOption = (
-  options: readonly KeyedOption[],
-  selected: readonly string[],
-  isRecommended: (label: string) => boolean,
-): number | undefined => {
+const initialOption = (options: readonly KeyedOption[], selected: readonly string[], isRecommended: (label: string) => boolean): number | undefined => {
   if (options.length === 0) return undefined
   const chosen = options.findIndex(option => selected.includes(option.label))
   if (chosen >= 0) return chosen
@@ -55,8 +51,11 @@ const digitOption = (press: KeyPress, optionCount: number): number | undefined =
 /** Whether a key event comes from a place that types text, where a digit is a character and never a choice. */
 const typesText = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false
-  return target.isContentEditable || target instanceof HTMLTextAreaElement
-    || (target instanceof HTMLInputElement && !['button', 'checkbox', 'radio', 'submit', 'reset'].includes(target.type))
+  return (
+    target.isContentEditable ||
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && !['button', 'checkbox', 'radio', 'submit', 'reset'].includes(target.type))
+  )
 }
 
 /**
@@ -70,8 +69,7 @@ const typesText = (target: EventTarget | null): boolean => {
 const mayTakeFocus = <T>(
   active: T | null,
   scope: { readonly body: T; readonly within: readonly ({ contains(other: T): boolean } | null)[]; readonly typesText: (element: T) => boolean },
-): boolean =>
-  active === null || active === scope.body || scope.within.some(element => element?.contains(active) === true) || !scope.typesText(active)
+): boolean => active === null || active === scope.body || scope.within.some(element => element?.contains(active) === true) || !scope.typesText(active)
 
 /**
  * Dispatched (bubbling) by `@dshfiles/workbench` on a kept thread view's container when it is shown again without
@@ -100,9 +98,14 @@ const focusComposer = (conversation: Element, frames = 10): void => {
       editor.focus({ preventScroll: true })
       return
     }
-    if (left > 0) requestAnimationFrame(() => { attempt(left - 1) })
+    if (left > 0)
+      requestAnimationFrame(() => {
+        attempt(left - 1)
+      })
   }
-  requestAnimationFrame(() => { attempt(frames) })
+  requestAnimationFrame(() => {
+    attempt(frames)
+  })
 }
 
 export const QuestionKeys = { initialOption, digitOption, typesText, mayTakeFocus, finePointer, focusComposer, COMPOSER_EDITOR, THREAD_VIEW_SHOWN }

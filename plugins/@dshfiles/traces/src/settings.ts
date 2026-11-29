@@ -17,36 +17,51 @@ export const tracesSettings = defineSettings({
     host: Schema.string().default('127.0.0.1').collapse().description('Address the receiver listens on. Loopback by default.'),
     allowNonLoopback: Schema.boolean()
       .default(false)
-      .collapse().description('Allow a non-loopback listen address. Anything on that network can then post telemetry here; leave off unless you mean it.'),
-    port: Schema.natural().max(65_535).default(4318).collapse().description('OTLP/HTTP port. 4318 is the standard one; 0 picks any free port (the panel shows which).'),
+      .collapse()
+      .description('Allow a non-loopback listen address. Anything on that network can then post telemetry here; leave off unless you mean it.'),
+    port: Schema.natural()
+      .max(65_535)
+      .default(4318)
+      .collapse()
+      .description('OTLP/HTTP port. 4318 is the standard one; 0 picks any free port (the panel shows which).'),
     forwardUrl: Schema.string()
       .default('')
-      .collapse().description('Both mode: the external viewer’s OTLP/HTTP base URL, e.g. http://127.0.0.1:4319. /v1/traces, /v1/metrics and /v1/logs are appended.'),
+      .collapse()
+      .description('Both mode: the external viewer’s OTLP/HTTP base URL, e.g. http://127.0.0.1:4319. /v1/traces, /v1/metrics and /v1/logs are appended.'),
     externalViewerUrl: Schema.string()
       .default('')
       .description('The external viewer’s web page (e.g. http://127.0.0.1:8000 for otel-desktop-viewer), linked from the panel in external and both modes.'),
-    redactGenAiContent: Schema.boolean().extra('title', 'Redact AI content')
+    redactGenAiContent: Schema.boolean()
+      .extra('title', 'Redact AI content')
       .default(true)
-      .description(
-        'Store GenAI messages, prompts and tool payloads as their size only.',
-      ),
+      .description('Store GenAI messages, prompts and tool payloads as their size only.'),
     retentionHours: Schema.natural().min(1).max(720).default(72).collapse().description('Drop stored telemetry older than this many hours.'),
-    retentionSpans: Schema.natural().min(1_000).max(1_000_000).default(30_000).collapse().description('Keep at most this many spans; the oldest whole traces go first.'),
-    retentionLogs: Schema.natural().min(1_000).max(1_000_000).default(100_000).collapse().description('Keep at most this many log records; the oldest go first.'),
+    retentionSpans: Schema.natural()
+      .min(1_000)
+      .max(1_000_000)
+      .default(30_000)
+      .collapse()
+      .description('Keep at most this many spans; the oldest whole traces go first.'),
+    retentionLogs: Schema.natural()
+      .min(1_000)
+      .max(1_000_000)
+      .default(100_000)
+      .collapse()
+      .description('Keep at most this many log records; the oldest go first.'),
     retentionMetricPoints: Schema.natural()
       .min(1_000)
       .max(2_000_000)
       .default(60_000)
-      .collapse().description('Keep at most this many metric data points; the oldest go first.'),
+      .collapse()
+      .description('Keep at most this many metric data points; the oldest go first.'),
     announceResolved: Schema.boolean()
       .default(false)
       .description('Also announce when an alert resolves. Off: only firing alerts show a banner and a browser notification.'),
     eventLoopStallMs: Schema.natural()
       .max(10_000)
       .default(100)
-      .collapse().description(
-        'Record a "host event-loop stall" span when DSH is blocked at least this many milliseconds. 0 turns it off.',
-      ),
+      .collapse()
+      .description('Record a "host event-loop stall" span when DSH is blocked at least this many milliseconds. 0 turns it off.'),
   }),
   applies: 'live',
 })

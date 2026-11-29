@@ -311,7 +311,8 @@ describe('settings groups: the default profile', () => {
   it('names Browse as its page (Browser) and never repeats a group heading as a row (round ten 10b)', () => {
     expect(SettingsGroups.pageTitle(page('dshfiles-browse', 'Browse', ['pollIntervalMs']))).toBe('Browser')
     // General draws no heading over its first row (General), so only the other groups can repeat theirs.
-    for (const { group, entries } of profile.filter(({ group }) => group.id !== 'general')) expect(entries.map(entry => entry.label.toLowerCase())).not.toContain(group.label.toLowerCase())
+    for (const { group, entries } of profile.filter(({ group }) => group.id !== 'general'))
+      expect(entries.map(entry => entry.label.toLowerCase())).not.toContain(group.label.toLowerCase())
     expect(profileEntry('link:dshfiles-agents')?.label).toBe('Agent directory')
   })
 

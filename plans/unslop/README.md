@@ -528,7 +528,7 @@ phone sheets), C (the picker sheet fits 390 px with the list's project marks, Se
 phone ⋯ sheet, the desktop dock capped at 4 rows, a child thread's footer names its project), S (Filters trigger and
 tooltip, forced More statuses as one label, one counting form per row, the tab seat's Idle ring, the phone row menu
 names its thread, Mark N counts what changes, the Custom grouping on the standard rows). Settings' \"new sessions\" is
-DSH core copy (host gap 113).
+DSH core copy (host gap 114).
 
 Performance, combined on one build (`docs/performance.md`, Round nine combined). The first combined run found a
 regression: every desktop thread switch re-registered all palette actions (546 palette rebuilds per click, about +220 ms),

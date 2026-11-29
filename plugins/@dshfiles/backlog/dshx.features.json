@@ -199,7 +199,7 @@
       "surfaces": ["client", "settings"],
       "surface": "settingsSection",
       "destination": "settings",
-      "currentSurface": "left-nav: Backlog \u203a Backlog settings",
+      "currentSurface": "left-nav: Backlog › Backlog settings",
       "configuration": [
         {
           "key": "dshfiles-backlog.jevEnabled",
@@ -216,7 +216,7 @@
         {
           "key": "dshfiles-backlog.jevSecret",
           "defaultValue": "",
-          "constraints": "Hidden since the one shared key (dshfiles-settings-shell.jevSecret, Settings \u203a Tools & MCP \u203a Jev): kept as the fallback while the shared key is empty, and adopted into it once when that is empty. Secret Catalog reference only; value resolves on the Host.",
+          "constraints": "Hidden since the one shared key (dshfiles-settings-shell.jevSecret, Settings › Tools & MCP › Jev): kept as the fallback while the shared key is empty, and adopted into it once when that is empty. Secret Catalog reference only; value resolves on the Host.",
           "coveredBy": ["backlog.jev-settings-panel"]
         }
       ],
@@ -293,7 +293,7 @@
       "surfaces": ["client", "host"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Feed",
+      "currentSurface": "left-nav: Backlog › Feed",
       "configuration": [],
       "states": ["fresh", "stale", "dormant", "archived"],
       "failureModes": ["Dormant and archived items stay in search and backlinks; only the default feed hides them."],
@@ -378,7 +378,7 @@
       "surfaces": ["client"],
       "surface": "rowAction",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a rows",
+      "currentSurface": "left-nav: Backlog › rows",
       "configuration": [],
       "states": ["reading", "editing", "saved", "cancelled"],
       "failureModes": [
@@ -432,7 +432,7 @@
       "surfaces": ["client", "host", "tool"],
       "surface": "detail",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Board / item detail",
+      "currentSurface": "left-nav: Backlog › Board / item detail",
       "configuration": [],
       "states": ["inbox", "todo", "doing", "done", "dropped"],
       "failureModes": ["An unknown item id answers not-found without writing."],
@@ -493,7 +493,7 @@
       "surfaces": ["client"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Board \u203a Configure board columns",
+      "currentSurface": "left-nav: Backlog › Board › Configure board columns",
       "configuration": [],
       "states": ["default-order", "custom-order", "hidden-column"],
       "failureModes": ["At least one board column remains visible; hiding columns does not change item status or remove items."],
@@ -537,16 +537,16 @@
         "expect text \"2 selected\"",
         "expect button \"Start thread\"",
         "rightclick row \"Item b:#2\"",
-        "click menuitem \"Start thread (2)\u2026\"",
+        "click menuitem \"Start thread (2)…\"",
         "expect dialog \"Start thread\"",
-        "expect text \"\u00b7 2 items*\"",
+        "expect text \"· 2 items*\"",
         "click button \"Cancel\"",
         "expect text \"First selection item\""
       ],
       "surfaces": ["client"],
       "surface": "rowAction",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a rows",
+      "currentSurface": "left-nav: Backlog › rows",
       "configuration": [],
       "states": ["unselected", "range-selected", "additive-selection", "batch-updated"],
       "failureModes": [
@@ -654,13 +654,13 @@
         "click checkbox \"Select b:#1\"",
         "click checkbox \"Select b:#2\"",
         "rightclick row \"Item b:#2\"",
-        "expect menuitem \"Start thread (2)\u2026\"",
+        "expect menuitem \"Start thread (2)…\"",
         "hover menuitem \"Copy (2)\"",
         "expect menuitem \"Item IDs\"",
         "expect menuitem \"Links\"",
         "expect menuitem \"Status (2)\"",
         "expect menuitem \"Pin items (2)\"",
-        "expect menuitem \"Delete permanently (2)\u2026\""
+        "expect menuitem \"Delete permanently (2)…\""
       ],
       "reachNarrow": [
         "click button \"More\"",
@@ -681,7 +681,7 @@
       "surfaces": ["client"],
       "surface": "rowAction",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a row menu",
+      "currentSurface": "left-nav: Backlog › row menu",
       "configuration": [],
       "states": ["single", "selection"],
       "failureModes": [
@@ -717,7 +717,7 @@
       "surfaces": ["client", "host", "settings", "tool"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a capture",
+      "currentSurface": "left-nav: Backlog › capture",
       "configuration": [],
       "states": ["off", "proposed", "applied", "dismissed"],
       "verification": [
@@ -848,7 +848,7 @@
       "surfaces": ["client", "host", "tool"],
       "surface": "command",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Backfill triage",
+      "currentSurface": "left-nav: Backlog › Backfill triage",
       "configuration": [],
       "states": ["untriaged", "applied", "suggested", "unchanged", "remaining", "not-configured"],
       "reach": [
@@ -1112,7 +1112,7 @@
       "id": "backlog-mentions",
       "title": "Mention backlog items with @",
       "summary": "Type @b: in the composer to mention a backlog item, or drag an item's label into a thread.",
-      "details": "`@b:`/`@backlog:` lists backlog items in the composer's @ menu, plain @ adds up to five matches; a picked chip is sent as `b:<id> \"title\" (backlog item; \u2026)`. The Agent reads the id and title, the thread signal turns it into a link and a start, and the sent message renders the same chip instead of that serialized text. Dragging an item's `b:<id>` label (feed, board, list, inbox, search, shipped, the item header, its parent and sub-issues) onto a thread composer inserts the same chip at the caret; dropped anywhere else it is plain `b:<id>` text.",
+      "details": "`@b:`/`@backlog:` lists backlog items in the composer's @ menu, plain @ adds up to five matches; a picked chip is sent as `b:<id> \"title\" (backlog item; …)`. The Agent reads the id and title, the thread signal turns it into a link and a start, and the sent message renders the same chip instead of that serialized text. Dragging an item's `b:<id>` label (feed, board, list, inbox, search, shipped, the item header, its parent and sub-issues) onto a thread composer inserts the same chip at the caret; dropped anywhere else it is plain `b:<id>` text.",
       "surfaces": ["client", "integration"],
       "surface": "composerContribution",
       "destination": "composer",
@@ -1277,7 +1277,7 @@
         "press Enter",
         "expect button \"Preview backlog item b:#1\"",
         "click button \"Preview backlog item b:#1\"",
-        "expect text \"Backlog \u00b7 b:#1\"",
+        "expect text \"Backlog · b:#1\"",
         "expect text \"Ship the backlog reference preview\"",
         "expect img \"red.png\"",
         "click button \"Open red.png\"",
@@ -1354,7 +1354,7 @@
       "surfaces": ["client", "host", "settings", "tool"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a search",
+      "currentSurface": "left-nav: Backlog › search",
       "configuration": [],
       "states": ["browsing", "searching", "saved"],
       "failureModes": ["A settings write that the Host refuses drops the optimistic saved view."],
@@ -1459,7 +1459,7 @@
       "surfaces": ["client", "host", "settings", "integration"],
       "surface": "attentionProvider",
       "destination": "inbox",
-      "currentSurface": "left-nav: Backlog \u203a Triage view (links to the Inbox)",
+      "currentSurface": "left-nav: Backlog › Triage view (links to the Inbox)",
       "configuration": [],
       "states": ["unread", "acknowledged", "resolved", "snoozed"],
       "failureModes": [
@@ -1627,7 +1627,7 @@
       "surfaces": ["client", "host", "storage"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a capture box",
+      "currentSurface": "left-nav: Backlog › capture box",
       "configuration": [],
       "states": ["empty", "gallery", "images", "properties", "saved", "sending", "typing"],
       "failureModes": [
@@ -1705,7 +1705,7 @@
       "surfaces": ["client", "host", "storage"],
       "surface": "detail",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail",
+      "currentSurface": "left-nav: Backlog › item detail",
       "states": ["reading", "editing", "mentioning", "attached", "saved", "routing"],
       "configuration": [
         {
@@ -1848,7 +1848,7 @@
       "surfaces": ["client", "host", "settings"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a project filter",
+      "currentSurface": "left-nav: Backlog › project filter",
       "configuration": [],
       "states": ["all-projects", "one-project", "multiple-projects", "no-project", "remembered"],
       "failureModes": [
@@ -1903,7 +1903,13 @@
       "title": "Hide items agents captured",
       "summary": "Hide items an agent captured that you never touched, with a count of what is hidden.",
       "details": "A toggle in the header of every view (Feed, Inbox, Items, Board, Projects and the search results), on by default and remembered per view, hides items an agent captured that the user never touched. An item the user edited, moved, commented on or pinned shows again, and so does one asking for attention or waiting on a triage suggestion. The toggle counts what the current view hides. The Host filters the list (`hideAgentItems`); `backlog_list` keeps listing every item unless an agent asks for the filter. The Projects cards count only what the view shows: `backlog_projects` takes the same optional `hideAgentItems`.",
-      "reach": ["click tab \"Work\"", "click button \"Backlog\"", "click button \"Backlog view options\"", "click button \"Hide agent items\"", "expect button \"Hide agent items\""],
+      "reach": [
+        "click tab \"Work\"",
+        "click button \"Backlog\"",
+        "click button \"Backlog view options\"",
+        "click button \"Hide agent items\"",
+        "expect button \"Hide agent items\""
+      ],
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Work Backlog items and schedules that start threads.\"",
@@ -1915,7 +1921,7 @@
       "surfaces": ["client", "host", "tool"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a header \u203a Agent items",
+      "currentSurface": "left-nav: Backlog › header › Agent items",
       "configuration": [],
       "states": ["hiding", "showing"],
       "failureModes": [
@@ -2021,7 +2027,7 @@
       "id": "start-thread-from-item",
       "title": "Start a thread from an item",
       "summary": "Right-click an item to start a linked thread, copy its link or change its status, kind or project.",
-      "details": "Clicking a board card opens the item detail beside the board. Right-clicking an item in the feed, Inbox, Items, Board, Projects, search results, or its detail view opens the same actions: start a linked thread; copy the item ID, its clickable `b:<id>` reference or its Markdown from the Copy submenu; change status, kind, attention or project; pin or unpin; run triage when Jev or a triage model is configured; or open the item. Starting a thread picks the item project, account/model and effort, and an opening message; the row selected in the Items table starts a thread for the whole selection, every item is linked and named in the opening message, and the thread is created in its own jj workspace of that project, named and linked. The Host adds every full item description and current reply in order, with every item and reply attachment; missing, unreadable or oversized context fails rather than silently omitting it, and upload or prompt failure reports the created Session id. The dialog closes as soon as it hands the request over, so the panel never waits for the workspace; the banner says the work is under way, the thread opens only when the startThreadOpensCreated setting asks for it, or when the dialog's open box overrides it for one thread; an @agent comment follows the same setting, and the report carries an Open action otherwise. The Host verb behind it is the tool `backlog_start_thread`, which does not navigate the calling thread.",
+      "details": "Clicking a board card opens the item detail beside the board. Right-clicking an item in the feed, Inbox, Items, Board, Projects, search results, or its detail view opens the same actions: start a linked thread; copy the item ID, its clickable `b:<id>` reference or its Markdown from the Copy submenu; change status, kind, attention or project; pin or unpin; run triage when Jev or a triage model is configured; or open the item. Starting a thread picks the item project, account/model and effort, and an opening message; the row selected in the Items table starts a thread for the whole selection, every item is linked and named in the opening message, and the thread is created in its own jj workspace of that project unless the Workspace field says otherwise, named and linked. The Host adds every full item description and current reply in order, with every item and reply attachment; missing, unreadable or oversized context fails rather than silently omitting it, and upload or prompt failure reports the created Session id. The dialog closes as soon as it hands the request over, so the panel never waits for the workspace; the banner says the work is under way, the thread opens only when the startThreadOpensCreated setting asks for it, or when the dialog's open box overrides it for one thread; an @agent comment follows the same setting, and the report carries an Open action otherwise. The Host verb behind it is the tool `backlog_start_thread`, which does not navigate the calling thread.",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -2036,11 +2042,11 @@
         "expect text \"Start a thread from b:1\"",
         "click button \"Feed\"",
         "rightclick article \"Item b:#1\"",
-        "expect menuitem \"Start thread\u2026\"",
+        "expect menuitem \"Start thread…\"",
         "expect menuitem \"Status\"",
         "expect menuitem \"Project\"",
         "expect menuitem \"Copy\"",
-        "click menuitem \"Start thread\u2026\"",
+        "click menuitem \"Start thread…\"",
         "expect dialog \"Start thread\"",
         "click button \"Cancel\"",
         "click button \"Board\"",
@@ -2101,7 +2107,7 @@
       "surfaces": ["client", "settings", "tool"],
       "surface": "rowAction",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Start thread",
+      "currentSurface": "left-nav: Backlog › Start thread",
       "configuration": [],
       "states": ["item-without-project", "item-project-registered", "item-project-unregistered", "send-at-once", "stays-in-backlog", "opened-on-request"],
       "failureModes": [
@@ -2210,6 +2216,105 @@
       ]
     },
     {
+      "id": "start-thread-workspace-choice",
+      "title": "Choose where a thread from an item works",
+      "summary": "Choose whether a thread started from an item works in a new workspace or in the project checkout.",
+      "details": "For a project that is a jj or git repository, the start-thread dialog offers the New thread row choices in a Workspace field: a new workspace from the main branch (the default), the project checkout itself, or a new workspace from any local bookmark (git: branch) or fetched remote bookmark, which jj fetches again first. With one thread per item and no project picked, only the workspace-or-checkout choice carries over. backlog_start_thread takes the same choice as isolate and base; a base with isolate false, or without a project, is refused with what to change.",
+      "reach": [
+        "click tab \"Work\"",
+        "click button \"Backlog\"",
+        "expect textbox \"Capture\"",
+        "click button \"Feed\"",
+        "fill textbox \"Capture\" \"Pick where the thread works\"",
+        "press Enter",
+        "expect text \"Pick where the thread works\"",
+        "rightclick text \"Pick where the thread works\"",
+        "click menuitem \"Start thread…\"",
+        "expect dialog \"Start thread\"",
+        "click combobox \"Thread project\"",
+        "click option \"sample*\"",
+        "click combobox \"Thread workspace\"",
+        "expect option \"New workspace*\"",
+        "expect option \"Project checkout*\""
+      ],
+      "reachNarrow": [
+        "click button \"More\"",
+        "click button \"Work Backlog items and schedules that start threads.\"",
+        "click button \"Backlog\"",
+        "expect textbox \"Capture\"",
+        "click button \"Feed\"",
+        "fill textbox \"Capture\" \"Pick where the thread works\"",
+        "press Enter",
+        "expect text \"Pick where the thread works\"",
+        "rightclick text \"Pick where the thread works\"",
+        "click menuitem \"Start thread…\"",
+        "expect dialog \"Start thread\"",
+        "click combobox \"Thread project\"",
+        "click option \"sample*\"",
+        "click combobox \"Thread workspace\"",
+        "expect option \"New workspace*\"",
+        "expect option \"Project checkout*\""
+      ],
+      "surfaces": ["client", "host", "tool"],
+      "surface": "rowAction",
+      "destination": "work",
+      "currentSurface": "left-nav: Backlog › Start thread › Workspace",
+      "configuration": [],
+      "states": ["own-workspace-main", "own-workspace-bookmark", "own-workspace-remote-bookmark", "project-checkout", "not-a-repository"],
+      "failureModes": [
+        "Outside a jj or git repository, or without jj-integration, the field is hidden and the thread gets the Host default: its own workspace when a provider claims the project.",
+        "A starting bookmark with isolate false, or without a project, is refused before anything is created, naming what to change."
+      ],
+      "externalDependencies": [
+        {
+          "id": "@dshfiles/jj-integration",
+          "boundary": "Reads the project destination (bookmarks, remote bookmarks, main branch) through the jj-integration API; the version-control provider creates the workspace.",
+          "deterministicFake": "src/thread-start.test.ts fakes the version-control provider and the Host sessions."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "not-applicable",
+          "id": "backlog.start-thread-workspace-browser",
+          "reason": "No Gherkin scenario yet: the reach walks the dialog to the open Workspace picker in a scratch DSH; the Host tests drive each choice through provisioning."
+        },
+        {
+          "kind": "host-test",
+          "id": "backlog.start-thread-workspace-base",
+          "file": "plugins/@dshfiles/backlog/src/thread-start.test.ts",
+          "testName": "cuts a new workspace from the bookmark the caller chose, a remote one included"
+        },
+        {
+          "kind": "host-test",
+          "id": "backlog.start-thread-workspace-checkout",
+          "file": "plugins/@dshfiles/backlog/src/thread-start.test.ts",
+          "testName": "runs in the project checkout without creating a workspace when isolation is off"
+        },
+        {
+          "kind": "host-test",
+          "id": "backlog.start-thread-workspace-refusal",
+          "file": "plugins/@dshfiles/backlog/src/thread-start.test.ts",
+          "testName": "refuses a starting bookmark for a thread kept in the checkout, before creating anything"
+        },
+        {
+          "kind": "unit-test",
+          "id": "backlog.start-thread-workspace-options",
+          "file": "plugins/@dshfiles/backlog/src/start-thread.test.ts",
+          "testName": "offers the New thread row choices: a new workspace or the checkout, then local and remote bookmarks"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        }
+      ]
+    },
+    {
       "id": "jev-secret-setup",
       "title": "Set up a missing Jev key from chat",
       "summary": "When Jev's key is missing, the thread offers a form to add it to your secrets.",
@@ -2226,7 +2331,7 @@
       "surfaces": ["client", "host", "settings", "integration"],
       "surface": "transcriptCard",
       "destination": "transcript",
-      "currentSurface": "transcript: turn tail \u203a Set up missing secrets",
+      "currentSurface": "transcript: turn tail › Set up missing secrets",
       "configuration": [],
       "states": ["disabled", "missing-key", "offered", "editing-masked", "cancelled", "bound", "binding-failed", "catalog-unavailable"],
       "failureModes": [
@@ -2287,7 +2392,7 @@
       "surfaces": ["client", "host", "storage", "tool"],
       "surface": "rowAction",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a row menu \u203a tweet context",
+      "currentSurface": "left-nav: Backlog › row menu › tweet context",
       "configuration": [],
       "states": ["unmatched", "retrieving", "imported", "retryable-failure"],
       "failureModes": [
@@ -2374,7 +2479,7 @@
       "surfaces": ["host", "integration"],
       "surface": "attentionProvider",
       "destination": "inbox",
-      "currentSurface": "left-nav: Inbox \u203a backlog.attention",
+      "currentSurface": "left-nav: Inbox › backlog.attention",
       "configuration": [],
       "states": ["needs-input", "blocked", "waiting", "cleared", "closed", "snoozed", "inbox-absent"],
       "failureModes": [
@@ -2434,16 +2539,16 @@
         "fill textbox \"Capture\" \"Mirror this item in files\"",
         "press Enter",
         "rightclick article \"Item b:#1\"",
-        "expect menuitem \"Create in Markdown files \u00b7 /tmp/dshx-backlog-reach\""
+        "expect menuitem \"Create in Markdown files · /tmp/dshx-backlog-reach\""
       ],
       "surfaces": ["client", "host", "storage", "tool", "integration"],
       "surface": "rowAction",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog: Items \u203a row menu \u203a Link to \u2026 / Create in \u2026 / row selection \u203a Create in\u2026 per binding / item detail \u203a sync chips",
+      "currentSurface": "left-nav: Backlog: Items › row menu › Link to … / Create in … / row selection › Create in… per binding / item detail › sync chips",
       "configuration": [],
       "states": ["not-linked", "synced", "pending", "conflict", "flagged", "error", "removed-remotely", "tombstoned", "unlinked", "imported"],
       "failureModes": [
-        "No enabled binding for the item's project answers with the Backlog settings \u203a Remote sync binding to add, before any network call.",
+        "No enabled binding for the item's project answers with the Backlog settings › Remote sync binding to add, before any network call.",
         "A key that does not resolve names the secret reference or environment variable to set; a refused key, rate limit or unreachable source is recorded on the item's external ref with its recovery, local edits are kept and the next Sync now retries.",
         "A parent the store refuses (a cycle, too deep) is recorded as the ref's sync error; the other pulled fields still apply.",
         "A lossy mapping never reads as a change: statuses compare by equivalence and each side is compared with its own last synced value; a field the provider cannot carry, or the binding leaves out, never flows.",
@@ -2541,7 +2646,7 @@
           "kind": "host-test",
           "id": "backlog.remote-sync-tombstone",
           "file": "plugins/@dshfiles/backlog/src/sync-service.test.ts",
-          "testName": "keeps a deleted item\u2019s link as a tombstone, so a pull never imports its issue again; an explicit import still can"
+          "testName": "keeps a deleted item’s link as a tombstone, so a pull never imports its issue again; an explicit import still can"
         },
         {
           "kind": "host-test",
@@ -2607,7 +2712,7 @@
           "kind": "unit-test",
           "id": "backlog.remote-sync-policy-first",
           "file": "plugins/@dshfiles/backlog/src/sync-model.test.ts",
-          "testName": "the first sync adopts the remote side and merges both sides\u2019 tags"
+          "testName": "the first sync adopts the remote side and merges both sides’ tags"
         },
         {
           "kind": "unit-test",
@@ -2671,7 +2776,7 @@
       "id": "remote-sync-settings",
       "title": "Set up remote sync and import items",
       "summary": "Add sync connections in Backlog settings, choose what syncs each way, and import remote items.",
-      "details": "Backlog settings \u203a Remote sync lists connections (one account of one provider each: a name, a secret:ALIAS key reference with the provider's Host-variable fallback, an optional API base URL) with Test, reorder, edit and remove, and under each its bindings: a container picked from what the connection discovers (or derived from the project), a project scope, a direction, a per-field flow with remote status names, a conflict policy, an interval (every 15 minutes for a new binding; saved bindings keep theirs), Push agent comments and Import new remote items, with Sync now, Import all open, an on/off switch, edit and remove. Removing a connection or binding asks first and drops its item links. Import reads the provider from the pasted id or URL. Rows saved in the earlier syncBackends setting move into connections and bindings on the first start, keeping every item link. Agents list with backlog_sync_connections, change with backlog_sync_connection_save/move/remove and backlog_sync_binding_save/remove, discover with backlog_sync_discover, test with backlog_sync_test_connection and backlog_sync_test_all, and import with backlog_import_remote and backlog_sync_import_all when the user asked; removals and import-all take confirm: true.",
+      "details": "Backlog settings › Remote sync lists connections (one account of one provider each: a name, a secret:ALIAS key reference with the provider's Host-variable fallback, an optional API base URL) with Test, reorder, edit and remove, and under each its bindings: a container picked from what the connection discovers (or derived from the project), a project scope, a direction, a per-field flow with remote status names, a conflict policy, an interval (every 15 minutes for a new binding; saved bindings keep theirs), Push agent comments and Import new remote items, with Sync now, Import all open, an on/off switch, edit and remove. Removing a connection or binding asks first and drops its item links. Import reads the provider from the pasted id or URL. Rows saved in the earlier syncBackends setting move into connections and bindings on the first start, keeping every item link. Agents list with backlog_sync_connections, change with backlog_sync_connection_save/move/remove and backlog_sync_binding_save/remove, discover with backlog_sync_discover, test with backlog_sync_test_connection and backlog_sync_test_all, and import with backlog_import_remote and backlog_sync_import_all when the user asked; removals and import-all take confirm: true.",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -2712,7 +2817,7 @@
       "surfaces": ["client", "host", "settings", "storage", "tool", "integration"],
       "surface": "settingsSection",
       "destination": "settings",
-      "currentSurface": "left-nav: Backlog: Items \u203a Backlog settings \u203a Remote sync",
+      "currentSurface": "left-nav: Backlog: Items › Backlog settings › Remote sync",
       "configuration": [
         {
           "key": "dshfiles-backlog.syncBackends",
@@ -2888,7 +2993,7 @@
       "surfaces": ["client", "integration"],
       "surface": "detail",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail \u203a Relationships",
+      "currentSurface": "left-nav: Backlog › item detail › Relationships",
       "configuration": [],
       "states": ["masked", "revealing", "revealed", "missing", "ambiguous", "catalog-absent"],
       "failureModes": [
@@ -3011,7 +3116,7 @@
       "surfaces": ["client", "host", "storage", "tool"],
       "surface": "detail",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail \u203a activity \u203a Show changes \u203a Revert",
+      "currentSurface": "left-nav: Backlog › item detail › activity › Show changes › Revert",
       "configuration": [],
       "states": ["reverted", "stale"],
       "failureModes": [
@@ -3047,7 +3152,7 @@
       "id": "item-timeline-lanes",
       "title": "Conversation and work log in the item timeline",
       "summary": "An item's history shows the conversation first, with agent progress folded into one work log line.",
-      "details": "An item's activity reads in two lanes. The Conversation holds everything the user did and said, attention requests, reverts, comments carried over from Linear or GitHub, smart-reply answers and the agent comment that answers the user (the one right after their comment, or the first from a thread they started or linked). Agent progress comments, moves, links, triage, system and sync events fold into a Work log line such as \"2 agents \u00b7 14 updates \u00b7 last 2h\" that opens in place; Show changes and Revert work in both lanes. Every event and comment records its origin once (user, agent:<sessionId>, system, remote:<backend>); older events derive it on read, and backlog_get serves it.",
+      "details": "An item's activity reads in two lanes. The Conversation holds everything the user did and said, attention requests, reverts, comments carried over from Linear or GitHub, smart-reply answers and the agent comment that answers the user (the one right after their comment, or the first from a thread they started or linked). Agent progress comments, moves, links, triage, system and sync events fold into a Work log line such as \"2 agents · 14 updates · last 2h\" that opens in place; Show changes and Revert work in both lanes. Every event and comment records its origin once (user, agent:<sessionId>, system, remote:<backend>); older events derive it on read, and backlog_get serves it.",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -3066,7 +3171,7 @@
       "surfaces": ["client", "host", "storage", "tool"],
       "surface": "detail",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail \u203a Activity \u203a Conversation / Work log",
+      "currentSurface": "left-nav: Backlog › item detail › Activity › Conversation / Work log",
       "configuration": [],
       "states": ["conversation", "work-log-folded", "work-log-open"],
       "failureModes": [
@@ -3158,13 +3263,13 @@
       "id": "export-backlog",
       "title": "Export the backlog to a file",
       "summary": "Export the backlog to a new JSON Lines or SQLite file from Backlog settings.",
-      "details": "Backlog settings \u203a Export\u2026 writes a new file on the Host: JSON Lines with one folded item per line (optionally the op log after it) or a consistent SQLite copy. A relative, existing or folderless path is refused, so nothing is overwritten. Agents call backlog_export.",
+      "details": "Backlog settings › Export… writes a new file on the Host: JSON Lines with one folded item per line (optionally the op log after it) or a consistent SQLite copy. A relative, existing or folderless path is refused, so nothing is overwritten. Agents call backlog_export.",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
         "click button \"More backlog actions\"",
         "click menuitem \"Settings\"",
-        "click button \"Export\u2026\"",
+        "click button \"Export…\"",
         "expect textbox \"Export file\""
       ],
       "reachNarrow": [
@@ -3179,7 +3284,7 @@
       "surfaces": ["client", "host", "storage", "tool", "settings"],
       "surface": "settingsSection",
       "destination": "settings",
-      "currentSurface": "left-nav: Backlog \u203a Backlog settings \u203a Export",
+      "currentSurface": "left-nav: Backlog › Backlog settings › Export",
       "configuration": [],
       "states": ["jsonl", "jsonl-with-ops", "sqlite"],
       "failureModes": [
@@ -3227,7 +3332,7 @@
       "id": "shipped-digest",
       "title": "See what shipped per hour, day, week, month or year",
       "summary": "The Shipped view lists what was done in each hour, day, week, month or year, grouped by project.",
-      "details": "The Shipped view lists items that reached done per period (Hour, Day, Week, Month, Year), newest first, as a timeline with each period's count and its change against the period before, grouped by project, each item with its kind, linked revisions and pull requests. Only items done now count, once, at their last move to done; dropped items never count; items an agent captured count with an Agent badge. Empty periods fold into one quiet line, and the header project filter applies. Agents call backlog_shipped (also with a custom from\u2013to range).",
+      "details": "The Shipped view lists items that reached done per period (Hour, Day, Week, Month, Year), newest first, as a timeline with each period's count and its change against the period before, grouped by project, each item with its kind, linked revisions and pull requests. Only items done now count, once, at their last move to done; dropped items never count; items an agent captured count with an Agent badge. Empty periods fold into one quiet line, and the header project filter applies. Agents call backlog_shipped (also with a custom from–to range).",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -3276,7 +3381,7 @@
       "surfaces": ["client", "host", "tool"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Shipped",
+      "currentSurface": "left-nav: Backlog › Shipped",
       "configuration": [],
       "states": ["empty-period", "shipped", "agent-item", "quiet-periods", "host-predates-shipped"],
       "failureModes": [
@@ -3312,7 +3417,7 @@
       "id": "shipped-summary",
       "title": "Summarize a shipped period with the triage model",
       "summary": "Ask the triage model to write a short summary of what shipped in a period.",
-      "details": "Each period in the Shipped view with done items has Summarize: the triage model (Backlog settings \u203a Triage) writes a short overview, cached in the backlog database per period, bucket and project filter, so reopening the view never calls the model again. A summary whose items changed since shows Out of date; Regenerate calls the model again. Without a triage model the view says where to pick one. Agents call backlog_summarize_shipped only when the user asked.",
+      "details": "Each period in the Shipped view with done items has Summarize: the triage model (Backlog settings › Triage) writes a short overview, cached in the backlog database per period, bucket and project filter, so reopening the view never calls the model again. A summary whose items changed since shows Out of date; Regenerate calls the model again. Without a triage model the view says where to pick one. Agents call backlog_summarize_shipped only when the user asked.",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -3361,7 +3466,7 @@
       "surfaces": ["client", "host", "storage", "tool"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Shipped \u203a Summarize",
+      "currentSurface": "left-nav: Backlog › Shipped › Summarize",
       "configuration": [
         {
           "key": "dshfiles-backlog.triageProvider",
@@ -3378,7 +3483,7 @@
       ],
       "states": ["not-summarized", "summarized", "cached", "stale", "regenerated"],
       "failureModes": [
-        "No triage model is set: the error names Backlog settings \u203a Triage and offers a button to open them.",
+        "No triage model is set: the error names Backlog settings › Triage and offers a button to open them.",
         "The model does not answer: the error names the provider and model and asks to check AI Accounts or pick another model.",
         "A period with nothing shipped is refused instead of calling the model."
       ],
@@ -3453,7 +3558,7 @@
       "surfaces": ["client", "host", "storage", "tool"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Items \u203a priority column",
+      "currentSurface": "left-nav: Backlog › Items › priority column",
       "configuration": [],
       "states": ["none", "urgent", "high", "medium", "low"],
       "failureModes": [
@@ -3515,7 +3620,7 @@
       "surfaces": ["client", "host", "storage", "tool"],
       "surface": "detail",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail \u203a Sub-issues",
+      "currentSurface": "left-nav: Backlog › item detail › Sub-issues",
       "configuration": [],
       "states": ["no-children", "in-progress", "complete", "nested"],
       "failureModes": [
@@ -3591,7 +3696,7 @@
       "surfaces": ["client", "host", "tool"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Ready",
+      "currentSurface": "left-nav: Backlog › Ready",
       "configuration": [],
       "states": ["empty", "ready", "blocked-by-deps", "claimed"],
       "failureModes": ["A Host older than the ready queue marks nothing ready: the empty view says to restart the DSH Host process."],
@@ -3624,7 +3729,7 @@
       "id": "agent-claims",
       "title": "Agents claim items while they work on them",
       "summary": "An agent claims an item while it works on it, and the claim lapses when the agent goes idle.",
-      "details": "backlog_claim hands an item to the calling agent thread in one write: it becomes the delegate (the owner stays whoever captured it), moves to In progress, links the thread and starts a lease. Another agent's claim is refused with the holder named. Every write by the holder renews the lease; it ends after the idle time in Backlog settings (30 minutes by default), when the holder's thread is archived, settled or gone, when the item is done or dropped, or with backlog_release; a lapsed or abandoned claim returns the item to Todo. The inspector shows Owner \u00b7 Delegate and the claim with a Release action; rows and cards show a lock chip. `is:claimed`, `is:delegated` and `delegate:agent` search them. Starting a thread from an item also makes that thread its delegate.",
+      "details": "backlog_claim hands an item to the calling agent thread in one write: it becomes the delegate (the owner stays whoever captured it), moves to In progress, links the thread and starts a lease. Another agent's claim is refused with the holder named. Every write by the holder renews the lease; it ends after the idle time in Backlog settings (30 minutes by default), when the holder's thread is archived, settled or gone, when the item is done or dropped, or with backlog_release; a lapsed or abandoned claim returns the item to Todo. The inspector shows Owner · Delegate and the claim with a Release action; rows and cards show a lock chip. `is:claimed`, `is:delegated` and `delegate:agent` search them. Starting a thread from an item also makes that thread its delegate.",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -3647,7 +3752,7 @@
       "surfaces": ["client", "host", "storage", "tool"],
       "surface": "detail",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail \u203a Owner \u00b7 Delegate \u203a Release",
+      "currentSurface": "left-nav: Backlog › item detail › Owner · Delegate › Release",
       "configuration": [
         {
           "key": "dshfiles-backlog.leaseIdleMinutes",
@@ -3727,7 +3832,7 @@
       "surfaces": ["client"],
       "surface": "destinationSection",
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Items, Board and item detail \u203a agent chip",
+      "currentSurface": "left-nav: Backlog › Items, Board and item detail › agent chip",
       "configuration": [],
       "states": ["working", "awaiting-input", "error", "done", "stale"],
       "failureModes": [
@@ -3767,7 +3872,7 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail",
+      "currentSurface": "left-nav: Backlog › item detail",
       "summary": "Give an item a checklist, a plan the agent writes for your approval, and a final summary.",
       "details": "An item carries an acceptance checklist that rolls up as 3/5 on the item and its row, a plan an agent writes and may ask the user to approve (the item asks for input until approved; only the user approves), and a final summary written when it closes, which the Shipped view and its AI digest show. They are fields in the op log, revertible, edited in the item detail and through backlog_update (criteria, criteriaChecks, plan, planApproval, summary), and searchable with has:criteria, has:plan, has:summary and is:plan-pending.",
       "states": ["no-sections", "criteria-partial", "criteria-complete", "plan-pending", "plan-approved", "summary-written", "host-predates-sections"],
@@ -3847,7 +3952,7 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a capture box",
+      "currentSurface": "left-nav: Backlog › capture box",
       "summary": "Start a capture from a template such as Bug report, with its fields filled in.",
       "details": "Named templates in Backlog settings (Bug report, Feature spec and Research question ship by default) carry a title prefix, kind, priority, tags, a body to fill in and acceptance criteria. A capture picks one with the Template chip, by writing /template <name> in its text, or with backlog_capture template; the Host fills only what the capture left out. An unknown name is refused with the names that exist.",
       "states": ["no-template", "template-picked", "template-command", "unknown-template", "host-predates-templates"],
@@ -3916,7 +4021,7 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail, Items, Inbox",
+      "currentSurface": "left-nav: Backlog › item detail, Items, Inbox",
       "summary": "Give an item a due date, and overdue items turn red and show in the Inbox.",
       "details": "A date-only due date set from the item detail, the item menu, backlog_capture or backlog_update. Rows and cards show a chip that warns when it is close and turns red once an open item is past it; the list sorts by due date and groups into Overdue, Today, Next 7 days, Later and No due date. Overdue is derived on read from the Host calendar, never stored: an open overdue item lands in the Inbox with its own reason and Overdue tab. Search: has:due, is:overdue, due:<7d, due:>30d.",
       "states": ["no-due-date", "due-later", "due-soon", "overdue", "closed-after-due"],
@@ -3964,7 +4069,7 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail \u203a Repeat",
+      "currentSurface": "left-nav: Backlog › item detail › Repeat",
       "summary": "Make an item repeat daily, weekly or monthly, so a new copy appears when it is done.",
       "details": "An item with recurrence daily, weekly, monthly or cron:<expr> creates its next occurrence on the Host when it reaches done: same title, body, kind, priority, tags, project and parent, criteria unchecked, due one step after the previous due date and past today. The rule moves to the new item, so reopening and closing the old one never makes a second occurrence. Set from the Repeat picker, Make recurring on the item menu, backlog_capture or backlog_update.",
       "states": ["not-repeating", "repeating", "next-occurrence-created", "cron-never-matches"],
@@ -4028,9 +4133,9 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item menu \u203a Merge into\u2026, triage duplicate suggestion",
+      "currentSurface": "left-nav: Backlog › item menu › Merge into…, triage duplicate suggestion",
       "summary": "Merge duplicate items into one, keeping their comments, links and files.",
-      "details": "Merge into\u2026 on the item menu (for one item or a selection) and on a triage duplicate suggestion, and backlog_merge (an agent must pass confirm: true), move each duplicate's comments (quoted, keeping who wrote them), links, tags, files and sub-issues into the survivor, rewrite links other items held to it, move its remote links where the survivor has none on that binding, and drop it with a duplicates link. An alias redirect makes b:<duplicate> keep opening the survivor; its number still opens the duplicate. Every step is an event on the items it touched.",
+      "details": "Merge into… on the item menu (for one item or a selection) and on a triage duplicate suggestion, and backlog_merge (an agent must pass confirm: true), move each duplicate's comments (quoted, keeping who wrote them), links, tags, files and sub-issues into the survivor, rewrite links other items held to it, move its remote links where the survivor has none on that binding, and drop it with a duplicates link. An alias redirect makes b:<duplicate> keep opening the survivor; its number still opens the duplicate. Every step is an event on the items it touched.",
       "states": ["merged", "already-merged", "self-merge-refused", "agent-unconfirmed"],
       "failureModes": [
         "Merging an item into itself, or a duplicate merged before, is refused with what to do instead.",
@@ -4048,7 +4153,7 @@
         "press Enter",
         "click button \"Items\"",
         "rightclick text \"Chips vanish on paste\"",
-        "click menuitem \"Merge into\u2026\"",
+        "click menuitem \"Merge into…\"",
         "expect dialog \"Merge b:#2 into another item\""
       ],
       "telemetry": [
@@ -4081,7 +4186,7 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item detail \u203a Waits on, Pull requests",
+      "currentSurface": "left-nav: Backlog › item detail › Waits on, Pull requests",
       "summary": "Hold an item until a pull request merges, a revision lands, a check passes or a date arrives.",
       "details": "Gates hold an item out of the ready queue until a pull request merges, a jj revision lands on main, a project check passes in a thread linked to the item, or a date arrives (is:gated, has:gate, a chip on rows and cards). A Host gate watch resolves them on the revision poll cadence from the pull-requests contract, one jj read per repository and project-check receipts; a date gate follows the calendar. GitHub pull and GitLab merge-request URLs are PR links: Link PR in the detail or backlog_link_pr links one as fixes. Every open item watches each PR it links (any relation) and each PR gate through the pull-requests contract with no thread needed (backfilled on the first pass after a start, released when the item is done or dropped, at most 300), and its newest thread watches it too; GitHub issue URLs are read in batches through the same contract. The detail and backlog_pull_requests show open, merged or closed, checks, linked issues open or closed, and how long ago each state was read; a fixing PR that merges closes its item unless its status was set by hand; a merged PR's description also closes every item it names with Closes/Fixes/Resolves b:k3f9, read from its first 16,384 characters, and a fixes issue closed as completed closes its item the same way (not planned or duplicate leaves it open). Without the pull-requests plugin they stay plain URLs.",
       "states": [
@@ -4215,7 +4320,7 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a item menu \u203a Schedule nightly triage; Projects \u203a overview",
+      "currentSurface": "left-nav: Backlog › item menu › Schedule nightly triage; Projects › overview",
       "summary": "Schedule nightly triage or other backlog rules as project automations.",
       "details": "backlog_schedule_rule and Schedule nightly triage (item menu, project overview) create a project automation through the project-automations contract whose prompt calls backlog tools: triage runs backlog_triage_backfill and reports what still waits on the user; recreate captures a fresh copy of an item. No backlog scheduler: automations run them, and automation_list / automation_delete manage them.",
       "states": ["scheduled", "automations-absent", "project-unregistered"],
@@ -4282,7 +4387,7 @@
       "surface": "destinationSection",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a Projects \u203a project overview \u203a Agent guidance",
+      "currentSurface": "left-nav: Backlog › Projects › project overview › Agent guidance",
       "summary": "Write guidance for agents per project, and threads started from its items begin with it.",
       "details": "Each project can hold markdown guidance for agents, edited in the project overview or with backlog_set_project_guidance. A thread started from items opens its first message with their projects' guidance; backlog_get returns it with the item and backlog_ready with the queue. A thread workspace folds to its project, so guidance for the checkout applies there.",
       "states": ["no-guidance", "guidance-set", "guidance-cleared"],
@@ -4331,11 +4436,11 @@
     },
     {
       "id": "tag-colors",
-      "title": "Choose a tag\u2019s colour",
+      "title": "Choose a tag’s colour",
       "surface": "rowAction",
       "surfaces": ["client", "host", "tool"],
       "destination": "work",
-      "currentSurface": "left-nav: Backlog \u203a a tag chip on a feed row or in the item panel \u203a Colour of #tag",
+      "currentSurface": "left-nav: Backlog › a tag chip on a feed row or in the item panel › Colour of #tag",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -4345,8 +4450,8 @@
         "click button \"#billing colour\"",
         "expect radiogroup \"Colour of #billing\""
       ],
-      "summary": "Give a backlog tag one of the theme\u2019s six identity colours, or return it to its default.",
-      "details": "Press a tag chip (on a feed row, or in the item panel where tags are added and removed) to open its colour menu: the theme\u2019s six identity colours with the tag\u2019s default marked, and Use default colour to undo a pick. A tag\u2019s chips take a colour slot 0\u20135 of the active theme\u2019s identity palette, so switching theme recolours them. A tag without a chosen slot keeps the colour hashed from its name. The choice is stored per tag, as items store it, in Backlog settings (dshfiles-backlog.tagColors) and shared by every browser. Agents choose or clear it with backlog_set_tag_color (slot null returns the default) and read it in backlog_list `tagColors`.",
+      "summary": "Give a backlog tag one of the theme’s six identity colours, or return it to its default.",
+      "details": "Press a tag chip (on a feed row, or in the item panel where tags are added and removed) to open its colour menu: the theme’s six identity colours with the tag’s default marked, and Use default colour to undo a pick. A tag’s chips take a colour slot 0–5 of the active theme’s identity palette, so switching theme recolours them. A tag without a chosen slot keeps the colour hashed from its name. The choice is stored per tag, as items store it, in Backlog settings (dshfiles-backlog.tagColors) and shared by every browser. Agents choose or clear it with backlog_set_tag_color (slot null returns the default) and read it in backlog_list `tagColors`.",
       "states": ["default-colour", "menu-open", "chosen-colour", "cleared"],
       "failureModes": [
         "A Host older than tag colours refuses backlog_set_tag_color and lists no tagColors: tags keep their default colours until the DSH Host process restarts.",
@@ -4356,7 +4461,7 @@
         {
           "key": "dshfiles-backlog.tagColors",
           "defaultValue": "[]",
-          "constraints": "One slot 0\u20135 per tag as items store it; a slot out of range is ignored and the tag keeps its default.",
+          "constraints": "One slot 0–5 per tag as items store it; a slot out of range is ignored and the tag keeps its default.",
           "coveredBy": ["backlog.tag-colors-tool"]
         }
       ],
@@ -4372,7 +4477,7 @@
           "kind": "unit-test",
           "id": "backlog.tag-colors-schema",
           "file": "plugins/@dshfiles/backlog/src/tag-colors.test.ts",
-          "testName": "the tool takes a slot 0\u20135 or null, a non-empty tag, and says the user must have asked"
+          "testName": "the tool takes a slot 0–5 or null, a non-empty tag, and says the user must have asked"
         },
         {
           "kind": "unit-test",
@@ -4407,17 +4512,24 @@
       "id": "peer-hosts",
       "title": "Share one backlog across hosts",
       "summary": "Turn on other hosts in Backlog settings to share and merge one backlog across them.",
-      "details": "Every Host serves its op log read-only to peers (peerInfo, peerOpsSince after a cursor, peerFiles) and pulls each multi-host runtime turned on in Backlog settings \u203a Hosts every peerPullSeconds, or now with Sync now or backlog_peer_sync. A Host serves every op it holds, so A \u2194 B \u2194 C converges; ingest skips ops it has and folds only the touched items in one total order; an offline Host is skipped and caught up from its cursor. Another Host's item gets a private local number; a ref two Hosts minted stays on the older item and the newer gets a derived ref with a note; another Host's legacy item shows under a derived ref that resolves on both; merge redirects travel as ops; a recurring item finished on two Hosts spawns one next occurrence. Attachment bytes come from a peer when an item is opened, or ahead after each pass, kept only when they match their SHA-256. Gate checks and main polling run only on the chosen automation Host. The section lists each runtime with a switch, last pull, ops to pull, its error, Sync now and where that Host runs automation, names each Host that picked a different automation Host, and shows the automation Host picker; the work log names the Host that wrote an event. Agents read backlog_peer_status and, when the user asked, call backlog_peer_sync and backlog_peers_configure.",
-      "reach": ["seed multi-host-hosts", "click tab \"Work\"", "click button \"Backlog\"", "click button \"More backlog actions\"", "click menuitem \"Settings\"", "expect region \"Hosts\""],
+      "details": "Every Host serves its op log read-only to peers (peerInfo, peerOpsSince after a cursor, peerFiles) and pulls each multi-host runtime turned on in Backlog settings › Hosts every peerPullSeconds, or now with Sync now or backlog_peer_sync. A Host serves every op it holds, so A ↔ B ↔ C converges; ingest skips ops it has and folds only the touched items in one total order; an offline Host is skipped and caught up from its cursor. Another Host's item gets a private local number; a ref two Hosts minted stays on the older item and the newer gets a derived ref with a note; another Host's legacy item shows under a derived ref that resolves on both; merge redirects travel as ops; a recurring item finished on two Hosts spawns one next occurrence. Attachment bytes come from a peer when an item is opened, or ahead after each pass, kept only when they match their SHA-256. Gate checks and main polling run only on the chosen automation Host. The section lists each runtime with a switch, last pull, ops to pull, its error, Sync now and where that Host runs automation, names each Host that picked a different automation Host, and shows the automation Host picker; the work log names the Host that wrote an event. Agents read backlog_peer_status and, when the user asked, call backlog_peer_sync and backlog_peers_configure.",
+      "reach": [
+        "seed multi-host-hosts",
+        "click tab \"Work\"",
+        "click button \"Backlog\"",
+        "click button \"More backlog actions\"",
+        "click menuitem \"Settings\"",
+        "expect region \"Hosts\""
+      ],
       "surfaces": ["client", "host", "settings", "storage", "tool", "integration"],
       "surface": "settingsSection",
       "destination": "settings",
-      "currentSurface": "left-nav: Backlog \u203a Backlog settings \u203a Hosts",
+      "currentSurface": "left-nav: Backlog › Backlog settings › Hosts",
       "configuration": [
         {
           "key": "dshfiles-backlog.peers",
           "defaultValue": "[]",
-          "constraints": "Hidden; { runtimeId, enabled } per multi-host runtime, edited in Backlog settings \u203a Hosts or with backlog_peers_configure. Off by default: nothing is pulled until a runtime is turned on.",
+          "constraints": "Hidden; { runtimeId, enabled } per multi-host runtime, edited in Backlog settings › Hosts or with backlog_peers_configure. Off by default: nothing is pulled until a runtime is turned on.",
           "coveredBy": ["backlog.peer-replication-toggle"]
         },
         {
@@ -4449,7 +4561,7 @@
       "failureModes": [
         "Without @dshfiles/multi-host the section says the backlog stays on this Host and nothing pulls.",
         "An offline or unreachable Host is skipped with its error and caught up from its saved cursor on a later pull.",
-        "A Host on another peer protocol or a newer op schema is refused before anything is stored, with what to update (Hosts panel \u203a Update hosts, or multi_host_update) and a restart.",
+        "A Host on another peer protocol or a newer op schema is refused before anything is stored, with what to update (Hosts panel › Update hosts, or multi_host_update) and a restart.",
         "A Host without the backlog plugin answers api-not-served; the row asks to enable it there or turn the peer off.",
         "An op that does not decode with this Host's op schema stops the pull and stores nothing of that page.",
         "Attachment bytes that do not hash to their SHA-256 are refused and asked from the next peer.",
@@ -4473,7 +4585,7 @@
           "kind": "host-test",
           "id": "backlog.peer-replication-pull",
           "file": "plugins/@dshfiles/backlog/src/peer-replication.test.ts",
-          "testName": "pulls the other Host\u2019s items with their files, resumes where it stopped, and records one bounded span per pull"
+          "testName": "pulls the other Host’s items with their files, resumes where it stopped, and records one bounded span per pull"
         },
         {
           "kind": "host-test",
@@ -4527,7 +4639,7 @@
           "kind": "host-test",
           "id": "backlog.peer-ingest-legacy",
           "file": "plugins/@dshfiles/backlog/src/peer-ingest.test.ts",
-          "testName": "shows another host\u2019s legacy item under a derived ref that resolves on both hosts, never as a local b:<n>"
+          "testName": "shows another host’s legacy item under a derived ref that resolves on both hosts, never as a local b:<n>"
         },
         {
           "kind": "host-test",
@@ -4553,7 +4665,7 @@
           "kind": "custom",
           "span": "backlog peer pull",
           "file": "plugins/@dshfiles/backlog/src/peer-replication.test.ts",
-          "testName": "pulls the other Host\u2019s items with their files, resumes where it stopped, and records one bounded span per pull"
+          "testName": "pulls the other Host’s items with their files, resumes where it stopped, and records one bounded span per pull"
         }
       ]
     }

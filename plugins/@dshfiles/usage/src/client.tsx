@@ -29,7 +29,6 @@ const PANEL_ID = 'dshfiles-usage'
 const COST_FACET_ID = 'dshfiles-usage-cost'
 const TRACES_PANEL_ID = 'traces'
 
-
 export default defineClient({
   name: '@dshfiles/usage',
   inject: ['slots', 'sessions', 'uiWorkspace', 'layout', 'sidebarRightTabs'],

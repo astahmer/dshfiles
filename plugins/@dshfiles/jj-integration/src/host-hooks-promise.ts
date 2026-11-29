@@ -62,10 +62,15 @@ export const rebaseCommand = defineCommand({
     if (controller === undefined) return { kind: 'error', text: 'The Session controller is unavailable.' }
     const sessions = await controller.list({ projections: [] }, invocation.signal)
     const path = sessions.items.find(session => session.sessionId === invocation.agent.id)?.cwd
-    if (path === undefined || path.length === 0) return { kind: 'error', text: 'This thread has no folder, so there is nothing to land. Start a thread in a project to use /rebase.' }
+    if (path === undefined || path.length === 0)
+      return { kind: 'error', text: 'This thread has no folder, so there is nothing to land. Start a thread in a project to use /rebase.' }
     const api = createHostApiClient(invocation.agent.ctx, jjIntegrationApi, '@dshfiles/jj-integration')
     const { thread } = await api.threadAt({ path }, { signal: invocation.signal })
-    if (thread === null) return { kind: 'error', text: 'This thread works in the project checkout, so there is nothing to land. Start a thread in its own workspace to use /rebase.' }
+    if (thread === null)
+      return {
+        kind: 'error',
+        text: 'This thread works in the project checkout, so there is nothing to land. Start a thread in its own workspace to use /rebase.',
+      }
     const result = await api.land({ path: thread.path, sessionId: String(invocation.agent.id) }, { signal: invocation.signal })
     if (result.status === 'landed') return { kind: 'success', text: `Landed ${counted(result.revisions.length, 'revision')} on ${result.bookmark}.` }
     if (result.status === 'nothing-to-land') return { kind: 'success', text: `Nothing to land; the workspace now sits on ${result.bookmark}.` }

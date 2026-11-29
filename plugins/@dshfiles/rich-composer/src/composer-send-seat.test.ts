@@ -23,11 +23,13 @@ const rules = (media: string, selector: string): string => {
       }
     }
   }
-  return scopes.flatMap(scope => [...scope.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => (match[1] ?? '').trim() === selector).map(match => match[2] ?? '')).join('\n')
+  return scopes
+    .flatMap(scope => [...scope.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => (match[1] ?? '').trim() === selector).map(match => match[2] ?? ''))
+    .join('\n')
 }
 
 describe('the composer send seat (council round 13 C3)', () => {
-  it('is a 28px circle on a fine pointer and 32px on touch (the bar\'s 44pt hit area stays)', () => {
+  it("is a 28px circle on a fine pointer and 32px on touch (the bar's 44pt hit area stays)", () => {
     const base = rules('', '.primary')
     expect(base).toMatch(/width: 28px;/)
     expect(base).toMatch(/height: 28px;/)
@@ -44,7 +46,7 @@ describe('the composer send seat (council round 13 C3)', () => {
     expect(base).toMatch(/color: var\(--dshx-tone-bg, var\(--dsw-alias-bg-base\)\);/)
   })
 
-  it('keeps its disc when disabled: the + control\'s raised fill with a faint glyph', () => {
+  it("keeps its disc when disabled: the + control's raised fill with a faint glyph", () => {
     const disabled = rules('', '.primary:disabled')
     expect(disabled).toMatch(/background: var\(--dsw-specific-selector, var\(--dshx-tone-raised\)\);/)
     expect(disabled).toMatch(/color: var\(--dsw-alias-label-tertiary\);/)
@@ -105,7 +107,11 @@ const lengthOf = (expression: string, properties: ReadonlyMap<string, string>): 
       return `(${value})`
     })
   }
-  const tokens = source.replace(/calc\(/g, '(').replace(/(\d)px/g, '$1').match(/\d+(?:\.\d+)?|[-+*/()]/g) ?? []
+  const tokens =
+    source
+      .replace(/calc\(/g, '(')
+      .replace(/(\d)px/g, '$1')
+      .match(/\d+(?:\.\d+)?|[-+*/()]/g) ?? []
   let at = 0
   const primary = (): number => {
     const token = tokens[at++]
@@ -136,7 +142,7 @@ const declaration = (body: string, property: string): string | undefined =>
 // Council round 34 A2: on a phone Send sat 2px under the + control's line (7.8px once a 44px chip grew the row).
 // Council round 35 P1 (Fable): a subagent's composer has no model chip, so its row's line was the 28px + control and Stop
 // sat 2px above it; the offset is now derived from the row's own line, which the row holds at the model chip's 32px.
-describe('Send on the bar\'s line (council round 34 A2, round 35 P1)', () => {
+describe("Send on the bar's line (council round 34 A2, round 35 P1)", () => {
   const NARROW = '@container (max-width: 560px)'
 
   /** Send's and the row's centres, measured up from the card's bottom edge, for a row whose tallest chip is `chip`. */
@@ -163,14 +169,14 @@ describe('Send on the bar\'s line (council round 34 A2, round 35 P1)', () => {
   it.each([
     ['a parent thread (11)', 32],
     ['a subagent thread (18)', 28],
-  ] as const)('puts Send\'s centre on the row\'s centre within 0.5px in %s, on a fine pointer and on touch', (_, chip) => {
+  ] as const)("puts Send's centre on the row's centre within 0.5px in %s, on a fine pointer and on touch", (_, chip) => {
     for (const pointer of ['fine', 'coarse'] as const) {
       const { send, row } = centres(pointer, chip)
       expect(Math.abs(send - row), `${pointer}: Send ${String(send)} vs row ${String(row)}`).toBeLessThanOrEqual(0.5)
     }
   })
 
-  it('derives the offset from the row\'s line and pad, never a bare constant', () => {
+  it("derives the offset from the row's line and pad, never a bare constant", () => {
     for (const body of [rules(NARROW, '.send'), rules('@media (pointer: coarse)', '.send')]) {
       const bottom = declaration(body, 'bottom')
       if (bottom === undefined) continue
@@ -181,7 +187,7 @@ describe('Send on the bar\'s line (council round 34 A2, round 35 P1)', () => {
 })
 
 describe('Stop is quiet (council round 25, item 6)', () => {
-  const STOP = '.primary:is([data-send-mode=\'stop\'], [data-stop]):not(:disabled)'
+  const STOP = ".primary:is([data-send-mode='stop'], [data-stop]):not(:disabled)"
 
   it('is a ghost circle on the card fill with the 3:1 field edge drawn inside, and an ink glyph', () => {
     const stop = rules('', STOP)
@@ -202,7 +208,7 @@ describe('Stop is quiet (council round 25, item 6)', () => {
 
   // A continuable child with a typed draft shows Stop beside Send: 32px circles 8px apart left a 40px pitch, so the two
   // 44pt touch areas overlapped and a tap 20px right of Stop's centre landed on Send (measured at 390px in WebKit).
-  it('keeps Stop\'s and Send\'s 44pt touch areas apart on a coarse pointer, inside the phone\'s two-button seat', () => {
+  it("keeps Stop's and Send's 44pt touch areas apart on a coarse pointer, inside the phone's two-button seat", () => {
     const gap = Number(/gap: (\d+)px;/.exec(rules('@media (pointer: coarse)', '.send'))?.[1])
     const size = Number(/width: (\d+)px;/.exec(rules('@media (pointer: coarse)', '.primary'))?.[1])
     expect(size + gap).toBeGreaterThanOrEqual(44)

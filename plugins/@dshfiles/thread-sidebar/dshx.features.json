@@ -586,12 +586,12 @@
       "id": "live-working-activity",
       "title": "See what a working thread is doing right now",
       "summary": "A working thread's row shows its current step and how long the turn has run.",
-      "details": "A working thread's row trades its static meta line for a live one: its current step (\"Running pnpm test\", \"Editing 3 files\", \"Thinking\", or the subagent rollup) in the working shimmer, and the turn's elapsed time (\"1m 12s\") ticks in the row's time slot instead of the age. Without a known step the row keeps its project line: the spinner and the group already say Working. The thread header shows the step and the time beside the synced spinner, and the browser tab title gains a \"⟳ N ·\" prefix while N top-level threads work. The Host folds turn starts and tool calls it already observes into an in-memory map (thread-sidebar-live-turns list), read once every 3 s for every working row and only while one runs; one page-wide 1 s ticker writes each visible clock's text, and the shimmer is one CSS animation phase-locked across rows that pauses off screen and under reduced motion.",
+      "details": "A working thread's row trades its static meta line for a live one: its current step (\"Running pnpm test\", \"Editing 3 files\", \"Thinking\", or the subagent rollup) in the working shimmer, then the elapsed time (\"· 1m 12s\"); without a known step it reads \"Working · 1m 12s\". The conversation header omits the duplicate activity line; the browser tab title gains a \"⟳ N ·\" prefix while N top-level threads work. The Host folds turn starts and tool calls it already observes into an in-memory map (thread-sidebar-live-turns list), read once every 3 s for every working row and only while one runs; one page-wide 1 s ticker writes each visible clock's text, and the shimmer is one CSS animation phase-locked across rows that pauses off screen and under reduced motion.",
       "reach": ["expect region \"Threads\""],
       "surfaces": ["client", "host"],
       "surface": "destinationSection",
       "destination": "threads",
-      "currentSurface": "thread-list: working row second line; session header utilities; document title",
+      "currentSurface": "thread-list: working row second line; document title",
       "configuration": [],
       "states": ["working-with-step", "working-without-step", "idle-hidden"],
       "failureModes": [
@@ -2605,13 +2605,7 @@
       "summary": "The thread header's More menu holds find, pin, done, mute, archive, copy and export actions.",
       "details": "The conversation header draws one control, a More menu: find and turns, pin, park, settle or unsettle, mute or snooze, continue in a project, archive or restore, copy the thread ID or link, the header's own exports (copy as Markdown, download the log, open in an application, feedback) and referencing threads, each row led by an icon. Child-thread action preferences apply.",
       "reach": [
-        "click button \"New thread\"",
-        "click button \"Choose project\"",
-        "fill textbox \"Search projects or enter a folder path\" \"sample\"",
-        "expect option \"sample*\"",
-        "press Enter",
-        "fill textbox \"Describe what you want to build, / commands, @ files or threads\" \"Header actions target\"",
-        "press Enter",
+        "seed tool-call-thread",
         "expect group \"Thread actions\"",
         "click button \"More thread actions\"",
         "expect menuitem \"Done\"",
@@ -2642,6 +2636,12 @@
           "id": "thread-sidebar.session-header-actions-unit-pin-and-park",
           "file": "plugins/@dshfiles/thread-sidebar/src/header-actions.client.test.tsx",
           "testName": "draws one control in the header, the thread menu, which holds Pin, Snooze and Copy thread link"
+        },
+        {
+          "kind": "unit-test",
+          "id": "thread-sidebar.unified-header-menu",
+          "file": "plugins/@dshfiles/thread-sidebar/src/header-actions.client.test.tsx",
+          "testName": "lists the header's own More actions in the same menu, and takes the second ⋯ off the header while it does"
         },
         {
           "kind": "unit-test",

@@ -31,7 +31,7 @@ describe('the phone transcript gutter (council round 9, lane B B4)', () => {
     expect(rulesIn(read('ChatView.module.css'), PHONE, `${phone} .scroll`)).toMatch(/padding-inline: calc\(var\(--dsh-composer-side-clearance\) \+ 12px\);/)
   })
 
-  it('ends the transcript 32px above the dock\'s 8px fade, so the last line still sits 40px above Live work (council round 17 C4)', () => {
+  it("ends the transcript 32px above the dock's 8px fade, so the last line still sits 40px above Live work (council round 17 C4)", () => {
     expect(rulesIn(read('ChatView.module.css'), PHONE, `${phone} .scroll`)).toMatch(/padding-bottom: 32px;/)
   })
 

@@ -107,7 +107,9 @@ describe('memory notes with nothing saved', () => {
         </PluginQueryProvider>,
       ),
     )
-    await vi.waitFor(() => expect(container.textContent).toContain('No notes yet. Agents save one when you correct them, or use Add memory to save one yourself.'))
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain('No notes yet. Agents save one when you correct them, or use Add memory to save one yourself.'),
+    )
     expect(container.textContent).not.toContain('memory_note')
     expect(container.textContent).not.toMatch(/Active 0|Forgotten 0|0 memories/u)
     for (const control of ['Filter by type', 'Filter by status', 'Filter by source', 'Sort notes', 'Select notes'])

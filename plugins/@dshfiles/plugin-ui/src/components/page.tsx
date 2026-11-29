@@ -459,7 +459,10 @@ const TabCount = ({ count, statusCounts }: { readonly count: number | undefined;
           {count}
         </span>
       )}
-      <span data-slot="page-tab-status-counts" className="dshx:hidden dshx:items-center dshx:gap-1 dshx:text-xs dshx:tabular-nums dshx:in-data-shell-phone-nav:inline-flex">
+      <span
+        data-slot="page-tab-status-counts"
+        className="dshx:hidden dshx:items-center dshx:gap-1 dshx:text-xs dshx:tabular-nums dshx:in-data-shell-phone-nav:inline-flex"
+      >
         {tally.map(([status, value], index) => (
           <React.Fragment key={status}>
             {index === 0 ? null : (
@@ -485,7 +488,11 @@ const TabCount = ({ count, statusCounts }: { readonly count: number | undefined;
  */
 function UnderlineTabList({ tabs }: { readonly tabs: PageTabs }) {
   return (
-    <TabsList variant="line" aria-label={tabs.label} className="dshx:h-9 dshx:w-full dshx:min-w-max dshx:justify-start dshx:gap-5 dshx:border-b dshx:border-border dshx:p-0">
+    <TabsList
+      variant="line"
+      aria-label={tabs.label}
+      className="dshx:h-9 dshx:w-full dshx:min-w-max dshx:justify-start dshx:gap-5 dshx:border-b dshx:border-border dshx:p-0"
+    >
       {tabs.items.map(tab => (
         <TabsTrigger
           key={tab.value}
@@ -505,11 +512,7 @@ function SegmentedTabList({ tabs }: { readonly tabs: PageTabs }) {
   const { ref, indicatorRef } = useSlidingIndicator<HTMLDivElement, HTMLSpanElement>(tabs.value)
   return (
     <div ref={ref} className="dshx:relative dshx:w-fit">
-      <span
-        aria-hidden
-        ref={indicatorRef}
-        className="dshx:pointer-events-none dshx:absolute dshx:border dshx:segment-thumb dshx:opacity-0"
-      />
+      <span aria-hidden ref={indicatorRef} className="dshx:pointer-events-none dshx:absolute dshx:border dshx:segment-thumb dshx:opacity-0" />
       <TabsList aria-label={tabs.label}>
         {tabs.items.map(tab => (
           <TabsTrigger

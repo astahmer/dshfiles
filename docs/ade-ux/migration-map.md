@@ -6,24 +6,24 @@ Where every catalog feature lands in the unified shell of [the ADE plan](README.
 classification is the `surface`, `destination` and `currentSurface` fields of each feature in
 `plugins/@dshfiles/*/dshx.features.json`; `features:check` validates them. Fix a row there, then regenerate.
 
-594 features from 122 plugins.
+602 features from 126 plugins.
 
 ## Counts
 
 | Destination | agentToolOnly | attentionProvider | command | composerContribution | destinationSection | detail | entityProvider | infrastructure | rowAction | rowDecorator | settingsSection | statusItem | threadFacet | transcriptCard | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Threads |  |  |  |  | 13 | 1 | 1 |  | 17 | 2 |  | 1 |  |  | 35 |
+| Threads |  |  |  |  | 13 | 1 | 1 |  | 16 | 2 |  | 1 |  |  | 34 |
 | Inbox |  | 20 |  |  | 3 |  |  |  | 1 |  |  |  |  |  | 24 |
 | Land |  |  | 2 |  | 7 | 2 | 1 |  | 4 |  |  |  |  |  | 16 |
-| Work |  |  | 1 |  | 24 | 8 | 1 |  | 8 |  |  |  |  |  | 42 |
+| Work |  |  | 1 |  | 24 | 8 | 1 |  | 9 |  |  |  |  |  | 43 |
 | Agents |  |  |  |  | 8 |  | 1 |  |  |  |  |  |  |  | 9 |
 | Observe |  |  |  |  | 23 | 2 |  |  | 3 |  |  | 1 |  |  | 29 |
 | Knowledge |  |  |  |  | 7 | 4 | 1 |  | 2 |  |  |  |  |  | 14 |
-| Settings |  |  |  |  | 3 |  |  |  | 1 |  | 69 |  |  |  | 73 |
+| Settings |  |  |  |  | 3 |  |  |  | 1 |  | 71 |  |  |  | 75 |
 | Thread panel |  |  |  |  |  |  |  |  |  |  |  |  | 32 |  | 32 |
 | Composer |  |  |  | 72 |  |  |  |  |  |  |  |  |  |  | 72 |
 | Transcript |  |  |  |  |  |  |  |  |  |  |  |  |  | 44 | 44 |
-| No place of its own | 30 |  | 22 |  |  |  | 1 | 141 |  |  |  | 10 |  |  | 204 |
+| No place of its own | 31 |  | 22 |  |  |  | 1 | 146 |  |  |  | 10 |  |  | 210 |
 
 ## By current left-nav entry
 
@@ -38,7 +38,7 @@ Every entry of today's Navigation list and where its features go. No entry survi
 | AI Accounts: Quota forecast | Observe | ai-accounts/quota-forecast → Observe (destinationSection) |
 | AI Accounts: Usage history | Observe | ai-accounts/usage-history-and-pricing → Observe (destinationSection) |
 | Background Jobs: Jobs | Observe | background-jobs/batch-stop-jobs → Observe (rowAction)<br>background-jobs/jobs-board → Observe (destinationSection)<br>background-jobs/outlived-jobs → Observe (rowAction) |
-| Backlog | Work, Inbox, Settings | backlog/acceptance-criteria → Work (destinationSection)<br>backlog/activity-feed-and-freshness → Work (destinationSection)<br>backlog/agent-claims → Work (detail)<br>backlog/agent-run-state → Work (destinationSection)<br>backlog/attention-inbox → Inbox (attentionProvider)<br>backlog/auto-triage → Work (destinationSection)<br>backlog/backfill-triage → Work (command)<br>backlog/board-column-preferences → Work (destinationSection)<br>backlog/board-links-and-history → Work (detail)<br>backlog/capture-and-triage → Work (destinationSection)<br>backlog/capture-templates → Work (destinationSection)<br>backlog/due-dates → Work (destinationSection)<br>backlog/duplicate-merge → Work (destinationSection)<br>backlog/export-backlog → Settings (settingsSection)<br>backlog/gates-and-pull-requests → Work (destinationSection)<br>backlog/hide-agent-items → Work (destinationSection)<br>backlog/inline-title-edit → Work (rowAction)<br>backlog/item-priority → Work (destinationSection)<br>backlog/item-timeline-lanes → Work (detail)<br>backlog/jev-settings → Settings (settingsSection)<br>backlog/multi-select-items → Work (rowAction)<br>backlog/peer-hosts → Settings (settingsSection)<br>backlog/project-agent-guidance → Work (destinationSection)<br>backlog/project-scope → Work (destinationSection)<br>backlog/ready-queue → Work (destinationSection)<br>backlog/recurring-items → Work (destinationSection)<br>backlog/revert-field-change → Work (detail)<br>backlog/rich-capture → Work (destinationSection)<br>backlog/rich-item-text → Work (detail)<br>backlog/scheduled-rules → Work (destinationSection)<br>backlog/search-and-views → Work (destinationSection)<br>backlog/secret-link-reveal → Work (detail)<br>backlog/selection-context-menu → Work (rowAction)<br>backlog/shipped-digest → Work (destinationSection)<br>backlog/shipped-summary → Work (destinationSection)<br>backlog/short-item-references → Work (destinationSection)<br>backlog/start-thread-from-item → Work (rowAction)<br>backlog/sub-issues → Work (detail)<br>backlog/tag-colors → Work (rowAction)<br>backlog/tweet-context-enrichment → Work (rowAction) |
+| Backlog | Work, Inbox, Settings | backlog/acceptance-criteria → Work (destinationSection)<br>backlog/activity-feed-and-freshness → Work (destinationSection)<br>backlog/agent-claims → Work (detail)<br>backlog/agent-run-state → Work (destinationSection)<br>backlog/attention-inbox → Inbox (attentionProvider)<br>backlog/auto-triage → Work (destinationSection)<br>backlog/backfill-triage → Work (command)<br>backlog/board-column-preferences → Work (destinationSection)<br>backlog/board-links-and-history → Work (detail)<br>backlog/capture-and-triage → Work (destinationSection)<br>backlog/capture-templates → Work (destinationSection)<br>backlog/due-dates → Work (destinationSection)<br>backlog/duplicate-merge → Work (destinationSection)<br>backlog/export-backlog → Settings (settingsSection)<br>backlog/gates-and-pull-requests → Work (destinationSection)<br>backlog/hide-agent-items → Work (destinationSection)<br>backlog/inline-title-edit → Work (rowAction)<br>backlog/item-priority → Work (destinationSection)<br>backlog/item-timeline-lanes → Work (detail)<br>backlog/jev-settings → Settings (settingsSection)<br>backlog/multi-select-items → Work (rowAction)<br>backlog/peer-hosts → Settings (settingsSection)<br>backlog/project-agent-guidance → Work (destinationSection)<br>backlog/project-scope → Work (destinationSection)<br>backlog/ready-queue → Work (destinationSection)<br>backlog/recurring-items → Work (destinationSection)<br>backlog/revert-field-change → Work (detail)<br>backlog/rich-capture → Work (destinationSection)<br>backlog/rich-item-text → Work (detail)<br>backlog/scheduled-rules → Work (destinationSection)<br>backlog/search-and-views → Work (destinationSection)<br>backlog/secret-link-reveal → Work (detail)<br>backlog/selection-context-menu → Work (rowAction)<br>backlog/shipped-digest → Work (destinationSection)<br>backlog/shipped-summary → Work (destinationSection)<br>backlog/short-item-references → Work (destinationSection)<br>backlog/start-thread-from-item → Work (rowAction)<br>backlog/start-thread-workspace-choice → Work (rowAction)<br>backlog/sub-issues → Work (detail)<br>backlog/tag-colors → Work (rowAction)<br>backlog/tweet-context-enrichment → Work (rowAction) |
 | Backlog: Items | Work, Settings | backlog/remote-sync → Work (rowAction)<br>backlog/remote-sync-settings → Settings (settingsSection) |
 | Hosts | Observe | multi-host/checkout-sync → Observe (destinationSection)<br>multi-host/fleet-update → Observe (destinationSection)<br>multi-host/host-management → Observe (destinationSection)<br>multi-host/host-settings → Observe (detail)<br>multi-host/isolated-runtime-views → Observe (rowAction)<br>multi-host/linked-machines → Observe (detail) |
 | Inbox | Inbox | activity-timeline/inbox-panel → Inbox (destinationSection)<br>activity-timeline/inbox-push → Inbox (destinationSection)<br>agent-questions/child-questions-inbox → Inbox (attentionProvider)<br>agent-questions/native-questions-inbox → Inbox (attentionProvider)<br>ai-accounts/quota-inbox-items → Inbox (attentionProvider)<br>backlog/backlog-inbox-items → Inbox (attentionProvider)<br>hmr-gate/deferred-update-inbox-item → Inbox (attentionProvider)<br>jj-integration/land-inbox-items → Inbox (attentionProvider)<br>thread-sidebar/finished-turn-inbox → Inbox (attentionProvider)<br>traces/alert-inbox-items → Inbox (attentionProvider) |
@@ -67,7 +67,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | --- | ---: | --- |
 | activity | 1 | Inbox 1 |
 | Add workspace › setup step | 1 | Composer 1 |
-| agent tool | 27 | No place of its own 22, Inbox 2, Knowledge 1, Settings 1, Thread panel 1 |
+| agent tool | 28 | No place of its own 23, Inbox 2, Knowledge 1, Settings 1, Thread panel 1 |
 | agent tool notify_user; in-app toast and system notification | 1 | No place of its own 1 |
 | agent tools | 7 | No place of its own 7 |
 | agent tools contributed by configured plugins | 1 | No place of its own 1 |
@@ -76,6 +76,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | Agents › Browser › Pair a browser and Paired browsers | 1 | Agents 1 |
 | Agents › Browser; command palette and New tab › Browser | 1 | Agents 1 |
 | Backlog composer | 1 | Composer 1 |
+| Backlog settings › Remote sync › Add Gitea connection (rendered by @dshfiles/backlog) | 1 | No place of its own 1 |
 | Backlog settings › Remote sync › Add Jira connection (rendered by @dshfiles/backlog) | 1 | No place of its own 1 |
 | Backlog settings › Remote sync › Add Notion connection (rendered by @dshfiles/backlog) | 1 | No place of its own 1 |
 | chat transcript | 2 | Transcript 2 |
@@ -88,18 +89,19 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | composer dock | 1 | Composer 1 |
 | composer dock while it runs; transcript | 1 | Transcript 1 |
 | conversation composer seat of a mirrored thread | 1 | Composer 1 |
+| conversation header | 1 | No place of its own 1 |
 | conversation-view | 1 | Thread panel 1 |
 | conversation.chat.assistant-actions | 1 | Work 1 |
 | dialog | 5 | Settings 3, No place of its own 1, Thread panel 1 |
 | empty thread view (first run); palette | 1 | Threads 1 |
-| host | 79 | No place of its own 79 |
+| host | 82 | No place of its own 82 |
 | host and client | 1 | No place of its own 1 |
 | Host contract | 1 | Inbox 1 |
 | Hosts › Add folder (directory-only picker) | 1 | Composer 1 |
 | Inbox | 1 | Inbox 1 |
 | Inbox › Needs you (source browse.handoff); Browser header badge | 1 | Inbox 1 |
 | keyboard | 5 | No place of its own 5 |
-| left-nav | 123 | Work 37, Observe 24, Settings 16, Land 15, Inbox 13, Agents 6, Knowledge 6, Thread panel 4, No place of its own 1, Threads 1 |
+| left-nav | 124 | Work 38, Observe 24, Settings 16, Land 15, Inbox 13, Agents 6, Knowledge 6, Thread panel 4, No place of its own 1, Threads 1 |
 | main-tabs | 12 | No place of its own 7, Thread panel 4, Settings 1 |
 | module | 1 | No place of its own 1 |
 | new-thread screen | 2 | Composer 2 |
@@ -112,7 +114,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | rail | 13 | Knowledge 6, Settings 4, No place of its own 1, Threads 1, Work 1 |
 | right sidebar | 1 | Threads 1 |
 | right-pane | 10 | Thread panel 8, No place of its own 2 |
-| settings | 41 | Settings 38, No place of its own 3 |
+| settings | 43 | Settings 40, No place of its own 3 |
 | Settings | 1 | Settings 1 |
 | Settings › General › Appearance; agent tools theme_get / theme_set | 1 | Settings 1 |
 | Settings › General › Status bar | 1 | Settings 1 |
@@ -126,7 +128,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | thread header ⋯ submenu (thread-sidebar ThreadMenuSections); jj panel revision details (jj-integration RevisionSections) | 1 | Work 1 |
 | thread panel | 2 | Thread panel 2 |
 | thread row menu | 1 | Threads 1 |
-| thread-header | 8 | Threads 4, Thread panel 3, No place of its own 1 |
+| thread-header | 7 | Thread panel 3, Threads 3, No place of its own 1 |
 | thread-list | 26 | Threads 20, Inbox 3, No place of its own 2, Settings 1 |
 | thread-panel | 1 | Thread panel 1 |
 | threads | 1 | Threads 1 |
@@ -139,14 +141,14 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 
 ### Threads
 
-rail destination (default); 35 features.
+rail destination (default); 34 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
 | multi-host/remote-inventory: Every thread on every host | destinationSection | thread-list: All remote threads |
 | thread-sidebar/destination-rail: Switch destinations from the rail | destinationSection | rail: the Destinations tabs and the selected destination's list; collapsed, a folder's flyout |
 | thread-sidebar/filter-presets: Save and switch thread list filter presets | destinationSection | thread-list: Filter panel › Presets |
-| thread-sidebar/live-working-activity: See what a working thread is doing right now | destinationSection | thread-list: working row second line; session header utilities; document title |
+| thread-sidebar/live-working-activity: See what a working thread is doing right now | destinationSection | thread-list: working row second line; document title |
 | thread-sidebar/phone-drawer-navigation: Open the thread list as a drawer on a phone | destinationSection | shell: phone stack only (tab bar, full-screen list, Back) |
 | thread-sidebar/phone-stack-navigation: Navigate the phone as a stack | destinationSection | shell: phone tab bar only; the stage kept the desktop tab strip and no Back |
 | thread-sidebar/phone-tab-bar: Navigate from a bottom tab bar on a phone | destinationSection | shell: collapsed icon rail at phone width |
@@ -161,7 +163,6 @@ rail destination (default); 35 features.
 | multi-host/remote-host-fallback: Open a mirrored thread on its host | rowAction | thread-header: Open mirrored thread on its host |
 | multi-host/remote-terminal-handoff: Open a remote thread's terminal on its host | rowAction | right sidebar: Terminal tab of a mirrored thread |
 | multi-host/remote-thread-jj: Work a remote thread's repository from this client | rowAction | thread-header: Current thread workspace |
-| rich-composer/rename-thread-title: Rename a thread from its header title | rowAction | thread-header: click title to rename |
 | thread-sidebar/continue-in-project: Continue a thread in another project | rowAction | thread-list: row menu › Continue in project |
 | thread-sidebar/manual-archive-undo: Undo a manual thread archive | rowAction | thread-list: Archive › Undo |
 | thread-sidebar/manual-unread: Keep selected threads manually unread | rowAction | thread-list: row menu › Mark unread |
@@ -235,7 +236,7 @@ rail destination; 16 features.
 
 ### Work
 
-rail destination; 42 features.
+rail destination; 43 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
@@ -279,6 +280,7 @@ rail destination; 42 features.
 | backlog/remote-sync: Sync items with Linear, GitHub Issues or Markdown files | rowAction | left-nav: Backlog: Items › row menu › Link to … / Create in … / row selection › Create in… per binding / item detail › sync chips |
 | backlog/selection-context-menu: Apply every context-menu action to the selection | rowAction | left-nav: Backlog › row menu |
 | backlog/start-thread-from-item: Start a thread from an item | rowAction | left-nav: Backlog › Start thread |
+| backlog/start-thread-workspace-choice: Choose where a thread from an item works | rowAction | left-nav: Backlog › Start thread › Workspace |
 | backlog/tag-colors: Choose a tag’s colour | rowAction | left-nav: Backlog › a tag chip on a feed row or in the item panel › Colour of #tag |
 | backlog/tweet-context-enrichment: Bring a tweet's text into an item | rowAction | left-nav: Backlog › row menu › tweet context |
 
@@ -357,7 +359,7 @@ rail destination; 14 features.
 
 ### Settings
 
-rail destination (bottom); 73 features.
+rail destination (bottom); 75 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
@@ -386,6 +388,7 @@ rail destination (bottom); 73 features.
 | jj-integration/project-main-branch: Choose a project's main branch | settingsSection | settings: Projects › Main branch |
 | loopback-access/network-access-settings: Choose how DSH is reachable | settingsSection | settings: Network access |
 | mcp-endpoint/mcp-endpoint-settings: Issue an MCP token and connect a client | settingsSection | settings: MCP endpoint |
+| mcp-events/mcp-events-settings: Subscribe agents and threads from Settings | settingsSection | settings: MCP events |
 | mcp-servers/oauth-authorization: Authorize remote OAuth servers | settingsSection | left-nav: MCP Servers: Servers › OAuth |
 | mcp-servers/registry-catalog: Search curated providers and the MCP Registry | settingsSection | left-nav: MCP Servers: Servers › registry |
 | mcp-servers/secret-catalog-credential-bindings: Use secrets for MCP server credentials | settingsSection | left-nav: MCP Servers: Servers › Add MCP server › Advanced: request headers |
@@ -393,6 +396,7 @@ rail destination (bottom); 73 features.
 | multi-host/runtime-directory: Add and identify hosts | settingsSection | composer: Run on Local › Add host |
 | opencode-compat/plugin-loader: Load OpenCode server plugins | settingsSection | settings: dshfiles-opencode-compat |
 | policies/deny-policies: Deny tool calls outright, after permissions | settingsSection | agent tool: policies_list (no UI) |
+| public-access/public-access-tunnel: Publish plugin routes through Cloudflare, Tailscale or a manual URL | settingsSection | settings: Public access; tools public_access_status, public_access_restart |
 | secret-catalog/alias-mutations: Create, edit, rename and remove secrets | settingsSection | left-nav: Secrets › Add with details |
 | secret-catalog/backlog-jev-setup: Add a Jev key from the Backlog setting | settingsSection | plugins-page: View @dshfiles/backlog › Jev secret |
 | secret-catalog/bounded-secret-reveal: Reveal on click and copy without revealing | settingsSection | left-nav: Secrets › reveal |
@@ -606,7 +610,7 @@ cards inline in the active thread; 44 features.
 
 ### No place of its own
 
-palette commands, status items, agent tools, infrastructure; 204 features.
+palette commands, status items, agent tools, infrastructure; 210 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
@@ -637,6 +641,7 @@ palette commands, status items, agent tools, infrastructure; 204 features.
 | tool-subagent/live-model-selection-policy: Subagent models follow your setting | agentToolOnly | agent tools: subagent, subagent_fork, list_subagent_models |
 | tool-subagent/spawn-admission: Hold a delegation while the host is out of file descriptors or overloaded | agentToolOnly | agent tools: subagent, subagent_fork (host admission) |
 | tool-subagent/subagent-agent-argument: subagent starts a child as a configured agent | agentToolOnly | agent tools: subagent (agent argument), list_subagent_models (agent listing) |
+| tweet-context/local-animation-reference: Read the timing and key frames of a local video or GIF animation | agentToolOnly | agent tool: animation_frames |
 | tweet-context/public-post-context: Fetch public X post, photos, video samples, and thread posts | agentToolOnly | agent tool: tweet_context |
 | usage/usage-otel-export: Export usage as metrics | agentToolOnly | agent tool: usage_otel_metrics |
 | whiteboard/agent-diagrams: Agent-drawn diagrams | agentToolOnly | agent tools: whiteboard_list, whiteboard_read, whiteboard_write, whiteboard_rename, whiteboard_delete, whiteboard_restore |
@@ -677,6 +682,7 @@ palette commands, status items, agent tools, infrastructure; 204 features.
 | backlog/capture-project-target: File a thread capture under its project | infrastructure | host: capture project resolution |
 | backlog/lifecycle-signals: Move items from thread and revision signals | infrastructure | host: thread and revision signals |
 | backlog/shared-activity: Backlog work in the Activity timeline | infrastructure | host: backlog.* events into left-nav: Activity Timeline: Activity |
+| backlog-gitea/gitea-provider: Sync backlog items with a Gitea or Forgejo repository | infrastructure | Backlog settings › Remote sync › Add Gitea connection (rendered by @dshfiles/backlog) |
 | backlog-jira/jira-provider: Sync backlog items with a Jira Cloud project | infrastructure | Backlog settings › Remote sync › Add Jira connection (rendered by @dshfiles/backlog) |
 | backlog-notion/notion-provider: Sync backlog items with a Notion data source | infrastructure | Backlog settings › Remote sync › Add Notion connection (rendered by @dshfiles/backlog) |
 | chat/code-fences: Render fenced code blocks from other plugins | infrastructure | client: code-fence registry |
@@ -718,6 +724,7 @@ palette commands, status items, agent tools, infrastructure; 204 features.
 | jj-cli/jj-cli-run: Run Jujutsu safely | infrastructure | host: library |
 | jj-cli/jj-cli-view-reads: Cache repeated Jujutsu reads | infrastructure | host: library |
 | jujutsu/panel-scopes: Keep one repository per Jujutsu tab | infrastructure | left-nav: Revision graph › per-tab repository |
+| keep-awake/hold-awake: Hold the machine awake while a turn, subagent or job runs | infrastructure | host: runtime activity |
 | loopback-access/localhost-with-lan: Keep localhost available when LAN access is enabled | infrastructure | host: loopback listeners |
 | main-tabs/backlog-capture-with-thread-tab: Typing in Backlog keeps the current tab | infrastructure | main-tabs: kept thread tab focus |
 | main-tabs/main-view-tabs: Browser-like tabs above the main view | infrastructure | main-tabs: tab strip |
@@ -725,6 +732,8 @@ palette commands, status items, agent tools, infrastructure; 204 features.
 | main-tabs/workbench-semantics-provider: Tabs shared with the Workbench | infrastructure | main-tabs: tab semantics |
 | mcp-endpoint/mcp-endpoint: Drive DSH threads from an outside agent over MCP | infrastructure | host: /mcp endpoint |
 | mcp-endpoint/mcp-endpoint-plugin-tools: Expose plugin tools to MCP clients | infrastructure | host: /mcp endpoint |
+| mcp-events/mcp-events-agents: Agents with standing event subscriptions | infrastructure | host: agent inboxes; tools mcp_events_subscribe (agent, routing, keyPath, expiresInMs, maxEvents), mcp_events_inbox_rollover |
+| mcp-events/mcp-events-subscriptions: Wake a long-running thread with MCP Events | infrastructure | host: push streams and the webhook receiver; tools mcp_events_status, mcp_events_catalog, mcp_events_subscribe, mcp_events_remove |
 | memory/start-block: Start every thread with one frozen memory block | infrastructure | host: memory start block in the system prompt |
 | memory/thread-digests: Digest idle threads from their logs | infrastructure | host: memory digests |
 | multi-host/ssh-runtime-connection: Connect to a host over SSH | infrastructure | host: SSH runtime tunnels |
@@ -749,6 +758,7 @@ palette commands, status items, agent tools, infrastructure; 204 features.
 | pwa/installable-app: Install the Web UI as an app on the phone | infrastructure | host: served manifest, icon routes and index head |
 | request-messages/dispatch-request-messages: Let plugins adjust each model request | infrastructure | host: no UI |
 | rich-composer/composer-contract: Composer contract for other plugins | infrastructure | client: Composer contract |
+| rich-composer/conversation-header: Keep the conversation header compact | infrastructure | conversation header |
 | rich-composer/sent-annotations: Keep sent annotations across browsers | infrastructure | host: plugin storage per Session · client: Composer annotations |
 | rich-composer/workbench-conversation-views: Dock a thread view | infrastructure | workbench: docked Conversation views |
 | session-controller/drive-threads: Drive threads from another plugin | infrastructure | host: sessions API |

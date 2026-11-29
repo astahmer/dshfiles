@@ -51,12 +51,9 @@ const resultText = (props: SubagentToolRowProps): string | undefined => {
  * How a record row ends once its child stopped working, after its model; a working child says it with the row's ring and
  * its live clock. A failure ends the row in failed ink instead ({@link failureWordOf}).
  */
-const endingOf = (
-  t: SubagentPreviewBindings['t'],
-  state: ReturnType<typeof SubagentFeedModel.stateOf>,
-  settledMs: number | undefined,
-): readonly string[] => {
-  if (state === 'finished') return settledMs === undefined || settledMs < 1_000 ? [subagentStateLabel(t, state)] : [subagentStateLabel(t, state), formatElapsed(settledMs)]
+const endingOf = (t: SubagentPreviewBindings['t'], state: ReturnType<typeof SubagentFeedModel.stateOf>, settledMs: number | undefined): readonly string[] => {
+  if (state === 'finished')
+    return settledMs === undefined || settledMs < 1_000 ? [subagentStateLabel(t, state)] : [subagentStateLabel(t, state), formatElapsed(settledMs)]
   if (state === 'interrupted') return [subagentStateLabel(t, state)]
   return []
 }
@@ -89,9 +86,7 @@ const useRunFoldSeat = (ref: RefObject<HTMLElement | null>): RunFoldSeat => {
       const inRun = seat.hasAttribute(RUN_FOLD_MEMBER)
       const runKey = seat.getAttribute(RUN_FOLD_RUN) ?? undefined
       const size = Number(seat.getAttribute(RUN_FOLD_SIZE) ?? 0) || 0
-      setSeatState(previous =>
-        previous.inRun === inRun && previous.runKey === runKey && previous.size === size ? previous : { inRun, runKey, size },
-      )
+      setSeatState(previous => (previous.inRun === inRun && previous.runKey === runKey && previous.size === size ? previous : { inRun, runKey, size }))
     }
     read()
     const observer = new MutationObserver(read)
@@ -108,8 +103,7 @@ const useRunFoldSeat = (ref: RefObject<HTMLElement | null>): RunFoldSeat => {
  * prefix, the title, a model kept at 45% and the outcome, and the title was cut mid-glyph ("Subagent · ("). The header
  * wraps there, with no gap between its lines; line 1 is the mark and the task, truncating across the whole width.
  */
-const STACK_ON_NARROW_PANE =
-  'dshx:@max-pane-narrow:[&>[data-disclosure-header]]:flex-wrap dshx:@max-pane-narrow:[&>[data-disclosure-header]]:gap-y-0!'
+const STACK_ON_NARROW_PANE = 'dshx:@max-pane-narrow:[&>[data-disclosure-header]]:flex-wrap dshx:@max-pane-narrow:[&>[data-disclosure-header]]:gap-y-0!'
 /**
  * The model and the outcome: inline items of the header on a wide pane (`contents`), on a narrow one line 2 at the
  * title's x (16 px leading + 6 px gap), the whole model, then · and the outcome, as the notice's "model · Turn failed".
@@ -245,9 +239,7 @@ export const SubagentProvenanceToolRow = (props: SubagentToolRowProps) => {
               {failure}
             </span>
           )}
-          {since === undefined ? null : (
-            <LiveElapsed active since={since} className="dshx:shrink-0 dshx:whitespace-nowrap dshx:text-muted-foreground" />
-          )}
+          {since === undefined ? null : <LiveElapsed active since={since} className="dshx:shrink-0 dshx:whitespace-nowrap dshx:text-muted-foreground" />}
           {ending === '' ? null : (
             <span className="dshx:shrink-0 dshx:whitespace-nowrap dshx:tabular-nums dshx:text-muted-foreground" data-subagent-ending={state}>
               {ending}

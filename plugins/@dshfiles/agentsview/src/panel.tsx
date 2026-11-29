@@ -494,67 +494,67 @@ export const AgentSessionsPanel = (props: { readonly t: AgentsviewTranslate }): 
 
       {/* Filters over an empty list filter nothing: with no agent logs the page is its empty state alone. */}
       {noSources ? null : (
-      <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:@max-pane-compact:flex-col dshx:@max-pane-compact:items-stretch">
-        <ToggleGroup
-          aria-label={t('agentFilter')}
-          size="sm"
-          type="single"
-          value={agent}
-          onValueChange={next => {
-            const chosen = agentFilterOf(next)
-            if (chosen === null) return
-            setAgent(chosen)
-            setLimit(PAGE)
-          }}
-        >
-          <ToggleGroupItem value="all">{t('allAgents')}</ToggleGroupItem>
-          {agentKindValues.map(kind => (
-            <ToggleGroupItem key={kind} value={kind}>
-              {AgentLogs.label(kind)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <form
-          className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-2"
-          onSubmit={event => {
-            event.preventDefault()
-            const query = text.trim()
-            setSubmitted(query.length >= 2 ? query : null)
-          }}
-        >
-          <SearchInput
-            className="dshx:min-w-56 dshx:flex-1 dshx:@max-pane-compact:min-w-0"
-            aria-label={t('search')}
-            placeholder={t('searchPlaceholder')}
-            value={text}
-            onChange={event => {
-              setText(event.currentTarget.value)
+        <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:@max-pane-compact:flex-col dshx:@max-pane-compact:items-stretch">
+          <ToggleGroup
+            aria-label={t('agentFilter')}
+            size="sm"
+            type="single"
+            value={agent}
+            onValueChange={next => {
+              const chosen = agentFilterOf(next)
+              if (chosen === null) return
+              setAgent(chosen)
               setLimit(PAGE)
             }}
-          />
-          <Button type="submit" variant="outline" size="sm" className="dshx:shrink" disabled={text.trim().length < 2}>
-            <SearchIcon aria-hidden /> <span className="dshx:@max-pane-compact:sr-only">{t('searchMessages')}</span>
-          </Button>
-        </form>
-      </div>
+          >
+            <ToggleGroupItem value="all">{t('allAgents')}</ToggleGroupItem>
+            {agentKindValues.map(kind => (
+              <ToggleGroupItem key={kind} value={kind}>
+                {AgentLogs.label(kind)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <form
+            className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-2"
+            onSubmit={event => {
+              event.preventDefault()
+              const query = text.trim()
+              setSubmitted(query.length >= 2 ? query : null)
+            }}
+          >
+            <SearchInput
+              className="dshx:min-w-56 dshx:flex-1 dshx:@max-pane-compact:min-w-0"
+              aria-label={t('search')}
+              placeholder={t('searchPlaceholder')}
+              value={text}
+              onChange={event => {
+                setText(event.currentTarget.value)
+                setLimit(PAGE)
+              }}
+            />
+            <Button type="submit" variant="outline" size="sm" className="dshx:shrink" disabled={text.trim().length < 2}>
+              <SearchIcon aria-hidden /> <span className="dshx:@max-pane-compact:sr-only">{t('searchMessages')}</span>
+            </Button>
+          </form>
+        </div>
       )}
 
       {noSources ? null : (
-      <div className="dshx:grid dshx:min-h-0 dshx:flex-1 dshx:grid-cols-[minmax(18rem,2fr)_3fr] dshx:gap-4 dshx:@max-pane-compact:grid-cols-1">
-        <div className={cn('dshx:flex dshx:min-h-0 dshx:min-w-0 dshx:flex-col', selected !== null && 'dshx:@max-pane-compact:hidden')}>{listBody()}</div>
-        {selected === null ? (
-          <p className="dshx:text-sm dshx:text-muted-foreground dshx:@max-pane-compact:hidden">{t('selectSession')}</p>
-        ) : (
-          <TranscriptView
-            key={`${selected.key}#${String(selected.startAt)}`}
-            sessionKey={selected.key}
-            startAt={selected.startAt}
-            now={now}
-            t={t}
-            onBack={() => setSelected(null)}
-          />
-        )}
-      </div>
+        <div className="dshx:grid dshx:min-h-0 dshx:flex-1 dshx:grid-cols-[minmax(18rem,2fr)_3fr] dshx:gap-4 dshx:@max-pane-compact:grid-cols-1">
+          <div className={cn('dshx:flex dshx:min-h-0 dshx:min-w-0 dshx:flex-col', selected !== null && 'dshx:@max-pane-compact:hidden')}>{listBody()}</div>
+          {selected === null ? (
+            <p className="dshx:text-sm dshx:text-muted-foreground dshx:@max-pane-compact:hidden">{t('selectSession')}</p>
+          ) : (
+            <TranscriptView
+              key={`${selected.key}#${String(selected.startAt)}`}
+              sessionKey={selected.key}
+              startAt={selected.startAt}
+              now={now}
+              t={t}
+              onBack={() => setSelected(null)}
+            />
+          )}
+        </div>
       )}
     </Page>
   )

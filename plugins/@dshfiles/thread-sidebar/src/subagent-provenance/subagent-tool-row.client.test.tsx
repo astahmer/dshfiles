@@ -244,7 +244,7 @@ describe('SubagentProvenanceToolRow', () => {
     expect(separator?.nextElementSibling?.getAttribute('data-subagent-failure')).toBe('failed-to-start')
   })
 
-  it('sets the model and the outcome in the title\'s size, one size per role (council round 25, item 2)', () => {
+  it("sets the model and the outcome in the title's size, one size per role (council round 25, item 2)", () => {
     // On the phone the model read ~15 px beside the 13 px task, and "Didn't start" was larger than the notice's "Turn failed".
     // The row's module sets the size on the meta line; it is unlayered, so it wins over the model's kit `text-sm`.
     const source = readFileSync(resolve(process.cwd(), 'src/subagent-provenance/subagent-tool-row.module.css'), 'utf8').replaceAll(/\/\*[\s\S]*?\*\//gu, '')
@@ -277,7 +277,7 @@ describe('SubagentProvenanceToolRow', () => {
     expect(model?.querySelector('[data-model-mark]')).toBeNull()
   })
 
-  it('keeps an unknown model\'s empty mark seat in a run\'s shared column, so its name starts on the names\' x (council round 24, item 1)', () => {
+  it("keeps an unknown model's empty mark seat in a run's shared column, so its name starts on the names' x (council round 24, item 1)", () => {
     // "step-5-preview" started in the mark column of the eight-call group, 22 px left of every other name.
     const width = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
       return this.dataset.testid === 'row-title' ? (this.textContent ?? '').length * 10 : 0
@@ -348,7 +348,9 @@ describe('SubagentProvenanceToolRow', () => {
     const base = settled({ running: true })
     const list = {
       byId: { [CHILD]: { projectionValues: { threadSidebarModelRoute: 'anthropic/claude-opus-5-5', subagentTiming: {} } } },
-      projectionsBySession: { 'session-1': { values: { subagentCatalog: [{ id: CHILD, name: 'agent-1', mode: 'continuable', label: 'Long child', createdAt: 1 }] } } },
+      projectionsBySession: {
+        'session-1': { values: { subagentCatalog: [{ id: CHILD, name: 'agent-1', mode: 'continuable', label: 'Long child', createdAt: 1 }] } },
+      },
     }
     // SAFETY: the row reads only `projectionValues` of a listed session and the parent's catalog.
     render(<SubagentProvenanceToolRow {...base} useSessions={selector => selector(list as never)} />)
@@ -392,7 +394,8 @@ describe('SubagentProvenanceToolRow', () => {
     }
     const row = (description: string, seat: HTMLElement) =>
       render(<SubagentProvenanceToolRow {...props({ provider: 'openai', model: 'gpt-6.1-luna', description })} />, { container: seat })
-    const columnOf = (seat: HTMLElement) => seat.querySelector<HTMLElement>('[data-dshfiles-subagent-row]')?.style.getPropertyValue('--dshfiles-subagent-title-column')
+    const columnOf = (seat: HTMLElement) =>
+      seat.querySelector<HTMLElement>('[data-dshfiles-subagent-row]')?.style.getPropertyValue('--dshfiles-subagent-title-column')
     try {
       const run = [seatOf('run-1', 3), seatOf('run-1', 3), seatOf('run-1', 3)]
       row('Audit', run[0]!)
@@ -476,7 +479,8 @@ describe('SubagentProvenanceToolRow', () => {
         seats.push(seat)
         render(<SubagentProvenanceToolRow {...props({ provider: 'openai', model: 'gpt-6.1-luna', description })} />, { container: seat })
       }
-      const columnOf = (seat: HTMLElement) => seat.querySelector<HTMLElement>('[data-dshfiles-subagent-row]')?.style.getPropertyValue('--dshfiles-subagent-title-column')
+      const columnOf = (seat: HTMLElement) =>
+        seat.querySelector<HTMLElement>('[data-dshfiles-subagent-row]')?.style.getPropertyValue('--dshfiles-subagent-title-column')
       expect(columnOf(seats[0]!)).toBe('220px')
       scale = 12
       act(() => {
@@ -491,7 +495,7 @@ describe('SubagentProvenanceToolRow', () => {
     }
   })
 
-  it('leads a run fold\'s rows with the task in primary ink at weight 500, as in the dock (council round 25, item 3)', async () => {
+  it("leads a run fold's rows with the task in primary ink at weight 500, as in the dock (council round 25, item 3)", async () => {
     // In the group the task read in the tertiary ink, quieter than its model; the dock names the same task in primary ink.
     const seat = document.createElement('div')
     seat.setAttribute('data-chat-flow-key', 'lead-1')
@@ -611,7 +615,7 @@ describe('SubagentProvenanceToolRow', () => {
     expect(document.querySelector('[data-subagent-failure]')).toBeNull()
   })
 
-  it('reads how the turn ended from the open child\'s own events, as DSH writes them (round 21 D4)', async () => {
+  it("reads how the turn ended from the open child's own events, as DSH writes them (round 21 D4)", async () => {
     // A real `turn/end` carries `{ kind }`; the feed read it as a string, so an open preview said Stopped for every end.
     const events = [{ type: 'event', event: { type: 'turn/end', seq: 2, time: 2, data: { turn: 1, reason: { kind: 'completed' } } } }]
     const eventSource = {

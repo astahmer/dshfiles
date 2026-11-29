@@ -9,16 +9,7 @@ import { AttentionMeta } from '@dshfiles/plugin-ui/components/ui/attention-meta'
 import type { ProjectMarkProps } from '@dshfiles/plugin-ui/components/ui/project-mark'
 import { LEADING_GLYPH_ATTRIBUTE } from '@dshfiles/plugin-ui/components/selection'
 import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
-import {
-  ArrowLeftIcon,
-  BotIcon,
-  FileIcon,
-  FileSearchIcon,
-  HashIcon,
-  ListOrderedIcon,
-  MessageSquareIcon,
-  UserIcon,
-} from '@dshfiles/plugin-ui/icons'
+import { ArrowLeftIcon, BotIcon, FileIcon, FileSearchIcon, HashIcon, ListOrderedIcon, MessageSquareIcon, UserIcon } from '@dshfiles/plugin-ui/icons'
 import { StatusGlyph } from '@dshfiles/plugin-ui/components/work-status'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useMachine } from '@dshfiles/plugin-ui/machine'
@@ -874,7 +865,10 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
               aria-label={props.copy.searchLabel}
               // The query reads at the kit's 16px query step (council round 3 B5, round 4 B7), the size of what you type,
               // above 14px results.
-              className={cn('dshx:h-12 dshx:text-query dshx:text-ellipsis dshx:phone:pr-20', showAskEntry && 'dshx:pr-24 dshx:pointer-coarse:pr-16 dshx:phone:pr-20')}
+              className={cn(
+                'dshx:h-12 dshx:text-query dshx:text-ellipsis dshx:phone:pr-20',
+                showAskEntry && 'dshx:pr-24 dshx:pointer-coarse:pr-16 dshx:phone:pr-20',
+              )}
               value={query}
               onValueChange={next => {
                 sendNavigation({ type: 'query.change', query: next })
@@ -999,7 +993,11 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
               // On the phone the search row's trailing edge is Cancel, so Ask DSH leads the results instead.
               <CommandGroup>
                 <CommandItem value="ask-dsh-entry" className={itemClass} onSelect={() => sendNavigation({ type: 'ask.enter' })}>
-                  <span className="dshx:inline-flex dshx:size-7 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:text-muted-foreground" aria-hidden="true" {...LEADING_GLYPH_ATTRIBUTE}>
+                  <span
+                    className="dshx:inline-flex dshx:size-7 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:text-muted-foreground"
+                    aria-hidden="true"
+                    {...LEADING_GLYPH_ATTRIBUTE}
+                  >
                     <MessageSquareIcon className="dshx:size-4" />
                   </span>
                   <span className="dshx:truncate dshx:text-sm">{props.copy.ask}</span>

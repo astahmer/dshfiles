@@ -48,7 +48,7 @@ describe('Activity filter row on a phone (round ten 10b)', () => {
     expect(panel.match(/<Toggle (?:key=\{source\} )?className=\{FILTER_CHIP_CLASS\}/gu)?.length).toBe(4)
   })
 
-  it('draws its own title glyph, not Processes\' list mark', () => {
+  it("draws its own title glyph, not Processes' list mark", () => {
     expect(read('panel-glyph.tsx')).toContain('ListCollapseIcon')
   })
 })

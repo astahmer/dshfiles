@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { askedRowView, type AskedLabel } from '../src/asked-row-view.ts'
 
-const labels = { 'row.asked': 'Asked', 'row.show': 'Show the question', 'row.inspect': 'Inspect', 'reply.skipped': 'Skipped' } satisfies Record<Parameters<AskedLabel>[0], string>
+const labels = { 'row.asked': 'Asked', 'row.show': 'Show the question', 'row.inspect': 'Inspect', 'reply.skipped': 'Skipped' } satisfies Record<
+  Parameters<AskedLabel>[0],
+  string
+>
 const t: AskedLabel = key => labels[key]
 const optionLabel = (label: string) => label.replace(/\s*\(Recommended\)$/, '')
 const args = JSON.stringify({
@@ -32,11 +35,12 @@ describe('the ask_user_question transcript row', () => {
     expect(askedRowView({ argsRaw: args, answers: [{ id: 'go', selected: [] }], cancelled: false, t, optionLabel }).title).toBe('Asked · Proceed · Skipped')
     expect(askedRowView({ argsRaw: args, answers: undefined, cancelled: true, t, optionLabel }).title).toBe('Asked · Proceed · Skipped')
     const bare = JSON.stringify({ questions: [{ id: 'q', question: 'Keep the old maps?' }] })
-    expect(askedRowView({ argsRaw: bare, answers: [{ id: 'q', selected: [], custom: 'Only the 2025 ones' }], cancelled: false, t, optionLabel }).title)
-      .toBe('Asked · Keep the old maps? · Only the 2025 ones')
+    expect(askedRowView({ argsRaw: bare, answers: [{ id: 'q', selected: [], custom: 'Only the 2025 ones' }], cancelled: false, t, optionLabel }).title).toBe(
+      'Asked · Keep the old maps? · Only the 2025 ones',
+    )
   })
 
-  test('the plugin replaces core\'s keyed row the way thread-sidebar replaces subagent', () => {
+  test("the plugin replaces core's keyed row the way thread-sidebar replaces subagent", () => {
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/native/index.ts'), 'utf8')
     expect(source).toMatch(/key: 'ask_user_question',\s*registrant: '@dshfiles\/user-questions',\s*priority: -1000/)
   })

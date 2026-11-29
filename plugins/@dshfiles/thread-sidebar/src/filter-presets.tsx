@@ -193,7 +193,9 @@ export const PresetChips = (props: PresetChipsProps): JSX.Element => {
           >
             <span className="dshx:max-w-32 dshx:truncate">{preset.label}</span>
             {/* Edited reads as a change, not a selection (round ten: an indigo dot beside the selected pill). */}
-            {active && props.edited ? <PencilIcon aria-hidden="true" data-preset-edited="" className="dshx:size-3 dshx:shrink-0 dshx:text-muted-foreground" /> : null}
+            {active && props.edited ? (
+              <PencilIcon aria-hidden="true" data-preset-edited="" className="dshx:size-3 dshx:shrink-0 dshx:text-muted-foreground" />
+            ) : null}
           </Button>
         )
       })}

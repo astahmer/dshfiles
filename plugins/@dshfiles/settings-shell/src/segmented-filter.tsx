@@ -39,9 +39,7 @@ export const SegmentedFilter = <Id extends string>(props: {
             'dshx:inline-flex dshx:h-full dshx:cursor-pointer dshx:items-center dshx:justify-center dshx:rounded-md dshx:border dshx:border-transparent dshx:font-medium dshx:whitespace-nowrap',
             props.dense === true ? 'dshx:gap-1 dshx:px-1.5 dshx:text-xs' : 'dshx:gap-1.5 dshx:px-2 dshx:text-sm',
             props.fill === true && 'dshx:min-w-0 dshx:flex-1',
-            active
-              ? 'dshx:segment-thumb dshx:font-selected dshx:text-foreground'
-              : 'dshx:bg-transparent dshx:text-muted-foreground dshx:hover:text-foreground',
+            active ? 'dshx:segment-thumb dshx:font-selected dshx:text-foreground' : 'dshx:bg-transparent dshx:text-muted-foreground dshx:hover:text-foreground',
           )}
           {...{ [props.optionAttribute]: option.id }}
           key={option.id}

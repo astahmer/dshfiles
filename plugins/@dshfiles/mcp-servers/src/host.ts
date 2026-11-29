@@ -1,3 +1,4 @@
+import { PluginApiError } from '@dshfiles/dshx/api'
 import { Api, DshxPlugin } from '@dshfiles/dshx/effect'
 import { DshChildProcessSpawner } from '@dshfiles/dshx/effect/child-process-spawner'
 import { Effect, Layer, Schedule, Stream } from 'effect'
@@ -63,6 +64,10 @@ const handlers = Api.handlers(mcpServersApi, {
   setConnection: input => McpManager.use(manager => manager.setConnection(input)),
   remove: input => McpManager.use(manager => manager.remove(input.id)),
   authorize: input => McpManager.use(manager => manager.authorize(input)),
+  oauthAccess: (input, { caller }) =>
+    caller.kind === 'plugin'
+      ? McpManager.use(manager => manager.oauthAccess(input.id))
+      : Effect.fail(new PluginApiError('Only a DSH Host plugin can read an OAuth access token.', { code: 'mcp-oauth-plugin-only' })),
   signOut: input => McpManager.use(manager => manager.signOut(input.id)),
   setPreferences: input => McpManager.use(manager => manager.setPreferences(input.preferences)),
   searchRegistry: input => McpManager.use(manager => manager.searchRegistry(input.query)),

@@ -84,7 +84,9 @@ export const AskedRow = (props: AskedRowProps) => {
               <button
                 type="button"
                 className="dshx:inline-flex dshx:h-7 dshx:items-center dshx:rounded-md dshx:border dshx:border-border dshx:px-2 dshx:text-xs dshx:hover:bg-accent dshx:pointer-coarse:h-11"
-                onClick={() => { props.revealPanel(props.callId) }}
+                onClick={() => {
+                  props.revealPanel(props.callId)
+                }}
               >
                 {props.t('row.show')}
               </button>

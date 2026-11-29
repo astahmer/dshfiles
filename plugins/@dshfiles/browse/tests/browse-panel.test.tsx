@@ -69,7 +69,9 @@ describe('Browser page (round ten)', () => {
     const header = container.querySelector('[data-slot="page-header"]')
     expect(header?.querySelector('h1')?.textContent).toBe('Browser')
     expect(header?.textContent).toContain('The browser agents drive')
-    const refreshes = [...container.querySelectorAll('button')].filter(button => /check again|reload|check status/i.test(`${button.textContent} ${button.getAttribute('aria-label') ?? ''}`))
+    const refreshes = [...container.querySelectorAll('button')].filter(button =>
+      /check again|reload|check status/i.test(`${button.textContent} ${button.getAttribute('aria-label') ?? ''}`),
+    )
     expect(refreshes).toHaveLength(1)
   })
 

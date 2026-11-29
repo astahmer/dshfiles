@@ -201,16 +201,17 @@ const JobPreviewCard = (
         meta={
           <>
             {title === undefined && stateWord === undefined ? null : (
-              <span
-                className={cn('dshx:min-w-0 dshx:truncate dshx:font-mono!', stateWord === undefined && 'dshx:@max-pane-narrow:hidden')}
-                data-job-command=""
-              >
+              <span className={cn('dshx:min-w-0 dshx:truncate dshx:font-mono!', stateWord === undefined && 'dshx:@max-pane-narrow:hidden')} data-job-command="">
                 {view.label}
               </span>
             )}
             <span className="dshx:flex-1" />
             {/* The glyph says the state; assistive technology hears it as a word (the label already says it in the dock). */}
-            {stateWord === undefined ? <span role="status" className="dshx:sr-only">{t(STATUS_KEY[view.status])}</span> : null}
+            {stateWord === undefined ? (
+              <span role="status" className="dshx:sr-only">
+                {t(STATUS_KEY[view.status])}
+              </span>
+            ) : null}
             <Elapsed startedAt={view.startedAt} finishedAt={view.finishedAt} live={live} />
             <ChevronRightIcon aria-hidden className={cn('dshx:size-3.5 dshx:shrink-0 dshx:transition-transform', open && 'dshx:rotate-90')} />
           </>
@@ -222,33 +223,40 @@ const JobPreviewCard = (
         // Council round 8 C3: the dock row ends like a subagent row's, with a worded link out and its arrow.
         actions={
           dock ? (
-            <Button size="xs" variant="ghost" className="dshx:min-w-34 dshx:justify-end dshx:text-muted-foreground dshx:@max-pane-narrow:min-w-0" data-job-open-processes="" data-live-work-action="" onClick={props.openProcesses}>
+            <Button
+              size="xs"
+              variant="ghost"
+              className="dshx:min-w-34 dshx:justify-end dshx:text-muted-foreground dshx:@max-pane-narrow:min-w-0"
+              data-job-open-processes=""
+              data-live-work-action=""
+              onClick={props.openProcesses}
+            >
               <span className="dshx:@max-pane-narrow:sr-only">{t('previewOpenProcesses')}</span>
               <ArrowUpRightIcon aria-hidden="true" />
             </Button>
           ) : undefined
         }
       >
-      {open ? (
-        <div className="dshx:flex dshx:flex-col dshx:gap-2 dshx:border-t dshx:border-border dshx:p-2">
-          {view.detail === undefined ? null : <p className="dshx:text-muted-foreground">{view.detail}</p>}
-          <JobOutput jobs={jobs} jobId={view.id} owner={view.owner} live={live} t={t} />
-          <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
-            {view.owner === undefined ? null : view.owner === sessionId ? (
-              <span className="dshx:min-w-0 dshx:truncate dshx:text-muted-foreground">{t('previewThisThread')}</span>
-            ) : (
-              <Button size="xs" variant="link" className="dshx:shrink" onClick={() => props.openThread(view.owner ?? sessionId)}>
-                {t('previewThread', { label: threadLabel(view.owner) })}
+        {open ? (
+          <div className="dshx:flex dshx:flex-col dshx:gap-2 dshx:border-t dshx:border-border dshx:p-2">
+            {view.detail === undefined ? null : <p className="dshx:text-muted-foreground">{view.detail}</p>}
+            <JobOutput jobs={jobs} jobId={view.id} owner={view.owner} live={live} t={t} />
+            <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2">
+              {view.owner === undefined ? null : view.owner === sessionId ? (
+                <span className="dshx:min-w-0 dshx:truncate dshx:text-muted-foreground">{t('previewThisThread')}</span>
+              ) : (
+                <Button size="xs" variant="link" className="dshx:shrink" onClick={() => props.openThread(view.owner ?? sessionId)}>
+                  {t('previewThread', { label: threadLabel(view.owner) })}
+                </Button>
+              )}
+              <span className="dshx:flex-1" />
+              <Button size="xs" variant="ghost" className="dshx:shrink" onClick={props.openProcesses}>
+                {t('previewOpenProcesses')}
               </Button>
-            )}
-            <span className="dshx:flex-1" />
-            <Button size="xs" variant="ghost" className="dshx:shrink" onClick={props.openProcesses}>
-              {t('previewOpenProcesses')}
-            </Button>
-            {live ? <StopControl jobId={view.id} status={view.status} t={t} /> : null}
+              {live ? <StopControl jobId={view.id} status={view.status} t={t} /> : null}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
       </ComposerRow>
     </section>
   )

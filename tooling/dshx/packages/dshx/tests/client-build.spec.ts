@@ -1315,10 +1315,13 @@ describe('client compiler', () => {
     const kit = await mkdtemp(resolve(tmpdir(), 'dshx-kit-'))
     temporaryDirectories.push(kit)
     await mkdir(resolve(kit, 'src'), { recursive: true })
-    await writeFile(resolve(kit, 'package.json'), JSON.stringify({ name: 'kit', type: 'module', exports: { './button': './src/button.tsx', './extra': './src/extra.tsx' } }))
+    await writeFile(
+      resolve(kit, 'package.json'),
+      JSON.stringify({ name: 'kit', type: 'module', exports: { './button': './src/button.tsx', './extra': './src/extra.tsx' } }),
+    )
     await writeFile(
       resolve(kit, 'src/button.tsx'),
-      "export const registry = new Set<string>()\nexport const Button = (label: string): number => registry.add(`${label}-kitbuttonmarker`).size\n",
+      'export const registry = new Set<string>()\nexport const Button = (label: string): number => registry.add(`${label}-kitbuttonmarker`).size\n',
     )
     await writeFile(resolve(kit, 'src/extra.tsx'), "import { Button } from './button.js'\nexport const Extra = (): number => Button('extra')\n")
     const project = async (name: string, client: string, external: readonly string[]): Promise<string> => {
@@ -1334,9 +1337,16 @@ describe('client compiler', () => {
       await writeFile(resolve(root, 'src/client.ts'), client)
       return root
     }
-    const supplierRoot = await project('@dshx/shared-runtime', "import { defineClient } from '@dshfiles/dshx/client'\nexport default defineClient({ setup() {} })\n", [])
+    const supplierRoot = await project(
+      '@dshx/shared-runtime',
+      "import { defineClient } from '@dshfiles/dshx/client'\nexport default defineClient({ setup() {} })\n",
+      [],
+    )
     await buildClient({ packageId: '@dshx/shared-runtime', root: supplierRoot, entry: 'src/client.ts', outDir: 'dist', sharedRuntime: ['kit/button'] })
-    const manifest = decodeJson(Schema.Struct({ modules: Schema.Record(Schema.String, Schema.Array(Schema.String)) }), await readFile(resolve(supplierRoot, 'dist/shared-runtime.json'), 'utf8'))
+    const manifest = decodeJson(
+      Schema.Struct({ modules: Schema.Record(Schema.String, Schema.Array(Schema.String)) }),
+      await readFile(resolve(supplierRoot, 'dist/shared-runtime.json'), 'utf8'),
+    )
     expect(manifest.modules['kit/button']).toEqual(['Button', 'registry'])
     const consumer = async (name: string, client: string): Promise<string> => {
       const root = await project(name, client, ['@dshx/shared-runtime'])
@@ -1785,11 +1795,17 @@ describe('client lazy chunks', () => {
     await writeFile(resolve(root, 'src/kit-deep.ts'), "export * from './kit-impl'\nexport const deep = 'deep'\n")
     await writeFile(resolve(root, 'src/kit.ts'), "export * from './kit-deep'\nexport const own = 'own'\n")
     await writeFile(resolve(root, 'src/heavy.ts'), "import { deep, own, useThing } from './kit'\nexport const heavy = [useThing(), deep, own].join(' ')\n")
-    await writeFile(resolve(root, 'src/client.tsx'), lazyEntry.replace('export function apply()', "import { counter, own } from './kit'\ncounter.n = 3\nexport const kit = own\nexport function apply()"))
+    await writeFile(
+      resolve(root, 'src/client.tsx'),
+      lazyEntry.replace('export function apply()', "import { counter, own } from './kit'\ncounter.n = 3\nexport const kit = own\nexport function apply()"),
+    )
     const report = await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist' })
     const chunkFile = chunkOf(report)
     expect(chunkFile).toBeDefined()
-    const { entry } = loadChunks({ entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'), chunk: await readFile(resolve(root, 'dist', chunkFile!), 'utf8') })
+    const { entry } = loadChunks({
+      entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'),
+      chunk: await readFile(resolve(root, 'dist', chunkFile!), 'utf8'),
+    })
     await expect(entry.apply()).resolves.toBe('thing-3 deep own')
   })
 
@@ -1798,15 +1814,25 @@ describe('client lazy chunks', () => {
     const virtualLibrary: Plugin = {
       name: 'virtual-library',
       resolveId: source => (source === 'virtual-library' ? '\0virtual-library' : null),
-      load: id => (id === '\0virtual-library' ? { code: "export const useThing = () => 'virtual-thing'\nexport const other = 1\n", moduleSideEffects: false } : null),
+      load: id =>
+        id === '\0virtual-library' ? { code: "export const useThing = () => 'virtual-thing'\nexport const other = 1\n", moduleSideEffects: false } : null,
     }
     await writeFile(resolve(root, 'src/kit.ts'), "export * from 'virtual-library'\nexport const registry = new Map<string, string>()\n")
-    await writeFile(resolve(root, 'src/heavy.ts'), "import { registry, useThing } from './kit'\nexport const heavy = `${useThing()} ${registry.get('k') ?? 'missing'}`\n")
-    await writeFile(resolve(root, 'src/client.tsx'), lazyEntry.replace('export function apply()', "import { registry } from './kit'\nregistry.set('k', 'shared')\nexport function apply()"))
+    await writeFile(
+      resolve(root, 'src/heavy.ts'),
+      "import { registry, useThing } from './kit'\nexport const heavy = `${useThing()} ${registry.get('k') ?? 'missing'}`\n",
+    )
+    await writeFile(
+      resolve(root, 'src/client.tsx'),
+      lazyEntry.replace('export function apply()', "import { registry } from './kit'\nregistry.set('k', 'shared')\nexport function apply()"),
+    )
     const report = await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist', vite: { plugins: [virtualLibrary] } })
     const chunkFile = chunkOf(report)
     expect(chunkFile).toBeDefined()
-    const { entry } = loadChunks({ entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'), chunk: await readFile(resolve(root, 'dist', chunkFile!), 'utf8') })
+    const { entry } = loadChunks({
+      entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'),
+      chunk: await readFile(resolve(root, 'dist', chunkFile!), 'utf8'),
+    })
     await expect(entry.apply()).resolves.toBe('virtual-thing shared')
   })
 
@@ -1814,7 +1840,10 @@ describe('client lazy chunks', () => {
     const root = await temporaryProject()
     await writeFile(resolve(root, 'src/deeper.ts'), "export const deeper = 'deeper' + 'onlymarker'\n")
     await writeFile(resolve(root, 'src/heavy.ts'), "export const heavy = () => import('./deeper').then(module => `heavy+${module.deeper}`)\n")
-    await writeFile(resolve(root, 'src/client.tsx'), lazyEntry.replace("import('./heavy').then(module => module.heavy)", "import('./heavy').then(module => module.heavy())"))
+    await writeFile(
+      resolve(root, 'src/client.tsx'),
+      lazyEntry.replace("import('./heavy').then(module => module.heavy)", "import('./heavy').then(module => module.heavy())"),
+    )
     for (const minify of [false, true]) {
       const report = await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist', minify })
       const heavyFile = chunkOf(report)
@@ -1835,27 +1864,42 @@ describe('client lazy chunks', () => {
 
   it('inlines a chunk own import() target that shares a module with that chunk, so nothing runs twice', async () => {
     const root = await temporaryProject()
-    await writeFile(resolve(root, 'src/engine.ts'), "export const engine = { languages: [] as string[] }\n")
-    await writeFile(resolve(root, 'src/language.ts'), "import { engine } from './engine'\nengine.languages.push('yaml')\nexport const registered = () => engine.languages.join(',')\n")
+    await writeFile(resolve(root, 'src/engine.ts'), 'export const engine = { languages: [] as string[] }\n')
+    await writeFile(
+      resolve(root, 'src/language.ts'),
+      "import { engine } from './engine'\nengine.languages.push('yaml')\nexport const registered = () => engine.languages.join(',')\n",
+    )
     await writeFile(
       resolve(root, 'src/heavy.ts'),
       "import { engine } from './engine'\nexport const heavy = () => import('./language').then(module => `${module.registered()} ${engine.languages.length}`)\n",
     )
-    await writeFile(resolve(root, 'src/client.tsx'), lazyEntry.replace("import('./heavy').then(module => module.heavy)", "import('./heavy').then(module => module.heavy())"))
+    await writeFile(
+      resolve(root, 'src/client.tsx'),
+      lazyEntry.replace("import('./heavy').then(module => module.heavy)", "import('./heavy').then(module => module.heavy())"),
+    )
     const report = await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist' })
     const heavyFile = chunkOf(report)
     expect(heavyFile).toBeDefined()
     expect(report.output.filter(item => item.fileName.startsWith('client.language.'))).toEqual([])
-    const { entry } = loadChunks({ entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'), heavy: await readFile(resolve(root, 'dist', heavyFile!), 'utf8') })
+    const { entry } = loadChunks({
+      entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'),
+      heavy: await readFile(resolve(root, 'dist', heavyFile!), 'utf8'),
+    })
     await expect(entry.apply()).resolves.toBe('yaml 1')
   })
 
   it('shares the dshx client module, which the entry plugin resolves to a virtual module', async () => {
     const root = await temporaryProject()
-    await writeFile(resolve(root, 'src/heavy.ts'), "import { defineContract } from '@dshfiles/dshx/client'\nexport const heavy = `${typeof defineContract} lazy` + 'only'\n")
+    await writeFile(
+      resolve(root, 'src/heavy.ts'),
+      "import { defineContract } from '@dshfiles/dshx/client'\nexport const heavy = `${typeof defineContract} lazy` + 'only'\n",
+    )
     await writeFile(
       resolve(root, 'src/client.tsx'),
-      lazyEntry.replace('export function apply()', "import { defineContract } from '@dshfiles/dshx/client'\nexport const contract = defineContract\nexport function apply()"),
+      lazyEntry.replace(
+        'export function apply()',
+        "import { defineContract } from '@dshfiles/dshx/client'\nexport const contract = defineContract\nexport function apply()",
+      ),
     )
     const report = await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist' })
     const chunkFile = chunkOf(report)
@@ -1876,8 +1920,14 @@ describe('client lazy chunks', () => {
         '',
       ].join('\n'),
     )
-    await writeFile(resolve(root, 'src/heavy.ts'), "import { forChunk, registry } from './kit'\nexport const heavy = `${forChunk()} ${registry.get('k') ?? 'missing'}`\n")
-    await writeFile(resolve(root, 'src/client.tsx'), lazyEntry.replace('export function apply()', "import { registry } from './kit'\nregistry.set('k', 'shared')\nexport function apply()"))
+    await writeFile(
+      resolve(root, 'src/heavy.ts'),
+      "import { forChunk, registry } from './kit'\nexport const heavy = `${forChunk()} ${registry.get('k') ?? 'missing'}`\n",
+    )
+    await writeFile(
+      resolve(root, 'src/client.tsx'),
+      lazyEntry.replace('export function apply()', "import { registry } from './kit'\nregistry.set('k', 'shared')\nexport function apply()"),
+    )
     const report = await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist' })
     const chunkFile = chunkOf(report)
     expect(chunkFile).toBeDefined()
@@ -1892,7 +1942,10 @@ describe('client lazy chunks', () => {
     await mkdir(resolve(root, 'node_modules/fake-cjs'), { recursive: true })
     await writeFile(resolve(root, 'node_modules/fake-cjs/package.json'), JSON.stringify({ name: 'fake-cjs', version: '1.0.0', main: 'index.js' }))
     await writeFile(resolve(root, 'node_modules/fake-cjs/index.js'), "module.exports = { counter: { n: 0 }, tag: 'cjs' + 'onlymarker' }\n")
-    await writeFile(resolve(root, 'src/heavy.ts'), "import cjs, { counter } from 'fake-cjs'\nexport const heavy = `${cjs.counter.n}/${counter === cjs.counter}`\n")
+    await writeFile(
+      resolve(root, 'src/heavy.ts'),
+      "import cjs, { counter } from 'fake-cjs'\nexport const heavy = `${cjs.counter.n}/${counter === cjs.counter}`\n",
+    )
     await writeFile(
       resolve(root, 'src/client.tsx'),
       lazyEntry.replace('export function apply()', "import cjs from 'fake-cjs'\ncjs.counter.n = 7\nexport const tag = cjs.tag\nexport function apply()"),
@@ -1910,10 +1963,16 @@ describe('client lazy chunks', () => {
     const root = await temporaryProject()
     await writeFile(resolve(root, 'src/state.ts'), 'export const registry = new Map<string, string>()\n')
     await writeFile(resolve(root, 'src/heavy.ts'), "import { registry } from './state'\nexport const heavy = registry.size\n")
-    await writeFile(resolve(root, 'src/client.tsx'), lazyEntry.replace('export function apply()', "import { registry } from './state'\nregistry.set('a', 'b')\nexport function apply()"))
+    await writeFile(
+      resolve(root, 'src/client.tsx'),
+      lazyEntry.replace('export function apply()', "import { registry } from './state'\nregistry.set('a', 'b')\nexport function apply()"),
+    )
     const chunkFile = chunkOf(await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist' }))
     expect(chunkFile).toBeDefined()
-    const { factories } = loadChunks({ entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'), chunk: await readFile(resolve(root, 'dist', chunkFile!), 'utf8') })
+    const { factories } = loadChunks({
+      entry: await readFile(resolve(root, 'dist/client.js'), 'utf8'),
+      chunk: await readFile(resolve(root, 'dist', chunkFile!), 'utf8'),
+    })
     // An owner that is missing, or an older owner build without the shared table.
     for (const owner of [undefined, {}]) expect(() => factories.get(chunkFile!)!(() => owner)).toThrow(/@dshx\/fixture-plugin.*rebuild/u)
   })
@@ -1921,7 +1980,10 @@ describe('client lazy chunks', () => {
   it('still inlines a target that the entry also imports statically', async () => {
     const root = await temporaryProject()
     await writeFile(resolve(root, 'src/heavy.ts'), "export const heavy = 'both-' + 'ways'\n")
-    await writeFile(resolve(root, 'src/client.tsx'), lazyEntry.replace('export function apply()', "export { heavy as eager } from './heavy'\nexport function apply()"))
+    await writeFile(
+      resolve(root, 'src/client.tsx'),
+      lazyEntry.replace('export function apply()', "export { heavy as eager } from './heavy'\nexport function apply()"),
+    )
     const report = await buildClient({ packageId: '@dshx/fixture-plugin', root, entry: 'src/client.tsx', outDir: 'dist' })
     expect(report.output.filter(item => item.fileName.startsWith('client.heavy.'))).toEqual([])
     const { entry } = loadChunks({ entry: await readFile(resolve(root, 'dist/client.js'), 'utf8') })

@@ -54,5 +54,4 @@ const formatFor = (locale: LocaleInput, seconds: boolean): Intl.DateTimeFormat =
 }
 
 /** `15:45` (24-hour locales) or `3:45 PM` (12-hour locales) for an epoch-ms instant or a `Date`. */
-export const formatClockTime = (at: number | Date, options: ClockTimeOptions = {}): string =>
-  formatFor(options.locale, options.seconds === true).format(at)
+export const formatClockTime = (at: number | Date, options: ClockTimeOptions = {}): string => formatFor(options.locale, options.seconds === true).format(at)

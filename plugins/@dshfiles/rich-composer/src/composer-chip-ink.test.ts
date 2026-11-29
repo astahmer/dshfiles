@@ -23,11 +23,13 @@ const rules = (media: string, selector: string): string => {
       }
     }
   }
-  return scopes.flatMap(scope => [...scope.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => (match[1] ?? '').trim() === selector).map(match => match[2] ?? '')).join('\n')
+  return scopes
+    .flatMap(scope => [...scope.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => (match[1] ?? '').trim() === selector).map(match => match[2] ?? ''))
+    .join('\n')
 }
 
-describe('one rule for the bar\'s chips (council round 10 C3)', () => {
-  it('sets the mode chip\'s and the model chip\'s values at the run pickers\' 13px, 500', () => {
+describe("one rule for the bar's chips (council round 10 C3)", () => {
+  it("sets the mode chip's and the model chip's values at the run pickers' 13px, 500", () => {
     const rule = rules('', '.row :is(:global([data-composer-mode-chip]), :global([data-model-trigger]))')
     expect(rule).toMatch(/font-size: var\(--dsh-content-font-size-secondary, 13px\);/)
     expect(rule).toMatch(/font-weight: 500;/)

@@ -69,8 +69,7 @@
    scroller itself stays full-bleed. */
 /* dshfiles (unslop R4): --dsh-chat-prose-measure is the width a one-line work row ("Worked for", a collapsed tool row,
    the turn summary) fits its content up to: 44em of the prose size, in pixels so a 13px work row caps at the same
-   edge; blocks with a body keep the column. Council round 11 C5 set prose itself narrower (36em, AssistantMarkdown);
-   work rows keep this wider cap, so a long collapsed command still reads to the column's side. */
+   edge; blocks with a body keep the column. Prose itself spans the column (upstream #261, AssistantMarkdown). */
 .column {
   --dsh-chat-prose-measure: calc(44 * max(var(--dsh-content-font-size, 14px), var(--dshx-density-text-prose, 14px)));
   position: relative;

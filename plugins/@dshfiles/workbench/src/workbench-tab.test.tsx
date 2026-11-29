@@ -160,7 +160,7 @@ describe('workbench semantic tab chrome', () => {
     expect(screen.queryByText('NixConfig')).toBeNull()
   })
 
-  it('paints the tile in the project\'s chosen tone', () => {
+  it("paints the tile in the project's chosen tone", () => {
     const tab = fixture({ projectNames: { 'workspace-a': 'NixConfig' }, projectChips: { 'workspace-a': { className: 'project-tone-balanced-3', tone: 3 } } })
     tab.update({ workspaceId: 'workspace-a' })
     expect(screen.getByRole('img', { name: 'NixConfig' }).className).toContain('project-tone-balanced-3')
@@ -179,7 +179,7 @@ describe('workbench semantic tab chrome', () => {
     expect(mark.className).toContain('dshx:dark:[--chip-clamped:var(--chip-dark)]')
   })
 
-  it('names a page tab\'s destination with its rail glyph, in its nav tone while the tab is on screen (round five B4)', () => {
+  it("names a page tab's destination with its rail glyph, in its nav tone while the tab is on screen (round five B4)", () => {
     fixture({
       tab: {
         id: 'panel:backlog',
@@ -209,7 +209,7 @@ describe('workbench semantic tab chrome', () => {
     expect((glyph?.compareDocumentPosition(screen.getByText('Registered title')) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('names a page with its own place glyph by that glyph in its tone, not its destination\'s (round nine B2)', () => {
+  it("names a page with its own place glyph by that glyph in its tone, not its destination's (round nine B2)", () => {
     registry.places = [{ panelId: 'ai-accounts', glyph: () => <svg data-testid="leaf" />, tone: 'var(--dshx-identity-2)' }]
     fixture({
       tab: {
@@ -253,7 +253,7 @@ describe('workbench semantic tab chrome', () => {
     expect(document.querySelector('[data-tab-compose]')).toBeNull()
   })
 
-  it('draws the list\'s Idle ring in the seat of a thread tab with a project and no status (council round 34, B4)', () => {
+  it("draws the list's Idle ring in the seat of a thread tab with a project and no status (council round 34, B4)", () => {
     const tab = fixture({ projectNames: { 'workspace-a': 'NixConfig' } })
     tab.update({ status: null, workspaceId: 'workspace-a' })
     const seat = (): HTMLElement | null => tab.view.container.querySelector<HTMLElement>('[data-tab-status-slot]')
@@ -261,7 +261,8 @@ describe('workbench semantic tab chrome', () => {
     const order = (): readonly string[] => {
       const mark = tab.view.container.querySelector('[data-workbench-tab-project]')
       const title = screen.getByText('Thread A')
-      const after = (a: Element | null | undefined, b: Element | null): boolean => a !== null && a !== undefined && b !== null && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      const after = (a: Element | null | undefined, b: Element | null): boolean =>
+        a !== null && a !== undefined && b !== null && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
       return after(seat(), mark) && after(mark, title) ? ['seat', 'project'] : ['seat']
     }
     const ring = seat()?.querySelector('[data-tab-idle]')
@@ -283,7 +284,7 @@ describe('workbench semantic tab chrome', () => {
     expect(document.querySelector('[data-tab-destination]')).toBeNull()
   })
 
-  it('starts every tab\'s content 12px from its edge', () => {
+  it("starts every tab's content 12px from its edge", () => {
     fixture()
     const content = document.querySelector<HTMLElement>('[data-workbench-tab-id]')
     expect(content?.className).toContain('dshx:pl-3')

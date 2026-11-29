@@ -93,7 +93,7 @@ describe('the hover actions of a thread row', () => {
 describe('a row that needs you', () => {
   const asking = { workStatus: rowStatus({ status: 'needs-you', verb: 'Answer', detail: 'Asks: Which layout should the release notes use?' }) }
 
-  it('keeps the title and time on line 1 and puts Answer at line 2\'s trailing edge as attention text (council round 8 B3)', async () => {
+  it("keeps the title and time on line 1 and puts Answer at line 2's trailing edge as attention text (council round 8 B3)", async () => {
     const row = await renderRow(asking)
     const verb = row.querySelector<HTMLElement>('[data-testid="thread-row-verb"]')
     expect(verb?.closest('[data-verb-seat]')?.getAttribute('data-verb-seat')).toBe('meta')
@@ -134,8 +134,7 @@ describe('a row that needs you', () => {
     expect(idle.querySelector<HTMLElement>('[data-thread-title]')?.className).toContain('dshx:truncate')
   })
 
-
-  it('gives a failed row\'s verb the danger text (council round 8 B3)', async () => {
+  it("gives a failed row's verb the danger text (council round 8 B3)", async () => {
     const row = await renderRow({ workStatus: rowStatus({ status: 'failed', verb: 'Retry', detail: 'Turn failed' }) })
     expect(row.querySelector('[data-testid="thread-row-verb"]')?.getAttribute('data-variant')).toBe('danger-text')
   })
@@ -167,7 +166,7 @@ describe('a row that needs you', () => {
     expect(seat?.querySelector('svg')?.getAttribute('class')).toContain('dshx:size-4')
   })
 
-  it('drops the counter\'s dots and number when line 2 already says how many subagents it waits on (round five B1)', async () => {
+  it("drops the counter's dots and number when line 2 already says how many subagents it waits on (round five B1)", async () => {
     const child = rowSession({ id: SessionId('c1'), parentId: SessionId('s1'), origin: 'subagent', running: true })
     const row = await renderRow({ childThreads: [child], workStatus: rowStatus({ status: 'working', detail: 'Waiting on 1 subagent' }) })
     const toggle = row.querySelector<HTMLElement>('[data-thread-children-toggle]')
@@ -194,7 +193,7 @@ describe('a row that needs you', () => {
     expect(where?.querySelector('[data-children-reserve]')?.textContent).toBe(end?.querySelector('[data-thread-children-toggle]')?.textContent)
   })
 
-  it('ends a touch row\'s verb label at the time column above it, the counter at the menu column (round nine B5)', async () => {
+  it("ends a touch row's verb label at the time column above it, the counter at the menu column (round nine B5)", async () => {
     const row = await renderRow(asking)
     const end = row.querySelector<HTMLElement>('[data-thread-row-end]')
     // The verb button's 8px padding reaches into the 44px menu column, so its label ends where the time does.
@@ -222,7 +221,8 @@ describe('a row that needs you', () => {
   it('reads `[mark] project · kind` through the kit AttentionMeta, the mark on the rail under the glyph (council round 14 B1)', async () => {
     const parts = (line: HTMLElement | null): (string | null)[] =>
       Array.from(line?.querySelectorAll(':scope > [data-attention-meta-part]') ?? []).map(part => part.getAttribute('data-attention-meta-part'))
-    const text = (line: HTMLElement | null, part: string): string | undefined => line?.querySelector(`:scope > [data-attention-meta-part="${part}"]`)?.textContent ?? undefined
+    const text = (line: HTMLElement | null, part: string): string | undefined =>
+      line?.querySelector(`:scope > [data-attention-meta-part="${part}"]`)?.textContent ?? undefined
     for (const [workStatus, kind] of [
       [asking.workStatus, 'threadSidebarAskQuestion'],
       [rowStatus({ status: 'needs-you', verb: 'Approve', detail: 'git push --force origin main' }), 'threadSidebarAskApproval'],
@@ -257,7 +257,7 @@ describe('the trailing column and the phone row (council round 17 B1.2)', () => 
   const children = ['c1'].map(id => rowSession({ id: SessionId(id), parentId: SessionId('session-1'), origin: 'subagent' }))
   const classOf = (row: HTMLElement, selector: string): string => row.querySelector<HTMLElement>(selector)?.className ?? ''
 
-  it('ends the age, the verb label and the chevron glyph on one edge: the time column\'s', async () => {
+  it("ends the age, the verb label and the chevron glyph on one edge: the time column's", async () => {
     // Comfortable rows pad their content 10px: the age ends 10px in. The verb's 8px padding and the chevron's 8px of
     // seat and glyph inset need their box 2px in, not 6px (the 4–5px ragged column the council measured).
     const comfortable = { ...rowProps().rowStyle, density: 'comfortable' as const }
@@ -291,7 +291,7 @@ describe('the trailing column and the phone row (council round 17 B1.2)', () => 
     expect(menu?.querySelector('[data-slot="overflow-glyph"]')?.getAttribute('class')).toContain('dshx:size-4')
   })
 
-  it('selects a child row with the root row\'s wash and edge, and drops the edge on the phone list (council round 24, item 5)', async () => {
+  it("selects a child row with the root row's wash and edge, and drops the edge on the phone list (council round 24, item 5)", async () => {
     const child = rowSession({ id: SessionId('child-selected'), parentId: SessionId('s1'), origin: 'subagent', running: true })
     const row = await renderRow({
       childThreads: [child],
@@ -321,7 +321,7 @@ describe('the trailing column and the phone row (council round 17 B1.2)', () => 
 describe('the glyph column (council round 15 B1)', () => {
   const SEAT = 'dshx:w-[var(--attention-meta-rail-seat,20px)]'
 
-  it('seats the status glyph at the rail seat\'s 20px width, centred, so glyph and mark share one axis', async () => {
+  it("seats the status glyph at the rail seat's 20px width, centred, so glyph and mark share one axis", async () => {
     for (const workStatus of [
       rowStatus({ status: 'needs-you', verb: 'Approve', detail: 'git push --force origin main' }),
       rowStatus({ status: 'failed', verb: 'Retry', detail: 'Turn failed' }),
@@ -385,7 +385,10 @@ describe('colour in a row', () => {
   })
 
   it('keeps the pill on a selected Needs-you or Failed row, whose attention wash replaces the selected wash (council round 11 B3)', async () => {
-    for (const workStatus of [rowStatus({ status: 'needs-you', verb: 'Answer', detail: 'Asks: ok?' }), rowStatus({ status: 'failed', detail: 'Turn failed' })]) {
+    for (const workStatus of [
+      rowStatus({ status: 'needs-you', verb: 'Answer', detail: 'Asks: ok?' }),
+      rowStatus({ status: 'failed', detail: 'Turn failed' }),
+    ]) {
       const row = await renderRow({ selected: true, workStatus })
       const fill = row.querySelector<HTMLElement>('[data-row-wash]')
       // The kit's `MARKER_KEEP` on the element that carries `selected-marker`: it beats the leading-glyph rule.
@@ -434,7 +437,7 @@ describe('the project on line 2', () => {
 })
 
 describe('a thread that runs a background job', () => {
-  it('says so in line 2\'s own words and ink and stays Idle, never Working', async () => {
+  it("says so in line 2's own words and ink and stays Idle, never Working", async () => {
     const row = await renderRow({ runningJobs: 1, workStatus: rowStatus({ status: 'idle' }) })
     const jobs = row.querySelector<HTMLElement>('[data-thread-jobs]')
     expect(jobs?.textContent).toMatch(/threadSidebarRunningJobs/u)
@@ -527,7 +530,7 @@ describe('a subagent row under its parent', () => {
     expect(second?.querySelector('[data-thread-child-head]')?.textContent).toContain('threadSidebarStateFailed')
   })
 
-  it('drops line 2\'s state word where the glyph already says it, and keeps the words the glyph cannot (council round 18 B1.1)', async () => {
+  it("drops line 2's state word where the glyph already says it, and keeps the words the glyph cannot (council round 18 B1.1)", async () => {
     const statuses = ['working', 'idle', 'ready', 'done', 'needs-you', 'failed'] as const
     const children = statuses.map((status, index) =>
       rowSession({
@@ -556,12 +559,15 @@ describe('a subagent row under its parent', () => {
     expect(working?.textContent).toBe('gpt-6-luna')
   })
 
-  it('draws no age on a child row, which equals its parent\'s, so the model and its state keep the room (council round 23, item 6)', async () => {
+  it("draws no age on a child row, which equals its parent's, so the model and its state keep the room (council round 23, item 6)", async () => {
     const child = rowSession({
       id: SessionId('child-1'),
       parentId: SessionId('s1'),
       origin: 'subagent',
-      projectionValues: { threadSidebarModelRoute: 'dshx_fake_commandcode/claude-sonnet-5-5', subagent: { mode: 'continuable', label: 'Diff', seq: SessionSeq(3) } },
+      projectionValues: {
+        threadSidebarModelRoute: 'dshx_fake_commandcode/claude-sonnet-5-5',
+        subagent: { mode: 'continuable', label: 'Diff', seq: SessionSeq(3) },
+      },
     })
     const row = await renderRow({
       childThreads: [child],
@@ -580,7 +586,10 @@ describe('a subagent row under its parent', () => {
       id: SessionId('child-routed'),
       parentId: SessionId('s1'),
       origin: 'subagent',
-      projectionValues: { threadSidebarModelRoute: 'dshx_fake_commandcode/claude-sonnet-5-5', subagent: { mode: 'continuable', label: 'Diff', seq: SessionSeq(3) } },
+      projectionValues: {
+        threadSidebarModelRoute: 'dshx_fake_commandcode/claude-sonnet-5-5',
+        subagent: { mode: 'continuable', label: 'Diff', seq: SessionSeq(3) },
+      },
     })
     const unrouted = rowSession({ id: SessionId('child-unrouted'), parentId: SessionId('s1'), origin: 'subagent' })
     const asking = rowSession({
@@ -608,7 +617,7 @@ describe('a subagent row under its parent', () => {
     expect(words[1]?.className).not.toContain('dshx:text-muted-foreground')
   })
 
-  it('draws a parent\'s failed child count with its cross in the failed ink, finished or running (council round 23, item 2)', async () => {
+  it("draws a parent's failed child count with its cross in the failed ink, finished or running (council round 23, item 2)", async () => {
     const child = rowSession({ id: SessionId('c1'), parentId: SessionId('s1'), origin: 'subagent', running: true })
     const workStatus = rowStatus({ status: 'working', detail: '6 working · 1 failed', childCounts: { working: 6, failed: 1 } })
     for (const running of [false, true]) {
@@ -735,7 +744,7 @@ describe('the phone list (council round 18 B1.3)', () => {
     expect(menu).toContain('dshx:pointer-coarse:top-px')
   })
 
-  it('moves the expand chevron out of the ⋯ column into line 2\'s time column', async () => {
+  it("moves the expand chevron out of the ⋯ column into line 2's time column", async () => {
     const row = await renderRow(waiting)
     const end = classOf(row, '[data-thread-row-end]')
     expect(end).toContain('dshx:pointer-coarse:right-11')
@@ -785,7 +794,12 @@ describe('the phone list (council round 18 B1.3)', () => {
       projectionValues: { threadSidebarModelRoute: 'dshx_fake_commandcode/gpt-6-luna', subagent: { mode: 'continuable', label: 'Audit', seq: SessionSeq(3) } },
     })
     for (const density of ['compact', 'comfortable'] as const) {
-      const row = await renderRow({ childThreads: [child], childrenOpen: true, allChildrenShown: true, rowStyle: { ...rowProps().rowStyle, time: false, density } })
+      const row = await renderRow({
+        childThreads: [child],
+        childrenOpen: true,
+        allChildrenShown: true,
+        rowStyle: { ...rowProps().rowStyle, time: false, density },
+      })
       expect(classOf(row, 'ul [data-thread-main-action]')).toContain('dshx:pointer-coarse:gap-px')
       // A compact list's 24px head measured a 21pt pitch at 390pt: on touch the head is 28px whatever the density.
       expect(classOf(row, 'ul [data-thread-child-head]')).toContain('dshx:pointer-coarse:h-7')
@@ -935,7 +949,7 @@ describe('the Snooze glyph (round 30, item 12)', () => {
     expect(read('thread-menu.tsx')).toContain('  snooze: AlarmClockIcon,')
     expect(read('sidebar-shell.tsx')).toContain('  park: <AlarmClockIcon strokeWidth={1.5} size={14} />,')
     const batch = read('client.tsx')
-    expect(batch).toContain("<AlarmClockIcon aria-hidden=\"true\" />\n          {props.t('threadSidebarPark')}")
+    expect(batch).toContain('<AlarmClockIcon aria-hidden="true" />\n          {props.t(\'threadSidebarPark\')}')
   })
 })
 
@@ -958,7 +972,7 @@ describe('a row counts in one form (council round 34, A7)', () => {
     expect(toggle?.getAttribute('aria-label')).toMatch(/^threadSidebar(?:Hide|Show)Children: subagentCount_(?:one|other)$/u)
   })
 
-  it('keeps the words\' room on line 2 with an invisible copy of the toggle, not a fixed padding', async () => {
+  it("keeps the words' room on line 2 with an invisible copy of the toggle, not a fixed padding", async () => {
     const children = ['c1', 'c2', 'c3'].map(id => rowSession({ id: SessionId(id), parentId: SessionId('session-1'), origin: 'subagent' }))
     const row = await renderRow({ childThreads: children, workStatus: rowStatus({ status: 'idle' }) })
     const where = row.querySelector<HTMLElement>('[data-thread-where]')

@@ -15,7 +15,7 @@ describe('palette thread statuses', () => {
     expect(source.getSnapshot()).toBe(first)
   })
 
-  it('carries an attention thread\'s kind in the one word list, as the row\'s line 2 says it (council round 15 B3)', () => {
+  it("carries an attention thread's kind in the one word list, as the row's line 2 says it (council round 15 B3)", () => {
     const words = { question: 'Question', approval: 'Approval', failed: 'Failed' }
     const kindOf = (status: string, verb: RowInlineVerb | undefined, detail?: string): string | undefined =>
       AttentionSubtitleModel.kindOf({ status, verb, detail }, words)

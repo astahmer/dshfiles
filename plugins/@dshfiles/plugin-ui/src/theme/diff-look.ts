@@ -104,7 +104,8 @@ function style(scheme: Scheme) {
   const tint = (tone: string, amount: number): string => `color-mix(in oklab, var(--dshx-tone-${tone}) ${percent(amount)}, ${body})`
   // PatchLook turns the library's line mix off in both schemes (`--mix-light` / `--mix-dark: 0%`), so the target is the
   // line itself: the tint in light, the band in dark in the tone's own hue so a preset's success and danger follow.
-  const band = (tone: string, step: { readonly l: number; readonly c: number }): string => `oklch(from var(--dshx-tone-${tone}) ${String(step.l)} ${String(step.c)} h)`
+  const band = (tone: string, step: { readonly l: number; readonly c: number }): string =>
+    `oklch(from var(--dshx-tone-${tone}) ${String(step.l)} ${String(step.c)} h)`
   const target = (tone: string): string => (scheme === 'dark' ? band(tone, DARK_BAND) : tint(tone, LINE_TINT))
   const emphasis = (tone: string): string => (scheme === 'dark' ? band(tone, DARK_EMPHASIS) : tint(tone, EMPHASIS_TINT))
   const addition = target('success')

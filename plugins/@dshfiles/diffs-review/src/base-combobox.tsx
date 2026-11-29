@@ -45,7 +45,12 @@ export const BaseCombobox = (props: {
     setOpen(false)
   }
   const show = (): void => {
-    setActive(Math.max(0, options.findIndex(option => option.value === chosen)))
+    setActive(
+      Math.max(
+        0,
+        options.findIndex(option => option.value === chosen),
+      ),
+    )
     setOpen(true)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -85,7 +90,11 @@ export const BaseCombobox = (props: {
             value={props.value}
             onChange={event => props.onValueChange(event.target.value)}
             onKeyDown={onKeyDown}
-            className={cn('dshx:w-full dshx:pr-8 dshx:tabular-nums', props.base !== undefined && 'dshx:placeholder:text-foreground', props.value === '' && 'dshx:pr-20')}
+            className={cn(
+              'dshx:w-full dshx:pr-8 dshx:tabular-nums',
+              props.base !== undefined && 'dshx:placeholder:text-foreground',
+              props.value === '' && 'dshx:pr-20',
+            )}
           />
           {props.value === '' ? (
             <span

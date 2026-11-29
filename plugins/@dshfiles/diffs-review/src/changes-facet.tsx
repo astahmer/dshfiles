@@ -61,7 +61,6 @@ interface UserQuestionsProjection {
   readonly userQuestions?: { readonly active: readonly unknown[] }
 }
 
-
 /** The outermost elements of a file's diff shadow root that match `selector`, in document order. */
 const shadowMatches = (container: Element, selector: string): readonly Element[] => {
   const host = [container, ...container.querySelectorAll('*')].find(element => element.shadowRoot !== null)

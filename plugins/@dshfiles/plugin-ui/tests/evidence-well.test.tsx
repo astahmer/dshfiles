@@ -53,7 +53,16 @@ describe('evidence well (council round 16 A1)', () => {
 
   it('is a full-measure block with flush mono text, never a button shape', () => {
     const body = utility()
-    for (const rule of ['width: 100%;', 'padding: 8px 12px;', 'border-radius: var(--dsw-radius-sm, 6px);', 'box-shadow: none;', 'border: 0;', 'font-size: 12px;', 'line-height: 18px;', 'text-align: start;'])
+    for (const rule of [
+      'width: 100%;',
+      'padding: 8px 12px;',
+      'border-radius: var(--dsw-radius-sm, 6px);',
+      'box-shadow: none;',
+      'border: 0;',
+      'font-size: 12px;',
+      'line-height: 18px;',
+      'text-align: start;',
+    ])
       expect(body, rule).toContain(rule)
     expect(body).toContain('background-color: var(--dshx-evidence-well);')
     expect(body).toMatch(/&\[data-tone='danger'\] \{[^}]*background-color: var\(--dshx-evidence-well-danger\);/u)

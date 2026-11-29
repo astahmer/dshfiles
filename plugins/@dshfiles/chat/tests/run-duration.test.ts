@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { formatRunDuration } from '../src/native/chat/message-chrome.ts'
 
-const text = (ms: number): string => formatRunDuration(ms).map(part => part.text).join('')
+const text = (ms: number): string =>
+  formatRunDuration(ms)
+    .map(part => part.text)
+    .join('')
 
 describe('transcript durations on the kit grammar (DESIGN.md › Durations, round three C9)', () => {
   it('says "Worked for", "Working for" and "Thought for" as the kit does: padded, no translated units', () => {

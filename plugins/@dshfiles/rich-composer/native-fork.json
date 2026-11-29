@@ -73,6 +73,7 @@
     "src/native/image-attachment-references.ts",
     "src/native/image-bytes.test.ts",
     "src/native/image-bytes.ts",
+    "src/native/input/command-menu-launch.ts",
     "src/native/input/draft-annotations.ts",
     "src/native/input/editor/keymap.test.ts",
     "src/native/input/editor/reference-activation.test.ts",

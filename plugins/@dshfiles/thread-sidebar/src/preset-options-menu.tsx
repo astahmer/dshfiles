@@ -3,7 +3,14 @@
  * Manage presets…, and Mark N shown as read / unread. The list (client.tsx) owns every value and write.
  */
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
 import { OverflowGlyph } from '@dshfiles/plugin-ui/components/ui/overflow-glyph'
 import { useId } from 'react'
 import type { ListFilterAction } from './list-filter-panel.js'
@@ -56,7 +63,11 @@ export const PresetOptionsMenu = (props: PresetOptionsMenuProps): JSX.Element =>
         {/* The built-in All threads shows no dead rows (council round 29, item 2): one caption says why, and describes
             the one way to keep its changes (a <p> in a menu is skipped unless an item points at it: round 30, item 4). */}
         {props.builtIn && !saveAsInRow ? (
-          <p id={builtInHintId} className="dshx:px-2 dshx:pt-1.5 dshx:pb-1 dshx:text-xs dshx:whitespace-normal dshx:text-muted-foreground" data-preset-built-in-hint="">
+          <p
+            id={builtInHintId}
+            className="dshx:px-2 dshx:pt-1.5 dshx:pb-1 dshx:text-xs dshx:whitespace-normal dshx:text-muted-foreground"
+            data-preset-built-in-hint=""
+          >
             {t('threadSidebarPresetBuiltInHint')}
           </p>
         ) : null}

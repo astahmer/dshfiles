@@ -115,10 +115,7 @@ export default defineClient({
       const sessions = useSyncExternalStore(subscribeSessions, readSessions, readSessions)
       const workspaces = useSyncExternalStore(subscribeWorkspaces, readWorkspaces, readWorkspaces)
       const threadDirectories = useThreadDirectories(workspaces)
-      return useMemo(
-        () => OnScreenProjects.of({ sessions, workspaces, threadDirectories, sessionId }),
-        [sessions, threadDirectories, workspaces, sessionId],
-      )
+      return useMemo(() => OnScreenProjects.of({ sessions, workspaces, threadDirectories, sessionId }), [sessions, threadDirectories, workspaces, sessionId])
     }
 
     /** Into the composer on screen, else a new thread draft; neither sends. */

@@ -125,7 +125,10 @@ export class WhatsNewHistory extends Context.Service<WhatsNewHistory, { readonly
          * The features new in the window: each plugin with a feature commit is compared with its own
          * `dshx.features.json` just before the oldest of those commits. A baseline that cannot be read skips its plugin.
          */
-        const featuresSince = (input2: { readonly entries: readonly WhatsNewEntry[]; readonly show: (commit: string, file: string) => Effect.Effect<CommandResult> }) =>
+        const featuresSince = (input2: {
+          readonly entries: readonly WhatsNewEntry[]
+          readonly show: (commit: string, file: string) => Effect.Effect<CommandResult>
+        }) =>
           Effect.gen(function* () {
             const window = [...WhatsNewModel.featureWindow(input2.entries).entries()].slice(0, BASELINE_PLUGINS)
             const reads = yield* Effect.forEach(

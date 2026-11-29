@@ -5,17 +5,11 @@ import { defineSettings } from '@dshfiles/dshx/settings'
 export const composerControlsSettings = defineSettings({
   namespace: 'dshfiles-rich-composer',
   schema: Schema.object({
-    hidePermissionSelector: Schema.boolean().default(false).description('Hide the file access chip (Read only, Can edit, Full access) and its plan mode choice from the composer bar.'),
-    showComposerExtras: Schema.boolean()
+    hidePermissionSelector: Schema.boolean()
       .default(false)
-      .description(
-        'Show undo, history and saved prompts in the composer bar instead of its ⋯ menu.',
-      ),
-    showAgentPresetPicker: Schema.boolean()
-      .default(false)
-      .description(
-        'Always show the agent preset picker in the composer.',
-      ),
+      .description('Hide the file access chip (Read only, Can edit, Full access) and its plan mode choice from the composer bar.'),
+    showComposerExtras: Schema.boolean().default(false).description('Show undo, history and saved prompts in the composer bar instead of its ⋯ menu.'),
+    showAgentPresetPicker: Schema.boolean().default(false).description('Always show the agent preset picker in the composer.'),
     sendWhenUploaded: Schema.boolean()
       .default(true)
       .description(

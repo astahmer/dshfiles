@@ -305,9 +305,7 @@ const make = Effect.gen(function* () {
     concurrency: 'unbounded',
   }).pipe(
     Stream.debounce(RECONCILE_DEBOUNCE),
-    Stream.runForEach(() =>
-      reconcileApprovals().pipe(Effect.catchCause(cause => Effect.logWarning('thread-sidebar: approval reconcile failed', cause))),
-    ),
+    Stream.runForEach(() => reconcileApprovals().pipe(Effect.catchCause(cause => Effect.logWarning('thread-sidebar: approval reconcile failed', cause)))),
     DshxPlugin.detached,
     Effect.forkScoped,
   )

@@ -20,7 +20,7 @@ import { errorMessage, useMutation, useQuery, useQueryClient } from '@dshfiles/p
 import { Schema } from 'effect'
 import { useState } from 'react'
 import { AutomationDialog, type ProjectChoice } from './automation-dialog.js'
-import { AutomationFormModel, browserTimeZone, type AutomationForm } from './automation-form.js'
+import { AutomationFormModel, browserTimeZone, type AutomationForm, type CheckoutDestination } from './automation-form.js'
 import { automationsApi, automationViewSchema, runRecordSchema, type AutomationView, type RunRecord } from './automations-api.js'
 import { PanelGlyph } from './panel-glyph.js'
 
@@ -157,6 +157,8 @@ export const AutomationsPanel = (props: {
   readonly openThread: (sessionId: string) => void
   /** Opens Schedules (a prompt sent into an existing thread); absent while that page is not registered. */
   readonly openSchedules?: (() => void) | undefined
+  /** The project's repository for the dialog's workspace picker; null outside a jj or git repository. */
+  readonly loadDestination?: ((projectId: string) => Promise<CheckoutDestination | null>) | undefined
 }): JSX.Element => {
   const api = useApi(automationsApi)
   const queryClient = useQueryClient()
@@ -214,7 +216,12 @@ export const AutomationsPanel = (props: {
               {props.openSchedules === undefined ? (
                 'Schedules'
               ) : (
-                <Button type="button" variant="link" className="dshx:h-auto dshx:p-0 dshx:text-sm dshx:text-muted-foreground dshx:underline" onClick={props.openSchedules}>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="dshx:h-auto dshx:p-0 dshx:text-sm dshx:text-muted-foreground dshx:underline"
+                  onClick={props.openSchedules}
+                >
                   Schedules
                 </Button>
               )}
@@ -223,90 +230,91 @@ export const AutomationsPanel = (props: {
           }
           primaryAction={{ id: 'new-automation', label: 'New automation', icon: <PlusIcon />, onSelect: openNew }}
         >
-        {list.isError ? (
-          <div role="alert" className="dshx:flex dshx:flex-col dshx:items-start dshx:gap-2 dshx:text-sm dshx:text-muted-foreground">
-            <p className="dshx:m-0">{HOST_DOWN}</p>
-            <Button type="button" size="sm" variant="outline" onClick={() => void list.refetch()}>
-              Retry
-            </Button>
-          </div>
-        ) : null}
-        {list.data?.length === 0 ? (
-          <EmptyState className="dshx:rounded-lg dshx:border dshx:border-border">
-            No automations yet. Create one to start a thread on a schedule or a signed webhook.
-          </EmptyState>
-        ) : null}
-        {list.data === undefined || list.data.length === 0 ? null : (
-          <RoutineList
-            aria-label="Automation list"
-            heading={null}
-            className="dshx:rounded-xl dshx:border dshx:border-border dshx:pt-3"
-            routines={list.data.map(automation =>
-              automationRoutine({
-                automation,
-                runs: runs.data ?? [],
-                busy,
-                openThread: props.openThread,
-                onEdit: () => {
-                  save.reset()
-                  setDialog({ id: automation.id, initial: AutomationFormModel.of(automation, browserTimeZone()) })
-                },
-                onDelete: () => setDeleting(automation),
-              }),
-            )}
-            onToggle={(id, enabled) => toggle.mutate({ id, enabled })}
-            onRunNow={id => runNow.mutate(id)}
-          />
-        )}
-        {failure === null ? null : (
-          <p role="alert" className="dshx:m-0 dshx:text-sm dshx:text-destructive">
-            {errorMessage(failure, HOST_DOWN)}
-          </p>
-        )}
-        {/* Runs belong to automations: with none saved, the empty state above is the page's one sentence. */}
-        {list.data === undefined || list.data.length === 0 ? null : (
-          <PageSection heading="Recent runs">
-            {runs.data === undefined || runs.data.length === 0 ? (
-              <p className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">No run yet. Use Run now to try an automation.</p>
-            ) : (
-              <ul className="dshx:m-0 dshx:flex dshx:list-none dshx:flex-col dshx:gap-2 dshx:p-0">
-                {runs.data.map(run => (
-                  <RunLine key={run.id} run={run} showTitle openThread={props.openThread} />
-                ))}
-              </ul>
-            )}
-          </PageSection>
-        )}
-        {dialog === null ? null : (
-          <AutomationDialog
-            open
-            editing={dialog.id !== undefined}
-            initial={dialog.initial}
-            projects={projects}
-            pending={save.isPending}
-            threads={props.threads()}
-            error={save.error === null ? null : errorMessage(save.error, HOST_DOWN)}
-            onOpenChange={open => (open ? undefined : setDialog(null))}
-            onSubmit={form => save.mutate({ id: dialog.id, form })}
-          />
-        )}
-        <AlertDialog open={deleting !== null} onOpenChange={open => (open ? undefined : setDeleting(null))}>
-          <AlertDialogContent className="dshx-root" size="sm">
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{deleting?.title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Its schedule or webhook URL stops and its run history is deleted. Threads it already started are kept. To stop it for a while instead, turn it
-                off.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={() => (deleting === null ? undefined : remove.mutate(deleting.id))}>
-                Delete automation
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          {list.isError ? (
+            <div role="alert" className="dshx:flex dshx:flex-col dshx:items-start dshx:gap-2 dshx:text-sm dshx:text-muted-foreground">
+              <p className="dshx:m-0">{HOST_DOWN}</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => void list.refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : null}
+          {list.data?.length === 0 ? (
+            <EmptyState className="dshx:rounded-lg dshx:border dshx:border-border">
+              No automations yet. Create one to start a thread on a schedule or a signed webhook.
+            </EmptyState>
+          ) : null}
+          {list.data === undefined || list.data.length === 0 ? null : (
+            <RoutineList
+              aria-label="Automation list"
+              heading={null}
+              className="dshx:rounded-xl dshx:border dshx:border-border dshx:pt-3"
+              routines={list.data.map(automation =>
+                automationRoutine({
+                  automation,
+                  runs: runs.data ?? [],
+                  busy,
+                  openThread: props.openThread,
+                  onEdit: () => {
+                    save.reset()
+                    setDialog({ id: automation.id, initial: AutomationFormModel.of(automation, browserTimeZone()) })
+                  },
+                  onDelete: () => setDeleting(automation),
+                }),
+              )}
+              onToggle={(id, enabled) => toggle.mutate({ id, enabled })}
+              onRunNow={id => runNow.mutate(id)}
+            />
+          )}
+          {failure === null ? null : (
+            <p role="alert" className="dshx:m-0 dshx:text-sm dshx:text-destructive">
+              {errorMessage(failure, HOST_DOWN)}
+            </p>
+          )}
+          {/* Runs belong to automations: with none saved, the empty state above is the page's one sentence. */}
+          {list.data === undefined || list.data.length === 0 ? null : (
+            <PageSection heading="Recent runs">
+              {runs.data === undefined || runs.data.length === 0 ? (
+                <p className="dshx:m-0 dshx:text-sm dshx:text-muted-foreground">No run yet. Use Run now to try an automation.</p>
+              ) : (
+                <ul className="dshx:m-0 dshx:flex dshx:list-none dshx:flex-col dshx:gap-2 dshx:p-0">
+                  {runs.data.map(run => (
+                    <RunLine key={run.id} run={run} showTitle openThread={props.openThread} />
+                  ))}
+                </ul>
+              )}
+            </PageSection>
+          )}
+          {dialog === null ? null : (
+            <AutomationDialog
+              open
+              editing={dialog.id !== undefined}
+              initial={dialog.initial}
+              projects={projects}
+              pending={save.isPending}
+              threads={props.threads()}
+              loadDestination={props.loadDestination}
+              error={save.error === null ? null : errorMessage(save.error, HOST_DOWN)}
+              onOpenChange={open => (open ? undefined : setDialog(null))}
+              onSubmit={form => save.mutate({ id: dialog.id, form })}
+            />
+          )}
+          <AlertDialog open={deleting !== null} onOpenChange={open => (open ? undefined : setDeleting(null))}>
+            <AlertDialogContent className="dshx-root" size="sm">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete “{deleting?.title}”?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Its schedule or webhook URL stops and its run history is deleted. Threads it already started are kept. To stop it for a while instead, turn it
+                  off.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={() => (deleting === null ? undefined : remove.mutate(deleting.id))}>
+                  Delete automation
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </Page>
       </main>
     </TooltipProvider>

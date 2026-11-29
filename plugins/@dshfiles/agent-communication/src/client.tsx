@@ -12,7 +12,6 @@ import { PanelGlyph } from './panel-glyph.js'
 
 const PANEL_ID = 'agent-communication'
 
-
 export default defineClient({
   name: '@dshfiles/agent-communication',
   locales: [agentCommunicationLocale],

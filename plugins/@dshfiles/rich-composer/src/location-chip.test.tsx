@@ -33,7 +33,11 @@ const blocks = (css: string): readonly { readonly selector: string; readonly bod
 }
 const root = blocks(read('native/skeleton/ConversationRoot.module.css'))
 const bar = blocks(read('native/skeleton/InputBar.module.css'))
-const wide = (selector: string): string => root.filter(block => block.selector === selector && block.context === '').map(block => block.body).join('\n')
+const wide = (selector: string): string =>
+  root
+    .filter(block => block.selector === selector && block.context === '')
+    .map(block => block.body)
+    .join('\n')
 
 /** The place group as the composer renders it: multi-host's host chip and jj-integration's workspace segment. */
 const placeGroup = (input: {
@@ -44,13 +48,15 @@ const placeGroup = (input: {
   readonly remoteFolder?: string
 }): HTMLElement => {
   const place = document.createElement('span')
-  const host = input.host === undefined
-    ? ''
-    : `<span><button data-run-segment="host" data-host-kind="${input.host}"><svg></svg>${input.hostLabel ?? 'Local'}<svg></svg></button></span>`
+  const host =
+    input.host === undefined
+      ? ''
+      : `<span><button data-run-segment="host" data-host-kind="${input.host}"><svg></svg>${input.hostLabel ?? 'Local'}<svg></svg></button></span>`
   const folder = input.remoteFolder === undefined ? '' : `<button data-remote-folder=""><svg></svg>${input.remoteFolder}</button>`
-  const workspace = input.own === undefined
-    ? ''
-    : `<button data-run-segment="workspace"${input.defaultChoice === true ? ' data-location-default=""' : ''}><svg></svg><span>${input.own ? 'Own workspace' : 'In the project'}</span>${input.own ? '<span>from <span>main</span></span>' : ''}<svg></svg></button>`
+  const workspace =
+    input.own === undefined
+      ? ''
+      : `<button data-run-segment="workspace"${input.defaultChoice === true ? ' data-location-default=""' : ''}><svg></svg><span>${input.own ? 'Own workspace' : 'In the project'}</span>${input.own ? '<span>from <span>main</span></span>' : ''}<svg></svg></button>`
   place.innerHTML = `<span data-run-segment="project"><span data-slot="project-mark">BA</span><button>billing-api</button></span>${host}${folder}${workspace}`
   return place
 }
@@ -60,7 +66,11 @@ const placeGroup = (input: {
 describe('the location chip', () => {
   it('says only "Local" while both pickers keep their defaults, and names both for assistive technology', async () => {
     const { readRunPlace } = await import('./native/skeleton/ConversationContent.tsx')
-    expect(readRunPlace(placeGroup({ host: 'local', own: false, defaultChoice: true }))).toEqual({ full: 'Local · In the project', shown: 'Local', host: 'local' })
+    expect(readRunPlace(placeGroup({ host: 'local', own: false, defaultChoice: true }))).toEqual({
+      full: 'Local · In the project',
+      shown: 'Local',
+      host: 'local',
+    })
   })
 
   it('adds the working location once it differs from the default, words spaced ("Own workspace from main")', async () => {
@@ -114,7 +124,15 @@ describe('the location chip', () => {
     expect(wide('.runPlace')).toMatch(/display: contents;/)
     expect(wide('.placeSummary')).toMatch(/display: inline-flex;/)
     expect(wide('.placeSummary')).toMatch(/height: 28px;/)
-    expect(root.find(block => block.selector.split(',').map(part => part.trim()).includes('.placeSheet') && block.context === '')?.body).toMatch(/display: none;/)
+    expect(
+      root.find(
+        block =>
+          block.selector
+            .split(',')
+            .map(part => part.trim())
+            .includes('.placeSheet') && block.context === '',
+      )?.body,
+    ).toMatch(/display: none;/)
     const open = wide('.runPlace[data-place-open] .placeSheet')
     expect(open).toMatch(/display: grid;/)
     // A line of its own under the bar, after Send.
@@ -125,7 +143,7 @@ describe('the location chip', () => {
 })
 
 describe('the New thread writing area (council round 16 C1)', () => {
-  it('is 10px taller than a started thread\'s while empty', () => {
+  it("is 10px taller than a started thread's while empty", () => {
     expect(bar.find(block => block.selector === '.input' && block.context === '')?.body).toMatch(/min-height: 44px;/)
     expect(bar.find(block => block.selector === '.hero .input' && block.context === '')?.body).toMatch(/min-height: 54px;/)
   })

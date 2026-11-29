@@ -7,7 +7,7 @@ import { INBOX_CHIP } from './triage-stage.js'
 
 const panel = readFileSync(new URL('./inbox-panel.tsx', import.meta.url), 'utf8')
 
-describe('the phone failed card\'s Review (council round 14 C2)', () => {
+describe("the phone failed card's Review (council round 14 C2)", () => {
   it('keeps a 44pt target on a touch screen, 28px on a desktop', () => {
     const merged = cn(INBOX_CHIP, cn('dshx:shrink', InboxView.HEAD_VERB))
     // Council round 19 C1: drawn 36pt with a 4pt hit slop above and below (inbox-round19.test.ts).
@@ -28,7 +28,7 @@ describe('the phone failed card\'s Review (council round 14 C2)', () => {
   })
 })
 
-describe('the card head\'s meta line (council round 14 C1)', () => {
+describe("the card head's meta line (council round 14 C1)", () => {
   const meta = panel.slice(panel.indexOf('meta={'), panel.indexOf('</EntityRow>', panel.indexOf('meta={')))
 
   it('speaks the one word list: Approval, Question, Turn failed (never "Thread question")', () => {
@@ -38,15 +38,18 @@ describe('the card head\'s meta line (council round 14 C1)', () => {
     expect(InboxView.sourceLabel('agent-questions.native-question')).toBe('Question')
   })
 
-  it('draws ProjectMark project · kind · age with the kit\'s AttentionMeta, desktop and phone alike', () => {
-    expect(meta).toMatch(/<AttentionMeta\s[^>]*project=\{head\.project\}\s+kind=\{head\.kind\}\s+age=\{InboxView\.headAge\(item\.openedAt, props\.now, phone\)\}/u)
+  it("draws ProjectMark project · kind · age with the kit's AttentionMeta, desktop and phone alike", () => {
+    expect(meta).toMatch(
+      /<AttentionMeta\s[^>]*project=\{head\.project\}\s+kind=\{head\.kind\}\s+age=\{InboxView\.headAge\(item\.openedAt, props\.now, phone\)\}/u,
+    )
     // Its own mark, name, kind and age parts are gone: one formatter, no phone-only short kind, no hidden name.
-    for (const gone of ['<ProjectMark', 'data-inbox-project-name', 'data-inbox-kind-short', 'data-inbox-kind-long', 'data-inbox-age', 'head.shortKind']) expect(meta).not.toContain(gone)
+    for (const gone of ['<ProjectMark', 'data-inbox-project-name', 'data-inbox-kind-short', 'data-inbox-kind-long', 'data-inbox-age', 'head.shortKind'])
+      expect(meta).not.toContain(gone)
     expect(InboxView.HEAD_TWO_LINES).not.toContain('data-inbox-project-name')
     expect(InboxView.CARD_HEAD).not.toContain('data-inbox-kind-short')
   })
 
-  it('lets the line grow to the head\'s width, so it measures the room it really has', () => {
+  it("lets the line grow to the head's width, so it measures the room it really has", () => {
     expect(InboxView.CARD_HEAD).toContain('dshx:[&_[data-slot=entity-row-meta]]:flex-auto')
     // 13/18 on a phone, as the two-line head had (a 52px head).
     expect(meta).toContain('className={InboxView.HEAD_META}')
@@ -54,7 +57,7 @@ describe('the card head\'s meta line (council round 14 C1)', () => {
   })
 })
 
-describe('the desktop question card\'s quiet verb (council round 14 C3)', () => {
+describe("the desktop question card's quiet verb (council round 14 C3)", () => {
   it('reads "Open thread" (its open label), never a → (council round 16 C2 gives it ↗, inbox-round16.test.ts)', () => {
     const at = panel.indexOf('data-inbox-open-head=""')
     const button = panel.slice(panel.lastIndexOf('<Button', at), panel.indexOf('</Button>', at))

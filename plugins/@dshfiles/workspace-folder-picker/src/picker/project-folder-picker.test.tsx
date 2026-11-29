@@ -55,7 +55,12 @@ describe('the project picker sheet', () => {
   })
 
   it('follows the colour saved for a project in Settings \u203a Projects', () => {
-    open({ projectColors: [{ project: '/srv/projects/docs-site/', tone: 4, color: '' }, { project: projects[0]!.canonicalPath, tone: 0, color: '#123abc' }] })
+    open({
+      projectColors: [
+        { project: '/srv/projects/docs-site/', tone: 4, color: '' },
+        { project: projects[0]!.canonicalPath, tone: 0, color: '#123abc' },
+      ],
+    })
     expect(mark('docs-site').className).toContain('project-tone-balanced-4')
     expect(mark('web-app').style.color).toBe('rgb(18, 58, 188)')
   })

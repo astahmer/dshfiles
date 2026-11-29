@@ -12,7 +12,19 @@ import type { ChartQuery, ChartView } from './api.js'
  * breakdown" (council round 17, D2).
  */
 const SUMMARY_COLUMNS = ['requests', 'sessions', 'tokens', 'cost'] as const
-const TABLE_COLUMNS = ['requests', 'sessions', 'tokens', 'averageTokens', 'input', 'cacheRead', 'cacheWrite', 'output', 'cacheShare', 'costShare', 'cost'] as const
+const TABLE_COLUMNS = [
+  'requests',
+  'sessions',
+  'tokens',
+  'averageTokens',
+  'input',
+  'cacheRead',
+  'cacheWrite',
+  'output',
+  'cacheShare',
+  'costShare',
+  'cost',
+] as const
 
 type TableColumn = (typeof TABLE_COLUMNS)[number]
 type CalendarMetric = 'tokens' | 'cost' | 'requests'
@@ -298,13 +310,19 @@ export const UsageCalendar = (props: {
         </div>
       ) : (
         <div className="dshx:overflow-x-auto">
-          <div role="img" aria-label={`Daily ${suffix} over ${days.length} days`} className="dshx:grid dshx:w-max dshx:grid-flow-col dshx:grid-rows-7 dshx:gap-1">
+          <div
+            role="img"
+            aria-label={`Daily ${suffix} over ${days.length} days`}
+            className="dshx:grid dshx:w-max dshx:grid-flow-col dshx:grid-rows-7 dshx:gap-1"
+          >
             {Array.from({ length: startOffset }, (_, index) => (
               <span key={`spacer-${String(index)}`} aria-hidden="true" />
             ))}
             {days.map(day => {
               const value = complete(day)
-              return <span key={day.start} aria-label={dayLabel(day.start, value)} className={`dshx:size-3 dshx:rounded-sm ${calendarClasses[threshold(value)]}`} />
+              return (
+                <span key={day.start} aria-label={dayLabel(day.start, value)} className={`dshx:size-3 dshx:rounded-sm ${calendarClasses[threshold(value)]}`} />
+              )
             })}
           </div>
         </div>

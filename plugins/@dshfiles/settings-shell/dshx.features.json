@@ -7,7 +7,12 @@
       "title": "Settings shell",
       "summary": "The Settings button, its sections, the General page and the Cmd+, shortcut.",
       "details": "The sidebar Settings trigger, the page's one connection state (a Host probe on every device, published through the kit's HostConnection and drawn as one strip: a pill at the top centre on a desktop, a line under the top bar on a phone), Desktop update indicator, section navigation, General section, onboarding coordinator and Mod+, shortcut of the native Settings shell, served by this bundle with the native row switched off.",
-      "reach": ["click button \"Open command palette\"", "fill combobox \"Search the command palette\" \"Settings: General\"", "click option \"Settings: General*\"", "expect button \"General\""],
+      "reach": [
+        "click button \"Open command palette\"",
+        "fill combobox \"Search the command palette\" \"Settings: General\"",
+        "click option \"Settings: General*\"",
+        "expect button \"General\""
+      ],
       "reachNarrow": ["click button \"More\"", "click button \"Settings Accounts, tools, secrets and plugins.\"", "expect button \"Appearance\""],
       "surfaces": ["client", "settings", "integration"],
       "surface": "settingsSection",
@@ -113,7 +118,12 @@
       "title": "DSH release notice and summary",
       "summary": "Settings marks a new DSH release and sums up what changed since your version.",
       "details": "The Settings trigger marks a new public DSH release, and General compares it with the installed Host version, links both versions to their GitHub releases with how long ago each shipped and how many releases behind the install is, shows a concise English TL;DR across newer releases, links to the official notes, and lets the user dismiss that release notice.",
-      "reach": ["click button \"Open command palette\"", "fill combobox \"Search the command palette\" \"Settings: General\"", "click option \"Settings: General*\"", "expect button \"Check for DSH updates\""],
+      "reach": [
+        "click button \"Open command palette\"",
+        "fill combobox \"Search the command palette\" \"Settings: General\"",
+        "click option \"Settings: General*\"",
+        "expect button \"Check for DSH updates\""
+      ],
       "reachNarrow": ["click button \"More\"", "click button \"Settings Accounts, tools, secrets and plugins.\"", "expect button \"Check for DSH updates\""],
       "surfaces": ["client", "host", "api", "tool", "storage"],
       "surface": "settingsSection",
@@ -229,11 +239,7 @@
         "click option \"Settings: General*\"",
         "expect group \"Models & accounts\""
       ],
-      "reachNarrow": [
-        "click button \"More\"",
-        "click button \"Settings Accounts, tools, secrets and plugins.\"",
-        "expect group \"Models & accounts\""
-      ],
+      "reachNarrow": ["click button \"More\"", "click button \"Settings Accounts, tools, secrets and plugins.\"", "expect group \"Models & accounts\""],
       "surfaces": ["client", "settings"],
       "surface": "settingsSection",
       "destination": "settings",
@@ -695,7 +701,15 @@
       "title": "List and switch plugin entries, from Settings or an Agent",
       "summary": "Turn a plugin on or off from its settings page, and the agent can do the same when you ask.",
       "details": "Each plugin settings page ends with an Advanced fold (after its advanced settings) holding the Form | JSON switch and Plugin details, a closed fold with its Loader entry: the bundle that declares the row, the bundles that reconfigure it, a Plugin enabled switch, a change waiting for a restart, and a note when pnpm profile:sync restores the row from the seed. plugin_inventory lists the same for every entry; plugin_set_enabled enables or disables one through the plugin manager and relays its verdict: applied live, waiting for a user restart (with the reason), or overridden by a higher-priority layer. It never restarts DSH; the opposite value reverses it.",
-      "reach": ["click button \"Open command palette\"", "fill combobox \"Search the command palette\" \"Settings: General\"", "click option \"Settings: General*\"", "click button \"Layout\"", "click button \"Advanced: Main tabs\"", "click button \"Plugin details: Main tabs\"", "expect switch \"Plugin enabled\""],
+      "reach": [
+        "click button \"Open command palette\"",
+        "fill combobox \"Search the command palette\" \"Settings: General\"",
+        "click option \"Settings: General*\"",
+        "click button \"Layout\"",
+        "click button \"Advanced: Main tabs\"",
+        "click button \"Plugin details: Main tabs\"",
+        "expect switch \"Plugin enabled\""
+      ],
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Settings Accounts, tools, secrets and plugins.\"",
@@ -806,7 +820,13 @@
       "title": "Set the Jev key once",
       "summary": "Set one Jev key in Settings for Backlog and Memory to share.",
       "details": "Settings › Tools & MCP › Jev leads with one Key: a secret:ALIAS reference (Secret Catalog picker) that Backlog triage and Memory's signal gates both resolve on the Host. Each plugin's earlier key stays stored but hidden as the fallback while the shared key is empty, and is copied into an empty shared key once, never over a set one. Backlog's Jev section and Memory's review link here.",
-      "reach": ["click button \"Open command palette\"", "fill combobox \"Search the command palette\" \"Settings: General\"", "click option \"Settings: General*\"", "fill searchbox \"Search settings\" \"Jev\"", "expect text \"Key\""],
+      "reach": [
+        "click button \"Open command palette\"",
+        "fill combobox \"Search the command palette\" \"Settings: General\"",
+        "click option \"Settings: General*\"",
+        "fill searchbox \"Search settings\" \"Jev\"",
+        "expect text \"Key\""
+      ],
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Settings Accounts, tools, secrets and plugins.\"",
@@ -874,8 +894,17 @@
       "title": "Tell DSH defaults from plugin categories",
       "summary": "An All / DSH / Plugins filter at the head of the Settings category list narrows the categories and the search results by who ships them.",
       "details": "Each category is classified as stock DSH or a plugin from bundle metadata, with core namespace fallbacks before the labels load. A stock DSH category stays DSH when a dshfiles fork serves it (Agent loop); an entry that joins several plugins is DSH when any block is. The page header and each search result carry a DSH default or Plugin badge. The thread sidebar's Settings column draws the filter the page lends it; without a column the page heads its own list with it, and a phone its category list. Opening an entry of the other source from elsewhere shows every category again.",
-      "reach": ["click button \"Open command palette\"", "fill combobox \"Search the command palette\" \"Settings: General\"", "click option \"Settings: General*\"", "expect group \"Filter categories by source\""],
-      "reachNarrow": ["click button \"More\"", "click button \"Settings Accounts, tools, secrets and plugins.\"", "expect group \"Filter categories by source\""],
+      "reach": [
+        "click button \"Open command palette\"",
+        "fill combobox \"Search the command palette\" \"Settings: General\"",
+        "click option \"Settings: General*\"",
+        "expect group \"Filter categories by source\""
+      ],
+      "reachNarrow": [
+        "click button \"More\"",
+        "click button \"Settings Accounts, tools, secrets and plugins.\"",
+        "expect group \"Filter categories by source\""
+      ],
       "surfaces": ["client", "settings"],
       "surface": "settingsSection",
       "destination": "settings",
@@ -929,8 +958,19 @@
       "title": "Plugins by category",
       "summary": "Turn installed plugins on or off grouped by area, with search, source and status filters and a Settings link for each plugin.",
       "details": "A second view beside DSH core's Plugins manager: a Settings › Plugins entry and a stage panel (dshfiles-plugin-list) the sidebar can pin; the Plugins manager's first card (its plugins.item seat) opens it. It lists the profile's bundles by functional area (src/bundle-categories.ts) with search, source (dshfiles / Community / All) and status (All / Enabled / Disabled) filters. Each switch calls PluginManager.setBundleEnabled and shows when a change waits for a restart; DSH is never restarted for it.",
-      "reach": ["click button \"Open command palette\"", "fill combobox \"Search the command palette\" \"Settings: General\"", "click option \"Settings: General*\"", "click button \"Plugins by category\"", "expect switch \"Enable *\""],
-      "reachNarrow": ["click button \"More\"", "click button \"Settings Accounts, tools, secrets and plugins.\"", "click button \"Plugins by category\"", "expect switch \"Enable *\""],
+      "reach": [
+        "click button \"Open command palette\"",
+        "fill combobox \"Search the command palette\" \"Settings: General\"",
+        "click option \"Settings: General*\"",
+        "click button \"Plugins by category\"",
+        "expect switch \"Enable *\""
+      ],
+      "reachNarrow": [
+        "click button \"More\"",
+        "click button \"Settings Accounts, tools, secrets and plugins.\"",
+        "click button \"Plugins by category\"",
+        "expect switch \"Enable *\""
+      ],
       "surfaces": ["client", "host", "settings"],
       "surface": "settingsSection",
       "destination": "settings",

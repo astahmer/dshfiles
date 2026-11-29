@@ -179,15 +179,9 @@ const NotePreview = (props: {
   return (
     <Tabs value={tab} onValueChange={setTab} className="dshx:flex dshx:flex-col dshx:gap-3">
       <TabsList aria-label="Memory preview views" className="dshx:w-fit">
-        <TabsTrigger value="details">
-          Details
-        </TabsTrigger>
-        <TabsTrigger value="related">
-          Related{relatedNotes.length === 0 ? '' : ` (${String(relatedNotes.length)})`}
-        </TabsTrigger>
-        <TabsTrigger value="history">
-          History{versions.length <= 1 ? '' : ` (${String(versions.length)})`}
-        </TabsTrigger>
+        <TabsTrigger value="details">Details</TabsTrigger>
+        <TabsTrigger value="related">Related{relatedNotes.length === 0 ? '' : ` (${String(relatedNotes.length)})`}</TabsTrigger>
+        <TabsTrigger value="history">History{versions.length <= 1 ? '' : ` (${String(versions.length)})`}</TabsTrigger>
       </TabsList>
       <TabsContent value="details">
         <NoteCard note={props.note} onOpenThread={props.onOpenThread} />

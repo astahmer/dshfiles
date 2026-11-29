@@ -534,7 +534,7 @@ describe('Threads tab project scope', () => {
     expect(result.textContent).not.toContain('/dev/dshfiles')
   })
 
-  it('draws each project as the thread list\'s ProjectMark tile, in the colour the list gives that project', async () => {
+  it("draws each project as the thread list's ProjectMark tile, in the colour the list gives that project", async () => {
     const colorOf = vi.fn((thread: { readonly project: string }) =>
       thread.project === 'dshfiles' ? { className: 'project-tone-balanced-3', tone: 3 } : { color: '#ffd400' },
     )
@@ -754,7 +754,7 @@ describe('ThreadPalette thread actions and keycaps', () => {
     for (const dispose of disposers) dispose()
   })
 
-  it('marks the chosen row with the kit\'s one selected-item check, not an indigo one (round ten)', async () => {
+  it("marks the chosen row with the kit's one selected-item check, not an indigo one (round ten)", async () => {
     const dispose = PaletteApi.registerAction({
       id: '@journey/test/preset-active',
       label: 'Filter: Needs you',
@@ -826,7 +826,7 @@ describe('ThreadPalette goes to threads', () => {
     expect(screen.getAllByRole('option').some(option => option.textContent?.includes('Settings: Projects'))).toBe(true)
   })
 
-  it('marks every row\'s leading glyph or tile, so the selected row shows one cue and no pill beside the tile (council round 11 B3)', async () => {
+  it("marks every row's leading glyph or tile, so the selected row shows one cue and no pill beside the tile (council round 11 B3)", async () => {
     render(palette())
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'fake' } })
     await waitFor(() => expect(screen.getAllByRole('option').some(option => option.textContent?.includes('Settings: Projects'))).toBe(true))
@@ -902,8 +902,7 @@ describe('ThreadPalette goes to threads', () => {
     const source = readFileSync('src/thread-palette.tsx', 'utf8')
     // A 70% chip read under AA; the kit chip carries its own fill, edge and face, so no hint overrides them.
     expect(source).not.toContain('dshx:opacity-70')
-    for (const override of ['font-mono', 'dshx:bg-muted dshx:px-1.5'])
-      expect(source.match(new RegExp(`<Kbd[^>]*${override}`, 'u'))).toBeNull()
+    for (const override of ['font-mono', 'dshx:bg-muted dshx:px-1.5']) expect(source.match(new RegExp(`<Kbd[^>]*${override}`, 'u'))).toBeNull()
   })
 
   it("says a same-day recent's time in whole units, and draws the palette in one frame (round five B6)", async () => {
@@ -1062,7 +1061,12 @@ describe('ThreadPalette on a phone (unslop phone 27)', () => {
     mount()
     const dialog = screen.getByRole('dialog')
     expect(dialog.style.getPropertyValue('--palette-height')).toBe('508px')
-    for (const phoneClass of ['dshx:phone:top-[var(--palette-top,0px)]', 'dshx:phone:h-[var(--palette-height,100dvh)]', 'dshx:phone:max-w-none!', 'dshx:phone:rounded-none']) {
+    for (const phoneClass of [
+      'dshx:phone:top-[var(--palette-top,0px)]',
+      'dshx:phone:h-[var(--palette-height,100dvh)]',
+      'dshx:phone:max-w-none!',
+      'dshx:phone:rounded-none',
+    ]) {
       expect(dialog.className).toContain(phoneClass)
     }
     expect(dialog.querySelector('[data-slot="command-list"]')?.className).toContain('dshx:phone:max-h-none')
@@ -1163,7 +1167,7 @@ describe('ThreadPalette Messages tab', () => {
     for (const option of options) expect(option.firstElementChild?.hasAttribute('data-leading-glyph')).toBe(true)
   })
 
-  it('gives a phone row\'s title the whole first line and says the role once, as text, on a tertiary second line (round 36 Z3)', async () => {
+  it("gives a phone row's title the whole first line and says the role once, as text, on a tertiary second line (round 36 Z3)", async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
     const searchMessages = vi.fn(async ({ query }: { readonly query: string; readonly role: 'all' | 'user' | 'assistant' }) => ({
       kind: 'ready' as const,

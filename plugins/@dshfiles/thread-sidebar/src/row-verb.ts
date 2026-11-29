@@ -16,10 +16,7 @@ export type RowVerbAction =
   | { readonly kind: 'confirm-land' }
   | { readonly kind: 'act'; readonly itemId: string; readonly verb: Exclude<InlineVerb, 'Answer' | 'Approve' | 'Land'> }
 
-const actionOf = (
-  status: Pick<ThreadStatus, 'verb' | 'itemId'>,
-  context: { readonly recovering: boolean; readonly landConfirm: boolean },
-): RowVerbAction => {
+const actionOf = (status: Pick<ThreadStatus, 'verb' | 'itemId'>, context: { readonly recovering: boolean; readonly landConfirm: boolean }): RowVerbAction => {
   const verb = status.verb
   // Review (a failed turn) opens the thread, where the failure and its recovery show.
   if (verb === undefined || verb === 'Answer' || verb === 'Approve' || verb === 'Review') return { kind: 'open' }

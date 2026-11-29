@@ -30,7 +30,11 @@ describe('thread-sidebar inbox provider', () => {
   })
 
   it('keeps a turn that was stopped or ran no step out of Ready: nothing in it is yours to collect', () => {
-    const drafts = FinishedTurnAttention.draftsOf([finished('session-a', 10, 'aborted'), finished('session-b', 11, 'blocked'), finished('session-c', 12, 'max-tokens')])
+    const drafts = FinishedTurnAttention.draftsOf([
+      finished('session-a', 10, 'aborted'),
+      finished('session-b', 11, 'blocked'),
+      finished('session-c', 12, 'max-tokens'),
+    ])
     expect(drafts.map(draft => [draft.dedupeKey, draft.severity])).toEqual([
       ['session-a:turn:10', 'info'],
       ['session-b:turn:11', 'info'],

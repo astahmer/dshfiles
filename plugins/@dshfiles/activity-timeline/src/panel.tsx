@@ -269,7 +269,14 @@ export const ActivityTimelinePanel = (props: {
             {t('allSources')}
           </Toggle>
           {(['session', 'communication', 'integration'] as const).map(source => (
-            <Toggle key={source} className={FILTER_CHIP_CLASS} size="sm" variant="quiet" pressed={sources.includes(source)} onPressedChange={() => toggleSource(source)}>
+            <Toggle
+              key={source}
+              className={FILTER_CHIP_CLASS}
+              size="sm"
+              variant="quiet"
+              pressed={sources.includes(source)}
+              onPressedChange={() => toggleSource(source)}
+            >
               {t(source)}
             </Toggle>
           ))}

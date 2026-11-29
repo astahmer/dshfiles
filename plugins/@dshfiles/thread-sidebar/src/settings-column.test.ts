@@ -18,7 +18,14 @@ const state: SettingsNavigationState = {
         { id: 'plugin:dshfiles-ui-styles', label: 'Appearance' },
       ],
     },
-    { id: 'models', label: 'Models & accounts', items: [{ id: 'ai-accounts', label: 'AI accounts', page: 'ai-accounts' }, { id: 'models', label: 'Models' }] },
+    {
+      id: 'models',
+      label: 'Models & accounts',
+      items: [
+        { id: 'ai-accounts', label: 'AI accounts', page: 'ai-accounts' },
+        { id: 'models', label: 'Models' },
+      ],
+    },
     { id: 'tools', label: 'Tools & MCP', items: [{ id: 'plugin:mcp-manager', label: 'MCP servers', page: 'mcp-servers' }] },
     {
       id: 'plugins',

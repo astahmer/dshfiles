@@ -17,7 +17,9 @@ const render = async (count: number): Promise<HTMLElement> => {
   const host = document.createElement('div')
   document.body.append(host)
   const files = Array.from({ length: count }, (_, index) => file(`src/f${String(index)}.ts`))
-  await act(async () => createRoot(host).render(<TurnFileChips files={files} onOpen={() => undefined} opensChanges onMore={() => undefined} moreOpen={false} />))
+  await act(async () =>
+    createRoot(host).render(<TurnFileChips files={files} onOpen={() => undefined} opensChanges onMore={() => undefined} moreOpen={false} />),
+  )
   return host
 }
 

@@ -96,7 +96,7 @@ describe('new-thread send preparers', () => {
     expect(send.mock.calls[0]?.[1]).toBe('Work as @x.\n\n---\n\nFix the build')
   })
 
-  it('leave a started thread\'s messages as typed', async () => {
+  it("leave a started thread's messages as typed", async () => {
     const prepare = vi.fn(async () => ({ text: 'rewritten' }))
     cleanups.push(ComposerSendPipeline.bind(() => [{ id: 'agent', prepare }]))
     const { send, shell, outcome } = fixture({ blank: false })
@@ -111,10 +111,12 @@ describe('new-thread send preparers', () => {
 describe('file access staged before the first message (round ten R2)', () => {
   it('applies it before the prompt', async () => {
     const order: string[] = []
-    cleanups.push(StagedAccess.bind(async (_session, line) => {
-      order.push(line)
-      return null
-    }))
+    cleanups.push(
+      StagedAccess.bind(async (_session, line) => {
+        order.push(line)
+        return null
+      }),
+    )
     StagedAccess.stage('session-retry', 'read-only')
     cleanups.push(() => void StagedAccess.stage('session-retry', undefined))
     const { send, shell, outcome } = fixture()

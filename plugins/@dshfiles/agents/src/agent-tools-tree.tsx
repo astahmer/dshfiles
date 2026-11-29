@@ -194,7 +194,9 @@ export const AgentToolsTree = (props: AgentToolsTreeProps): JSX.Element => {
 
       {tree.groups.length === 0 ? (
         <p className="dshx:rounded-md dshx:border dshx:border-dashed dshx:border-border dshx:px-3 dshx:py-4 dshx:text-center dshx:text-xs dshx:text-muted-foreground">
-          {searching ? `No tool matches “${query.trim()}”. Clear the filter to see every group.` : 'DSH lists no tools yet. Tools appear here once a plugin or an MCP server registers them.'}
+          {searching
+            ? `No tool matches “${query.trim()}”. Clear the filter to see every group.`
+            : 'DSH lists no tools yet. Tools appear here once a plugin or an MCP server registers them.'}
         </p>
       ) : (
         <div role="tree" aria-label="Tools" className="dshx:flex dshx:flex-col dshx:overflow-hidden dshx:rounded-md dshx:border dshx:border-border">

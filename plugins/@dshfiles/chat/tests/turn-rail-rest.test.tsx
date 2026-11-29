@@ -50,9 +50,7 @@ describe('the turn rail at rest', () => {
   it('draws its marks on a resting track: 8% ink, a full radius, 6px outside the first and last mark, no accent', () => {
     const scroller = rule('.scroller')
     expect(scroller).toContain('border-radius: 999px;')
-    expect(scroller).toContain(
-      'background: var(--dshx-backdrop-rail-fill, color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent));',
-    )
+    expect(scroller).toContain('background: var(--dshx-backdrop-rail-fill, color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent));')
     // The 6px pads the track outside the first and last mark's 10px seat: the virtualizer insets each end by it.
     const source = readFileSync(join(process.cwd(), 'src/native/chat/TurnNavigator.tsx'), 'utf8')
     expect(source).toContain('const RAIL_PAD_PX = 6')

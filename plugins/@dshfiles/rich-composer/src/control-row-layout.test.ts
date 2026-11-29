@@ -297,7 +297,9 @@ describe("a phone's bar (unslop r5 C3)", () => {
     // Council picker round 1, N8: the account tag stays on the phone bar, so an account swap shows.
     expect(css).not.toContain(`${trigger} :global([data-model-picker-provider])`)
     expect(css).toContain(`${trigger} > svg:last-child`)
-    expect(css).toMatch(/\.row\[data-model-mark\] :global\(\[data-model-trigger\]\) :global\(:is\(svg\[data-brand\], \[data-model-mark\]\)\) \{\s*width: 16px;\s*height: 16px;/)
+    expect(css).toMatch(
+      /\.row\[data-model-mark\] :global\(\[data-model-trigger\]\) :global\(:is\(svg\[data-brand\], \[data-model-mark\]\)\) \{\s*width: 16px;\s*height: 16px;/,
+    )
     // Zero-width plugin anchors each cost a gap, so the mark step drops them like the icon step: + · mode · ⋯ · model.
     expect(css).toMatch(/\.row:is\(\[data-model-icon\], \[data-model-mark\]\) \.standardControls \{\s*column-gap: 0;/)
   })

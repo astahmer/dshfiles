@@ -272,7 +272,8 @@ const en = {
   threadSidebarDraftsCleaned_other: 'Archived {count} empty drafts.',
   threadSidebarDraftsConfirmTitle_one: 'Archive 1 empty draft?',
   threadSidebarDraftsConfirmTitle_other: 'Archive {count} empty drafts?',
-  threadSidebarDraftsConfirmHint: 'These threads were never prompted. A thread workspace that holds nothing else is removed; one with edits or unlanded revisions stays.',
+  threadSidebarDraftsConfirmHint:
+    'These threads were never prompted. A thread workspace that holds nothing else is removed; one with edits or unlanded revisions stays.',
   threadSidebarDraftsConfirmMore_one: 'and 1 more',
   threadSidebarDraftsConfirmMore_other: 'and {count} more',
   threadSidebarDraftsConfirmAction_one: 'Archive 1 draft',
@@ -679,7 +680,8 @@ const en = {
   threadSidebarRowStatusDot: 'Status dot',
   threadSidebarRowActions: 'Hover actions',
   threadSidebarRowActionDismiss: 'Dismiss reminder',
-  threadSidebarRowActionsHint: "Buttons drawn on a thread row while the pointer is over it, when the title leaves room for them; the rest stay in the row's ⋯ menu. Drag a row, or move it, to set their left-to-right order.",
+  threadSidebarRowActionsHint:
+    "Buttons drawn on a thread row while the pointer is over it, when the title leaves room for them; the rest stay in the row's ⋯ menu. Drag a row, or move it, to set their left-to-right order.",
   /** Children whose turn failed, in the one count formula (`6 working · 2 failed`, round 22 items 2 and 3). */
   threadSidebarFailedCount: '{count} failed',
 }
@@ -1312,7 +1314,8 @@ const zh = {
   threadSidebarArrowKeysHint: '选中会话行后立即切换，或只移动焦点，直到按 Enter 或点击才打开。',
   threadSidebarArrowKeysSwitch: '立即切换',
   threadSidebarArrowKeysFocus: '仅移动焦点',
-  threadSidebarChordHint: '这些快捷键在浏览器之前被捕获，因此 ⌘K 和 ⌘P 在网页中可用。DSH 自带的命令（搜索会话 ⌥⌘K、命令面板 ⇧⌘P）在 设置 › 通用 中编辑；设置 › 快捷键 列出全部。',
+  threadSidebarChordHint:
+    '这些快捷键在浏览器之前被捕获，因此 ⌘K 和 ⌘P 在网页中可用。DSH 自带的命令（搜索会话 ⌥⌘K、命令面板 ⇧⌘P）在 设置 › 通用 中编辑；设置 › 快捷键 列出全部。',
   threadSidebarPaletteChord: '命令面板',
   threadSidebarThreadSearchChord: '搜索会话',
   threadSidebarFileSearchChord: '转到文件',

@@ -24,7 +24,9 @@ describe('SettingsColumnScroll (council round 18 B2.4)', () => {
 
   it('keeps the current row in view first: a label that would push it out stays hidden', () => {
     // Showing System's label (top 312) would push a row at 950 below the viewport's bottom (912).
-    expect(SettingsColumnScroll.target({ scrollTop: 400, height: 600, row: { top: 950, bottom: 986 }, groups: [...groups, { top: 780, bottom: 1000 }] })).toBe(400)
+    expect(SettingsColumnScroll.target({ scrollTop: 400, height: 600, row: { top: 950, bottom: 986 }, groups: [...groups, { top: 780, bottom: 1000 }] })).toBe(
+      400,
+    )
   })
 
   it('leaves a column alone when its current row shows and the top edge falls between groups', () => {

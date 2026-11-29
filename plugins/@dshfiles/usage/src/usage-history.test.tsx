@@ -114,7 +114,8 @@ describe('usage history views', () => {
   it('sits in a hairline card like the totals, trend and "Where it went" above it (council round 13, D1)', () => {
     const markup = renderToStaticMarkup(<UsageBreakdownTable view={view} groupBy="model" onShowRequests={() => 'opened'} />)
     const section = markup.match(/^<section class="([^"]*)"/u)?.[1] ?? ''
-    for (const token of ['dshx:rounded-lg', 'dshx:border', 'dshx:border-border', 'dshx:bg-card', 'dshx:px-4', 'dshx:pt-3.5']) expect(section.split(' ')).toContain(token)
+    for (const token of ['dshx:rounded-lg', 'dshx:border', 'dshx:border-border', 'dshx:bg-card', 'dshx:px-4', 'dshx:pt-3.5'])
+      expect(section.split(' ')).toContain(token)
     expect(section).not.toContain('dshx:border-t')
     // The cells' own 8 px inset is pulled back, so the first column's text starts on the title's edge.
     expect(markup).toMatch(/<div class="[^"]*dshx:-mx-2[^"]*"[^>]*><table/u)
@@ -124,14 +125,25 @@ describe('usage history views', () => {
     const modelRow = view.breakdown.model[0]
     const branded: ChartView = {
       ...view,
-      breakdown: { ...view.breakdown, model: modelRow === undefined ? [] : [{ ...modelRow, key: 'gpt-6-luna' }, { ...modelRow, key: 'step-5-preview', cost: 0.01 }] },
+      breakdown: {
+        ...view.breakdown,
+        model:
+          modelRow === undefined
+            ? []
+            : [
+                { ...modelRow, key: 'gpt-6-luna' },
+                { ...modelRow, key: 'step-5-preview', cost: 0.01 },
+              ],
+      },
     }
 
     it('draws the 16 px provider mark "Where it went" draws before each model, the neutral chip for an unknown one', () => {
       const markup = renderToStaticMarkup(<UsageBreakdownTable view={branded} groupBy="model" onShowRequests={() => 'opened'} />)
       const cells = markup.match(/<tbody[^>]*>.*<\/tbody>/su)?.[0].match(/<td class="[^"]*dshx:min-w-40[^"]*">.*?<\/td>/gsu) ?? []
       expect(cells).toHaveLength(2)
-      expect(cells[0]).toMatch(/<button[^>]*><span aria-hidden="true" data-model-mark="openai" class="[^"]*dshx:size-4[^"]*">.*?<\/span><span[^>]*dshx:truncate[^>]*>gpt-6-luna<\/span><\/button>/su)
+      expect(cells[0]).toMatch(
+        /<button[^>]*><span aria-hidden="true" data-model-mark="openai" class="[^"]*dshx:size-4[^"]*">.*?<\/span><span[^>]*dshx:truncate[^>]*>gpt-6-luna<\/span><\/button>/su,
+      )
       // An unknown family keeps the seat, so the names stay on one edge; it holds the kit's neutral chip (round 34 A3).
       expect(cells[1]).toMatch(/data-model-mark="none"[^>]*><svg[^>]*lucide-cpu.*?<\/svg><\/span><span[^>]*>step-5-preview<\/span>/su)
       // Accounts take the mark too (as in "Where it went"); projects and purposes have no provider.
@@ -152,8 +164,7 @@ describe('usage history views', () => {
   })
 
   describe('the distribution table summarizes first (council round 17, D2)', () => {
-    const headerLabels = (markup: string): string[] =>
-      [...markup.matchAll(/<th [^>]*>.*?<\/th>/gsu)].map(([header]) => header.replace(/<[^>]*>|[↑↓]/gu, ''))
+    const headerLabels = (markup: string): string[] => [...markup.matchAll(/<th [^>]*>.*?<\/th>/gsu)].map(([header]) => header.replace(/<[^>]*>|[↑↓]/gu, ''))
 
     it('shows model, requests, threads, tokens and cost by default', () => {
       const markup = renderToStaticMarkup(<UsageBreakdownTable view={view} groupBy="model" onShowRequests={() => 'opened'} />)

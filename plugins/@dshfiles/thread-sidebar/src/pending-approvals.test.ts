@@ -69,9 +69,13 @@ describe('a failed turn in the inbox', () => {
         verbs: ['Open', 'Done', 'Snooze', 'MuteSource'],
       },
     ])
-    expect(FinishedTurnAttention.failedSessionOfItem({ source: 'thread-sidebar.finished-turn', dedupeKey: 'thread-f:failed:5000', subject: { kind: 'session', id: 'thread-f' } })).toBe(
-      'thread-f',
-    )
+    expect(
+      FinishedTurnAttention.failedSessionOfItem({
+        source: 'thread-sidebar.finished-turn',
+        dedupeKey: 'thread-f:failed:5000',
+        subject: { kind: 'session', id: 'thread-f' },
+      }),
+    ).toBe('thread-f')
     expect(FinishedTurnAttention.failedDraftsOf(failed, new Map([['thread-f', 'parent']]))).toEqual([])
   })
 
@@ -90,7 +94,9 @@ describe('a failed turn in the inbox', () => {
     expect(FinishedTurnAttention.draftsOf(views)).toHaveLength(1)
     // Marked unread after it was opened: still one item, the kept failure.
     // SAFETY: as above, draftsOf reads only these fields.
-    const unread = [{ ...view, finishedAt: null, finishedSeq: null, finishedReason: null, manuallyUnread: true }] as unknown as Parameters<typeof FinishedTurnAttention.draftsOf>[0]
+    const unread = [{ ...view, finishedAt: null, finishedSeq: null, finishedReason: null, manuallyUnread: true }] as unknown as Parameters<
+      typeof FinishedTurnAttention.draftsOf
+    >[0]
     expect(FinishedTurnAttention.draftsOf(unread, new Map(), new Map(), new Set(['thread-f']))).toEqual([])
   })
 })

@@ -241,7 +241,13 @@ export default defineClientPlugin({
       </PluginQueryProvider>
     )
     const CredentialRecoveryActionView = (props: TurnErrorActionOwnerProps): JSX.Element | null => (
-      <CredentialRecoveryAction code={props.code} message={props.message} seq={props.seq} onOpenAccounts={openAccounts} actionLabel={translate('credentialRecoveryAction')} />
+      <CredentialRecoveryAction
+        code={props.code}
+        message={props.message}
+        seq={props.seq}
+        onOpenAccounts={openAccounts}
+        actionLabel={translate('credentialRecoveryAction')}
+      />
     )
     const CredentialRecoveryTailView = (props: { readonly turn: TurnLocation }): JSX.Element | null => (
       <CredentialRecoveryTail turn={props.turn} onOpenAccounts={openAccounts} actionLabel={translate('credentialRecoveryAction')} />

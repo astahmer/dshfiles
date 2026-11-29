@@ -109,7 +109,21 @@ function fixture(local = true) {
     directory.dispose()
     disposeRemote()
   })
-  return { catalog, compact, confirmHandoff, directory, drafts, list, modelCatalog, operations, pressure, projected, resolveContextWindow, selectModel, stageModel }
+  return {
+    catalog,
+    compact,
+    confirmHandoff,
+    directory,
+    drafts,
+    list,
+    modelCatalog,
+    operations,
+    pressure,
+    projected,
+    resolveContextWindow,
+    selectModel,
+    stageModel,
+  }
 }
 
 describe('shared model directory', () => {
@@ -169,7 +183,12 @@ describe('shared model directory', () => {
 
     expect(resolveContextWindow).toHaveBeenNthCalledWith(1, { provider: 'provider', model: 'first' })
     expect(resolveContextWindow).toHaveBeenNthCalledWith(2, { provider: 'provider', model: 'second' })
-    expect(confirmHandoff).toHaveBeenCalledExactlyOnceWith({ currentName: 'First', targetName: 'Second', projectedTokens: 110_000, targetContextWindow: 128_000 })
+    expect(confirmHandoff).toHaveBeenCalledExactlyOnceWith({
+      currentName: 'First',
+      targetName: 'Second',
+      projectedTokens: 110_000,
+      targetContextWindow: 128_000,
+    })
     expect(compact).toHaveBeenCalledExactlyOnceWith()
     expect(operations).toEqual(['ask', 'compact', 'select'])
     expect(selectModel).toHaveBeenCalledExactlyOnceWith({ sessionId, ...chosen })

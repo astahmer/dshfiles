@@ -109,8 +109,7 @@ const layout = (input: ThreadMenuLayoutInput): ThreadMenuLayout => {
 
 /** How many rows the menu shows before any submenu opens: its top verbs plus one row per non-empty submenu. */
 const topLevelCount = (menu: ThreadMenuLayout): number =>
-  menu.reading.length +
-  menu.top.length + (menu.openIn.length > 0 ? 1 : 0) + (menu.copy.length > 0 ? 1 : 0) + (menu.more.length > 0 ? 1 : 0)
+  menu.reading.length + menu.top.length + (menu.openIn.length > 0 ? 1 : 0) + (menu.copy.length > 0 ? 1 : 0) + (menu.more.length > 0 ? 1 : 0)
 
 /**
  * A single-letter key hint ("P", "E", "H", "U") names a key of the thread list on a keyboard; a touch device has no

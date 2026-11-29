@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { THREAD_MENU_COPY, THREAD_MENU_MORE, THREAD_MENU_OPEN_IN, THREAD_MENU_READING, THREAD_MENU_TOP, ThreadMenuModel, type ThreadMenuEntryId } from './thread-menu-model.js'
+import {
+  THREAD_MENU_COPY,
+  THREAD_MENU_MORE,
+  THREAD_MENU_OPEN_IN,
+  THREAD_MENU_READING,
+  THREAD_MENU_TOP,
+  ThreadMenuModel,
+  type ThreadMenuEntryId,
+} from './thread-menu-model.js'
 
 const EVERY_ENTRY: ReadonlySet<ThreadMenuEntryId> = new Set<ThreadMenuEntryId>([
   ...THREAD_MENU_READING,

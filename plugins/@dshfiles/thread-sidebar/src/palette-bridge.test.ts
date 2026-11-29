@@ -3,7 +3,8 @@ import type { PluginContext } from '@dshfiles/dshx/client'
 import { describe, expect, it, vi } from 'vitest'
 import { PaletteBridge } from './palette-bridge.js'
 
-const actions = (count: number): PaletteAction[] => Array.from({ length: count }, (_, index) => ({ id: `@dshfiles/thread-sidebar/test/${String(index)}`, label: `Row ${String(index)}`, run: () => undefined }))
+const actions = (count: number): PaletteAction[] =>
+  Array.from({ length: count }, (_, index) => ({ id: `@dshfiles/thread-sidebar/test/${String(index)}`, label: `Row ${String(index)}`, run: () => undefined }))
 
 /** The parts of a plugin context the bridge uses; each add counts as one registry publish. */
 const fakePlugin = (options: { readonly batched: boolean }) => {

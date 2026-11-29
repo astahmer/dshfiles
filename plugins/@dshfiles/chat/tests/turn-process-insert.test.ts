@@ -61,8 +61,20 @@ const transcript = (options: { readonly following?: boolean; readonly rowTop: nu
     return box(0, 0)
   })
   let scrollTop = 600
-  Object.defineProperty(scroller, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } })
-  return { scroller, row: element('row'), show: () => { shown = true } }
+  Object.defineProperty(scroller, 'scrollTop', {
+    configurable: true,
+    get: () => scrollTop,
+    set: (value: number) => {
+      scrollTop = value
+    },
+  })
+  return {
+    scroller,
+    row: element('row'),
+    show: () => {
+      shown = true
+    },
+  }
 }
 
 describe('"Worked for" appearing at turn end (round three F16)', () => {

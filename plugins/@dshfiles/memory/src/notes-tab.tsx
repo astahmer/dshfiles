@@ -658,9 +658,7 @@ export const NotesTab = (props: {
         data-notes-layout={layout}
         className={cn(
           'dshx:flex dshx:min-h-0 dshx:gap-4 dshx:@max-pane-compact:flex-col dshx:@max-[64rem]:flex-col',
-          layout === 'empty'
-            ? 'dshx:flex-none'
-            : 'dshx:flex-1 dshx:overflow-hidden dshx:@max-pane-compact:overflow-auto dshx:@max-[64rem]:overflow-auto',
+          layout === 'empty' ? 'dshx:flex-none' : 'dshx:flex-1 dshx:overflow-hidden dshx:@max-pane-compact:overflow-auto dshx:@max-[64rem]:overflow-auto',
         )}
       >
         <section

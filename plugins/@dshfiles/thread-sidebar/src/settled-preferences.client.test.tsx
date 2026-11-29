@@ -90,8 +90,9 @@ describe('settled status in the sidebar preferences', () => {
     storeAnswers(STATUS)
     // The dock and the header read usePreferences; the thread list reads the provider's useSidebarState.
     const dockAndHeader = renderHook(() => usePreferences()).result.current.preferences
-    const list = renderHook(() => useSidebarState(), { wrapper: ({ children }: { children: ReactNode }) => <SidebarStateProvider>{children}</SidebarStateProvider> })
-      .result.current.preferences
+    const list = renderHook(() => useSidebarState(), {
+      wrapper: ({ children }: { children: ReactNode }) => <SidebarStateProvider>{children}</SidebarStateProvider>,
+    }).result.current.preferences
     expect(settledOf(before)).toEqual(STATUS)
     expect(settledOf(dockAndHeader)).toEqual(settledOf(before))
     expect(settledOf(list)).toEqual(settledOf(before))

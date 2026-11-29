@@ -30,11 +30,18 @@ const input = (overrides: Partial<ThreadStatusInput> = {}): ThreadStatusInput =>
 
 /** The English table's roll-up lines, as the client binds them with dshx's plural. */
 const en = threadSidebarDictionaries.en
-const pick = (one: string, other: string) => (count: number): string => (count === 1 ? one : other).replace('{count}', String(count))
+const pick =
+  (one: string, other: string) =>
+  (count: number): string =>
+    (count === 1 ? one : other).replace('{count}', String(count))
 const COPY: ThreadStatusCopy = {
   subagentsNeedYou: pick(en.threadSidebarSubagentsNeedYou_one, en.threadSidebarSubagentsNeedYou_other),
   subagentsFailed: pick(en.threadSidebarSubagentsFailed_one, en.threadSidebarSubagentsFailed_other),
-  childrenWorking: counts => workCountLabel(counts, { working: pick(en.threadSidebarWorkingCount, en.threadSidebarWorkingCount), failed: pick(en.threadSidebarFailedCount, en.threadSidebarFailedCount) }),
+  childrenWorking: counts =>
+    workCountLabel(counts, {
+      working: pick(en.threadSidebarWorkingCount, en.threadSidebarWorkingCount),
+      failed: pick(en.threadSidebarFailedCount, en.threadSidebarFailedCount),
+    }),
 }
 
 describe('thread status', () => {
@@ -53,7 +60,14 @@ describe('thread status', () => {
         unread: true,
         labels: ['threadSidebarTurnFinished'],
         stoppedTurn: reason,
-        inbox: { itemId: 'item-1', source: FINISHED_TURN_SOURCE, severity: 'ready', reason: 'Turn stopped before it finished.', verb: undefined, openedAt: NOW },
+        inbox: {
+          itemId: 'item-1',
+          source: FINISHED_TURN_SOURCE,
+          severity: 'ready',
+          reason: 'Turn stopped before it finished.',
+          verb: undefined,
+          openedAt: NOW,
+        },
       })
       expect(ThreadStatusModel.statusOf(stopped).status).toBe('idle')
     }
@@ -121,7 +135,7 @@ describe('thread status', () => {
     expect(ThreadStatusModel.statusOf(input({ failedTurn, archived: true })).status).toBe('done')
   })
 
-  it('reads a subagent whose turn failed as Failed on its own row, and leaves it out of its parent\'s roll-up (round 21 D4)', () => {
+  it("reads a subagent whose turn failed as Failed on its own row, and leaves it out of its parent's roll-up (round 21 D4)", () => {
     // The provider refused the child's turn: its finish is unread, so before this it read Ready.
     const failedTurn = { at: NOW - 5_000, reason: 'error' } as const
     const failed = ThreadStatusModel.childStatusOf(input({ unread: true, failedTurn }))
@@ -193,10 +207,18 @@ describe('thread status', () => {
     const failedChild = ThreadStatusModel.ownStatus(input({ inbox: { itemId: 'c', severity: 'failed', reason: 'x', verb: 'Retry', openedAt: NOW } }))
     const workingChild = ThreadStatusModel.ownStatus(input({ running: true }))
     expect(ThreadStatusModel.statusOf(input(), [waitingChild, waitingChild], COPY)).toMatchObject({ status: 'needs-you', detail: '2 subagents need you' })
-    expect(ThreadStatusModel.statusOf(input({ running: true }), [failedChild], COPY)).toMatchObject({ status: 'failed', detail: '1 subagent failed', itemId: 'c' })
+    expect(ThreadStatusModel.statusOf(input({ running: true }), [failedChild], COPY)).toMatchObject({
+      status: 'failed',
+      detail: '1 subagent failed',
+      itemId: 'c',
+    })
     expect(ThreadStatusModel.statusOf(input({ unread: true }), [workingChild], COPY)).toMatchObject({ status: 'working', detail: '1 working' })
     // The one count formula (council round 22, item 3): a child whose own turn failed is named, never lifted.
-    expect(ThreadStatusModel.statusOf(input({ unread: true }), [workingChild, workingChild], COPY, 1)).toMatchObject({ status: 'working', detail: '2 working · 1 failed', childCounts: { working: 2, failed: 1 } })
+    expect(ThreadStatusModel.statusOf(input({ unread: true }), [workingChild, workingChild], COPY, 1)).toMatchObject({
+      status: 'working',
+      detail: '2 working · 1 failed',
+      childCounts: { working: 2, failed: 1 },
+    })
     expect(ThreadStatusModel.statusOf(input({ running: true }), [workingChild], COPY, 2)).toMatchObject({ status: 'working', detail: '1 working · 2 failed' })
     // A parent that already needs you keeps its own reason.
     expect(ThreadStatusModel.statusOf(input({ labels: ['threadSidebarApprovalNeeded'] }), [failedChild]).verb).toBe('Approve')
@@ -266,7 +288,11 @@ describe('group settler', () => {
     const settler = ThreadStatusModel.createGroupSettler(600, () => clock)
     expect(settler.groupOf('a', 'working')).toBe('working')
     // Working, Idle, Working, Ready within 300 ms: the row stays in Working.
-    for (const [at, group] of [[100, 'idle'], [200, 'working'], [300, 'ready']] as const) {
+    for (const [at, group] of [
+      [100, 'idle'],
+      [200, 'working'],
+      [300, 'ready'],
+    ] as const) {
       clock = at
       expect(settler.groupOf('a', group)).toBe('working')
     }
@@ -299,7 +325,7 @@ describe('a parent whose held subagent stops (council round 34, B5)', () => {
     expect(after.status).not.toBe('working')
   })
 
-  it('moves the row to the glyph\'s group when the settle window ends, and asks to look again then', () => {
+  it("moves the row to the glyph's group when the settle window ends, and asks to look again then", () => {
     let now = 1_000
     const settler = ThreadStatusModel.createGroupSettler(600, () => now)
     expect(settler.groupOf('parent', 'working')).toBe('working')

@@ -81,81 +81,81 @@ const MenuRow = memo(({ source, index, item, active, previousSection, trigger, i
   const alias = rowAlias(trigger, item)
   const Fallback = trigger === '@' || trigger === '#' ? FALLBACK_GLYPHS[trigger] : FALLBACK_GLYPHS['/']
   return (
-  <Fragment>
-    {item.section !== undefined && item.section !== previousSection ? (
-      <div className={css.sectionTitle} role="presentation">
-        {item.section}
-        {item.sectionHint === undefined ? null : (
-          <span className={css.sectionHint} data-trigger-section-hint="">
-            {item.sectionHint}
+    <Fragment>
+      {item.section !== undefined && item.section !== previousSection ? (
+        <div className={css.sectionTitle} role="presentation">
+          {item.section}
+          {item.sectionHint === undefined ? null : (
+            <span className={css.sectionHint} data-trigger-section-hint="">
+              {item.sectionHint}
+            </span>
+          )}
+        </div>
+      ) : null}
+      <button
+        id={optionId(source, index)}
+        type="button"
+        role="option"
+        aria-selected={active}
+        className={clsx(css.item, active && css.active)}
+        // mousedown, not click: the textarea keeps focus (combobox
+        // pattern) — preventing default stops the focus steal, and the
+        // pick runs before any blur-driven teardown.
+        onMouseDown={ev => {
+          ev.preventDefault()
+          onPick(source, index)
+        }}
+        // mousemove, not mouseenter: real pointer motion moves the
+        // shared highlight; keyboard scrolling rows under a resting
+        // pointer must not steal it back.
+        onMouseMove={
+          active
+            ? undefined
+            : () => {
+                onHover(source, index)
+              }
+        }
+      >
+        {item.icon !== undefined ? (
+          <span className={css.itemIcon} aria-hidden>
+            {typeof item.icon === 'string' ? <ReferenceIconRegular kind={item.icon} size={14} /> : <item.icon size={14} />}
+          </span>
+        ) : iconSeat ? (
+          <span className={css.itemIcon} aria-hidden data-trigger-fallback-icon="">
+            <Fallback size={14} strokeWidth={1.5} />
+          </span>
+        ) : null}
+        <span className={css.itemName}>{item.label ?? item.name}</span>
+        {alias === undefined ? null : <span className={css.itemAlias}>{alias}</span>}
+        {item.description !== undefined && <span className={css.itemDescription}>{item.description}</span>}
+        {item.drill === true && (
+          <span className={css.trailing}>
+            {/* Visual hint only: Tab drills the highlighted row (the
+              keyboard twin of the chevron, which owns the aria label). */}
+            <span className={css.drillHintText} aria-hidden>
+              {t('drill.hint')}
+            </span>
+            <kbd className={css.drillHint} aria-hidden>
+              {t('drill.key')}
+            </kbd>
+            <span
+              role="button"
+              aria-label={t('drill.aria')}
+              className={css.drill}
+              // mousedown so the composer keeps focus, same as the row;
+              // stopPropagation keeps the row's settling pick out of it.
+              onMouseDown={ev => {
+                ev.preventDefault()
+                ev.stopPropagation()
+                onPick(source, index, 'drill')
+              }}
+            >
+              <ChevronRightIcon strokeWidth={1.5} size={12} />
+            </span>
           </span>
         )}
-      </div>
-    ) : null}
-    <button
-      id={optionId(source, index)}
-      type="button"
-      role="option"
-      aria-selected={active}
-      className={clsx(css.item, active && css.active)}
-      // mousedown, not click: the textarea keeps focus (combobox
-      // pattern) — preventing default stops the focus steal, and the
-      // pick runs before any blur-driven teardown.
-      onMouseDown={ev => {
-        ev.preventDefault()
-        onPick(source, index)
-      }}
-      // mousemove, not mouseenter: real pointer motion moves the
-      // shared highlight; keyboard scrolling rows under a resting
-      // pointer must not steal it back.
-      onMouseMove={
-        active
-          ? undefined
-          : () => {
-              onHover(source, index)
-            }
-      }
-    >
-      {item.icon !== undefined ? (
-        <span className={css.itemIcon} aria-hidden>
-          {typeof item.icon === 'string' ? <ReferenceIconRegular kind={item.icon} size={14} /> : <item.icon size={14} />}
-        </span>
-      ) : iconSeat ? (
-        <span className={css.itemIcon} aria-hidden data-trigger-fallback-icon="">
-          <Fallback size={14} strokeWidth={1.5} />
-        </span>
-      ) : null}
-      <span className={css.itemName}>{item.label ?? item.name}</span>
-      {alias === undefined ? null : <span className={css.itemAlias}>{alias}</span>}
-      {item.description !== undefined && <span className={css.itemDescription}>{item.description}</span>}
-      {item.drill === true && (
-        <span className={css.trailing}>
-          {/* Visual hint only: Tab drills the highlighted row (the
-              keyboard twin of the chevron, which owns the aria label). */}
-          <span className={css.drillHintText} aria-hidden>
-            {t('drill.hint')}
-          </span>
-          <kbd className={css.drillHint} aria-hidden>
-            {t('drill.key')}
-          </kbd>
-          <span
-            role="button"
-            aria-label={t('drill.aria')}
-            className={css.drill}
-            // mousedown so the composer keeps focus, same as the row;
-            // stopPropagation keeps the row's settling pick out of it.
-            onMouseDown={ev => {
-              ev.preventDefault()
-              ev.stopPropagation()
-              onPick(source, index, 'drill')
-            }}
-          >
-            <ChevronRightIcon strokeWidth={1.5} size={12} />
-          </span>
-        </span>
-      )}
-    </button>
-  </Fragment>
+      </button>
+    </Fragment>
   )
 })
 

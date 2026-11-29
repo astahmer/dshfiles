@@ -37,7 +37,7 @@ From the onboarding feature catalog: 15 features, the 11 curated ones first.
 8. **A turn's Edited files card opens Changes on that turn** (`diffs-review`, thread-panel) — A turn's Edited files card opens the Changes tab on that turn.
 9. **Land a thread from the top of its Changes facet** (`diffs-review`, thread-panel) — The Land card shows what will land and what blocks it, then lands the thread after one confirm.
 10. **Comment on diff lines as chips in the next message** (`diffs-review`, thread-panel) — Select lines in a diff to add a comment to your next message.
-11. **Start threads in a project on a schedule** (`project-automations`, work) — Start a thread in a project on a schedule, with its own prompt, agent and model.
+11. **Start threads in a project on a schedule** (`project-automations`, work) — Start a thread in a project on a schedule, with its own prompt, agent, model and workspace.
 
 ### More
 

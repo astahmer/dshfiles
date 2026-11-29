@@ -25,7 +25,15 @@ const TRIGGER = triggerLook.split(' ')
 const composite = (under: Oklch, over: Oklch, alpha: number): Oklch => {
   const channels = (color: Oklch): readonly number[] => [1, 3, 5].map(at => Number.parseInt(PaletteMath.toHex(color).slice(at, at + 2), 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 describe('Button variant="quiet" (council round 18 A3)', () => {
@@ -39,7 +47,9 @@ describe('Button variant="quiet" (council round 18 A3)', () => {
     const button = screen.getByRole('button', { name: 'Filters' })
     const classes = classesOf(button)
     expect(button.getAttribute('data-variant')).toBe('quiet')
-    expect(classes).toEqual(expect.arrayContaining([...TRIGGER, 'dshx:justify-center', 'dshx:font-medium', 'dshx:text-muted-foreground', 'dshx:h-(--dshx-control-h)']))
+    expect(classes).toEqual(
+      expect.arrayContaining([...TRIGGER, 'dshx:justify-center', 'dshx:font-medium', 'dshx:text-muted-foreground', 'dshx:h-(--dshx-control-h)']),
+    )
     expect(classes).toEqual(expect.arrayContaining(['dshx:hover:text-foreground', 'dshx:aria-expanded:text-foreground', 'dshx:aria-pressed:bg-selected-wash']))
     // Not the value trigger: no start-aligned body-weight value in ink.
     expect(classes).not.toContain('dshx:justify-between')
@@ -66,7 +76,15 @@ describe('Toggle variant="quiet" (council round 18 A3)', () => {
     const toggle = screen.getByRole('button', { name: 'Modified' })
     const classes = classesOf(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
-    expect(classes).toEqual(expect.arrayContaining([...TRIGGER, 'dshx:text-muted-foreground', 'dshx:aria-pressed:border-field-border', 'dshx:aria-pressed:bg-selected-wash', 'dshx:aria-pressed:text-foreground']))
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        ...TRIGGER,
+        'dshx:text-muted-foreground',
+        'dshx:aria-pressed:border-field-border',
+        'dshx:aria-pressed:bg-selected-wash',
+        'dshx:aria-pressed:text-foreground',
+      ]),
+    )
     // The base Toggle's muted hover fill and ink would turn the chip grey and its label secondary: the quiet ones win.
     expect(classes).toContain('dshx:hover:bg-trigger-fill')
     expect(classes).not.toContain('dshx:hover:bg-muted')
@@ -83,7 +101,10 @@ describe('quiet secondary in the compiled sheet', () => {
     const node = (await import(createRequire(vite).resolve('@tailwindcss/node'))) as {
       compile(css: string, options: { base: string; onDependency: (path: string) => void }): Promise<{ build(candidates: readonly string[]): string }>
     }
-    const compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), { base: join(process.cwd(), 'src'), onDependency: () => undefined })
+    const compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), {
+      base: join(process.cwd(), 'src'),
+      onDependency: () => undefined,
+    })
     build = candidates => compiler.build(candidates)
   })
 

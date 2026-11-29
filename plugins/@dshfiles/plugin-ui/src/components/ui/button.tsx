@@ -33,8 +33,7 @@ const buttonVariants = cva(
          * Row-level attention verbs (Review, Answer, Rate…): Needs-you text on its own 12% tint, no border, 18% on hover
          * and 24% pressed. The ink fill stays for the one page primary (DESIGN.md › Components).
          */
-        attention:
-          'dshx:bg-status-needs-you/12 dshx:text-attention-foreground dshx:hover:bg-status-needs-you/18 dshx:active:bg-status-needs-you/24',
+        attention: 'dshx:bg-status-needs-you/12 dshx:text-attention-foreground dshx:hover:bg-status-needs-you/18 dshx:active:bg-status-needs-you/24',
         /** The same tint rung in the danger pair, for a failed row's recovery verb (Retry, Open). */
         'danger-tint': 'dshx:bg-status-failed/12 dshx:text-danger-tint-foreground dshx:hover:bg-status-failed/18 dshx:active:bg-status-failed/24',
         /*
@@ -42,8 +41,7 @@ const buttonVariants = cva(
          * foreground as text on a transparent fill, the 12% tint only on hover and 18% pressed. Same sizes, so the
          * height and hit area match `attention`.
          */
-        'attention-text':
-          'dshx:bg-transparent dshx:text-attention-foreground dshx:hover:bg-status-needs-you/12 dshx:active:bg-status-needs-you/18',
+        'attention-text': 'dshx:bg-transparent dshx:text-attention-foreground dshx:hover:bg-status-needs-you/12 dshx:active:bg-status-needs-you/18',
         'danger-text': 'dshx:bg-transparent dshx:text-danger-tint-foreground dshx:hover:bg-status-failed/12 dshx:active:bg-status-failed/18',
         /*
          * A popover trigger that shows a value, not an action (council round 7 A4: a date range, a purpose, a project

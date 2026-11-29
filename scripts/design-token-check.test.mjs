@@ -249,7 +249,10 @@ test('DESIGN.md states the duration grammar the ratchet enforces', async () => {
 
 test('faint-focus-ring: the retired ring-ring/50 halo, under any variant (round four D15)', () => {
   assert.deepEqual(
-    ruleHits('faint-focus-ring', "cn('dshx:focus-visible:ring-ring/50 dshx:ring-ring/50 dshx:focus-visible:ring-[3px] dshx:ring-ring dshx:focus-visible:ring-destructive/20')"),
+    ruleHits(
+      'faint-focus-ring',
+      "cn('dshx:focus-visible:ring-ring/50 dshx:ring-ring/50 dshx:focus-visible:ring-[3px] dshx:ring-ring dshx:focus-visible:ring-destructive/20')",
+    ),
     ['dshx:focus-visible:ring-ring/50', 'dshx:ring-ring/50'],
   )
 })

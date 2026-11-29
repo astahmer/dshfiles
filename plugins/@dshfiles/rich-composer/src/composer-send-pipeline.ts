@@ -38,7 +38,10 @@ export const ComposerSendPipeline = {
     }
   },
   /** The text to send: each preparer in order, a failing or slow one skipped. Rejects only when `signal` aborted. */
-  prepare: async (input: { readonly sessionId: string; readonly text: string; readonly signal: AbortSignal }, timeoutMs = PREPARE_TIMEOUT_MS): Promise<string> => {
+  prepare: async (
+    input: { readonly sessionId: string; readonly text: string; readonly signal: AbortSignal },
+    timeoutMs = PREPARE_TIMEOUT_MS,
+  ): Promise<string> => {
     const preparers = [...source()].sort((left, right) => (left.order ?? 100) - (right.order ?? 100))
     let text = input.text
     for (const preparer of preparers) {

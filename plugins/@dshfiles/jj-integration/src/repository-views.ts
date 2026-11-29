@@ -1,5 +1,21 @@
 import type { Workspace } from '@deepseek-ai/dsh-workspace'
-import { Cache, Clock, Context, Duration, Effect, Exit, Fiber, FiberSet, FileSystem, Layer, Option, Path, Stream, SubscriptionRef, SynchronizedRef } from 'effect'
+import {
+  Cache,
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Exit,
+  Fiber,
+  FiberSet,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  Stream,
+  SubscriptionRef,
+  SynchronizedRef,
+} from 'effect'
 import type { RepositoryView, ThreadView } from './api.js'
 import type { HostCallFailed, ThreadWorkspaceError } from './errors.js'
 import { SessionReads, WorkspaceRegistry, type SessionActivityMap } from './host-edges-promise.js'

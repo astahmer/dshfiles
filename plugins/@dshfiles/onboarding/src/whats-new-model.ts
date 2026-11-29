@@ -294,7 +294,16 @@ const featureChanges = (input: {
       if (before === undefined || date === undefined || !userFacing(feature)) return []
       const previous = before.get(feature.id)
       if (previous !== undefined && previous === feature.title) return []
-      return [{ key: feature.key, plugin: feature.plugin, title: feature.title, summary: feature.summary, change: previous === undefined ? 'added' : 'renamed', date }]
+      return [
+        {
+          key: feature.key,
+          plugin: feature.plugin,
+          title: feature.title,
+          summary: feature.summary,
+          change: previous === undefined ? 'added' : 'renamed',
+          date,
+        },
+      ]
     })
     .toSorted((left, right) => right.date.localeCompare(left.date))
     .slice(0, MAX_FEATURES)
@@ -312,7 +321,8 @@ const featureWindow = (entries: readonly WhatsNewEntry[]): ReadonlyMap<string, {
 }
 
 /** How many fixes the window holds: said as a count beside the features, never as a list of repairs. */
-const fixCount = (entries: readonly WhatsNewEntry[]): number => new Set(entries.flatMap(entry => (entry.kind === 'fix' && !entry.breaking ? [entry.commit] : []))).size
+const fixCount = (entries: readonly WhatsNewEntry[]): number =>
+  new Set(entries.flatMap(entry => (entry.kind === 'fix' && !entry.breaking ? [entry.commit] : []))).size
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const startOfDay = (instant: Date): number => new Date(instant.getFullYear(), instant.getMonth(), instant.getDate()).getTime()
@@ -358,8 +368,14 @@ const render = (value: WhatsNew): string => {
   const features =
     value.features === undefined || value.features.length === 0
       ? []
-      : ['', '## Features new or renamed in this window', ...value.features.map(feature => `- ${day(feature.date)} ${feature.change} ${feature.key}: ${feature.summary}`)]
-  const text = [`## What's new (${value.vcs}, ${value.bookmark ?? 'current'}${value.more ? ', newest only' : ''})`, ...features, ...local, ...upstream].join('\n')
+      : [
+          '',
+          '## Features new or renamed in this window',
+          ...value.features.map(feature => `- ${day(feature.date)} ${feature.change} ${feature.key}: ${feature.summary}`),
+        ]
+  const text = [`## What's new (${value.vcs}, ${value.bookmark ?? 'current'}${value.more ? ', newest only' : ''})`, ...features, ...local, ...upstream].join(
+    '\n',
+  )
   return text.length > MAX_RENDER ? `${text.slice(0, MAX_RENDER)}\n…` : text
 }
 

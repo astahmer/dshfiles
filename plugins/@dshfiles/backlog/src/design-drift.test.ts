@@ -9,7 +9,9 @@ const components = readdirSync(source)
 
 test('every looping spin or pulse stops under reduced motion', () => {
   const offenders = components.flatMap(file =>
-    file.lines.flatMap((line, index) => (/dshx:animate-(spin|pulse)\b/.test(line) && !/motion-(reduce|safe):/.test(line) ? [`${file.name}:${String(index + 1)}`] : [])),
+    file.lines.flatMap((line, index) =>
+      /dshx:animate-(spin|pulse)\b/.test(line) && !/motion-(reduce|safe):/.test(line) ? [`${file.name}:${String(index + 1)}`] : [],
+    ),
   )
   expect(offenders).toEqual([])
 })

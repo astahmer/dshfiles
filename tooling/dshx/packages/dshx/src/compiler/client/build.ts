@@ -719,7 +719,13 @@ async function clientConfig(
   })
   /** Workspace source files the shared runtime provides (file → specifier), filled by its consumer plugin at build start. */
   const providedFiles = new Map<string, string>()
-  const providedModuleGuard = ClientCompilerGuards.providedModuleGuardPlugin({ root: paths.root, packageId: options.packageId, provided, bundleDependencies, providedFiles })
+  const providedModuleGuard = ClientCompilerGuards.providedModuleGuardPlugin({
+    root: paths.root,
+    packageId: options.packageId,
+    provided,
+    bundleDependencies,
+    providedFiles,
+  })
   const consumer =
     supplier === undefined || options.shared === undefined
       ? []

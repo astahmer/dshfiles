@@ -4,28 +4,20 @@ import { defineSettings, type SettingsValue } from '@dshfiles/dshx/settings'
 export const jjIntegrationSettings = defineSettings({
   namespace: 'jj-integration',
   schema: Schema.object({
-    isolateByDefault: Schema.boolean()
-      .default(false)
-      .description(
-        'Start new threads in their own jj workspace (the composer toggle overrides it per thread).',
-      ),
+    isolateByDefault: Schema.boolean().default(false).description('Start new threads in their own jj workspace (the composer toggle overrides it per thread).'),
     autoIntegrationScope: Schema.union([
       // "Label: detail": Settings shows the label in the select and the detail under it (a bare sentence became the label).
       Schema.const('none').description('Manual: you land each thread yourself.'),
-      Schema.const('isolated').description('Isolated threads: land verified, isolated thread workspaces automatically (new threads are isolated only when asked).'),
-      Schema.const('all').description(
-        'Every thread: isolate each new thread and land its verified workspace automatically (shared checkouts stay manual).',
+      Schema.const('isolated').description(
+        'Isolated threads: land verified, isolated thread workspaces automatically (new threads are isolated only when asked).',
       ),
+      Schema.const('all').description('Every thread: isolate each new thread and land its verified workspace automatically (shared checkouts stay manual).'),
     ])
       .default('none')
-      .description(
-        'Land finished thread work automatically once Project Checks pass.',
-      ),
+      .description('Land finished thread work automatically once Project Checks pass.'),
     autoIntegrationExcludedRepositories: Schema.array(Schema.string())
       .default([])
-      .description(
-        'Repositories, by absolute path, whose work never lands automatically (manual Land still works).',
-      ),
+      .description('Repositories, by absolute path, whose work never lands automatically (manual Land still works).'),
     integratedThreadActions: Schema.union([
       Schema.const('settle').description('Done: offer only Done in the “Landed on …” notice.'),
       Schema.const('archive').description('Archive: offer only Archive, the notice’s original action.'),
@@ -34,17 +26,11 @@ export const jjIntegrationSettings = defineSettings({
     ])
       .default('settle')
       .description('Buttons the “Landed on …” notice offers. The thread list’s automatic done and archive settings do it without a click.'),
-    bookmark: Schema.string()
-      .default('main')
-      .description(
-        'Fallback main branch for projects that set none and whose origin names no default.',
-      ),
+    bookmark: Schema.string().default('main').description('Fallback main branch for projects that set none and whose origin names no default.'),
     staleAfterDays: Schema.natural()
       .max(365)
       .default(7)
-      .description(
-        'Days unchanged after which pending work the bookmark moved past is Stale, on its own tab and out of Ready to land (0 turns it off).',
-      ),
+      .description('Days unchanged after which pending work the bookmark moved past is Stale, on its own tab and out of Ready to land (0 turns it off).'),
     repositoryBookmarks: Schema.array(
       Schema.object({
         repository: Schema.string().description('Absolute repository root.'),
@@ -52,9 +38,7 @@ export const jjIntegrationSettings = defineSettings({
       }),
     )
       .default([])
-      .description(
-        'Main branch per project, set in Settings › Projects.',
-      ),
+      .description('Main branch per project, set in Settings › Projects.'),
     threadsDirectory: Schema.string()
       .default('')
       .description('Parent directory for thread workspaces. Empty uses `<repository>-threads` beside the repository.'),
@@ -63,14 +47,8 @@ export const jjIntegrationSettings = defineSettings({
       .description('When Land finds conflicts or undescribed revisions, queue a message asking the thread’s agent to fix them and land again.'),
     syncWorkspaceAfterLand: Schema.string()
       .default('default')
-      .description(
-        'After Land, move the workspace running DSH onto the new bookmark (empty turns it off).',
-      ),
-    updateCheckout: Schema.string()
-      .default('')
-      .description(
-        'Folder of the jj checkout DSH runs from, for Update DSH (empty uses this plugin’s checkout).',
-      ),
+      .description('After Land, move the workspace running DSH onto the new bookmark (empty turns it off).'),
+    updateCheckout: Schema.string().default('').description('Folder of the jj checkout DSH runs from, for Update DSH (empty uses this plugin’s checkout).'),
     removeFinishedThreads: Schema.boolean()
       .default(true)
       .description('Automatically remove landed thread workspaces once all their threads are archived and they hold no unlanded revisions.'),
@@ -81,9 +59,7 @@ export const jjIntegrationSettings = defineSettings({
       .description('Minutes after the latest rebase to retain an inactive, finished thread workspace before removing it.'),
     stopWorkspaceProcesses: Schema.boolean()
       .default(true)
-      .description(
-        'Stop processes still running inside a thread workspace before cleanup removes it (your own shells are kept).',
-      ),
+      .description('Stop processes still running inside a thread workspace before cleanup removes it (your own shells are kept).'),
     stopProjectActionsOnSettle: Schema.boolean()
       .default(false)
       .description('When a thread is marked done, stop its queued or running Project Checks actions, such as a dev server.'),
@@ -93,9 +69,7 @@ export const jjIntegrationSettings = defineSettings({
         Schema.union([
           Schema.const('empty').description('Empty: workspaces that never landed anything.'),
           Schema.const('integrated').description('Landed: workspaces whose work all landed.'),
-          Schema.const('stale').description(
-            'Stale: workspaces whose pending work Land calls Stale (opt-in, because it abandons those unlanded revisions).',
-          ),
+          Schema.const('stale').description('Stale: workspaces whose pending work Land calls Stale (opt-in, because it abandons those unlanded revisions).'),
           Schema.const('untracked').description('Untracked: threads-directory folders and files no jj workspace owns.'),
         ]),
       )
@@ -115,14 +89,8 @@ export const jjIntegrationSettings = defineSettings({
         .min(0)
         .max(24 * 7)
         .default(2)
-        .description(
-          'Only clean repositories that changed in this many hours (0 covers all).',
-        ),
-      onSettle: Schema.boolean()
-        .default(false)
-        .description(
-          'Also remove a thread workspace as soon as its last thread is done or archived.',
-        ),
+        .description('Only clean repositories that changed in this many hours (0 covers all).'),
+      onSettle: Schema.boolean().default(false).description('Also remove a thread workspace as soon as its last thread is done or archived.'),
     }).description(
       [
         'Remove idle thread workspaces automatically, through the same cleanup job as the manual button.',
@@ -140,9 +108,7 @@ export const jjIntegrationSettings = defineSettings({
       remote: Schema.string().default('origin').description('Git remote to fetch. Repositories without it are skipped.'),
       fastForwardBookmark: Schema.boolean()
         .default(false)
-        .description(
-          'After fetching, fast-forward the local bookmark to its remote copy (local commits are never moved).',
-        ),
+        .description('After fetching, fast-forward the local bookmark to its remote copy (local commits are never moved).'),
     }).description('Keep remote bookmarks such as main@origin fresh. Failures appear in the activity timeline.'),
   }),
 })

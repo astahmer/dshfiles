@@ -12,7 +12,9 @@ const source = (name: string): string => readFileSync(new URL(`../src/${name}`, 
 describe('round 4 smaller fixes (council picker T16)', () => {
   it('draws the matched part of a name at 600 and leaves the text otherwise untouched', () => {
     const html = renderToStaticMarkup(<MatchedName name="gpt-6.2-astra" query="6.2" />)
-    expect(html).toBe('gpt-<span class="dshx:underline dshx:decoration-foreground/50 dshx:underline-offset-3 dshx:[text-decoration-skip-ink:none]" data-model-match="true">6.2</span>-astra')
+    expect(html).toBe(
+      'gpt-<span class="dshx:underline dshx:decoration-foreground/50 dshx:underline-offset-3 dshx:[text-decoration-skip-ink:none]" data-model-match="true">6.2</span>-astra',
+    )
     expect(renderToStaticMarkup(<MatchedName name="gpt-6-luna" query="" />)).toBe('gpt-6-luna')
     expect(renderToStaticMarkup(<MatchedName name="gpt-6-luna" query="zz" />)).toBe('gpt-6-luna')
   })
@@ -52,7 +54,9 @@ describe('round 4 smaller fixes (council picker T16)', () => {
     committer.preview('high')
     run()
     expect(settled).toEqual(['high'])
-    expect(source('effort-control.tsx')).toMatch(/aria-live="polite"[^>]*data-model-effort-announcer[\s\S]{0,200}Reasoning effort: \$\{[^`]*\}, \$\{props\.staged === true \? 'staged' : 'applied'\}/u)
+    expect(source('effort-control.tsx')).toMatch(
+      /aria-live="polite"[^>]*data-model-effort-announcer[\s\S]{0,200}Reasoning effort: \$\{[^`]*\}, \$\{props\.staged === true \? 'staged' : 'applied'\}/u,
+    )
   })
 
   it('keeps Select rendered (disabled) when no row matches, so the search never widens', () => {

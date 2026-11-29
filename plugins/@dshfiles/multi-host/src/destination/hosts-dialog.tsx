@@ -276,7 +276,11 @@ const HostForm = (props: { readonly api: MultiHostClient; readonly initial: Host
       </div>
       <label className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-2 dshx:text-sm">
         <span className="dshx:font-medium">Fetch jj before new threads</span>
-        <Switch aria-label="Fetch jj before new threads" checked={draft.fetchBeforeThread ?? false} onCheckedChange={checked => setDraft({ ...draft, fetchBeforeThread: checked })} />
+        <Switch
+          aria-label="Fetch jj before new threads"
+          checked={draft.fetchBeforeThread ?? false}
+          onCheckedChange={checked => setDraft({ ...draft, fetchBeforeThread: checked })}
+        />
       </label>
       {test.data === undefined ? null : <ConnectionTestSteps steps={test.data.steps} {...(test.data.ok ? { identity: test.data.identity } : {})} />}
       {testFailure === undefined ? null : (

@@ -21,7 +21,8 @@ export class MemoryCopy {
    * With no note at all the list is one card as tall as its sentence, with no detail pane beside it: a full-height
    * empty card ran under the phone tab bar with a scroll bar of its own, and the detail hint sat at mid-height.
    */
-  static readonly emptyLayout = (input: { readonly loaded: boolean; readonly hasNotes: boolean }): 'empty' | 'list' => (input.loaded && !input.hasNotes ? 'empty' : 'list')
+  static readonly emptyLayout = (input: { readonly loaded: boolean; readonly hasNotes: boolean }): 'empty' | 'list' =>
+    input.loaded && !input.hasNotes ? 'empty' : 'list'
 
   /**
    * How search ranks is a setting, not a page fact, so a search that works as asked shows nothing. Only the fallback

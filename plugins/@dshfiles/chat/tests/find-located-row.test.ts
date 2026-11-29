@@ -24,7 +24,7 @@ describe('the row a Ctrl+F hit landed on (round 36 Z2)', () => {
     expect(mark).toContain('border-radius: var(--dsw-radius-md);')
   })
 
-  it('insets a transcript row\'s text at least 8px from the mark, without moving it', () => {
+  it("insets a transcript row's text at least 8px from the mark, without moving it", () => {
     const row = rule('.column .flowItem[data-chat-focus]')
     expect(px(row, 'padding-inline')).toBeGreaterThanOrEqual(8)
     expect(px(row, 'margin-inline')).toBe(-px(row, 'padding-inline'))

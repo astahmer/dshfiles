@@ -66,7 +66,8 @@ describe('surface roles (council round 5 A4)', () => {
     const p = PaletteMath.palette({ ...WARM_STONE, scheme })
     const nav = p.navSurface
     for (const step of [8, 9, 10]) expect(PaletteMath.contrastRatio(p.neutral[step]!, nav), `step ${step}`).toBeGreaterThanOrEqual(4.5)
-    for (const key of ['accent', 'success', 'warning', 'danger', 'info'] as const) expect(PaletteMath.contrastRatio(p[key].fg, nav), key).toBeGreaterThanOrEqual(4.5)
+    for (const key of ['accent', 'success', 'warning', 'danger', 'info'] as const)
+      expect(PaletteMath.contrastRatio(p[key].fg, nav), key).toBeGreaterThanOrEqual(4.5)
     expect(PaletteMath.contrastRatio(p.fieldBorder, nav), 'field border').toBeGreaterThanOrEqual(3)
     // A selected row still reads as a lightness step off the column; a Needs-you or Failed row by its hue.
     expect(Math.abs(p.selectedWash.l - nav.l)).toBeGreaterThanOrEqual(0.025)
@@ -89,8 +90,18 @@ describe('surface roles (council round 5 A4)', () => {
     const p = PaletteMath.palette({ ...WARM_STONE, scheme })
     const channels = (color: Oklch) => [1, 3, 5].map(at => Number.parseInt(PaletteMath.toHex(color).slice(at, at + 2), 16))
     const [under, ink] = [channels(p.navSurface), channels(p.neutral[10]!)]
-    const hover = PaletteMath.hexToOklch(`#${under.map((value, i) => Math.round(value * (1 - alpha) + (ink[i] ?? 0) * alpha).toString(16).padStart(2, '0')).join('')}`)
-    expect(ThemeCss.blockDeclarations(WARM_STONE, scheme).join('\n')).toContain(`--dsw-alias-interactive-bg-hover: color-mix(in oklch, var(--dshx-tone-10) ${Math.round(alpha * 100)}%, transparent);`)
+    const hover = PaletteMath.hexToOklch(
+      `#${under
+        .map((value, i) =>
+          Math.round(value * (1 - alpha) + (ink[i] ?? 0) * alpha)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')}`,
+    )
+    expect(ThemeCss.blockDeclarations(WARM_STONE, scheme).join('\n')).toContain(
+      `--dsw-alias-interactive-bg-hover: color-mix(in oklch, var(--dshx-tone-10) ${Math.round(alpha * 100)}%, transparent);`,
+    )
     for (const step of [9, faint]) expect(PaletteMath.contrastRatio(p.neutral[step]!, hover), `step ${step}`).toBeGreaterThanOrEqual(4.5)
     for (const step of [9, faint]) expect(PaletteMath.contrastRatio(p.neutral[step]!, p.selectedWash), `step ${step} on wash`).toBeGreaterThanOrEqual(4.5)
   })

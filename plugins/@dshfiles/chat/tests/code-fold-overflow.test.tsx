@@ -10,7 +10,11 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({ Tooltip: ({ children }
 const { CodeFold } = await import('../src/code-fold.tsx')
 
 /** The native card's shape as CodeFold reads it: a banner whose last child is the action group, then the `pre`. */
-const Card = (props: { readonly code: string; readonly wrap?: boolean; readonly toolbarLabels?: { readonly wrapLabel: string; readonly unwrapLabel: string } }): ReactNode => (
+const Card = (props: {
+  readonly code: string
+  readonly wrap?: boolean
+  readonly toolbarLabels?: { readonly wrapLabel: string; readonly unwrapLabel: string }
+}): ReactNode => (
   <div className="md-code-block" data-code-wrap={String(props.wrap === true)}>
     <div data-code-block-banner="">
       <span>ts</span>
@@ -98,9 +102,15 @@ describe('a code card that overflows (round six C3)', () => {
   it('fades by the overflow edges, not on every unwrapped card', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/code-fold.module.css'), 'utf8')
     expect(css).not.toMatch(/\.fold :global\(\.md-code-block\[data-code-wrap='false'\]\) pre \{[^}]*mask-image/u)
-    expect(css).toMatch(/\.fold\[data-code-overflow-edges='end'\] \{[^}]*--code-overflow-mask: linear-gradient\(to right, black calc\(100% - 16px\), transparent\);/u)
-    expect(css).toMatch(/\.fold\[data-code-overflow-edges='start'\] \{[^}]*--code-overflow-mask: linear-gradient\(to left, black calc\(100% - 16px\), transparent\);/u)
-    expect(css).toMatch(/\.fold\[data-code-overflow-edges\] :global\(\.md-code-block\[data-code-wrap='false'\]\) pre \{[^}]*mask-image: var\(--code-overflow-mask\);/u)
+    expect(css).toMatch(
+      /\.fold\[data-code-overflow-edges='end'\] \{[^}]*--code-overflow-mask: linear-gradient\(to right, black calc\(100% - 16px\), transparent\);/u,
+    )
+    expect(css).toMatch(
+      /\.fold\[data-code-overflow-edges='start'\] \{[^}]*--code-overflow-mask: linear-gradient\(to left, black calc\(100% - 16px\), transparent\);/u,
+    )
+    expect(css).toMatch(
+      /\.fold\[data-code-overflow-edges\] :global\(\.md-code-block\[data-code-wrap='false'\]\) pre \{[^}]*mask-image: var\(--code-overflow-mask\);/u,
+    )
     // Copy keeps a 44pt target on a touch screen.
     expect(css.slice(css.indexOf('@media (pointer: coarse) {'))).toMatch(/button:not\(\.wrap\)::after \{[^}]*inset: -10px -10px -10px -2px;/u)
     // The label is 12px, beside the 14px icon.
@@ -110,7 +120,17 @@ describe('a code card that overflows (round six C3)', () => {
 
 /** Lay the fold out at `width` px: the card measures its own box to pick its default. */
 const atWidth = (width: number): void => {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width, height: 100, top: 0, left: 0, right: width, bottom: 100, x: 0, y: 0, toJSON: () => ({}) })
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    width,
+    height: 100,
+    top: 0,
+    left: 0,
+    right: width,
+    bottom: 100,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  })
 }
 
 const lines = (count: number): string => Array.from({ length: count }, (_, index) => `const line${String(index)} = ${String(index)}`).join('\n')
@@ -156,12 +176,18 @@ describe('short code on a narrow pane (council round 7 C4)', () => {
 
   it('sets a soft-wrapped narrow block at 12/18 mono', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/code-fold.module.css'), 'utf8')
-    expect(css).toMatch(/\.fold\[data-code-narrow\] \{[^}]*--dsw-font-markdown-code-block-font-size: 12px;[^}]*--dsw-font-markdown-code-block-line-height: 18px;/u)
+    expect(css).toMatch(
+      /\.fold\[data-code-narrow\] \{[^}]*--dsw-font-markdown-code-block-font-size: 12px;[^}]*--dsw-font-markdown-code-block-line-height: 18px;/u,
+    )
   })
 })
 
 /** A highlighted card as Shiki draws it: one `.line` span per row inside the `pre`'s `code`. */
-const Highlighted = (props: { readonly code: string; readonly wrap?: boolean; readonly toolbarLabels?: { readonly wrapLabel: string; readonly unwrapLabel: string } }): ReactNode => (
+const Highlighted = (props: {
+  readonly code: string
+  readonly wrap?: boolean
+  readonly toolbarLabels?: { readonly wrapLabel: string; readonly unwrapLabel: string }
+}): ReactNode => (
   <div className="md-code-block" data-code-wrap={String(props.wrap === true)}>
     <div data-code-block-banner="">
       <span>ts</span>

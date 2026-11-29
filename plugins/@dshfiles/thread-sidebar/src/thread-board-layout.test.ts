@@ -36,6 +36,6 @@ describe('Threads › Board (round ten)', () => {
     expect(header).toContain('<PageHeader')
     expect(header).toContain('mark={<BoardPanelGlyph size={16} />}')
     expect(header).toContain('markTone="threads"')
-    expect(client).not.toContain("<h1 className=\"dshx:text-base dshx:font-semibold\">{props.tSidebar('threadSidebarBoardTitle')}</h1>")
+    expect(client).not.toContain('<h1 className="dshx:text-base dshx:font-semibold">{props.tSidebar(\'threadSidebarBoardTitle\')}</h1>')
   })
 })

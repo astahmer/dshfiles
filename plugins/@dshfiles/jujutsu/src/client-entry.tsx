@@ -242,7 +242,9 @@ export default defineClient({
       panel({ surface: 'main', scope: props.scope, visible: props.visible, view: 'graph', currentProjectPath: currentProjectPath() }),
     )
     ctx.effect(() => PanelScopes.listen(), 'dshfiles-jujutsu: the scope each main tab shows')
-    ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 2, label: HistoryPage.titles.graph }, PanelGlyph))
+    ctx.slots.inject('sidebar.panellist', () =>
+      ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 2, label: HistoryPage.titles.graph }, PanelGlyph),
+    )
     ctx.slots.inject('sidebar.panellist', () =>
       ctx.slots.register({ name: 'sidebar.panellist', id: SOURCE_CONTROL_PANEL_ID, order: 3, label: HistoryPage.titles.source }, SourceControlGlyph),
     )
@@ -541,9 +543,9 @@ const useRegisteredProjects = (workspaces: IWorkspaces | undefined): readonly Re
   )
 }
 
-const ProjectsBoundPanel = (props: Omit<Parameters<typeof JujutsuPanelView>[0], 'projects'> & { readonly workspaces: IWorkspaces | undefined }): JSX.Element => {
+const ProjectsBoundPanel = (
+  props: Omit<Parameters<typeof JujutsuPanelView>[0], 'projects'> & { readonly workspaces: IWorkspaces | undefined },
+): JSX.Element => {
   const { workspaces, ...panelProps } = props
   return <JujutsuPanel {...panelProps} projects={useRegisteredProjects(workspaces)} />
 }
-
-

@@ -14,7 +14,17 @@ import {
 import { FileViewer, useRegistry } from '@dshfiles/dshx/client'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Toggle } from '@dshfiles/plugin-ui/components/ui/toggle'
-import { EyeIcon, ExternalLinkIcon, FileQuestionIcon, FilesIcon, FolderOpenIcon, FolderTreeIcon, RefreshCwIcon, SaveIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import {
+  EyeIcon,
+  ExternalLinkIcon,
+  FileQuestionIcon,
+  FilesIcon,
+  FolderOpenIcon,
+  FolderTreeIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  XIcon,
+} from '@dshfiles/plugin-ui/icons'
 import { useMachine } from '@dshfiles/plugin-ui/machine'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'

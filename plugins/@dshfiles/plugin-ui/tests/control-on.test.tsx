@@ -36,7 +36,13 @@ describe('control on state', () => {
   it('fills a checked checkbox with control-on in both schemes', () => {
     const view = render(<Checkbox checked aria-label="On" />)
     const box = classes(view.container.querySelector('[data-slot="checkbox"]'))
-    expect(box).toEqual(expect.arrayContaining(['dshx:data-[state=checked]:border-control-on', 'dshx:data-[state=checked]:bg-control-on', 'dshx:dark:data-[state=checked]:bg-control-on']))
+    expect(box).toEqual(
+      expect.arrayContaining([
+        'dshx:data-[state=checked]:border-control-on',
+        'dshx:data-[state=checked]:bg-control-on',
+        'dshx:dark:data-[state=checked]:bg-control-on',
+      ]),
+    )
     expect(box.join(' ')).not.toMatch(/checked\]:(?:bg|border)-primary\b/)
     // The tick is the inverse of the ink: white in light, the dark background in dark.
     expect(box).toContain('dshx:data-[state=checked]:text-control-on-foreground')
@@ -66,7 +72,7 @@ describe('control on contrast (council round 7 A1, dark at L 0.82 since council 
     return start < 0 ? '' : roles.slice(start, roles.indexOf('}', start))
   }
 
-  it('reads the on state from a kit variable: the ink in light, the ink\'s hue at L 0.82 in dark', () => {
+  it("reads the on state from a kit variable: the ink in light, the ink's hue at L 0.82 in dark", () => {
     expect(roles).toContain('--color-control-on: var(--dshx-control-on, var(--dsw-alias-label-primary));')
     expect(roles).toContain('--color-control-on-foreground: var(--dshx-control-on-foreground, var(--dsw-alias-label-primary-foreground));')
     expect(block('  body')).toContain('--dshx-control-on: var(--dsw-alias-label-primary);')

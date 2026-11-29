@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { createRecentThreads, recentThreadOptions, type SessionListSource } from './recent-threads.js'
 
 const row = (id: string, updatedAt: number, extra: Record<string, unknown> = {}) => ({ id, displayTitle: `Thread ${id}`, updatedAt, ...extra })
-const list = (...rows: ReadonlyArray<ReturnType<typeof row>>) => ({ ids: rows.map(each => each.id), byId: Object.fromEntries(rows.map(each => [each.id, each])) })
+const list = (...rows: ReadonlyArray<ReturnType<typeof row>>) => ({
+  ids: rows.map(each => each.id),
+  byId: Object.fromEntries(rows.map(each => [each.id, each])),
+})
 
 describe('recentThreadOptions', () => {
   it('offers threads most recent first, without blank drafts or side chats', () => {

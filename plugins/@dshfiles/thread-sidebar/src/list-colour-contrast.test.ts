@@ -12,10 +12,17 @@ const surfaces = { bg: 0, panel: 1 } as const
 
 /** `over` at `alpha` on an opaque `under`, composited in gamma sRGB as a browser paints it. */
 const composite = (under: Oklch, over: Oklch, alpha: number): Oklch => {
-  const channels = (color: Oklch): readonly number[] =>
-    (PaletteMath.toHex(color).slice(1).match(/../g) ?? []).map(pair => Number.parseInt(pair, 16))
+  const channels = (color: Oklch): readonly number[] => (PaletteMath.toHex(color).slice(1).match(/../g) ?? []).map(pair => Number.parseInt(pair, 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + (o[i] ?? 0) * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 /** CSS `color-mix(in oklab, a, b t)`: the kit's attention and danger-tint foregrounds pull the status hue 30% toward ink. */
@@ -50,7 +57,8 @@ describe.each(schemes)('thread list colour (%s)', scheme => {
     const text = mixOklab(wash.hue, ink, 0.3)
     for (const [surface, step] of Object.entries(surfaces)) {
       const row = composite(p.neutral[step]!, wash.hue, wash.alpha)
-      for (const alpha of [0.12, 0.18]) expect(PaletteMath.contrastRatio(text, composite(row, wash.hue, alpha)), `${alpha} over ${surface}`).toBeGreaterThanOrEqual(4.5)
+      for (const alpha of [0.12, 0.18])
+        expect(PaletteMath.contrastRatio(text, composite(row, wash.hue, alpha)), `${alpha} over ${surface}`).toBeGreaterThanOrEqual(4.5)
     }
   })
 
@@ -71,7 +79,10 @@ describe.each(schemes)('thread list colour (%s)', scheme => {
   it('keeps every current phone tab glyph at 3:1 on the one neutral pill (council round 13 B2)', () => {
     // PHONE_TAB_PILL: the secondary ink at 14% over the tab bar's nav fill (tone-1). The tab tones from color-roles.css.
     const pill = composite(p.neutral[1]!, secondary, 0.14)
-    const tones = scheme === 'light' ? { threads: { l: 0.56, c: 0.124, h: 235 }, land: { l: 0.56, c: 0.102, h: 180 } } : { threads: { l: 0.78, c: 0.13, h: 235 }, land: { l: 0.78, c: 0.13, h: 180 } }
+    const tones =
+      scheme === 'light'
+        ? { threads: { l: 0.56, c: 0.124, h: 235 }, land: { l: 0.56, c: 0.102, h: 180 } }
+        : { threads: { l: 0.78, c: 0.13, h: 235 }, land: { l: 0.78, c: 0.13, h: 180 } }
     for (const [tab, tone] of Object.entries({ ...tones, ink: ink })) expect(PaletteMath.contrastRatio(tone, pill), tab).toBeGreaterThanOrEqual(3)
     // The 600 label sits under the pill on the bar itself.
     expect(PaletteMath.contrastRatio(ink, p.neutral[1]!)).toBeGreaterThanOrEqual(4.5)

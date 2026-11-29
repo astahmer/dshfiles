@@ -57,17 +57,32 @@ export const connectionStripMachine = setup({
       },
     },
     hidden: {
-      on: { 'view.changed': [{ guard: 'checking', target: 'reconnecting' }, { guard: 'offline', target: 'offline' }] },
+      on: {
+        'view.changed': [
+          { guard: 'checking', target: 'reconnecting' },
+          { guard: 'offline', target: 'offline' },
+        ],
+      },
     },
     reconnecting: {
-      on: { 'view.changed': [{ guard: 'online', target: 'connected' }, { guard: 'offline', target: 'offline' }] },
+      on: {
+        'view.changed': [
+          { guard: 'online', target: 'connected' },
+          { guard: 'offline', target: 'offline' },
+        ],
+      },
     },
     offline: {
       on: { 'view.changed': [{ guard: 'online', target: 'connected' }] },
     },
     connected: {
       after: { [RECOVERED_VISIBLE_MS]: { target: 'hidden' } },
-      on: { 'view.changed': [{ guard: 'checking', target: 'reconnecting' }, { guard: 'offline', target: 'offline' }] },
+      on: {
+        'view.changed': [
+          { guard: 'checking', target: 'reconnecting' },
+          { guard: 'offline', target: 'offline' },
+        ],
+      },
     },
   },
 })
@@ -115,7 +130,7 @@ export const startHostReachability = (deps: HostReachabilityDeps): HostReachabil
   const probeNow = (): void => {
     if (disposed || reachability.getSnapshot().probing) return
     reachability.set(ReachabilityModel.started(reachability.getSnapshot()))
-    void probe().then((reachable) => {
+    void probe().then(reachable => {
       if (disposed) return
       const next = ReachabilityModel.settled(reachability.getSnapshot(), reachable)
       // A probe that finds the Host again reopens a socket that never noticed the outage (a silent tunnel) or gave up; one
@@ -163,7 +178,7 @@ export const startHostReachability = (deps: HostReachabilityDeps): HostReachabil
     reachability,
     strip: {
       getSnapshot: () => connectionStripState(actor.getSnapshot()),
-      subscribe: (listener) => {
+      subscribe: listener => {
         const subscription = actor.subscribe(() => listener())
         return () => subscription.unsubscribe()
       },

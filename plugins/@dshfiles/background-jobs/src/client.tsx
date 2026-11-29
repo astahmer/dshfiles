@@ -26,7 +26,6 @@ const PANEL_ID = 'dshfiles-background-jobs'
 /** The thread panel's Jobs facet (docs/ade-ux §4.4): a page tab type of the right pane. */
 const JOBS_FACET_ID = 'dshfiles-background-jobs-thread'
 
-
 /** Core's header job chip, withdrawn: the dock row and the transcript card already show every job. */
 const NoHeaderChip = (): null => null
 

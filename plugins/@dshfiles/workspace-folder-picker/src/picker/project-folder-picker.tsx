@@ -30,7 +30,14 @@ import { keepPreviousData, useMutation, useQuery } from '@dshfiles/plugin-ui/que
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { ProjectTone, type ProjectColorEntry } from '../project-tone.js'
 import { initialPickerFlow, pickerFlowReducer } from './picker-flow.js'
-import { ProjectFolderPickerModel, type CrumbClip, type PathStyle, type PickerEntry, type PickerSectionId, type PickerTab } from './project-folder-picker-model.js'
+import {
+  ProjectFolderPickerModel,
+  type CrumbClip,
+  type PathStyle,
+  type PickerEntry,
+  type PickerSectionId,
+  type PickerTab,
+} from './project-folder-picker-model.js'
 
 export interface RegisteredProject {
   readonly workspaceId: string
@@ -477,7 +484,11 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
             <>
               {listing !== null && (
                 <div className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-1 dshx:border-b dshx:pr-2">
-                  <div aria-label="Folder path" className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-0.5 dshx:py-1.5 dshx:pl-2" role="navigation">
+                  <div
+                    aria-label="Folder path"
+                    className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-0.5 dshx:py-1.5 dshx:pl-2"
+                    role="navigation"
+                  >
                     <Button
                       aria-label="Up one folder"
                       className="dshx:size-7 dshx:shrink-0 dshx:p-0"
@@ -498,29 +509,29 @@ export const ProjectFolderPicker = (props: ProjectFolderPickerProps): JSX.Elemen
                       data-crumb-strip=""
                       onScroll={measureCrumbClip}
                     >
-                    <TooltipProvider>
-                      {ProjectFolderPickerModel.visibleCrumbs(listing.crumbs).map((crumb, index, crumbs) => (
-                        <span className="dshx:flex dshx:min-w-0 dshx:shrink-0 dshx:items-center dshx:gap-0.5" key={crumb.path}>
-                          {index > 0 && <ChevronRightIcon aria-hidden className="dshx:size-3 dshx:shrink-0 dshx:text-muted-foreground" />}
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button
-                                aria-current={index === crumbs.length - 1 ? 'page' : undefined}
-                                className={cn(
-                                  'dshx:max-w-40 dshx:truncate dshx:rounded-sm dshx:px-1.5 dshx:py-1 dshx:text-xs dshx:outline-none dshx:hover:bg-accent dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring',
-                                  index === crumbs.length - 1 ? 'dshx:font-medium dshx:text-foreground' : 'dshx:text-muted-foreground',
-                                )}
-                                onClick={() => browse(crumb.path)}
-                                type="button"
-                              >
-                                {crumb.name}
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom">{crumb.path}</TooltipContent>
-                          </Tooltip>
-                        </span>
-                      ))}
-                    </TooltipProvider>
+                      <TooltipProvider>
+                        {ProjectFolderPickerModel.visibleCrumbs(listing.crumbs).map((crumb, index, crumbs) => (
+                          <span className="dshx:flex dshx:min-w-0 dshx:shrink-0 dshx:items-center dshx:gap-0.5" key={crumb.path}>
+                            {index > 0 && <ChevronRightIcon aria-hidden className="dshx:size-3 dshx:shrink-0 dshx:text-muted-foreground" />}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  aria-current={index === crumbs.length - 1 ? 'page' : undefined}
+                                  className={cn(
+                                    'dshx:max-w-40 dshx:truncate dshx:rounded-sm dshx:px-1.5 dshx:py-1 dshx:text-xs dshx:outline-none dshx:hover:bg-accent dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring',
+                                    index === crumbs.length - 1 ? 'dshx:font-medium dshx:text-foreground' : 'dshx:text-muted-foreground',
+                                  )}
+                                  onClick={() => browse(crumb.path)}
+                                  type="button"
+                                >
+                                  {crumb.name}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent side="bottom">{crumb.path}</TooltipContent>
+                            </Tooltip>
+                          </span>
+                        ))}
+                      </TooltipProvider>
                     </div>
                   </div>
                   {crumbsHoldAdd ? <PickerAddMenu actions={addActions} /> : null}
@@ -807,14 +818,7 @@ const PickerEntryRow = (props: PickerEntryRowProps): JSX.Element => {
   const path = props.entry.kind === 'project' ? props.entry.project.canonicalPath : props.entry.path
   return (
     <div aria-label={title} className={rowClassName(props.active)} role="group">
-      <button
-        aria-selected={props.active}
-        className={optionClassName}
-        onClick={props.onSelect}
-        onMouseEnter={props.onHover}
-        role="option"
-        type="button"
-      >
+      <button aria-selected={props.active} className={optionClassName} onClick={props.onSelect} onMouseEnter={props.onHover} role="option" type="button">
         {props.entry.kind === 'project' && props.entry.project.mark === 'folder' ? (
           // Not a project folder (No folder): a neutral folder mark, not coloured letters (council round 35 P3).
           <span

@@ -23,7 +23,15 @@ const composite = (under: Oklch, over: Oklch): Oklch => {
       .match(/../gu)!
       .map(pair => Number.parseInt(pair, 16))
   const [u, o] = [channels(under), channels(over)]
-  return PaletteMath.hexToOklch(`#${u.map((value, i) => Math.round(value * (1 - alpha) + o[i]! * alpha).toString(16).padStart(2, '0')).join('')}`)
+  return PaletteMath.hexToOklch(
+    `#${u
+      .map((value, i) =>
+        Math.round(value * (1 - alpha) + o[i]! * alpha)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`,
+  )
 }
 
 describe('one selected segment (council round 10 A3)', () => {
@@ -67,9 +75,14 @@ describe('one selected segment (council round 10 A3)', () => {
     )
     const tab = view.getByRole('tab', { name: 'Needs you' })
     expect(classes(tab)).toEqual(
-      expect.arrayContaining(['dshx:group-data-[variant=default]/tabs-list:data-[state=active]:segment-thumb', 'dshx:group-data-[variant=default]/tabs-list:data-[state=active]:font-selected']),
+      expect.arrayContaining([
+        'dshx:group-data-[variant=default]/tabs-list:data-[state=active]:segment-thumb',
+        'dshx:group-data-[variant=default]/tabs-list:data-[state=active]:font-selected',
+      ]),
     )
-    expect(tab.className).not.toMatch(/shadow-sm|dark:data-\[state=active\]:bg-input|dark:data-\[state=active\]:border-input|data-\[state=active\]:bg-background/u)
+    expect(tab.className).not.toMatch(
+      /shadow-sm|dark:data-\[state=active\]:bg-input|dark:data-\[state=active\]:border-input|data-\[state=active\]:bg-background/u,
+    )
     const label = tab.querySelector('[data-slot="segment-label"]')!
     expect(label.getAttribute('data-label')).toBe('Needs you')
     expect(classes(label)).toContain('dshx:segment-label')
@@ -78,7 +91,18 @@ describe('one selected segment (council round 10 A3)', () => {
 
   it('springs the page tab indicator in the same thumb', () => {
     const view = render(
-      <Page heading="Inbox" tabs={{ label: 'View', value: 'a', onValueChange: () => undefined, items: [{ value: 'a', label: 'Needs you', count: 3 }, { value: 'b', label: 'All' }] }}>
+      <Page
+        heading="Inbox"
+        tabs={{
+          label: 'View',
+          value: 'a',
+          onValueChange: () => undefined,
+          items: [
+            { value: 'a', label: 'Needs you', count: 3 },
+            { value: 'b', label: 'All' },
+          ],
+        }}
+      >
         body
       </Page>,
     )
@@ -90,7 +114,17 @@ describe('one selected segment (council round 10 A3)', () => {
   })
 
   it('draws SlidingSegments in it, inset 3px in the raised track at the same 32px height', () => {
-    const view = render(<SlidingSegments aria-label="Metric" value="cost" onValueChange={() => undefined} options={[{ value: 'cost', label: 'Cost' }, { value: 'tokens', label: 'Tokens' }]} />)
+    const view = render(
+      <SlidingSegments
+        aria-label="Metric"
+        value="cost"
+        onValueChange={() => undefined}
+        options={[
+          { value: 'cost', label: 'Cost' },
+          { value: 'tokens', label: 'Tokens' },
+        ]}
+      />,
+    )
     const root = view.getByRole('radiogroup')
     expect(classes(root)).toEqual(expect.arrayContaining(['dshx:bg-segment-track', 'dshx:p-0.75', 'dshx:rounded-lg']))
     const pill = root.querySelector('span[aria-hidden]')!

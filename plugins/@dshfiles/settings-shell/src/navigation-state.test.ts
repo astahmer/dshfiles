@@ -37,7 +37,9 @@ describe('settings navigation state (council round 4 B1)', () => {
         counts: undefined,
       }).groups.flatMap(group => group.items)
     // The section draws the same view as the panel: no "Plugins by category settings" row under the page's row.
-    expect(withPage(new Set(['dshfiles-plugin-list']))).toEqual([{ id: 'dshfiles-plugins', label: 'Plugins by category', page: 'dshfiles-plugin-list', linkOnly: true }])
+    expect(withPage(new Set(['dshfiles-plugin-list']))).toEqual([
+      { id: 'dshfiles-plugins', label: 'Plugins by category', page: 'dshfiles-plugin-list', linkOnly: true },
+    ])
     expect(withPage(new Set())).toEqual([{ id: 'dshfiles-plugins', label: 'Plugins by category' }])
   })
 
@@ -52,7 +54,10 @@ describe('settings navigation state (council round 4 B1)', () => {
   })
 
   it('names the drilled category for a phone top bar, and none on the list, while searching or closed', () => {
-    expect(SettingsNavigationModel.state({ groups, open: true, sectionId: 'ai-accounts', counts: undefined }).drilled).toEqual({ id: 'ai-accounts', label: 'AI accounts' })
+    expect(SettingsNavigationModel.state({ groups, open: true, sectionId: 'ai-accounts', counts: undefined }).drilled).toEqual({
+      id: 'ai-accounts',
+      label: 'AI accounts',
+    })
     expect(SettingsNavigationModel.state({ groups, open: true, sectionId: undefined, counts: undefined }).drilled).toBeUndefined()
     expect(SettingsNavigationModel.state({ groups, open: false, sectionId: 'ai-accounts', counts: undefined }).drilled).toBeUndefined()
     expect(SettingsNavigationModel.state({ groups, open: true, sectionId: 'ai-accounts', counts: new Map() }).drilled).toBeUndefined()

@@ -14,7 +14,8 @@ const templates = new Map([
   ['approvalWaiting', 'Waiting for approval'],
   ['approvalRejected', 'Rejected'],
 ])
-const englishToolMeta: ToolMetaTranslate = (key, params) => (templates.get(key) ?? key).replaceAll(/\{(\w+)\}/g, (_match, name: string) => String(params?.[name] ?? ''))
+const englishToolMeta: ToolMetaTranslate = (key, params) =>
+  (templates.get(key) ?? key).replaceAll(/\{(\w+)\}/g, (_match, name: string) => String(params?.[name] ?? ''))
 
 type OwnerPatch = {
   readonly callId?: string
@@ -43,7 +44,12 @@ describe('the tool row while an approval waits', () => {
       time: Date.now(),
       callTime: Date.now() - 2_000,
       isError: true,
-      content: [{ type: 'text', text: 'Error: the user rejected escalating this command to "danger-full-access"; it stays denied, so stop and explain instead of working around it' }],
+      content: [
+        {
+          type: 'text',
+          text: 'Error: the user rejected escalating this command to "danger-full-access"; it stays denied, so stop and explain instead of working around it',
+        },
+      ],
     }
     const html = render(<ToolMetaLine owner={owner({ callId: 'call-2', phase: 'result', block })} t={englishToolMeta} />).container.innerHTML
     expect(html).toContain('Rejected')

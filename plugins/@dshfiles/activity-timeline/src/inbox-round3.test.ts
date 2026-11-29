@@ -45,7 +45,9 @@ describe('an Inbox card on a phone (round five C3, council round 3)', () => {
   it('wraps a long answer inside its 44pt row instead of truncating it', () => {
     const choice = row.slice(row.indexOf('item.choices.map('), row.indexOf('data-inbox-recommended'))
     expect(choice).toContain('InboxView.ANSWER_ROW')
-    expect(InboxView.ANSWER_ROW).toContain('dshx:pointer-coarse:h-auto dshx:pointer-coarse:min-h-11 dshx:pointer-coarse:py-2.5 dshx:pointer-coarse:whitespace-normal')
+    expect(InboxView.ANSWER_ROW).toContain(
+      'dshx:pointer-coarse:h-auto dshx:pointer-coarse:min-h-11 dshx:pointer-coarse:py-2.5 dshx:pointer-coarse:whitespace-normal',
+    )
     expect(choice).toContain('dshx:pointer-coarse:whitespace-normal dshx:pointer-coarse:text-left')
   })
 

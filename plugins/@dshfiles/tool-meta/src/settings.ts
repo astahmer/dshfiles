@@ -16,11 +16,7 @@ export const toolMetaSettings = defineSettings({
     approvalCard: Schema.boolean()
       .default(true)
       .description('Show tool approval requests as a card with a risk badge, the command and the Enter / Escape keys. Off shows the native approval panel.'),
-    fileCards: Schema.boolean()
-      .default(true)
-      .description(
-        'Show `read` results as code cards and `edit`, `write` and `apply_patch` as collapsible diffs.',
-      ),
+    fileCards: Schema.boolean().default(true).description('Show `read` results as code cards and `edit`, `write` and `apply_patch` as collapsible diffs.'),
   }),
   applies: 'live',
 })

@@ -287,188 +287,169 @@ const InboxRow = (props: {
     const shortLabel = place === 'head' && !footed ? t(InboxView.shortOpenLabelKey(InboxView.openActionOf(item))) : null
     return (
       <>
-          {open
-            ? PROVIDER_VERBS.filter(verb => item.verbs.includes(verb)).map(verb =>
-                verb === 'Land' ? (
-                  <Button
-                    key={verb}
-                    size="sm"
-                    variant="outline"
-                    className={cn(INBOX_CHIP, size)}
-                    disabled={props.busy}
-                    onClick={() => setConfirmingLand(true)}
-                  >
-                    {t('land')}
-                  </Button>
-                ) : (
-                  <Button
-                    key={verb}
-                    size="sm"
-                    variant="outline"
-                    className={cn(INBOX_CHIP, size)}
-                    disabled={props.busy}
-                    onClick={() => props.onAct(item, verb)}
-                  >
-                    {verb}
-                  </Button>
-                ),
-              )
-            : null}
-          {open && props.onReview !== undefined ? (
-            <Button size="sm" variant="outline" className={cn(INBOX_CHIP, size)} onClick={() => props.onReview?.(item)}>
-              {t('review')}
-            </Button>
-          ) : null}
-          {/* A question's answers are its verbs; on a desktop its head still seats Open (council round 13 C2), so the verb
+        {open
+          ? PROVIDER_VERBS.filter(verb => item.verbs.includes(verb)).map(verb =>
+              verb === 'Land' ? (
+                <Button key={verb} size="sm" variant="outline" className={cn(INBOX_CHIP, size)} disabled={props.busy} onClick={() => setConfirmingLand(true)}>
+                  {t('land')}
+                </Button>
+              ) : (
+                <Button key={verb} size="sm" variant="outline" className={cn(INBOX_CHIP, size)} disabled={props.busy} onClick={() => props.onAct(item, verb)}>
+                  {verb}
+                </Button>
+              ),
+            )
+          : null}
+        {open && props.onReview !== undefined ? (
+          <Button size="sm" variant="outline" className={cn(INBOX_CHIP, size)} onClick={() => props.onReview?.(item)}>
+            {t('review')}
+          </Button>
+        ) : null}
+        {/* A question's answers are its verbs; on a desktop its head still seats Open (council round 13 C2), so the verb
               column down the list has no hole. Council round 14 C3: it names where it goes, "Open thread". Council round
               16 C2: a quiet ghost in secondary ink with ↗, so the answers below are the card's strongest controls. */}
-          {place === 'head' && openable && answerable ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              data-inbox-open-head=""
-              className={cn('dshx:max-w-full', INBOX_CHIP, size, InboxView.SHORT_VERB, InboxView.QUIET_OPEN)}
-              onClick={() => props.onOpen(item)}
-            >
-              <span className="dshx:truncate">{openLabel}</span>
-              <ArrowUpRightIcon aria-hidden />
-            </Button>
-          ) : null}
-          {openable && !answerable ? (
-            <Button
-              size="sm"
-              variant={
-                open && !item.verbs.includes('Answer') ? (place === 'head' ? InboxView.headVariant(status) : InboxView.attentionVariant(status)) : 'ghost'
-              }
-              band={place === 'head' && InboxView.onBand(status)}
-              className={cn('dshx:max-w-full', INBOX_CHIP, size, shortLabel !== null && InboxView.SHORT_VERB)}
-              aria-label={openLabel}
-              onClick={() => props.onOpen(item)}
-            >
-              <span className="dshx:truncate">{shortLabel ?? openLabel}</span>
-            </Button>
-          ) : null}
-          {undo === 'reopen' || undo === 'unsnooze' ? (
-            <Button size="sm" variant="outline" className={size} disabled={props.busy} onClick={() => props.onReopen(item)}>
-              {undo === 'reopen' ? t('reopen') : t('unsnooze')}
-            </Button>
-          ) : null}
-          {undo === 'unmute' ? (
-            <Button size="sm" variant="outline" className={size} disabled={props.busy} onClick={() => props.onMute(item.source, false)}>
-              {t('unmuteSource')}
-            </Button>
-          ) : null}
+        {place === 'head' && openable && answerable ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            data-inbox-open-head=""
+            className={cn('dshx:max-w-full', INBOX_CHIP, size, InboxView.SHORT_VERB, InboxView.QUIET_OPEN)}
+            onClick={() => props.onOpen(item)}
+          >
+            <span className="dshx:truncate">{openLabel}</span>
+            <ArrowUpRightIcon aria-hidden />
+          </Button>
+        ) : null}
+        {openable && !answerable ? (
+          <Button
+            size="sm"
+            variant={open && !item.verbs.includes('Answer') ? (place === 'head' ? InboxView.headVariant(status) : InboxView.attentionVariant(status)) : 'ghost'}
+            band={place === 'head' && InboxView.onBand(status)}
+            className={cn('dshx:max-w-full', INBOX_CHIP, size, shortLabel !== null && InboxView.SHORT_VERB)}
+            aria-label={openLabel}
+            onClick={() => props.onOpen(item)}
+          >
+            <span className="dshx:truncate">{shortLabel ?? openLabel}</span>
+          </Button>
+        ) : null}
+        {undo === 'reopen' || undo === 'unsnooze' ? (
+          <Button size="sm" variant="outline" className={size} disabled={props.busy} onClick={() => props.onReopen(item)}>
+            {undo === 'reopen' ? t('reopen') : t('unsnooze')}
+          </Button>
+        ) : null}
+        {undo === 'unmute' ? (
+          <Button size="sm" variant="outline" className={size} disabled={props.busy} onClick={() => props.onMute(item.source, false)}>
+            {t('unmuteSource')}
+          </Button>
+        ) : null}
       </>
     )
   }
   const headVerbs = (
-        <div data-inbox-row-actions="band" className={cn(InboxView.HEAD_SEAT, phone && !footed && hasVerbs && InboxView.HEAD_SEAT_VERB)}>
-          {footed ? null : verbButtons('head')}
-          {/* Utility verbs live in the card's menu (round five P2): the row shows the one verb it asks for. */}
-          {hasMenu ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  data-inbox-card-menu=""
-                  className={cn('dshx:size-7 dshx:pointer-coarse:size-11', InboxView.MENU_AFTER_VERB)}
-                  aria-label={t('more')}
-                  disabled={props.busy}
-                >
-                  <EllipsisIcon aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="dshx-root">
-                {doneable ? (
-                  <DropdownMenuItem keys="E" onSelect={() => props.onDone(item)}>
-                    <CheckIcon aria-hidden />
-                    {t('done')}
+    <div data-inbox-row-actions="band" className={cn(InboxView.HEAD_SEAT, phone && !footed && hasVerbs && InboxView.HEAD_SEAT_VERB)}>
+      {footed ? null : verbButtons('head')}
+      {/* Utility verbs live in the card's menu (round five P2): the row shows the one verb it asks for. */}
+      {hasMenu ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              data-inbox-card-menu=""
+              className={cn('dshx:size-7 dshx:pointer-coarse:size-11', InboxView.MENU_AFTER_VERB)}
+              aria-label={t('more')}
+              disabled={props.busy}
+            >
+              <EllipsisIcon aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="dshx-root">
+            {doneable ? (
+              <DropdownMenuItem keys="E" onSelect={() => props.onDone(item)}>
+                <CheckIcon aria-hidden />
+                {t('done')}
+              </DropdownMenuItem>
+            ) : null}
+            {snoozable ? (
+              <>
+                <DropdownMenuLabel className="dshx:flex dshx:items-center dshx:gap-2">
+                  <ClockIcon aria-hidden className="dshx:size-3.5" />
+                  {t('snooze')}
+                </DropdownMenuLabel>
+                <DropdownMenuItem keys="H" onSelect={() => props.onSnooze(item, 'hour')}>
+                  {t('snoozeHour')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => props.onSnooze(item, 'four-hours')}>{t('snoozeFourHours')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => props.onSnooze(item, 'tomorrow')}>{t('snoozeDay')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => props.onSnooze(item, 'change')}>{t('snoozeChange')}</DropdownMenuItem>
+              </>
+            ) : null}
+            {quickReplies.length === 0 ? null : (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{t('quickReplies')}</DropdownMenuLabel>
+                {quickReplies.map(reply => (
+                  <DropdownMenuItem key={reply.id} disabled={reply.disabled} onSelect={reply.onSelect}>
+                    <span className="dshx:truncate">{reply.label}</span>
                   </DropdownMenuItem>
-                ) : null}
-                {snoozable ? (
-                  <>
-                    <DropdownMenuLabel className="dshx:flex dshx:items-center dshx:gap-2">
-                      <ClockIcon aria-hidden className="dshx:size-3.5" />
-                      {t('snooze')}
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem keys="H" onSelect={() => props.onSnooze(item, 'hour')}>
-                      {t('snoozeHour')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => props.onSnooze(item, 'four-hours')}>{t('snoozeFourHours')}</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => props.onSnooze(item, 'tomorrow')}>{t('snoozeDay')}</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => props.onSnooze(item, 'change')}>{t('snoozeChange')}</DropdownMenuItem>
-                  </>
-                ) : null}
-                {quickReplies.length === 0 ? null : (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>{t('quickReplies')}</DropdownMenuLabel>
-                    {quickReplies.map(reply => (
-                      <DropdownMenuItem key={reply.id} disabled={reply.disabled} onSelect={reply.onSelect}>
-                        <span className="dshx:truncate">{reply.label}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </>
-                )}
-                {mutable ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => props.onMute(item.source, true)}>{t('muteSource')}</DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </div>
+                ))}
+              </>
+            )}
+            {mutable ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => props.onMute(item.source, true)}>{t('muteSource')}</DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+    </div>
   )
   /** The answers a question offers, under it: the one row of controls a card body keeps. */
   const answers = !answerable ? null : (
-        <div
-          data-inbox-row-actions=""
-          className={cn(InboxView.ANSWERS, InboxView.ANSWERS_MEASURE, InboxView.BODY_INSET)}
-        >
-          {[
-                ...item.choices.map((choice, index) => (
-                  <Button
-                    key={choice.id}
-                    size="sm"
-                    variant={InboxView.answerVariant(choice.recommended === true)}
-                    // On a phone each option is a full-width row of at least 44 px (InboxView.ANSWER_ROW).
-                    className={cn(INBOX_CHIP, InboxView.ANSWER, InboxView.ANSWER_ROW, choice.recommended === true && InboxView.BORDERLESS_EDGE)}
-                    disabled={props.busy}
-                    onClick={() => props.onAct(item, 'Answer', choice.id)}
-                  >
-                    {props.showChoiceKeys === true && index < 9 ? <KeyHint keys={String(index + 1)} className="dshx:opacity-70" /> : null}
-                    <span className="dshx:truncate dshx:pointer-coarse:whitespace-normal dshx:pointer-coarse:text-left">{choice.label}</span>
-                    {/* The recommendation reads in words, not only in the tint (round five C4). */}
-                    {choice.recommended === true ? (
-                      <span data-inbox-recommended="" className={InboxView.RECOMMENDED}>
-                        {t('recommended')}
-                      </span>
-                    ) : null}
-                  </Button>
-                )),
-                // A custom reply sits beside the answers: it opens the thread, where the composer takes free text.
-                openable ? (
-                  <Button
-                    key="write-own"
-                    size="sm"
-                    variant="ghost"
-                    data-inbox-write-own=""
-                    // Council round 17 C2: borderless, a pencil and its words on the answers' row and 44pt target, so the
-                    // boxed answers read as the choices and this as the way out to the thread's composer.
-                    className={cn(INBOX_CHIP, InboxView.ANSWER, InboxView.ANSWER_ROW, InboxView.WRITE_OWN)}
-                    onClick={() => props.onOpen(item)}
-                  >
-                    <PencilLineIcon aria-hidden />
-                    <span className="dshx:truncate">{t('writeOwn')}</span>
-                  </Button>
-                ) : null,
-              ]}
-          {/* Any other verb a question card offers follows its answers (council round 8 C2). */}
-          {footed && hasVerbs && props.actionRow !== false ? verbButtons('body') : null}
-        </div>
+    <div data-inbox-row-actions="" className={cn(InboxView.ANSWERS, InboxView.ANSWERS_MEASURE, InboxView.BODY_INSET)}>
+      {[
+        ...item.choices.map((choice, index) => (
+          <Button
+            key={choice.id}
+            size="sm"
+            variant={InboxView.answerVariant(choice.recommended === true)}
+            // On a phone each option is a full-width row of at least 44 px (InboxView.ANSWER_ROW).
+            className={cn(INBOX_CHIP, InboxView.ANSWER, InboxView.ANSWER_ROW, choice.recommended === true && InboxView.BORDERLESS_EDGE)}
+            disabled={props.busy}
+            onClick={() => props.onAct(item, 'Answer', choice.id)}
+          >
+            {props.showChoiceKeys === true && index < 9 ? <KeyHint keys={String(index + 1)} className="dshx:opacity-70" /> : null}
+            <span className="dshx:truncate dshx:pointer-coarse:whitespace-normal dshx:pointer-coarse:text-left">{choice.label}</span>
+            {/* The recommendation reads in words, not only in the tint (round five C4). */}
+            {choice.recommended === true ? (
+              <span data-inbox-recommended="" className={InboxView.RECOMMENDED}>
+                {t('recommended')}
+              </span>
+            ) : null}
+          </Button>
+        )),
+        // A custom reply sits beside the answers: it opens the thread, where the composer takes free text.
+        openable ? (
+          <Button
+            key="write-own"
+            size="sm"
+            variant="ghost"
+            data-inbox-write-own=""
+            // Council round 17 C2: borderless, a pencil and its words on the answers' row and 44pt target, so the
+            // boxed answers read as the choices and this as the way out to the thread's composer.
+            className={cn(INBOX_CHIP, InboxView.ANSWER, InboxView.ANSWER_ROW, InboxView.WRITE_OWN)}
+            onClick={() => props.onOpen(item)}
+          >
+            <PencilLineIcon aria-hidden />
+            <span className="dshx:truncate">{t('writeOwn')}</span>
+          </Button>
+        ) : null,
+      ]}
+      {/* Any other verb a question card offers follows its answers (council round 8 C2). */}
+      {footed && hasVerbs && props.actionRow !== false ? verbButtons('body') : null}
+    </div>
   )
   /**
    * What the card acts on, first in its body (council round 8 C2): a question's "Asks: …" in ink at body size, any
@@ -517,7 +498,9 @@ const InboxRow = (props: {
             </span>
           </EvidenceWell>
         ) : (
-          <span className={cn(clamped && 'dshx:line-clamp-2', 'dshx:break-words', answerable && 'dshx:text-xs dshx:text-muted-foreground', InboxView.TEXT_MEASURE)}>
+          <span
+            className={cn(clamped && 'dshx:line-clamp-2', 'dshx:break-words', answerable && 'dshx:text-xs dshx:text-muted-foreground', InboxView.TEXT_MEASURE)}
+          >
             {card.detail}
           </span>
         )}
@@ -592,7 +575,11 @@ const InboxRow = (props: {
             </span>
           )}
           {item.occurrences > 1 ? <Badge variant="outline" className="dshx:ml-2">{`${String(item.occurrences)} ${t('occurrences')}`}</Badge> : null}
-          {item.resolvedAt !== null ? <Badge variant="secondary" className="dshx:ml-2">{t('resolved')}</Badge> : null}
+          {item.resolvedAt !== null ? (
+            <Badge variant="secondary" className="dshx:ml-2">
+              {t('resolved')}
+            </Badge>
+          ) : null}
           {props.view === 'snoozed' ? (
             <Badge variant="outline" className="dshx:ml-2">
               {item.snoozeUntilChange ? t('snoozedUntilChange') : `${t('snoozedUntil')} ${new Date(item.snoozedUntil ?? 0).toLocaleString()}`}
@@ -1389,7 +1376,12 @@ export const InboxPanel = (props: Navigation & { readonly t: InboxTranslate }): 
   const triageOnTop = resumeAllAction === null && triageable
   // Needs you holds two statuses: on a phone its segment shows them as a tally (◆ 2 · ✕ 1), so a failure below the fold
   // shows at first glance (council round 10 C2; the kit draws it only in the phone shell, where the title is hidden).
-  const tabs: readonly { readonly view: AttentionView; readonly label: string; readonly count: number; readonly statusCounts?: ReturnType<typeof InboxView.titleCounts> }[] = [
+  const tabs: readonly {
+    readonly view: AttentionView
+    readonly label: string
+    readonly count: number
+    readonly statusCounts?: ReturnType<typeof InboxView.titleCounts>
+  }[] = [
     { view: 'needs-you', label: t('needsYou'), count: counts?.needsYou ?? 0, statusCounts: InboxView.titleCounts(counts) },
     { view: 'other', label: t('other'), count: counts?.other ?? 0 },
     { view: 'snoozed', label: t('snoozed'), count: counts?.snoozed ?? 0 },
@@ -1513,7 +1505,12 @@ export const InboxPanel = (props: Navigation & { readonly t: InboxTranslate }): 
         label: t('title'),
         value: view,
         onValueChange: value => setView(tabs.find(tab => tab.view === value)?.view ?? 'needs-you'),
-        items: visibleTabs.map(tab => ({ value: tab.view, label: tab.label, ...(tab.count > 0 && { count: tab.count }), ...(tab.statusCounts !== undefined && { statusCounts: tab.statusCounts }) })),
+        items: visibleTabs.map(tab => ({
+          value: tab.view,
+          label: tab.label,
+          ...(tab.count > 0 && { count: tab.count }),
+          ...(tab.statusCounts !== undefined && { statusCounts: tab.statusCounts }),
+        })),
       }}
     >
       {notice === null ? null : (

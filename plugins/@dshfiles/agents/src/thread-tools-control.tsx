@@ -99,18 +99,11 @@ export const ThreadToolsControl = (props: ThreadToolsControlProps): ReactNode =>
           onMouseDown={event => event.preventDefault()}
         >
           <WrenchIcon aria-hidden />
-          <span className="dshx:min-w-0 dshx:truncate dshx:@max-pane-narrow:sr-only">
-            {shown}
-          </span>
+          <span className="dshx:min-w-0 dshx:truncate dshx:@max-pane-narrow:sr-only">{shown}</span>
           {state.overridden ? <StatusDot size="sm" tone="warning" /> : null}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="top"
-        align="start"
-        className="dshx-root dshx:w-80 dshx:max-w-[calc(100vw-1rem)]"
-        onCloseAutoFocus={phoneTool.onCloseAutoFocus}
-      >
+      <DropdownMenuContent side="top" align="start" className="dshx-root dshx:w-80 dshx:max-w-[calc(100vw-1rem)]" onCloseAutoFocus={phoneTool.onCloseAutoFocus}>
         <DropdownMenuLabel className="dshx:flex dshx:flex-col dshx:gap-0.5">
           <span>Tools for this thread</span>
           <span className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground" data-thread-tools-summary="">

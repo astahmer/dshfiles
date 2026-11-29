@@ -65,20 +65,20 @@ export const NativeProviderDetail = (props: {
       >
         {/* The same line tabs as an account's page (kit TabsList variant="line", as it is). */}
         <div className="dshx:mx-4 dshx:min-w-0 dshx:overflow-x-auto dshx:border-b dshx:border-border">
-        <TabsList variant="line" aria-label="Provider sections">
-          <TabsTrigger value="models">
-            <LayersIcon />
-            Models
-          </TabsTrigger>
-          <TabsTrigger value="settings">
-            <Settings2Icon />
-            Settings
-          </TabsTrigger>
-          <TabsTrigger value="usage">
-            <BarChart3Icon />
-            Usage
-          </TabsTrigger>
-        </TabsList>
+          <TabsList variant="line" aria-label="Provider sections">
+            <TabsTrigger value="models">
+              <LayersIcon />
+              Models
+            </TabsTrigger>
+            <TabsTrigger value="settings">
+              <Settings2Icon />
+              Settings
+            </TabsTrigger>
+            <TabsTrigger value="usage">
+              <BarChart3Icon />
+              Usage
+            </TabsTrigger>
+          </TabsList>
         </div>
         <TabsContent className="dshx:min-w-0 dshx:p-5" value="models">
           <h3 className="dshx:mb-2 dshx:text-sm dshx:font-semibold">Provider routes</h3>

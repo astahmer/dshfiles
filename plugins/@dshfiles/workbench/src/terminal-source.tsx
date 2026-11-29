@@ -23,8 +23,8 @@ export const createWorkbenchTerminalSource = (resources: Pick<SidebarResourcePan
     component: () => (
       <Page className="dshx-root" heading="Terminal" description="A shell in the workspace of the thread on screen." scroll>
         <EmptyState role="status">
-          No terminal started here. Open a thread that has a workspace, then choose Terminal from New tab again. If it still does not
-          start, turn the terminal plugin on in Settings › Plugins.
+          No terminal started here. Open a thread that has a workspace, then choose Terminal from New tab again. If it still does not start, turn the terminal
+          plugin on in Settings › Plugins.
         </EmptyState>
       </Page>
     ),

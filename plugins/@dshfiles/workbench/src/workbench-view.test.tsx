@@ -563,7 +563,13 @@ describe('WorkbenchView', () => {
     const { api, setVisible } = renderRightWorkbench('changes')
     let mainApi: DockviewApi | undefined
     render(
-      <WorkbenchView registry={registryWith('changes')} store={createLayoutStore({ storage: memoryStorage() })} t={t} region="main" onApi={ready => (mainApi = ready)} />,
+      <WorkbenchView
+        registry={registryWith('changes')}
+        store={createLayoutStore({ storage: memoryStorage() })}
+        t={t}
+        region="main"
+        onApi={ready => (mainApi = ready)}
+      />,
     )
     act(() => api.getPanel('changes')?.api.close())
     await flushLayoutChange()

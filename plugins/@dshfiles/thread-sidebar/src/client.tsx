@@ -39,7 +39,14 @@ import { StableValueModel, useStableValue } from './stable-value.js'
 import { createThreadChildRowCache, type ThreadChildRowCache } from './thread-child-rows.js'
 import { StatusGlyph, type WorkStatus } from '@dshfiles/plugin-ui/components/work-status'
 import { useInboxThreadSignals } from './inbox-signals.js'
-import { STATUS_GROUP_KEY_PREFIX, ThreadStatusModel, type RowInlineVerb, type ThreadStatus, type ThreadStatusCopy, type ThreadStatusGroup } from './thread-status.js'
+import {
+  STATUS_GROUP_KEY_PREFIX,
+  ThreadStatusModel,
+  type RowInlineVerb,
+  type ThreadStatus,
+  type ThreadStatusCopy,
+  type ThreadStatusGroup,
+} from './thread-status.js'
 import { RowVerb } from './row-verb.js'
 import { AttentionSubtitleModel } from './attention-subtitle.js'
 import { plural, useApi, useApiEvent, useApiQuery, usePlugin, useRegistry, type CommandTrigger } from '@dshfiles/dshx/client'
@@ -210,7 +217,14 @@ import { UsageLimitRowsModel, type QuotaContinuation, type UsageLimitRow } from 
 import { ResumeAttentionModel } from './resume-attention.js'
 import { usageLimitRefetchInterval } from './usage-limit-poll.js'
 import { UsageLimitSection, type UsageLimitSnooze } from './usage-limit-section.js'
-import { groupThreadChildren, launchOrdered, partitionFinishedChildren, shouldOpenChildThreadList, threadActionTargetIds, visibleChildren } from './thread-children.js'
+import {
+  groupThreadChildren,
+  launchOrdered,
+  partitionFinishedChildren,
+  shouldOpenChildThreadList,
+  threadActionTargetIds,
+  visibleChildren,
+} from './thread-children.js'
 import { buildThreadUrl, clearThreadUrl, pageLoadThreadRoute, readThreadUrl } from './thread-url.js'
 import { PHONE_HISTORY_SELF_POP_EVENT } from '@dshfiles/workbench/phone-history'
 import { ScreenWakeLock, useScreenWakeLock } from './wake-lock.js'
@@ -876,7 +890,9 @@ const ChildThreadList = (props: {
     // A Failed or Needs-you child says its state. A Failed child says "Failed", not the attention meta's "Turn failed": the
     // ✕ and the failed ink carry the rest, and the longer word cut the model to "claude-sonnet…" (council round 24, item 3).
     const stateWord =
-      childStatus === undefined || (childStatus.status !== 'needs-you' && childStatus.status !== 'failed') ? undefined : t(workStatusLabelKeys[childStatus.status])
+      childStatus === undefined || (childStatus.status !== 'needs-you' && childStatus.status !== 'failed')
+        ? undefined
+        : t(workStatusLabelKeys[childStatus.status])
     const lineOneWord = route === undefined && stateWord !== undefined
     // "Turn failed" reads in the failed ink, as the parent's failed count does (council round 23, item 2).
     const stateInk = childStatus?.status === 'failed' ? 'dshx:text-destructive' : undefined
@@ -909,53 +925,58 @@ const ChildThreadList = (props: {
             className={cn('dshx:flex dshx:w-full dshx:min-w-0 dshx:items-center dshx:gap-2', compact ? 'dshx:h-6' : 'dshx:h-7', 'dshx:pointer-coarse:h-7')}
             data-thread-child-head=""
           >
-          <span className="dshx:inline-flex dshx:w-4 dshx:shrink-0 dshx:justify-center" data-thread-child-lead="">
-          {childStatus === undefined ? (
-            <SessionStatusDot
-              session={child}
-              unread={props.unreadSessionIds.has(child.id)}
-              unreadLabel={t('threadSidebarUnread')}
-              attentionLabel={attentionLabel}
-              attentionColors={props.rowStyle.attentionColors}
-            />
-          ) : (
-            <StatusGlyph
-              status={childStatus.status}
-              label={
-                childStatus.status === 'ready' && props.unreadSessionIds.has(child.id) ? t('threadSidebarUnread') : t(workStatusLabelKeys[childStatus.status])
-              }
-            />
-          )}
-          </span>
-          <span
-            className={cn(
-              'dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-foreground',
-              (childStatus === undefined ? props.unreadSessionIds.has(child.id) : childStatus.status === 'ready') && 'dshx:font-semibold',
-              childStatus?.status === 'done' && 'dshx:text-muted-foreground',
-            )}
-          >
-            {subagentRowTitle(child)}
-          </span>
-          {!lineOneWord ? null : (
-            <span className={cn('dshx:shrink-0 dshx:text-2xs dshx:font-medium dshx:text-muted-foreground', stateInk)} data-thread-child-state="">
-              {stateWord}
+            <span className="dshx:inline-flex dshx:w-4 dshx:shrink-0 dshx:justify-center" data-thread-child-lead="">
+              {childStatus === undefined ? (
+                <SessionStatusDot
+                  session={child}
+                  unread={props.unreadSessionIds.has(child.id)}
+                  unreadLabel={t('threadSidebarUnread')}
+                  attentionLabel={attentionLabel}
+                  attentionColors={props.rowStyle.attentionColors}
+                />
+              ) : (
+                <StatusGlyph
+                  status={childStatus.status}
+                  label={
+                    childStatus.status === 'ready' && props.unreadSessionIds.has(child.id)
+                      ? t('threadSidebarUnread')
+                      : t(workStatusLabelKeys[childStatus.status])
+                  }
+                />
+              )}
             </span>
-          )}
-          {attentionLabel === undefined ? null : (
             <span
               className={cn(
-                'dshx:shrink-0 dshx:text-2xs dshx:font-medium',
-                ThreadAttentionPresentationModel.attentionLabelClass(attentionLabel, props.rowStyle.attentionColors),
+                'dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-foreground',
+                (childStatus === undefined ? props.unreadSessionIds.has(child.id) : childStatus.status === 'ready') && 'dshx:font-semibold',
+                childStatus?.status === 'done' && 'dshx:text-muted-foreground',
               )}
             >
-              {t(attentionLabel)}
+              {subagentRowTitle(child)}
             </span>
-          )}
-          {/* No age: a child's equals its parent's, and the title and the model need the room (council round 23, item 6). */}
+            {!lineOneWord ? null : (
+              <span className={cn('dshx:shrink-0 dshx:text-2xs dshx:font-medium dshx:text-muted-foreground', stateInk)} data-thread-child-state="">
+                {stateWord}
+              </span>
+            )}
+            {attentionLabel === undefined ? null : (
+              <span
+                className={cn(
+                  'dshx:shrink-0 dshx:text-2xs dshx:font-medium',
+                  ThreadAttentionPresentationModel.attentionLabelClass(attentionLabel, props.rowStyle.attentionColors),
+                )}
+              >
+                {t(attentionLabel)}
+              </span>
+            )}
+            {/* No age: a child's equals its parent's, and the title and the model need the room (council round 23, item 6). */}
           </span>
           {route === undefined ? null : (
             // Under the title: the glyph's 16px seat and line 1's 8px gap, then the model whole or truncated, then the word.
-            <span className="dshx:flex dshx:h-4 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:pl-6 dshx:text-xs/4 dshx:text-muted-foreground" data-thread-child-meta="">
+            <span
+              className="dshx:flex dshx:h-4 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:pl-6 dshx:text-xs/4 dshx:text-muted-foreground"
+              data-thread-child-meta=""
+            >
               <RouteModel provider={route.provider} model={route.model} seat className="dshx:shrink" />
               {stateWord === undefined ? null : (
                 <>
@@ -990,12 +1011,7 @@ const ChildThreadList = (props: {
       {moreToggle || finishedToggle ? (
         <li className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-0.5 dshx:px-1 dshx:text-xs dshx:text-muted-foreground" data-thread-child-footer="">
           {moreToggle ? (
-            <button
-              type="button"
-              className={footerButton}
-              aria-expanded={props.allShown}
-              onClick={() => props.actions.toggleAllChildren(props.parentId)}
-            >
+            <button type="button" className={footerButton} aria-expanded={props.allShown} onClick={() => props.actions.toggleAllChildren(props.parentId)}>
               {props.allShown ? t('threadSidebarFewerChildren') : `${hiddenCount} ${t('threadSidebarMoreChildren')}`}
             </button>
           ) : null}
@@ -1345,9 +1361,7 @@ const ThreadMenuBody = (props: ThreadContextMenuProps): JSX.Element => {
     },
     'mark-unread': { kind: 'item', label: t('threadSidebarMarkUnread'), keys: 'U', disabled: unread, onSelect: () => props.actions.markUnread(session.id) },
     // Keep screen on (plan phone P27): one page-level Screen Wake Lock, offered only on a touch device that has it.
-    ...(keepAwakeLabel === undefined
-      ? undefined
-      : { 'keep-awake': { kind: 'item', label: t(keepAwakeLabel), onSelect: () => void ScreenWakeLock.toggle() } }),
+    ...(keepAwakeLabel === undefined ? undefined : { 'keep-awake': { kind: 'item', label: t(keepAwakeLabel), onSelect: () => void ScreenWakeLock.toggle() } }),
     ...(notifyTarget === undefined
       ? undefined
       : {
@@ -1993,7 +2007,9 @@ export const ThreadRow = memo((props: ThreadRowProps): JSX.Element => {
                         ? 'dshx:line-clamp-2 dshx:text-sm/[18px] dshx:font-[550] dshx:break-words'
                         : cn('dshx:truncate dshx:pointer-coarse:leading-[18px]', compact ? 'dshx:text-sm' : 'dshx:text-base'),
                       // Dark cockpit: in the status list only Ready rows are bold and Done rows are muted.
-                      (workStatus === undefined ? unread : workStatus.status === 'ready') ? 'dshx:font-semibold' : 'dshx:group-data-[selected=true]/row:font-selected',
+                      (workStatus === undefined ? unread : workStatus.status === 'ready')
+                        ? 'dshx:font-semibold'
+                        : 'dshx:group-data-[selected=true]/row:font-selected',
                       workStatus?.status === 'done' && 'dshx:text-muted-foreground',
                     )}
                   >
@@ -2108,7 +2124,9 @@ export const ThreadRow = memo((props: ThreadRowProps): JSX.Element => {
                       // With the time column off, the clock stays beside the step.
                       startedAt={rowStyle.time ? undefined : liveStartedAt}
                       step={liveStepText}
-                      after={liveProblems.length === 0 ? undefined : <WorkCountText leadingSeparator parts={liveProblems} className="dshx:-ml-1 dshx:shrink-0" />}
+                      after={
+                        liveProblems.length === 0 ? undefined : <WorkCountText leadingSeparator parts={liveProblems} className="dshx:-ml-1 dshx:shrink-0" />
+                      }
                       className="dshx:min-w-0 dshx:flex-1"
                     />
                   )}
@@ -2123,7 +2141,9 @@ export const ThreadRow = memo((props: ThreadRowProps): JSX.Element => {
                   {jobCount === 0 ? null : (
                     // Text like the rest of line 2, "billing-api · 1 job" (council round 34, A7): the muted chip was a second form.
                     <span className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-1.5" data-thread-jobs="">
-                      {showProjectName || ownWorkspace !== undefined || metaKind !== undefined || liveStepText !== undefined ? <span aria-hidden="true">·</span> : null}
+                      {showProjectName || ownWorkspace !== undefined || metaKind !== undefined || liveStepText !== undefined ? (
+                        <span aria-hidden="true">·</span>
+                      ) : null}
                       {plural(t, 'threadSidebarRunningJobs', jobCount)}
                     </span>
                   )}
@@ -2210,34 +2230,38 @@ export const ThreadRow = memo((props: ThreadRowProps): JSX.Element => {
             >
               {verbSeat === 'meta' && !props.renaming ? verbButton : null}
               {childCount > 0 ? (
-            <button
-              type="button"
-              data-thread-children-toggle=""
-              // 24 px tall, the chevron in its own 24 px seat; the kit gives a raw button its 44 px hit area on touch.
-              // Touch (council round 18 B1.3): 28px like the verb and at least 44pt wide, so its hit area ends where the
-              // row menu's column starts instead of reaching into it.
-              className="dshx:flex dshx:h-6 dshx:items-center dshx:gap-1 dshx:rounded-md dshx:pl-1.5 dshx:text-xs dshx:text-muted-foreground dshx:outline-none dshx:hover:bg-accent dshx:hover:text-foreground dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50 dshx:pointer-coarse:h-7 dshx:pointer-coarse:min-w-11 dshx:pointer-coarse:justify-end"
-              aria-expanded={props.childrenOpen}
-              // The visible words lead the spoken name (WCAG 2.5.3): "Hide child threads: 1 subagent".
-              aria-label={`${t(props.childrenOpen ? 'threadSidebarHideChildren' : 'threadSidebarShowChildren')}: ${childCountWords}`}
-              onClick={() => props.actions.toggleChildren(session.id, props.childrenOpen)}
-            >
-              {/* One form (council round 34, A7): "1 subagent ⌄" in line 2's words and ink, no dots and bare number. */}
-              {childCounterShown ? <span className="dshx:whitespace-nowrap" data-children-count="">{childCountWords}</span> : null}
-              {/* A real chevron in a 24 px seat (round five B3), not a 12 px caret: it turns over when the sub-rows open. */}
-              {/* Touch: the seat reaches 8px past the toggle so the glyph (4px seat inset, 4px of its own) ends on the time's
+                <button
+                  type="button"
+                  data-thread-children-toggle=""
+                  // 24 px tall, the chevron in its own 24 px seat; the kit gives a raw button its 44 px hit area on touch.
+                  // Touch (council round 18 B1.3): 28px like the verb and at least 44pt wide, so its hit area ends where the
+                  // row menu's column starts instead of reaching into it.
+                  className="dshx:flex dshx:h-6 dshx:items-center dshx:gap-1 dshx:rounded-md dshx:pl-1.5 dshx:text-xs dshx:text-muted-foreground dshx:outline-none dshx:hover:bg-accent dshx:hover:text-foreground dshx:focus-visible:ring-2 dshx:focus-visible:ring-ring/50 dshx:pointer-coarse:h-7 dshx:pointer-coarse:min-w-11 dshx:pointer-coarse:justify-end"
+                  aria-expanded={props.childrenOpen}
+                  // The visible words lead the spoken name (WCAG 2.5.3): "Hide child threads: 1 subagent".
+                  aria-label={`${t(props.childrenOpen ? 'threadSidebarHideChildren' : 'threadSidebarShowChildren')}: ${childCountWords}`}
+                  onClick={() => props.actions.toggleChildren(session.id, props.childrenOpen)}
+                >
+                  {/* One form (council round 34, A7): "1 subagent ⌄" in line 2's words and ink, no dots and bare number. */}
+                  {childCounterShown ? (
+                    <span className="dshx:whitespace-nowrap" data-children-count="">
+                      {childCountWords}
+                    </span>
+                  ) : null}
+                  {/* A real chevron in a 24 px seat (round five B3), not a 12 px caret: it turns over when the sub-rows open. */}
+                  {/* Touch: the seat reaches 8px past the toggle so the glyph (4px seat inset, 4px of its own) ends on the time's
                   edge; drawn only, so the overhang takes no taps from the row menu beside it. */}
-              <span
-                className="dshx:pointer-events-none dshx:inline-flex dshx:size-6 dshx:items-center dshx:justify-center dshx:pointer-coarse:-mr-2"
-                data-children-chevron=""
-                aria-hidden="true"
-              >
-                <ChevronDownIcon
-                  className={cn('dshx:size-4 dshx:transition-transform dshx:duration-(--dshx-duration-hover)', props.childrenOpen && 'dshx:rotate-180')}
-                  strokeWidth={1.5}
-                />
-              </span>
-            </button>
+                  <span
+                    className="dshx:pointer-events-none dshx:inline-flex dshx:size-6 dshx:items-center dshx:justify-center dshx:pointer-coarse:-mr-2"
+                    data-children-chevron=""
+                    aria-hidden="true"
+                  >
+                    <ChevronDownIcon
+                      className={cn('dshx:size-4 dshx:transition-transform dshx:duration-(--dshx-duration-hover)', props.childrenOpen && 'dshx:rotate-180')}
+                      strokeWidth={1.5}
+                    />
+                  </span>
+                </button>
               ) : null}
             </div>
           ) : null}
@@ -6725,10 +6749,26 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   const markCounts = markShownCounts(shownThreadIds, sessionId => attention.records.has(sessionId))
   const markViewActions: ListFilterAction[] = [
     ...(markCounts.toRead > 0
-      ? [{ id: 'mark-read', label: plural(props.tSidebar, 'threadSidebarMarkShownRead', markCounts.toRead), icon: null, disabled: !attention.available, onSelect: clearActiveViewUnread }]
+      ? [
+          {
+            id: 'mark-read',
+            label: plural(props.tSidebar, 'threadSidebarMarkShownRead', markCounts.toRead),
+            icon: null,
+            disabled: !attention.available,
+            onSelect: clearActiveViewUnread,
+          },
+        ]
       : []),
     ...(markCounts.toUnread > 0
-      ? [{ id: 'mark-unread', label: plural(props.tSidebar, 'threadSidebarMarkShownUnread', markCounts.toUnread), icon: null, disabled: !attention.available, onSelect: markActiveViewUnread }]
+      ? [
+          {
+            id: 'mark-unread',
+            label: plural(props.tSidebar, 'threadSidebarMarkShownUnread', markCounts.toUnread),
+            icon: null,
+            disabled: !attention.available,
+            onSelect: markActiveViewUnread,
+          },
+        ]
       : []),
   ]
   const filterActions: ListFilterAction[] = [
@@ -6753,7 +6793,13 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   const resetListFilters = (): void => {
     const reset = ThreadViewPreferencesModel.resetThreadViewFilters(threadViewSettings)
     const threadViews = ThreadViewPreferencesModel.updateThreadViewSettings(reset.settings)
-    changePreferences(projectNarrowed ? { threadViews, workspaceFilter: null } : reset.workspaceFilter === undefined ? { threadViews } : { threadViews, workspaceFilter: reset.workspaceFilter })
+    changePreferences(
+      projectNarrowed
+        ? { threadViews, workspaceFilter: null }
+        : reset.workspaceFilter === undefined
+          ? { threadViews }
+          : { threadViews, workspaceFilter: reset.workspaceFilter },
+    )
   }
   const resetDisabled = activeFilterLabels.length === 0 && !projectNarrowed
   /** Save the current filters as a new preset: the name prompt, or the limit's warning. */
@@ -6802,86 +6848,86 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     <Popover open={filterOpen} onOpenChange={setFilterOpen}>
       {/* The desktop trigger's tooltip says its whole name; the phone scope button shows no tooltip. */}
       <Tooltip open={filterTip.open} onOpenChange={filterTip.onOpenChange}>
-      <TooltipTrigger asChild>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          // The kit quiet secondary (council round 18 B1.4): the one look for an action beside a search field, the trigger
-          // fill and hairline with its label in secondary ink, ink while the menu is open, whether or not a filter is on.
-          ref={filterTriggerRef}
-          variant="quiet"
-          size="field"
-          data-thread-list-filter=""
-          data-filtered={listFiltered ? '' : undefined}
-          // The list's keyboard model treats the view control as the way into the rows (thread-list-navigation.ts).
-          data-thread-list-view-button=""
-          // Arrow keys from the trigger move into the list, as the former view tabs did; Enter or Space opens it.
-          // Radix's trigger opens its menu on ArrowDown unless the event is prevented first.
-          onKeyDown={event => {
-            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-            navigateThreadList(event.nativeEvent)
-            event.preventDefault()
-          }}
-          className={
-            scopeSlot === null
-              ? 'dshx:max-w-[50%] dshx:min-w-0 dshx:shrink dshx:gap-1 dshx:px-2 dshx:phone:px-3'
-              : // The phone scope button: the funnel, "Filters" or the project, and the count of filters on; as wide as
-                // its words, at most 45% of the row.
-                'dshx:w-full dshx:min-w-0 dshx:gap-2 dshx:px-3'
-          }
-          // Filter presets (b:xpvk): the trigger names the active preset ("Filter: Needs you (edited)"), not the
-          // filters it holds; the Status and Source rows inside the menu still spell those out. The phone scope button
-          // adds the project it holds.
-          // …and how many filters are on, as the count beside it shows (council round 29, item 11): "Filter: All threads,
-          // 2 filters on".
-          aria-label={filterTriggerLabel}
-          // The tooltip repeats the name: no description that restates it (round-33 follow-ups, item 1).
-          aria-describedby={undefined}
-          onPointerLeave={filterTip.release}
-          onBlur={filterTip.release}
-          data-preset-edited={presetEdited ? '' : undefined}
-          data-thread-list-scope-button={scopeSlot === null ? undefined : ''}
-          data-scope-narrowed={scopeSlot !== null && ThreadListScope.narrowed(scopeInput) ? '' : undefined}
-        >
-          {scopeSlot === null && scopeCount !== null ? (
-            // On a desktop with filters on, the count takes the funnel's slot (council round 31, item 1): a 16px filter
-            // badge, so it reads as filters on, not as a result count, and the name gets the funnel's room ("All threads").
-            // Its fill is the ink at 20% (council round 32, item 1: bg-muted sat ~1.05:1 on the button): 1.5:1 off the
-            // button in light, 1.8:1 in dark, the numeral 9.4:1 / 6.8:1 on it.
-            <span
-              aria-hidden="true"
-              data-testid="thread-scope-count"
-              className="dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-full dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)] dshx:text-2xs dshx:font-semibold dshx:text-foreground dshx:tabular-nums"
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              // The kit quiet secondary (council round 18 B1.4): the one look for an action beside a search field, the trigger
+              // fill and hairline with its label in secondary ink, ink while the menu is open, whether or not a filter is on.
+              ref={filterTriggerRef}
+              variant="quiet"
+              size="field"
+              data-thread-list-filter=""
+              data-filtered={listFiltered ? '' : undefined}
+              // The list's keyboard model treats the view control as the way into the rows (thread-list-navigation.ts).
+              data-thread-list-view-button=""
+              // Arrow keys from the trigger move into the list, as the former view tabs did; Enter or Space opens it.
+              // Radix's trigger opens its menu on ArrowDown unless the event is prevented first.
+              onKeyDown={event => {
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+                navigateThreadList(event.nativeEvent)
+                event.preventDefault()
+              }}
+              className={
+                scopeSlot === null
+                  ? 'dshx:max-w-[50%] dshx:min-w-0 dshx:shrink dshx:gap-1 dshx:px-2 dshx:phone:px-3'
+                  : // The phone scope button: the funnel, "Filters" or the project, and the count of filters on; as wide as
+                    // its words, at most 45% of the row.
+                    'dshx:w-full dshx:min-w-0 dshx:gap-2 dshx:px-3'
+              }
+              // Filter presets (b:xpvk): the trigger names the active preset ("Filter: Needs you (edited)"), not the
+              // filters it holds; the Status and Source rows inside the menu still spell those out. The phone scope button
+              // adds the project it holds.
+              // …and how many filters are on, as the count beside it shows (council round 29, item 11): "Filter: All threads,
+              // 2 filters on".
+              aria-label={filterTriggerLabel}
+              // The tooltip repeats the name: no description that restates it (round-33 follow-ups, item 1).
+              aria-describedby={undefined}
+              onPointerLeave={filterTip.release}
+              onBlur={filterTip.release}
+              data-preset-edited={presetEdited ? '' : undefined}
+              data-thread-list-scope-button={scopeSlot === null ? undefined : ''}
+              data-scope-narrowed={scopeSlot !== null && ThreadListScope.narrowed(scopeInput) ? '' : undefined}
             >
-              {scopeCount}
-            </span>
-          ) : (
-            <ListFilterIcon className="dshx:size-3.5 dshx:shrink-0" aria-hidden="true" />
-          )}
-          {/* The preset's full name, \"All threads\" not \"All\" (council round 30, item 2: \"All 2\" read as two results), in the
+              {scopeSlot === null && scopeCount !== null ? (
+                // On a desktop with filters on, the count takes the funnel's slot (council round 31, item 1): a 16px filter
+                // badge, so it reads as filters on, not as a result count, and the name gets the funnel's room ("All threads").
+                // Its fill is the ink at 20% (council round 32, item 1: bg-muted sat ~1.05:1 on the button): 1.5:1 off the
+                // button in light, 1.8:1 in dark, the numeral 9.4:1 / 6.8:1 on it.
+                <span
+                  aria-hidden="true"
+                  data-testid="thread-scope-count"
+                  className="dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:rounded-full dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)] dshx:text-2xs dshx:font-semibold dshx:text-foreground dshx:tabular-nums"
+                >
+                  {scopeCount}
+                </span>
+              ) : (
+                <ListFilterIcon className="dshx:size-3.5 dshx:shrink-0" aria-hidden="true" />
+              )}
+              {/* The preset's full name, \"All threads\" not \"All\" (council round 30, item 2: \"All 2\" read as two results), in the
               ink while the count pill beside it says filters are on. */}
-          <span ref={filterTriggerNameRef} className={cn('dshx:truncate', scopeCount !== null && 'dshx:text-foreground')}>
-            {scopeSlot === null ? (presetsOn ? activePresetLabel : activeFilterSummary) : ThreadListScope.label(scopeInput)}
-          </span>
-          {scopeSlot !== null && scopeCount !== null ? (
-            // The phone's "Filters 2" (council round 11 B2): a neutral pill after the word (council round 29, item 11).
-            <Badge
-              aria-hidden="true"
-              data-testid="thread-scope-count"
-              className="dshx:h-4 dshx:min-w-4 dshx:rounded-full dshx:border-transparent dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)] dshx:px-1.25 dshx:py-0 dshx:text-2xs dshx:font-semibold dshx:text-foreground dshx:tabular-nums"
-            >
-              {scopeCount}
-            </Badge>
-          ) : null}
-          {/* With presets on the funnel already says "menu" and the preset name needs the room (b:xpvk). */}
-          {presetsOn ? null : <ChevronDownIcon className="dshx:size-3 dshx:shrink-0" aria-hidden="true" />}
-        </Button>
-      </PopoverTrigger>
-      </TooltipTrigger>
-      {/* Beside the trigger, over the transcript, so it never covers the rows (round-33 follow-ups, item 1). */}
-      <TooltipContent side="right" align="center" sideOffset={6} data-thread-list-filter-tooltip="">
-        {filterTriggerLabel}
-      </TooltipContent>
+              <span ref={filterTriggerNameRef} className={cn('dshx:truncate', scopeCount !== null && 'dshx:text-foreground')}>
+                {scopeSlot === null ? (presetsOn ? activePresetLabel : activeFilterSummary) : ThreadListScope.label(scopeInput)}
+              </span>
+              {scopeSlot !== null && scopeCount !== null ? (
+                // The phone's "Filters 2" (council round 11 B2): a neutral pill after the word (council round 29, item 11).
+                <Badge
+                  aria-hidden="true"
+                  data-testid="thread-scope-count"
+                  className="dshx:h-4 dshx:min-w-4 dshx:rounded-full dshx:border-transparent dshx:bg-[color-mix(in_oklab,var(--dsw-alias-label-primary)_20%,transparent)] dshx:px-1.25 dshx:py-0 dshx:text-2xs dshx:font-semibold dshx:text-foreground dshx:tabular-nums"
+                >
+                  {scopeCount}
+                </Badge>
+              ) : null}
+              {/* With presets on the funnel already says "menu" and the preset name needs the room (b:xpvk). */}
+              {presetsOn ? null : <ChevronDownIcon className="dshx:size-3 dshx:shrink-0" aria-hidden="true" />}
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        {/* Beside the trigger, over the transcript, so it never covers the rows (round-33 follow-ups, item 1). */}
+        <TooltipContent side="right" align="center" sideOffset={6} data-thread-list-filter-tooltip="">
+          {filterTriggerLabel}
+        </TooltipContent>
       </Tooltip>
       <PopoverContent
         // Beside the list on a desktop, so the rows it filters stay in view; the kit makes it the bottom sheet on a phone.
@@ -7007,276 +7053,276 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
             data-thread-board-header=""
             className="dshx:flex dshx:shrink-0 dshx:flex-col dshx:gap-3 dshx:border-b dshx:px-6 dshx:pt-6 dshx:pb-3 dshx:@max-pane-narrow:px-3 dshx:@max-pane-narrow:pt-3"
           >
-          <PageHeader
-            mark={<BoardPanelGlyph size={16} />}
-            markTone="threads"
-            heading={props.tSidebar('threadSidebarBoardTitle')}
-            description={props.tSidebar('threadSidebarBoardDescription')}
-          />
-          <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-thread-board-toolbar="">
-            <div className={cn('dshx:flex dshx:items-center dshx:gap-1', isBoard && 'dshx:shrink-0')}>
-              <Combobox
-                contentClassName="dshx:w-(--radix-popover-trigger-width) dshx:min-w-56"
-                emptyLabel={props.tSidebar('threadSidebarProjectSearchEmpty')}
-                label={props.tSidebar('threadSidebarProjectFilter')}
-                onValueChange={selectProject}
-                options={projectOptions}
-                searchAbove={0}
-                searchLabel={props.tSidebar('threadSidebarProjectSearch')}
-                searchPlaceholder={props.tSidebar('threadSidebarProjectSearchPlaceholder')}
-                triggerClassName={cn(
-                  'dshx:min-w-0 dshx:justify-between dshx:border-0 dshx:bg-transparent dshx:px-2.5 dshx:font-medium dshx:hover:bg-accent',
-                  // On the board the chevron follows the project's name (round ten: it sat ~200px away, at the end of a
-                  // fixed 224px trigger).
-                  isBoard ? 'dshx:w-auto dshx:max-w-56 dshx:justify-start dshx:gap-1.5 dshx:text-sm' : 'dshx:flex-1 dshx:text-base',
-                )}
-                triggerContent={
-                  <>
-                    <span className={cn('dshx:min-w-0 dshx:truncate', !isBoard && 'dshx:flex-1')}>{projectFilterLabel}</span>
-                    <span className="dshx:inline-flex dshx:text-muted-foreground" aria-hidden="true">
-                      <ChevronDownIcon strokeWidth={1.5} size={14} />
-                    </span>
-                  </>
-                }
-                value={projectFilterValue}
-              />
-              {isBoard ? null : (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant={settingsOpen ? 'secondary' : 'ghost'}
-                  aria-label={props.tSidebar('threadSidebarThreadListSettings')}
-                  aria-expanded={settingsOpen}
-                  onClick={() => setSettingsOpen(current => !current)}
-                >
-                  <Settings2Icon />
-                </Button>
-              )}
-            </div>
-            <div
-              ref={setViewTabRow}
-              role="group"
-              className={cn('dshx:flex dshx:gap-1', compactViewTabs ? 'dshx:overflow-x-hidden' : 'dshx:overflow-x-auto', !isBoard && 'dshx:pt-1')}
-              aria-label={props.tSidebar('threadSidebarListView')}
-              data-compact-view-tabs={compactViewTabs ? '' : undefined}
-              onKeyDown={event => navigateThreadList(event.nativeEvent)}
-              hidden={isBoard}
-            >
-              {viewTabs.map(({ view, label, attentionLabel, visibleCount }) => {
-                const compactLabel = threadViewPresetCompactLabel(view)
-                // Read only by this tab's context menu: matching every listed row per tab on each render was the
-                // sidebar's hottest loop while a turn streams.
-                const matchingThreadIds =
-                  viewMenuOpenId === view.id
-                    ? threadViewAttentionEntries
-                        .filter(entry => ThreadViewModel.matchesAttentionView(entry, { filters: view.statusFilters, sourceFilter: view.sourceFilter }))
-                        .map(entry => entry.thread.id)
-                    : NO_VIEW_MENU_THREAD_IDS
-                const clearViewUnread = (): void => {
-                  const entries = matchingThreadIds.flatMap(sessionId => {
-                    const record = attention.records.get(sessionId)
-                    return record === undefined ? [] : [{ sessionId, version: record.version }]
-                  })
-                  if (entries.length > 0) attention.clearUnreadMany(entries)
-                }
-                const markViewUnread = (): void => {
-                  const sessionIds = matchingThreadIds.filter(sessionId => !attention.records.has(sessionId))
-                  if (sessionIds.length > 0) attention.markUnreadMany(sessionIds)
-                }
-                const countSuffix = visibleCount === null ? '' : ` (${visibleCount})`
-                // The built-in view reads "All" in the tab row so the three default views fit a 200px list as words, not
-                // icons (T1.3); its accessible name stays "All threads".
-                const shownLabel =
-                  view.id === ALL_THREADS_VIEW_ID && label === props.tSidebar('threadSidebarAllThreads') ? props.tSidebar('threadSidebarAllShort') : label
-                const accessibleLabel =
-                  attentionLabel === undefined && visibleCount === null
-                    ? undefined
-                    : `${label}${countSuffix}${attentionLabel === undefined ? '' : `, ${props.tSidebar(attentionLabel)}`}`
-                return (
-                  <ContextMenu key={view.id} onOpenChange={open => setViewMenuOpenId(open ? view.id : null)}>
-                    <ContextMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        data-thread-list-view-button=""
-                        variant={view.id === listThreadView.id ? 'secondary' : 'ghost'}
-                        size="sm"
-                        className={cn(
-                          // Grow from the content width, so a short "All" lends its room to "Working 1".
-                          'dshx:flex-auto dshx:text-xs',
-                          compactViewTabs ? 'dshx:min-w-0 dshx:shrink dshx:gap-1 dshx:px-1.5' : 'dshx:min-w-0 dshx:shrink-0 dshx:gap-1 dshx:px-2',
-                          view.id !== listThreadView.id && 'dshx:text-muted-foreground',
-                        )}
-                        title={label}
-                        aria-label={accessibleLabel ?? (shownLabel === label ? undefined : label)}
-                        aria-pressed={view.id === listThreadView.id}
-                        onClick={() => selectThreadViewPreset(view.id)}
-                      >
-                        {compactViewTabs ? (
-                          <>
-                            <span className="dshx:sr-only">{label}</span>
-                            {compactLabel.kind === 'icon' ? (
-                              <compactLabel.icon aria-hidden="true" data-testid="thread-view-compact-icon" />
-                            ) : (
-                              <span aria-hidden="true" data-testid="thread-view-compact-initial" className="dshx:font-semibold">
-                                {compactLabel.initial}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="dshx:truncate">{shownLabel}</span>
-                        )}
-                        {attentionLabel === undefined ? null : (
-                          <StatusDot
-                            size="sm"
-                            data-testid="thread-view-attention-dot"
-                            className={cn(
-                              ThreadAttentionPresentationModel.attentionDotClass({
-                                attentionLabel,
-                                attentionColors: preferences.attentionColors,
-                                unread: false,
-                                running: false,
-                              }),
-                            )}
-                          />
-                        )}
-                        {visibleCount === null ? null : <span className="dshx:shrink-0 dshx:tabular-nums dshx:text-muted-foreground">{visibleCount}</span>}
-                      </Button>
-                    </ContextMenuTrigger>
-                    <ContextMenuContent className="dshx-root">
-                      <ContextMenuItem
-                        disabled={!attention.available || !matchingThreadIds.some(sessionId => attention.records.has(sessionId))}
-                        onSelect={clearViewUnread}
-                      >
-                        {props.tSidebar('threadSidebarMarkViewRead')}
-                      </ContextMenuItem>
-                      <ContextMenuItem disabled={!attention.available || matchingThreadIds.length === 0} onSelect={markViewUnread}>
-                        {props.tSidebar('threadSidebarMarkViewUnread')}
-                      </ContextMenuItem>
-                    </ContextMenuContent>
-                  </ContextMenu>
-                )
-              })}
-            </div>
-            {/* The full-name tabs at their natural width, clipped to nothing: the row compacts only when it is narrower. */}
-            <div aria-hidden="true" className="dshx:relative dshx:h-0 dshx:w-0 dshx:overflow-hidden" hidden={isBoard}>
-              <div
-                ref={setFullViewTabs}
-                data-thread-view-tab-measure=""
-                className="dshx:invisible dshx:absolute dshx:top-0 dshx:left-0 dshx:flex dshx:w-max dshx:gap-1"
-              >
-                {viewTabs.map(({ view, label, attentionLabel, visibleCount }) => (
-                  <span
-                    key={view.id}
-                    className="dshx:inline-flex dshx:h-7 dshx:items-center dshx:justify-center dshx:gap-1 dshx:px-2 dshx:text-xs dshx:font-medium dshx:whitespace-nowrap"
+            <PageHeader
+              mark={<BoardPanelGlyph size={16} />}
+              markTone="threads"
+              heading={props.tSidebar('threadSidebarBoardTitle')}
+              description={props.tSidebar('threadSidebarBoardDescription')}
+            />
+            <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-thread-board-toolbar="">
+              <div className={cn('dshx:flex dshx:items-center dshx:gap-1', isBoard && 'dshx:shrink-0')}>
+                <Combobox
+                  contentClassName="dshx:w-(--radix-popover-trigger-width) dshx:min-w-56"
+                  emptyLabel={props.tSidebar('threadSidebarProjectSearchEmpty')}
+                  label={props.tSidebar('threadSidebarProjectFilter')}
+                  onValueChange={selectProject}
+                  options={projectOptions}
+                  searchAbove={0}
+                  searchLabel={props.tSidebar('threadSidebarProjectSearch')}
+                  searchPlaceholder={props.tSidebar('threadSidebarProjectSearchPlaceholder')}
+                  triggerClassName={cn(
+                    'dshx:min-w-0 dshx:justify-between dshx:border-0 dshx:bg-transparent dshx:px-2.5 dshx:font-medium dshx:hover:bg-accent',
+                    // On the board the chevron follows the project's name (round ten: it sat ~200px away, at the end of a
+                    // fixed 224px trigger).
+                    isBoard ? 'dshx:w-auto dshx:max-w-56 dshx:justify-start dshx:gap-1.5 dshx:text-sm' : 'dshx:flex-1 dshx:text-base',
+                  )}
+                  triggerContent={
+                    <>
+                      <span className={cn('dshx:min-w-0 dshx:truncate', !isBoard && 'dshx:flex-1')}>{projectFilterLabel}</span>
+                      <span className="dshx:inline-flex dshx:text-muted-foreground" aria-hidden="true">
+                        <ChevronDownIcon strokeWidth={1.5} size={14} />
+                      </span>
+                    </>
+                  }
+                  value={projectFilterValue}
+                />
+                {isBoard ? null : (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant={settingsOpen ? 'secondary' : 'ghost'}
+                    aria-label={props.tSidebar('threadSidebarThreadListSettings')}
+                    aria-expanded={settingsOpen}
+                    onClick={() => setSettingsOpen(current => !current)}
                   >
-                    {view.id === ALL_THREADS_VIEW_ID && label === props.tSidebar('threadSidebarAllThreads') ? props.tSidebar('threadSidebarAllShort') : label}
-                    {attentionLabel === undefined ? null : <span className="dshx:size-1.5 dshx:shrink-0" />}
-                    {visibleCount === null ? null : <span className="dshx:shrink-0">{visibleCount}</span>}
-                  </span>
-                ))}
-              </div>
-            </div>
-            {showGroupControl || showFilterControl ? (
-              <div
-                className={cn(
-                  'dshx:grid dshx:gap-1',
-                  isBoard
-                    ? 'dshx:grid-flow-col dshx:auto-cols-max'
-                    : cn('dshx:pt-1', showGroupControl && showFilterControl ? 'dshx:grid-cols-2' : 'dshx:grid-cols-1'),
+                    <Settings2Icon />
+                  </Button>
                 )}
-              >
-                {showGroupControl ? (
-                  <DropdownMenu>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            // Readable at 200px (T1.3): the icon says "group by", so the value keeps the whole width.
-                            className="dshx:min-w-0 dshx:justify-start dshx:gap-1.5 dshx:px-2 dshx:text-xs dshx:font-normal dshx:text-muted-foreground"
-                            aria-label={`${props.tSidebar('threadSidebarGroup')}: ${props.tSidebar(threadGroupLabelKeys[threadView.groupBy])}`}
-                          >
-                            <LayersIcon className="dshx:size-3.5 dshx:shrink-0" aria-hidden="true" />
-                            <span className="dshx:truncate">{props.tSidebar(threadGroupLabelKeys[threadView.groupBy])}</span>
-                            <ChevronDownIcon className="dshx:ml-auto dshx:size-3 dshx:shrink-0" aria-hidden="true" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent>{`${props.tSidebar('threadSidebarGroup')}: ${props.tSidebar(threadGroupLabelKeys[threadView.groupBy])}`}</TooltipContent>
-                    </Tooltip>
-                    <DropdownMenuContent align="start" className="dshx-root dshx:min-w-48">
-                      <DropdownMenuLabel>{props.tSidebar('threadSidebarGroupBy')}</DropdownMenuLabel>
-                      <DropdownMenuRadioGroup value={threadView.groupBy} onValueChange={selectThreadGroupBy}>
-                        {ThreadBoardViewModel.groupingsOf(isBoard).map(groupBy => (
-                          <DropdownMenuRadioItem key={groupBy} value={groupBy}>
-                            {props.tSidebar(threadGroupLabelKeys[groupBy])}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : null}
-                {showFilterControl ? (
-                  <DropdownMenu>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="dshx:min-w-0 dshx:justify-start dshx:gap-1.5 dshx:px-2 dshx:text-xs dshx:font-normal dshx:text-muted-foreground"
-                            aria-label={`${props.tSidebar('threadSidebarFilter')}: ${activeFilterSummary}`}
-                          >
-                            <ListFilterIcon className="dshx:size-3.5 dshx:shrink-0" aria-hidden="true" />
-                            <span className="dshx:truncate">{activeFilterSummary}</span>
-                            <ChevronDownIcon className="dshx:ml-auto dshx:size-3 dshx:shrink-0" aria-hidden="true" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent>{`${props.tSidebar('threadSidebarFilter')}: ${activeFilterSummary}`}</TooltipContent>
-                    </Tooltip>
-                    <DropdownMenuContent align="end" className="dshx-root dshx:min-w-52">
-                      <DropdownMenuLabel>{props.tSidebar('threadSidebarFilterStatus')}</DropdownMenuLabel>
-                      <DropdownMenuCheckboxItem
-                        checked={threadView.statusFilters.length === 0}
-                        onCheckedChange={checked => selectThreadStatusFilter('all', checked)}
-                        onSelect={event => event.preventDefault()}
-                      >
-                        {props.tSidebar(threadStatusFilterLabelKeys.all)}
-                      </DropdownMenuCheckboxItem>
-                      {THREAD_STATUS_FILTER_GROUPS.map(group => (
-                        <div key={group.id}>
-                          <DropdownMenuLabel>{props.tSidebar(threadStatusFilterGroupLabelKeys[group.id])}</DropdownMenuLabel>
-                          {group.filters.map(filter => (
-                            <DropdownMenuCheckboxItem
-                              checked={threadView.statusFilters.includes(filter)}
-                              key={filter}
-                              onCheckedChange={checked => selectThreadStatusFilter(filter, checked)}
-                              onSelect={event => event.preventDefault()}
-                            >
-                              {props.tSidebar(threadStatusFilterLabelKeys[filter])}
-                            </DropdownMenuCheckboxItem>
-                          ))}
-                        </div>
-                      ))}
-                      <DropdownMenuSeparator />
-                      <DropdownMenuLabel>{props.tSidebar('threadSidebarFilterSource')}</DropdownMenuLabel>
-                      <DropdownMenuRadioGroup value={threadView.sourceFilter} onValueChange={selectThreadSourceFilter}>
-                        {THREAD_SOURCE_FILTER_OPTIONS.map(filter => (
-                          <DropdownMenuRadioItem key={filter} value={filter}>
-                            {props.tSidebar(threadSourceFilterLabelKeys[filter])}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : null}
               </div>
-            ) : null}
-          </div>
+              <div
+                ref={setViewTabRow}
+                role="group"
+                className={cn('dshx:flex dshx:gap-1', compactViewTabs ? 'dshx:overflow-x-hidden' : 'dshx:overflow-x-auto', !isBoard && 'dshx:pt-1')}
+                aria-label={props.tSidebar('threadSidebarListView')}
+                data-compact-view-tabs={compactViewTabs ? '' : undefined}
+                onKeyDown={event => navigateThreadList(event.nativeEvent)}
+                hidden={isBoard}
+              >
+                {viewTabs.map(({ view, label, attentionLabel, visibleCount }) => {
+                  const compactLabel = threadViewPresetCompactLabel(view)
+                  // Read only by this tab's context menu: matching every listed row per tab on each render was the
+                  // sidebar's hottest loop while a turn streams.
+                  const matchingThreadIds =
+                    viewMenuOpenId === view.id
+                      ? threadViewAttentionEntries
+                          .filter(entry => ThreadViewModel.matchesAttentionView(entry, { filters: view.statusFilters, sourceFilter: view.sourceFilter }))
+                          .map(entry => entry.thread.id)
+                      : NO_VIEW_MENU_THREAD_IDS
+                  const clearViewUnread = (): void => {
+                    const entries = matchingThreadIds.flatMap(sessionId => {
+                      const record = attention.records.get(sessionId)
+                      return record === undefined ? [] : [{ sessionId, version: record.version }]
+                    })
+                    if (entries.length > 0) attention.clearUnreadMany(entries)
+                  }
+                  const markViewUnread = (): void => {
+                    const sessionIds = matchingThreadIds.filter(sessionId => !attention.records.has(sessionId))
+                    if (sessionIds.length > 0) attention.markUnreadMany(sessionIds)
+                  }
+                  const countSuffix = visibleCount === null ? '' : ` (${visibleCount})`
+                  // The built-in view reads "All" in the tab row so the three default views fit a 200px list as words, not
+                  // icons (T1.3); its accessible name stays "All threads".
+                  const shownLabel =
+                    view.id === ALL_THREADS_VIEW_ID && label === props.tSidebar('threadSidebarAllThreads') ? props.tSidebar('threadSidebarAllShort') : label
+                  const accessibleLabel =
+                    attentionLabel === undefined && visibleCount === null
+                      ? undefined
+                      : `${label}${countSuffix}${attentionLabel === undefined ? '' : `, ${props.tSidebar(attentionLabel)}`}`
+                  return (
+                    <ContextMenu key={view.id} onOpenChange={open => setViewMenuOpenId(open ? view.id : null)}>
+                      <ContextMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          data-thread-list-view-button=""
+                          variant={view.id === listThreadView.id ? 'secondary' : 'ghost'}
+                          size="sm"
+                          className={cn(
+                            // Grow from the content width, so a short "All" lends its room to "Working 1".
+                            'dshx:flex-auto dshx:text-xs',
+                            compactViewTabs ? 'dshx:min-w-0 dshx:shrink dshx:gap-1 dshx:px-1.5' : 'dshx:min-w-0 dshx:shrink-0 dshx:gap-1 dshx:px-2',
+                            view.id !== listThreadView.id && 'dshx:text-muted-foreground',
+                          )}
+                          title={label}
+                          aria-label={accessibleLabel ?? (shownLabel === label ? undefined : label)}
+                          aria-pressed={view.id === listThreadView.id}
+                          onClick={() => selectThreadViewPreset(view.id)}
+                        >
+                          {compactViewTabs ? (
+                            <>
+                              <span className="dshx:sr-only">{label}</span>
+                              {compactLabel.kind === 'icon' ? (
+                                <compactLabel.icon aria-hidden="true" data-testid="thread-view-compact-icon" />
+                              ) : (
+                                <span aria-hidden="true" data-testid="thread-view-compact-initial" className="dshx:font-semibold">
+                                  {compactLabel.initial}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="dshx:truncate">{shownLabel}</span>
+                          )}
+                          {attentionLabel === undefined ? null : (
+                            <StatusDot
+                              size="sm"
+                              data-testid="thread-view-attention-dot"
+                              className={cn(
+                                ThreadAttentionPresentationModel.attentionDotClass({
+                                  attentionLabel,
+                                  attentionColors: preferences.attentionColors,
+                                  unread: false,
+                                  running: false,
+                                }),
+                              )}
+                            />
+                          )}
+                          {visibleCount === null ? null : <span className="dshx:shrink-0 dshx:tabular-nums dshx:text-muted-foreground">{visibleCount}</span>}
+                        </Button>
+                      </ContextMenuTrigger>
+                      <ContextMenuContent className="dshx-root">
+                        <ContextMenuItem
+                          disabled={!attention.available || !matchingThreadIds.some(sessionId => attention.records.has(sessionId))}
+                          onSelect={clearViewUnread}
+                        >
+                          {props.tSidebar('threadSidebarMarkViewRead')}
+                        </ContextMenuItem>
+                        <ContextMenuItem disabled={!attention.available || matchingThreadIds.length === 0} onSelect={markViewUnread}>
+                          {props.tSidebar('threadSidebarMarkViewUnread')}
+                        </ContextMenuItem>
+                      </ContextMenuContent>
+                    </ContextMenu>
+                  )
+                })}
+              </div>
+              {/* The full-name tabs at their natural width, clipped to nothing: the row compacts only when it is narrower. */}
+              <div aria-hidden="true" className="dshx:relative dshx:h-0 dshx:w-0 dshx:overflow-hidden" hidden={isBoard}>
+                <div
+                  ref={setFullViewTabs}
+                  data-thread-view-tab-measure=""
+                  className="dshx:invisible dshx:absolute dshx:top-0 dshx:left-0 dshx:flex dshx:w-max dshx:gap-1"
+                >
+                  {viewTabs.map(({ view, label, attentionLabel, visibleCount }) => (
+                    <span
+                      key={view.id}
+                      className="dshx:inline-flex dshx:h-7 dshx:items-center dshx:justify-center dshx:gap-1 dshx:px-2 dshx:text-xs dshx:font-medium dshx:whitespace-nowrap"
+                    >
+                      {view.id === ALL_THREADS_VIEW_ID && label === props.tSidebar('threadSidebarAllThreads') ? props.tSidebar('threadSidebarAllShort') : label}
+                      {attentionLabel === undefined ? null : <span className="dshx:size-1.5 dshx:shrink-0" />}
+                      {visibleCount === null ? null : <span className="dshx:shrink-0">{visibleCount}</span>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {showGroupControl || showFilterControl ? (
+                <div
+                  className={cn(
+                    'dshx:grid dshx:gap-1',
+                    isBoard
+                      ? 'dshx:grid-flow-col dshx:auto-cols-max'
+                      : cn('dshx:pt-1', showGroupControl && showFilterControl ? 'dshx:grid-cols-2' : 'dshx:grid-cols-1'),
+                  )}
+                >
+                  {showGroupControl ? (
+                    <DropdownMenu>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              // Readable at 200px (T1.3): the icon says "group by", so the value keeps the whole width.
+                              className="dshx:min-w-0 dshx:justify-start dshx:gap-1.5 dshx:px-2 dshx:text-xs dshx:font-normal dshx:text-muted-foreground"
+                              aria-label={`${props.tSidebar('threadSidebarGroup')}: ${props.tSidebar(threadGroupLabelKeys[threadView.groupBy])}`}
+                            >
+                              <LayersIcon className="dshx:size-3.5 dshx:shrink-0" aria-hidden="true" />
+                              <span className="dshx:truncate">{props.tSidebar(threadGroupLabelKeys[threadView.groupBy])}</span>
+                              <ChevronDownIcon className="dshx:ml-auto dshx:size-3 dshx:shrink-0" aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent>{`${props.tSidebar('threadSidebarGroup')}: ${props.tSidebar(threadGroupLabelKeys[threadView.groupBy])}`}</TooltipContent>
+                      </Tooltip>
+                      <DropdownMenuContent align="start" className="dshx-root dshx:min-w-48">
+                        <DropdownMenuLabel>{props.tSidebar('threadSidebarGroupBy')}</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={threadView.groupBy} onValueChange={selectThreadGroupBy}>
+                          {ThreadBoardViewModel.groupingsOf(isBoard).map(groupBy => (
+                            <DropdownMenuRadioItem key={groupBy} value={groupBy}>
+                              {props.tSidebar(threadGroupLabelKeys[groupBy])}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : null}
+                  {showFilterControl ? (
+                    <DropdownMenu>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="dshx:min-w-0 dshx:justify-start dshx:gap-1.5 dshx:px-2 dshx:text-xs dshx:font-normal dshx:text-muted-foreground"
+                              aria-label={`${props.tSidebar('threadSidebarFilter')}: ${activeFilterSummary}`}
+                            >
+                              <ListFilterIcon className="dshx:size-3.5 dshx:shrink-0" aria-hidden="true" />
+                              <span className="dshx:truncate">{activeFilterSummary}</span>
+                              <ChevronDownIcon className="dshx:ml-auto dshx:size-3 dshx:shrink-0" aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent>{`${props.tSidebar('threadSidebarFilter')}: ${activeFilterSummary}`}</TooltipContent>
+                      </Tooltip>
+                      <DropdownMenuContent align="end" className="dshx-root dshx:min-w-52">
+                        <DropdownMenuLabel>{props.tSidebar('threadSidebarFilterStatus')}</DropdownMenuLabel>
+                        <DropdownMenuCheckboxItem
+                          checked={threadView.statusFilters.length === 0}
+                          onCheckedChange={checked => selectThreadStatusFilter('all', checked)}
+                          onSelect={event => event.preventDefault()}
+                        >
+                          {props.tSidebar(threadStatusFilterLabelKeys.all)}
+                        </DropdownMenuCheckboxItem>
+                        {THREAD_STATUS_FILTER_GROUPS.map(group => (
+                          <div key={group.id}>
+                            <DropdownMenuLabel>{props.tSidebar(threadStatusFilterGroupLabelKeys[group.id])}</DropdownMenuLabel>
+                            {group.filters.map(filter => (
+                              <DropdownMenuCheckboxItem
+                                checked={threadView.statusFilters.includes(filter)}
+                                key={filter}
+                                onCheckedChange={checked => selectThreadStatusFilter(filter, checked)}
+                                onSelect={event => event.preventDefault()}
+                              >
+                                {props.tSidebar(threadStatusFilterLabelKeys[filter])}
+                              </DropdownMenuCheckboxItem>
+                            ))}
+                          </div>
+                        ))}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>{props.tSidebar('threadSidebarFilterSource')}</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={threadView.sourceFilter} onValueChange={selectThreadSourceFilter}>
+                          {THREAD_SOURCE_FILTER_OPTIONS.map(filter => (
+                            <DropdownMenuRadioItem key={filter} value={filter}>
+                              {props.tSidebar(threadSourceFilterLabelKeys[filter])}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : (
           // Productivity pass Q5 (T5.3): above the first row the list keeps the project picker and one Filter menu; the
@@ -7294,32 +7340,34 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
           >
             {/* Filter-row grammar (council round 8 B2): beside the search field, both value-showing triggers take the field
                 look, 8px apart; their values in ink at the body weight. */}
-            {scopeSlot !== null ? createPortal(filterMenu, scopeSlot) : (
-            <div className="dshx:flex dshx:items-center dshx:gap-2">
-              <Combobox
-                contentClassName="dshx:w-(--radix-popover-trigger-width) dshx:min-w-56"
-                emptyLabel={props.tSidebar('threadSidebarProjectSearchEmpty')}
-                label={props.tSidebar('threadSidebarProjectFilter')}
-                onValueChange={selectProject}
-                options={projectOptions}
-                searchAbove={0}
-                searchLabel={props.tSidebar('threadSidebarProjectSearch')}
-                searchPlaceholder={props.tSidebar('threadSidebarProjectSearchPlaceholder')}
-                // The kit trigger's one control height, as the search (round nine B5); on a phone its value at the 24px
-                // text edge.
-                triggerClassName="dshx:min-w-0 dshx:flex-1 dshx:px-2.5 dshx:phone:px-3"
-                triggerContent={
-                  <>
-                    <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{projectFilterLabel}</span>
-                    <span className="dshx:inline-flex dshx:text-muted-foreground" aria-hidden="true">
-                      <ChevronDownIcon strokeWidth={1.5} size={14} />
-                    </span>
-                  </>
-                }
-                value={projectFilterValue}
-              />
-              {filterMenu}
-            </div>
+            {scopeSlot !== null ? (
+              createPortal(filterMenu, scopeSlot)
+            ) : (
+              <div className="dshx:flex dshx:items-center dshx:gap-2">
+                <Combobox
+                  contentClassName="dshx:w-(--radix-popover-trigger-width) dshx:min-w-56"
+                  emptyLabel={props.tSidebar('threadSidebarProjectSearchEmpty')}
+                  label={props.tSidebar('threadSidebarProjectFilter')}
+                  onValueChange={selectProject}
+                  options={projectOptions}
+                  searchAbove={0}
+                  searchLabel={props.tSidebar('threadSidebarProjectSearch')}
+                  searchPlaceholder={props.tSidebar('threadSidebarProjectSearchPlaceholder')}
+                  // The kit trigger's one control height, as the search (round nine B5); on a phone its value at the 24px
+                  // text edge.
+                  triggerClassName="dshx:min-w-0 dshx:flex-1 dshx:px-2.5 dshx:phone:px-3"
+                  triggerContent={
+                    <>
+                      <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{projectFilterLabel}</span>
+                      <span className="dshx:inline-flex dshx:text-muted-foreground" aria-hidden="true">
+                        <ChevronDownIcon strokeWidth={1.5} size={14} />
+                      </span>
+                    </>
+                  }
+                  value={projectFilterValue}
+                />
+                {filterMenu}
+              </div>
             )}
             {presetsOn && threadViewSettings.showPresetChips ? (
               <PresetChips
@@ -7679,7 +7727,9 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
                   </Button>
                 }
               >
-                <p className="dshx:px-2.5 dshx:pb-1 dshx:text-xs dshx:text-muted-foreground dshx:phone:px-3">{props.tSidebar('threadSidebarInterruptedHint')}</p>
+                <p className="dshx:px-2.5 dshx:pb-1 dshx:text-xs dshx:text-muted-foreground dshx:phone:px-3">
+                  {props.tSidebar('threadSidebarInterruptedHint')}
+                </p>
               </ThreadGroupHeader>
               {hoistedInterruptedRows.map(session => renderThreadRow(session, 'threadSidebarInterrupted'))}
             </section>
@@ -7775,7 +7825,10 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
               {groupedAttentionRows.turnFinished.map(session => renderThreadRow(session, 'threadSidebarTurnFinished'))}
             </section>
           ) : null}
-          <div data-thread-board-columns={isBoard ? '' : undefined} className={cn(isBoard && 'dshx:flex dshx:min-h-full dshx:flex-1 dshx:items-stretch dshx:gap-3 dshx:overflow-x-auto dshx:pb-2')}>
+          <div
+            data-thread-board-columns={isBoard ? '' : undefined}
+            className={cn(isBoard && 'dshx:flex dshx:min-h-full dshx:flex-1 dshx:items-stretch dshx:gap-3 dshx:overflow-x-auto dshx:pb-2')}
+          >
             {threadView.groupBy === 'status' ? (
               <span id={sectionReorderHintId} className="dshx:sr-only">
                 {props.tSidebar('threadSidebarSectionReorderHint')}
@@ -7953,7 +8006,9 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
                         )
                       : undefined
                   // Working, Ready, Idle, Done and Drafts count beside their 10px status glyph (council round 15 B2, round 16 B2).
-                  const groupStatus = group.key.startsWith(STATUS_GROUP_KEY_PREFIX) ? groupCountStatusOf(group.key.slice(STATUS_GROUP_KEY_PREFIX.length)) : undefined
+                  const groupStatus = group.key.startsWith(STATUS_GROUP_KEY_PREFIX)
+                    ? groupCountStatusOf(group.key.slice(STATUS_GROUP_KEY_PREFIX.length))
+                    : undefined
                   return (
                     <section
                       className={cn(

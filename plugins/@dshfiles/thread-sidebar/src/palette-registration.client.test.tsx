@@ -7,7 +7,12 @@ import { usePaletteActions } from './palette-registration.js'
 afterEach(cleanup)
 
 /** Rows built afresh on every render, as the sidebar's memo rebuilt them on a thread switch. */
-const rows = (input: { readonly selected: string; readonly label?: string; readonly extra?: boolean; readonly onRun: (id: string, selected: string) => void }): PaletteAction[] => [
+const rows = (input: {
+  readonly selected: string
+  readonly label?: string
+  readonly extra?: boolean
+  readonly onRun: (id: string, selected: string) => void
+}): PaletteAction[] => [
   {
     id: 'a/header/threads',
     group: 'destination',
@@ -16,7 +21,13 @@ const rows = (input: { readonly selected: string; readonly label?: string; reado
     icon: <svg data-icon="threads" width={16} />,
     run: () => input.onRun('threads', input.selected),
   },
-  { id: 'a/action/back', group: 'action', label: () => `Back from ${input.selected}`, isAvailable: () => input.selected !== 'none', run: () => input.onRun('back', input.selected) },
+  {
+    id: 'a/action/back',
+    group: 'action',
+    label: () => `Back from ${input.selected}`,
+    isAvailable: () => input.selected !== 'none',
+    run: () => input.onRun('back', input.selected),
+  },
   ...(input.extra === true ? [{ id: 'a/action/extra', label: 'Extra', run: () => input.onRun('extra', input.selected) }] : []),
 ]
 
@@ -28,7 +39,7 @@ describe('the sidebar registers its palette rows by content (performance P1)', (
     return null
   }
 
-  it('publishes nothing on a thread switch that leaves the rows\' content equal, and runs the latest callbacks', () => {
+  it("publishes nothing on a thread switch that leaves the rows' content equal, and runs the latest callbacks", () => {
     const dispose = vi.fn()
     const add = vi.fn((_actions: readonly PaletteAction[]) => dispose)
     const onRun = vi.fn()
@@ -47,7 +58,7 @@ describe('the sidebar registers its palette rows by content (performance P1)', (
     expect(typeof back?.label === 'function' ? back.label() : back?.label).toBe('Back from thread-6')
   })
 
-  it('registers again, once, when a row\'s content changes, a row comes or goes, and withdraws on unmount', () => {
+  it("registers again, once, when a row's content changes, a row comes or goes, and withdraws on unmount", () => {
     const dispose = vi.fn()
     const add = vi.fn((_actions: readonly PaletteAction[]) => dispose)
     const onRun = vi.fn()
@@ -62,7 +73,7 @@ describe('the sidebar registers its palette rows by content (performance P1)', (
     expect(dispose).toHaveBeenCalledTimes(3)
   })
 
-  it('wires the sidebar shell through it, not an effect keyed on the rows\' identity', async () => {
+  it("wires the sidebar shell through it, not an effect keyed on the rows' identity", async () => {
     const { readFileSync } = await import('node:fs')
     const { dirname, join } = await import('node:path')
     const { fileURLToPath } = await import('node:url')

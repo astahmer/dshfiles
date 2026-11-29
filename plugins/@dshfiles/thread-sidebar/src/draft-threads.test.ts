@@ -6,10 +6,7 @@ import { DraftThreadsModel } from './draft-threads.js'
 type DraftInput = Pick<SessionSummary, 'id' | 'title' | 'running' | 'blank'> & { readonly projectionValues?: object }
 
 /** A never-prompted thread by default: the Host reports zero prompted turns. */
-const session = (
-  id: string,
-  overrides: Partial<Omit<DraftInput, 'id'>> = {},
-): DraftInput => ({
+const session = (id: string, overrides: Partial<Omit<DraftInput, 'id'>> = {}): DraftInput => ({
   id: SessionId(id),
   running: false,
   blank: false,
@@ -54,10 +51,12 @@ describe('draftThreadsOf', () => {
 describe('stillDraftIds', () => {
   it('keeps only the confirmed ids that are still drafts at click time', () => {
     const now = [session('session-a'), session('session-b', { title: 'Named since' }), session('session-c', { running: true })]
-    expect(DraftThreadsModel.stillDraftIds({
-      confirmed: [SessionId('session-a'), SessionId('session-b'), SessionId('session-c'), SessionId('session-gone')],
-      sessions: now,
-    })).toEqual(['session-a'])
+    expect(
+      DraftThreadsModel.stillDraftIds({
+        confirmed: [SessionId('session-a'), SessionId('session-b'), SessionId('session-c'), SessionId('session-gone')],
+        sessions: now,
+      }),
+    ).toEqual(['session-a'])
   })
 })
 

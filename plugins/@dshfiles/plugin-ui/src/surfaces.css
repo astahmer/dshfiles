@@ -30,7 +30,8 @@
     --dshx-elevation-dialog: var(--dshx-elevation-3);
     --dshx-kbd-fill: var(--dshx-tone-2, var(--dsw-alias-bg-module-platform));
     --dshx-kbd-border: var(--dsw-alias-border-l2);
-    --dshx-kbd-font: var(--dsw-font-family, ui-sans-serif, system-ui), -apple-system, BlinkMacSystemFont, 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif;
+    --dshx-kbd-font:
+      var(--dsw-font-family, ui-sans-serif, system-ui), -apple-system, BlinkMacSystemFont, 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif;
     --dshx-dialog-selected-wash: var(--dshx-selected-wash);
     --dshx-dialog-faint: var(--dsw-alias-label-tertiary);
     /*

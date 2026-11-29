@@ -20,7 +20,7 @@ describe('the project on screen', () => {
     expect(OnScreenProjects.of({ sessions: sessions('session-other'), workspaces })).toEqual({ projectId: 'workspace-welii', title: 'welii' })
   })
 
-  it("is the project of the Session a surface names, when the Workbench stage retains none as the main view (round five B8)", () => {
+  it('is the project of the Session a surface names, when the Workbench stage retains none as the main view (round five B8)', () => {
     expect(OnScreenProjects.of({ sessions: sessions(null), workspaces })).toBeNull()
     expect(OnScreenProjects.of({ sessions: sessions(null), workspaces, sessionId: 'session-other' })).toEqual({ projectId: 'workspace-welii', title: 'welii' })
     // A draft no workspace lists yet reads as the project of its folder.

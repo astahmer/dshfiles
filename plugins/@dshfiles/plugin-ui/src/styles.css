@@ -809,7 +809,11 @@
  * Inside a clipping list (`data-focus-inset` on the list or the row) or a tab strip (a dock strip clips) the ring draws
  * inward. Same selector weight as the ring rule above, so this later rule wins.
  */
-:where([data-focus-inset], [data-focus-inset] *, [role='tablist'], [role='tablist'] *, [role='tab']):focus-visible:not([aria-invalid='true']):not([role^='menuitem'], [role='option'], [data-slot$='-content']) {
+:where([data-focus-inset], [data-focus-inset] *, [role='tablist'], [role='tablist'] *, [role='tab']):focus-visible:not([aria-invalid='true']):not(
+    [role^='menuitem'],
+    [role='option'],
+    [data-slot$='-content']
+  ) {
   outline-offset: -2px;
 }
 
@@ -829,7 +833,9 @@
   outline-offset: -2px;
 }
 
-:where([data-focus-inset] [data-slot='input-group'], [data-slot='input-group'][data-focus-inset]):has(:is(input, textarea)[data-slot]:focus-visible:not([aria-invalid='true'])) {
+:where([data-focus-inset] [data-slot='input-group'], [data-slot='input-group'][data-focus-inset]):has(
+  :is(input, textarea)[data-slot]:focus-visible:not([aria-invalid='true'])
+) {
   outline-offset: -2px;
 }
 
@@ -1089,7 +1095,8 @@ svg [class*='_spinnerArc_'] {
    * or a sheet in a later top-level layer (a menu portaled to the body while the app holds an open sheet, or a
    * body-level sheet after another).
    */
-  html[data-shell-phone-nav]:not([data-phone-keyboard]) :is(
+  html[data-shell-phone-nav]:not([data-phone-keyboard])
+    :is(
       [data-slot='dropdown-menu-content'],
       [data-slot='dropdown-menu-sub-content'],
       [data-slot='context-menu-content'],
@@ -1098,26 +1105,33 @@ svg [class*='_spinnerArc_'] {
       [data-slot='popover-content'],
       [data-menu-material][role='menu'],
       [data-menu-material][data-trigger-menu]
-    ):has(:is(
-      [data-slot='dropdown-menu-content'],
-      [data-slot='dropdown-menu-sub-content'],
-      [data-slot='context-menu-content'],
-      [data-slot='context-menu-sub-content'],
-      [data-slot='select-content'],
-      [data-slot='popover-content'],
-      [data-menu-material][role='menu'],
-      [data-menu-material][data-trigger-menu]
-    )),
-  html[data-shell-phone-nav]:not([data-phone-keyboard]) body > :has(~ * :is(
-      [data-slot='dropdown-menu-content'],
-      [data-slot='dropdown-menu-sub-content'],
-      [data-slot='context-menu-content'],
-      [data-slot='context-menu-sub-content'],
-      [data-slot='select-content'],
-      [data-slot='popover-content'],
-      [data-menu-material][role='menu'],
-      [data-menu-material][data-trigger-menu]
-    ))
+    ):has(
+      :is(
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='context-menu-content'],
+        [data-slot='context-menu-sub-content'],
+        [data-slot='select-content'],
+        [data-slot='popover-content'],
+        [data-menu-material][role='menu'],
+        [data-menu-material][data-trigger-menu]
+      )
+    ),
+  html[data-shell-phone-nav]:not([data-phone-keyboard])
+    body
+    > :has(
+      ~ *
+        :is(
+          [data-slot='dropdown-menu-content'],
+          [data-slot='dropdown-menu-sub-content'],
+          [data-slot='context-menu-content'],
+          [data-slot='context-menu-sub-content'],
+          [data-slot='select-content'],
+          [data-slot='popover-content'],
+          [data-menu-material][role='menu'],
+          [data-menu-material][data-trigger-menu]
+        )
+    )
     :is(
       [data-slot='dropdown-menu-content'],
       [data-slot='dropdown-menu-sub-content'],
@@ -1135,7 +1149,9 @@ svg [class*='_spinnerArc_'] {
    * In dark a nested sheet shares the fill of the sheet under it, so its top edge vanished (council round 31, item 7): it
    * takes the strong border step there (#423F3C). Light keeps its edge, which already reads against the scrim.
    */
-  html[data-shell-phone-nav]:not([data-phone-keyboard]) body[data-ds-dark-theme] :is(
+  html[data-shell-phone-nav]:not([data-phone-keyboard])
+    body[data-ds-dark-theme]
+    :is(
       [data-slot='dropdown-menu-content'],
       [data-slot='dropdown-menu-sub-content'],
       [data-slot='context-menu-content'],
@@ -1155,17 +1171,22 @@ svg [class*='_spinnerArc_'] {
       [data-menu-material][role='menu'],
       [data-menu-material][data-trigger-menu]
     ),
-  html[data-shell-phone-nav]:not([data-phone-keyboard]) body[data-ds-dark-theme] > :has(:is(
-      [data-slot='dropdown-menu-content'],
-      [data-slot='dropdown-menu-sub-content'],
-      [data-slot='context-menu-content'],
-      [data-slot='context-menu-sub-content'],
-      [data-slot='select-content'],
-      [data-slot='popover-content'],
-      [data-menu-material][role='menu'],
-      [data-menu-material][data-trigger-menu]
-    ))
-    ~ * :is(
+  html[data-shell-phone-nav]:not([data-phone-keyboard])
+    body[data-ds-dark-theme]
+    > :has(
+      :is(
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='context-menu-content'],
+        [data-slot='context-menu-sub-content'],
+        [data-slot='select-content'],
+        [data-slot='popover-content'],
+        [data-menu-material][role='menu'],
+        [data-menu-material][data-trigger-menu]
+      )
+    )
+    ~ *
+    :is(
       [data-slot='dropdown-menu-content'],
       [data-slot='dropdown-menu-sub-content'],
       [data-slot='context-menu-content'],

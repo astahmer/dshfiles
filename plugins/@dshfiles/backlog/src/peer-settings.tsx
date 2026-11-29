@@ -40,8 +40,7 @@ const automationDisagreement = (status: BacklogPeerStatusView): string | null =>
 
 /** What the section says instead of a Host list when there is nothing to list. */
 const emptyNote = (status: BacklogPeerStatusView): string | null => {
-  if (!status.available)
-    return 'This backlog stays on this host. To share it, enable the multi-host plugin in Plugins and add a host on the Hosts page.'
+  if (!status.available) return 'This backlog stays on this host. To share it, enable the multi-host plugin in Plugins and add a host on the Hosts page.'
   if (status.peers.length === 0) return 'No other host yet. Add one on the Hosts page, then turn it on here.'
   return null
 }

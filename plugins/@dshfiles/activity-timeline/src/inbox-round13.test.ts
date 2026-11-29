@@ -25,7 +25,7 @@ describe('the phone approval card (council round 13 C1)', () => {
 
   it('reads "Runs:" inline with its command, as on desktop: no caption line above the command', () => {
     expect(runs).not.toContain('data-inbox-runs-caption')
-    expect(runs).toContain("<span data-evidence-label=\"\">{t('runs')}</span>")
+    expect(runs).toContain('<span data-evidence-label="">{t(\'runs\')}</span>')
     expect('RUNS_INLINE' in InboxView).toBe(false)
     expect('RUNS_CAPTION' in InboxView).toBe(false)
   })

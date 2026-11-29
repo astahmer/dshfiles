@@ -12,7 +12,9 @@ describe('StatusCount (round five A6)', () => {
     const view = render(<StatusCount status="needs-you" count={3} />)
     const chip = view.container.querySelector('[data-slot="status-count"]')!
     expect(chip.getAttribute('data-status')).toBe('needs-you')
-    expect(classes(chip)).toEqual(expect.arrayContaining(['dshx:tabular-nums', 'dshx:rounded-full', 'dshx:bg-attention-tint', 'dshx:text-attention-foreground']))
+    expect(classes(chip)).toEqual(
+      expect.arrayContaining(['dshx:tabular-nums', 'dshx:rounded-full', 'dshx:bg-attention-tint', 'dshx:text-attention-foreground']),
+    )
     const glyph = chip.querySelector('[data-slot="status-glyph"]')!
     expect(glyph.getAttribute('aria-hidden')).toBe('true')
     expect(classes(glyph)).toContain('dshx:size-2.5')

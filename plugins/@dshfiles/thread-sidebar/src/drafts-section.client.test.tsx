@@ -12,8 +12,7 @@ vi.mock('./relative-age.js', () => ({ formatAge: () => '1m' }))
 const english: Readonly<Record<string, string>> = threadSidebarDictionaries.en
 
 /** The native `t`: a missing key reads back as itself, which is how `plural` probes variants. */
-const translate: ThreadSidebarTranslate = (key, params) =>
-  (english[key] ?? key).replace(/\{(\w+)\}/g, (_match, name: string) => String(params?.[name] ?? ''))
+const translate: ThreadSidebarTranslate = (key, params) => (english[key] ?? key).replace(/\{(\w+)\}/g, (_match, name: string) => String(params?.[name] ?? ''))
 
 const drafts = Array.from({ length: 6 }, (_, index) => ({
   id: `session-${String(index + 1)}`,
@@ -26,15 +25,15 @@ const fill = (cleanable: boolean) => {
   render(
     <TooltipProvider>
       <DraftsSection
-      drafts={drafts}
-      open={false}
-      onOpenChange={vi.fn()}
-      cleanable={cleanable}
-      cleaning={false}
-      onConfirm={onConfirm}
-      renderRow={row => <div key={row.id}>{row.displayTitle}</div>}
-      headerClassName=""
-      t={translate}
+        drafts={drafts}
+        open={false}
+        onOpenChange={vi.fn()}
+        cleanable={cleanable}
+        cleaning={false}
+        onConfirm={onConfirm}
+        renderRow={row => <div key={row.id}>{row.displayTitle}</div>}
+        headerClassName=""
+        t={translate}
       />
     </TooltipProvider>,
   )

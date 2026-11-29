@@ -37,9 +37,10 @@ describe('desktop shell chrome (council round 18 B2.1)', () => {
 describe('room under the brand hairline (council round 19 B1)', () => {
   // The brand row went from 48px to the strip's 36px (round 18 B2.1) and the column and rail rose with it: the Search
   // field touched the hairline, the column titles stood ~6px under it, the rail's active tile ~4px.
-  it('starts the rail\'s first tile 12px under the hairline', () => {
+  it("starts the rail's first tile 12px under the hairline", () => {
     const rail = classesNear(destinationShell, 'aria-label="Destinations"')
-    const button = /'(dshx:flex dshx:w-full dshx:shrink-0 dshx:flex-col dshx:items-center dshx:gap-0\.5 dshx:rounded-md dshx:px-0 [^']*)'/u.exec(destinationShell)?.[1] ?? ''
+    const button =
+      /'(dshx:flex dshx:w-full dshx:shrink-0 dshx:flex-col dshx:items-center dshx:gap-0\.5 dshx:rounded-md dshx:px-0 [^']*)'/u.exec(destinationShell)?.[1] ?? ''
     expect(button).toContain('dshx:py-1')
     // The rail's top padding plus the button's own inset over its 24px tile.
     expect(spacing(rail, 'pt') + spacing(button, 'py')).toBe(12)
@@ -57,8 +58,10 @@ describe('room under the brand hairline (council round 19 B1)', () => {
     expect(toolbar).not.toMatch(/dshx:p[ty]-/u)
   })
 
-  it('sets a destination column\'s title ink about 12px under the hairline', () => {
-    const header = /'dshx:flex dshx:shrink-0 dshx:items-start dshx:gap-1 dshx:pb-2 dshx:pl-3',\s*props\.phone === true \? '([^']+)' : '([^']+)'/u.exec(destinationShell)
+  it("sets a destination column's title ink about 12px under the hairline", () => {
+    const header = /'dshx:flex dshx:shrink-0 dshx:items-start dshx:gap-1 dshx:pb-2 dshx:pl-3',\s*props\.phone === true \? '([^']+)' : '([^']+)'/u.exec(
+      destinationShell,
+    )
     expect(header).not.toBeNull()
     // The 14px/20px title's cap top sits ~3.5px inside its line box: 8px of padding puts its ink at ~12px.
     expect(spacing(header?.[2] ?? '', 'pt')).toBe(8)
@@ -68,7 +71,7 @@ describe('room under the brand hairline (council round 19 B1)', () => {
 })
 
 describe('the folded brand overhang (council round 19 B2)', () => {
-  it('draws the overhang as the open brand row: the strip\'s height and hairline, the logo on the same line', () => {
+  it("draws the overhang as the open brand row: the strip's height and hairline, the logo on the same line", () => {
     const brand = classesNear(sidebarShell, 'ref={brandRef}')
     const overhang = classesNear(sidebarShell, 'data-sidebar-brand-overhang=""')
     for (const token of ['dshx:h-bar', 'dshx:items-center', 'dshx:shadow-[inset_0_-1px_0_var(--dshx-tone-line,var(--dsw-alias-border-l2))]']) {

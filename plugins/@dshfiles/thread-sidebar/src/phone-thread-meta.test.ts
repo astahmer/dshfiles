@@ -30,23 +30,39 @@ describe('phone thread meta line (council round 17 B2.2)', () => {
   it('names the project the list names, its status word and its working subagents', () => {
     const meta = PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], status: { status: 'working', detail: 'Waiting on 1 subagent' }, subagents: 1 })
     // The count says it works, so the Working word and its ring go (round 22 follow-up): `BA billing-api · 1 working`.
-    expect(meta).toEqual({ project: 'billing-api', mark: { palette: 'balanced' }, status: undefined, working: false, children: [{ key: 'working', count: 1, text: '1 working', tone: 'plain' }] })
+    expect(meta).toEqual({
+      project: 'billing-api',
+      mark: { palette: 'balanced' },
+      status: undefined,
+      working: false,
+      children: [{ key: 'working', count: 1, text: '1 working', tone: 'plain' }],
+    })
   })
 
   it('leaves out the Working word only where the count says the thread works (round 22 follow-up)', () => {
     // `BA · 6 working · ✕ 1 failed`, not `Working · 6 working · ✕ 1 failed`.
-    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], running: true, subagents: 6, failedSubagents: 1 })).toMatchObject({ status: undefined, working: false })
+    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], running: true, subagents: 6, failedSubagents: 1 })).toMatchObject({
+      status: undefined,
+      working: false,
+    })
     // Working with no child working keeps its word and ring, a failed child or not.
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], running: true })).toMatchObject({ status: 'Working', working: true })
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], running: true, failedSubagents: 1 })).toMatchObject({ status: 'Working', working: true })
     // A word the count does not say stays: an attention kind, Turn failed, Ready, Idle.
-    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], subagents: 2, status: { status: 'needs-you', detail: undefined, kind: 'Approval' } }).status).toBe('Approval')
-    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], subagents: 2, status: { status: 'failed', detail: undefined, kind: 'Turn failed' } }).status).toBe('Turn failed')
+    expect(
+      PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], subagents: 2, status: { status: 'needs-you', detail: undefined, kind: 'Approval' } }).status,
+    ).toBe('Approval')
+    expect(
+      PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], subagents: 2, status: { status: 'failed', detail: undefined, kind: 'Turn failed' } }).status,
+    ).toBe('Turn failed')
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], subagents: 2, status: { status: 'ready', detail: undefined } }).status).toBe('Ready')
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], failedSubagents: 2 }).status).toBe('Idle')
     // A child with children of its own reads the same way after its model.
     const child = { parentTitle: 'Audit money rounding', label: 'Check credit note rounding', route: { provider: 'p', model: 'm' } }
-    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], running: true, subagents: 1, child })).toMatchObject({ status: undefined, working: false })
+    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], running: true, subagents: 1, child })).toMatchObject({
+      status: undefined,
+      working: false,
+    })
   })
 
   it('counts its children in the one formula, failed ones in the failed tone (round 22 items 2 and 3)', () => {
@@ -63,23 +79,29 @@ describe('phone thread meta line (council round 17 B2.2)', () => {
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'] }).children).toEqual([])
   })
 
-  it('reads the project a thread workspace was cut from, and a subagent its parent\'s', () => {
+  it("reads the project a thread workspace was cut from, and a subagent its parent's", () => {
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-thread'] }).project).toBe('billing-api')
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-thread'] }).project).toBe('billing-api')
   })
 
-  it('says an attention thread\'s kind, and falls back to Working or Idle without a list status', () => {
-    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], status: { status: 'needs-you', detail: undefined, kind: 'Approval' } }).status).toBe('Approval')
+  it("says an attention thread's kind, and falls back to Working or Idle without a list status", () => {
+    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], status: { status: 'needs-you', detail: undefined, kind: 'Approval' } }).status).toBe(
+      'Approval',
+    )
     // An attention kind is no working state: the header draws no working ring before it (council round 18 B2.3).
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], status: { status: 'needs-you', detail: undefined, kind: 'Approval' } }).working).toBe(false)
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], running: true }).status).toBe('Working')
     // Inside a thread the list is closed and publishes no status: a parent waiting on a working subagent still works.
-    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], subagents: 1 })).toMatchObject({ status: undefined, working: false, children: [{ text: '1 working' }] })
+    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'], subagents: 1 })).toMatchObject({
+      status: undefined,
+      working: false,
+      children: [{ text: '1 working' }],
+    })
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'] }).status).toBe('Idle')
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['s-root'] }).children).toEqual([])
   })
 
-  it('paints the mark as the row does: a saved tone or colour, the line\'s ink with project colour off, none without a project', () => {
+  it("paints the mark as the row does: a saved tone or colour, the line's ink with project colour off, none without a project", () => {
     const saved = { ...base, savedChipOf: (path: string) => (path === '/dev/billing-api' ? { tone: 4, color: '#aa3300' } : undefined) }
     expect(PhoneThreadMeta.resolve({ ...saved, lineage: ['s-thread'] }).mark).toEqual({ tone: 4, color: '#aa3300', palette: 'balanced' })
     expect(PhoneThreadMeta.resolve({ ...saved, lineage: ['s-root'], coloured: false }).mark).toEqual({ tone: 4, color: 'currentColor', palette: 'balanced' })
@@ -87,7 +109,7 @@ describe('phone thread meta line (council round 17 B2.2)', () => {
   })
 })
 
-describe('the count formula\'s words (round 22 items 2 and 3)', () => {
+describe("the count formula's words (round 22 items 2 and 3)", () => {
   it('says `N working` and `N failed` in both languages', () => {
     expect(threadSidebarDictionaries.en.threadSidebarWorkingCount).toBe('{count} working')
     expect(threadSidebarDictionaries.en.threadSidebarFailedCount).toBe('{count} failed')
@@ -95,11 +117,11 @@ describe('the count formula\'s words (round 22 items 2 and 3)', () => {
   })
 })
 
-describe('a subagent\'s phone header (round 21 D3)', () => {
+describe("a subagent's phone header (round 21 D3)", () => {
   const deepseek = { provider: 'dshx_fake_commandcode', model: 'deepseek/deepseek-v4-flash' }
   const child = { parentTitle: 'Audit money rounding', label: 'Check credit note rounding', route: deepseek }
 
-  it('puts the model where the project was, names its parent for Back, and takes its call\'s name as the title', () => {
+  it("puts the model where the project was, names its parent for Back, and takes its call's name as the title", () => {
     const meta = PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], running: true, child })
     expect(meta).toEqual({
       project: undefined,
@@ -113,7 +135,7 @@ describe('a subagent\'s phone header (round 21 D3)', () => {
     })
   })
 
-  it('keeps the project without a known model, today\'s title without a name, and Threads without a parent title', () => {
+  it("keeps the project without a known model, today's title without a name, and Threads without a parent title", () => {
     const meta = PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], child: { parentTitle: ' ', label: '', route: undefined } })
     expect(meta).toMatchObject({ project: 'billing-api', status: 'Idle' })
     expect(meta.route).toBeUndefined()
@@ -129,7 +151,10 @@ describe('a subagent\'s phone header (round 21 D3)', () => {
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], child: { ...failed, terminal: 'completed' } }).status).toBe('Idle')
     // A new turn works again; the list's own status still wins when it publishes one.
     expect(PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], running: true, child: failed }).status).toBe('Working')
-    expect(PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], status: { status: 'needs-you', detail: undefined, kind: 'Approval' }, child: failed }).status).toBe('Approval')
+    expect(
+      PhoneThreadMeta.resolve({ ...base, lineage: ['child', 's-root'], status: { status: 'needs-you', detail: undefined, kind: 'Approval' }, child: failed })
+        .status,
+    ).toBe('Approval')
   })
 
   it('ignores child facts on a root thread', () => {

@@ -40,7 +40,12 @@ describe('selected edge (council round 12 A1)', () => {
   })
 
   it.each(schemes)('is its own edge, stronger than a resting text field on the same wash and surfaces (council round 14 A2, %s)', scheme => {
-    for (const input of [WARM_STONE, { ...WARM_STONE, contrast: 0.8 }, { ...WARM_STONE, contrast: 1.3 }, { hue: 250, chroma: 0, accentHue: 150, contrast: 1 }]) {
+    for (const input of [
+      WARM_STONE,
+      { ...WARM_STONE, contrast: 0.8 },
+      { ...WARM_STONE, contrast: 1.3 },
+      { hue: 250, chroma: 0, accentHue: 150, contrast: 1 },
+    ]) {
       const palette = PaletteMath.palette({ ...input, scheme })
       const { selectedEdge, fieldBorder, neutral } = palette
       // A selected row never matches a resting field: at least 0.08 L apart, on the far side from the surface.
@@ -57,7 +62,8 @@ describe('selected edge (council round 12 A1)', () => {
       { hue: 250, chroma: 0, accentHue: 150, contrast: 1 },
     ]) {
       const { selectedEdge } = PaletteMath.palette({ ...input, scheme })
-      for (const [surface, wash] of Object.entries(washes(scheme, input))) expect(PaletteMath.contrastRatio(selectedEdge, wash), `${surface} ${JSON.stringify(input)}`).toBeGreaterThanOrEqual(3)
+      for (const [surface, wash] of Object.entries(washes(scheme, input)))
+        expect(PaletteMath.contrastRatio(selectedEdge, wash), `${surface} ${JSON.stringify(input)}`).toBeGreaterThanOrEqual(3)
     }
   })
 
@@ -73,7 +79,10 @@ describe('selected edge (council round 12 A1)', () => {
     const vite = createRequire(join(process.cwd(), 'package.json')).resolve('@tailwindcss/vite')
     // SAFETY: the module is the Tailwind v4 compiler the kit's Vite plugin loads; `compile` and `build` are its public API.
     const node = (await import(createRequire(vite).resolve('@tailwindcss/node'))) as { compile(css: string, options: CompileOptions): Promise<Compiler> }
-    const compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), { base: join(process.cwd(), 'src'), onDependency: () => undefined })
+    const compiler = await node.compile(readFileSync(join(process.cwd(), 'src/styles.css'), 'utf8'), {
+      base: join(process.cwd(), 'src'),
+      onDependency: () => undefined,
+    })
     const sheet = compiler.build([SELECTED_EDGE])
     const at = sheet.indexOf('.dshx\\:selected-edge {')
     expect(at).toBeGreaterThanOrEqual(0)

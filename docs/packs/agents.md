@@ -2,7 +2,7 @@
 
 # Agents & orchestration
 
-Persistent agents that message each other, questions that wait for you, background jobs, threads on other hosts, the tools, skills and MCP servers agents use, and the browser they drive.
+Persistent agents that message each other and wake on events, questions that wait for you, background jobs, threads on other hosts, the tools, skills and MCP servers agents use, and the browser they drive.
 
 Pack id `agents`. Back to [all packs](README.md).
 
@@ -18,6 +18,8 @@ Pack id `agents`. Back to [all packs](README.md).
 8. [`@dshfiles/mcp-servers`](../../plugins/@dshfiles/mcp-servers/README.md) — Manage profile-wide MCP server configurations and native DSH MCP clients.
 9. [`@dshfiles/mcp-endpoint`](../../plugins/@dshfiles/mcp-endpoint/README.md) — An MCP server (streamable HTTP, bearer token) on the DSH Web server, so Claude Code or Codex in a terminal can list, start, message, wait on and stop DSH threads.
 10. [`@dshfiles/browse`](../../plugins/@dshfiles/browse/README.md) — Companion panel for the browse CLI: relay and extension status, browser pairing, paired browsers and agent tabs that wait on you.
+11. [`@dshfiles/mcp-events`](../../plugins/@dshfiles/mcp-events/README.md) — Event inbox for long-running DSH threads: MCP Events webhook subscriptions and generic webhooks (Grok routines, CI, anything that POSTs) wake a bound thread with the events.
+12. [`@dshfiles/public-access`](../../plugins/@dshfiles/public-access/README.md) — Publish the routes plugins register (MCP events webhooks…) through a Cloudflare tunnel, Tailscale Funnel/Serve or a manual URL, with a supervised tunnel process and a reachability probe.
 
 ## Prerequisites
 
@@ -29,7 +31,7 @@ Pack id `agents`. Back to [all packs](README.md).
 
 ## Features
 
-From the onboarding feature catalog: 61 features, the 46 curated ones first.
+From the onboarding feature catalog: 65 features, the 46 curated ones first.
 
 ### Curated
 
@@ -97,6 +99,10 @@ From the onboarding feature catalog: 61 features, the 46 curated ones first.
 13. **See the browser agents drive** (`browse`, agents) — See whether the browse relay runs, which browsers are connected and which tabs your agents hold.
 14. **Pair a browser with a one-time code** (`browse`, agents) — Pair a browser with the browse relay by entering a one-time code that DSH shows, and list the browsers already paired.
 15. **Tabs waiting on you reach the Inbox** (`browse`, inbox) — When an agent waits on you in the browser, for a sign-in or a captcha, the wait shows up in your Inbox.
+16. **Wake a long-running thread with MCP Events** (`mcp-events`) — A thread can wait for an event from an MCP Events server and wake when it arrives.
+17. **Agents with standing event subscriptions** (`mcp-events`) — An agent can keep a standing event subscription that starts or wakes its own threads.
+18. **Subscribe agents and threads from Settings** (`mcp-events`, settings) — Subscribe agents and threads to MCP events from Settings, and see or remove each subscription.
+19. **Publish plugin routes through Cloudflare, Tailscale or a manual URL** (`public-access`, settings) — Publish the routes plugins expose, such as MCP event webhooks, through Cloudflare, Tailscale or your own URL.
 
 ## Enable it
 

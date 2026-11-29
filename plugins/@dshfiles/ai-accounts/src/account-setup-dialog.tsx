@@ -347,7 +347,9 @@ const AccountSetupSession = (props: SetupPorts & { readonly request: AccountSetu
             <fieldset disabled={busy} className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-3">
               {step === 'cli' && (
                 <>
-                  <p className="dshx:text-sm dshx:text-muted-foreground">{CLI_SIGN_IN_HINTS.get(account.kind) ?? 'Use an existing CLI sign-in on this host.'}</p>
+                  <p className="dshx:text-sm dshx:text-muted-foreground">
+                    {CLI_SIGN_IN_HINTS.get(account.kind) ?? 'Use an existing CLI sign-in on this host.'}
+                  </p>
                   {account.kind === 'antigravity' ? (
                     <Alert variant="warning">
                       <AlertDescription>
@@ -419,7 +421,9 @@ const AccountSetupSession = (props: SetupPorts & { readonly request: AccountSetu
                 />
               )}
               {step === 'unavailable' && (
-                <p className="dshx:text-sm dshx:text-muted-foreground">This DSH cannot store credentials, so setup cannot finish here. Update DSH and restart it, then retry.</p>
+                <p className="dshx:text-sm dshx:text-muted-foreground">
+                  This DSH cannot store credentials, so setup cannot finish here. Update DSH and restart it, then retry.
+                </p>
               )}
             </fieldset>
             <details className="dshx:text-xs dshx:text-muted-foreground">

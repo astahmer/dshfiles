@@ -457,6 +457,28 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "command": null
     },
     {
+      "publicSymbol": "AgentActivitySources",
+      "importFrom": "@dshfiles/agents/agent-activity",
+      "owner": "@dshfiles/agents",
+      "source": "plugins/@dshfiles/agents/src/agent-activity.ts:21",
+      "occupancy": "unavailable",
+      "occupants": [],
+      "key": "registry:@dshfiles/agents.activity-source",
+      "kind": "registry",
+      "title": "AgentActivitySources",
+      "summary": "Contribution registry owned by @dshfiles/agents.",
+      "scope": "client",
+      "mode": "many contributors",
+      "registration": "metadata?.plugin?.add(AgentActivitySources, { … })",
+      "risk": "additive",
+      "riskNote": "Additive: each contribution adds an entry; @dshfiles/agents renders nothing for it when absent.",
+      "details": [
+        "Registry id: @dshfiles/agents.activity-source"
+      ],
+      "docs": "docs/plugin-boundaries.md",
+      "command": null
+    },
+    {
       "publicSymbol": "aiAccountsLoginApi",
       "importFrom": "@dshfiles/ai-accounts/account-login-api",
       "owner": "@dshfiles/ai-accounts",
@@ -767,7 +789,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "publicSymbol": "backlogApi",
       "importFrom": "@dshfiles/backlog/api",
       "owner": "@dshfiles/backlog",
-      "source": "plugins/@dshfiles/backlog/src/api.ts:754",
+      "source": "plugins/@dshfiles/backlog/src/api.ts:755",
       "occupancy": "unavailable",
       "occupants": [],
       "key": "api:@dshfiles/backlog:backlog",
@@ -1535,7 +1557,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "publicSymbol": "jjIntegrationApi",
       "importFrom": "@dshfiles/jj-integration/api",
       "owner": "@dshfiles/jj-integration",
-      "source": "plugins/@dshfiles/jj-integration/src/api.ts:258",
+      "source": "plugins/@dshfiles/jj-integration/src/api.ts:262",
       "occupancy": "unavailable",
       "occupants": [],
       "key": "api:@dshfiles/jj-integration:jj-threads",
@@ -1548,8 +1570,8 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "risk": "additive",
       "riskNote": "Calling is additive; @dshfiles/jj-integration owns the handlers. Treat isApiOwnerMissing(error) as \"feature absent\".",
       "details": [
-        "Methods: ownWorkspaceFor, provision, destination, classifyWorkspaces, projects, noFolder, projectBookmark, setProjectBookmark, repositories, refreshRepositories, threadAt, revisionGraph, isolate, land, queueLand, cancelQueuedLand, integrationProgress, reviewHistory, threadStatus, landThread, landImpact, workspaceSetup, cancelWorkspaceSetup, workspaceSync, updateCheck, updateApply, discard, discardMany, cleanupWorkspaces, startCleanup, cleanupJobs",
-        "Agent tools: jj_thread_destination (read-only), jj_thread_projects (read-only), jj_project_bookmark (read-only), jj_set_project_bookmark, jj_thread_repositories (read-only), jj_thread_refresh_repositories (read-only), jj_thread_isolate, jj_thread_review_history (read-only), jj_thread_status (read-only), jj_thread_rebase, jj_thread_land_impact (read-only), jj_workspace_setup, jj_cancel_workspace_setup, jj_thread_workspace_sync (read-only), dsh_update_check (read-only), dsh_update_apply, jj_thread_discard, jj_thread_discard_many, jj_thread_cleanup, jj_thread_cleanup_jobs (read-only)"
+        "Methods: ownWorkspaceFor, provision, destination, classifyWorkspaces, projects, noFolder, projectBookmark, setProjectBookmark, bookmarkConflict, resolveBookmarkConflict, repositories, refreshRepositories, threadAt, revisionGraph, isolate, land, queueLand, cancelQueuedLand, integrationProgress, reviewHistory, threadStatus, landThread, landImpact, workspaceSetup, cancelWorkspaceSetup, workspaceSync, updateCheck, updateApply, discard, discardMany, cleanupWorkspaces, startCleanup, cleanupJobs",
+        "Agent tools: jj_thread_destination (read-only), jj_thread_projects (read-only), jj_project_bookmark (read-only), jj_set_project_bookmark, jj_bookmark_conflict (read-only), jj_resolve_bookmark_conflict, jj_thread_repositories (read-only), jj_thread_refresh_repositories (read-only), jj_thread_isolate, jj_thread_review_history (read-only), jj_thread_status (read-only), jj_thread_rebase, jj_thread_land_impact (read-only), jj_workspace_setup, jj_cancel_workspace_setup, jj_thread_workspace_sync (read-only), dsh_update_check (read-only), dsh_update_apply, jj_thread_discard, jj_thread_discard_many, jj_thread_cleanup, jj_thread_cleanup_jobs (read-only)"
       ],
       "docs": "tooling/dshx/docs/guides/api.md",
       "command": null
@@ -1825,6 +1847,29 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "command": null
     },
     {
+      "publicSymbol": "mcpServersApi",
+      "importFrom": "@dshfiles/mcp-servers/api",
+      "owner": "@dshfiles/mcp-servers",
+      "source": "plugins/@dshfiles/mcp-servers/src/api.ts:255",
+      "occupancy": "unavailable",
+      "occupants": [],
+      "key": "api:@dshfiles/mcp-servers:mcp-servers",
+      "kind": "api",
+      "title": "mcpServersApi (mcp-servers)",
+      "summary": "Host API served by @dshfiles/mcp-servers.",
+      "scope": "host, called from clients, other Host plugins and agents",
+      "mode": "host methods",
+      "registration": "useApi(mcpServersApi) in a Client slot, or createHostApiClient(ctx, mcpServersApi, packageId) on the Host",
+      "risk": "additive",
+      "riskNote": "Calling is additive; @dshfiles/mcp-servers owns the handlers. Treat isApiOwnerMissing(error) as \"feature absent\".",
+      "details": [
+        "Methods: list, refresh, save, setEnabled, setConnection, remove, authorize, oauthAccess, signOut, setPreferences, searchRegistry",
+        "Agent tools: mcp_list_servers (read-only), mcp_refresh_servers, mcp_save_server, mcp_set_server_enabled, mcp_set_connection, mcp_remove_server, mcp_sign_out_server, mcp_set_preferences, mcp_search_registry (read-only)"
+      ],
+      "docs": "tooling/dshx/docs/guides/api.md",
+      "command": null
+    },
+    {
       "publicSymbol": "memoryApi",
       "importFrom": "@dshfiles/memory/api",
       "owner": "@dshfiles/memory",
@@ -2024,7 +2069,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "publicSymbol": "automationsApi",
       "importFrom": "@dshfiles/project-automations/api",
       "owner": "@dshfiles/project-automations",
-      "source": "plugins/@dshfiles/project-automations/src/automations-api.ts:132",
+      "source": "plugins/@dshfiles/project-automations/src/automations-api.ts:140",
       "occupancy": "unavailable",
       "occupants": [],
       "key": "api:@dshfiles/project-automations:project-automations",
@@ -2104,6 +2149,29 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "details": [],
       "source": "plugins/@dshfiles/project-checks/src/workspace-setup.ts",
       "docs": "docs/plugin-boundaries.md",
+      "command": null
+    },
+    {
+      "publicSymbol": "publicAccessApi",
+      "importFrom": "@dshfiles/public-access/api",
+      "owner": "@dshfiles/public-access",
+      "source": "plugins/@dshfiles/public-access/src/api.ts:46",
+      "occupancy": "unavailable",
+      "occupants": [],
+      "key": "api:@dshfiles/public-access:public-access",
+      "kind": "api",
+      "title": "publicAccessApi (public-access)",
+      "summary": "Public access: one loopback router that serves only the path prefixes plugins register, published through the tunnel the user picks (Cloudflare, Tailscale, manual). Plugins call `expose` with a lease they renew.",
+      "scope": "host, called from clients, other Host plugins and agents",
+      "mode": "host methods",
+      "registration": "useApi(publicAccessApi) in a Client slot, or createHostApiClient(ctx, publicAccessApi, packageId) on the Host",
+      "risk": "additive",
+      "riskNote": "Calling is additive; @dshfiles/public-access owns the handlers. Treat isApiOwnerMissing(error) as \"feature absent\".",
+      "details": [
+        "Methods: status, expose, withdraw, restart",
+        "Agent tools: public_access_status (read-only), public_access_restart"
+      ],
+      "docs": "tooling/dshx/docs/guides/api.md",
       "command": null
     },
     {
@@ -4060,7 +4128,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
         "@dshfiles/ai-accounts › antigravity-accounts"
       ],
       "details": [
-        "Used by 69 catalog feature(s)",
+        "Used by 71 catalog feature(s)",
         "Destinations in use: settings"
       ],
       "source": "tooling/dshx/packages/dshx/src/project/features.ts",
@@ -4144,7 +4212,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
         "@dshfiles/agent-questions › bounded-batch-resolution"
       ],
       "details": [
-        "Used by 30 catalog feature(s)",
+        "Used by 31 catalog feature(s)",
         "Destinations in use: none"
       ],
       "source": "tooling/dshx/packages/dshx/src/project/features.ts",
@@ -4172,7 +4240,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
         "@dshfiles/agent-telemetry › agent-turn-spans"
       ],
       "details": [
-        "Used by 141 catalog feature(s)",
+        "Used by 146 catalog feature(s)",
         "Destinations in use: none"
       ],
       "source": "tooling/dshx/packages/dshx/src/project/features.ts",
