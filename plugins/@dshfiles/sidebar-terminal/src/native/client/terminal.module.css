@@ -10,6 +10,7 @@
 .error { margin: 0; padding: 10px 12px; overflow-wrap: anywhere; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-l2); }
 .empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 0; padding: 24px; overflow: auto; text-align: center; }
 .emptyIcon { color: var(--dsw-alias-label-tertiary); }
+.emptyTitle { margin: 0; color: var(--dsw-alias-label-primary); font-size: var(--dshx-density-text-ui); font-weight: 600; }
 .emptyMessage { max-width: 28ch; margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
 .actionIcon { display: flex; }
 

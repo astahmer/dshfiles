@@ -17,6 +17,13 @@ import { TerminalTheme } from './terminal-theme.ts'
 import { TerminalKeyRow } from './terminal-key-row.tsx'
 import { observeTerminalCursor } from './terminal-cursor.ts'
 
+/**
+ * dshfiles: how long a tab may have no terminal state before it says what it is for. A tab mounts before its terminal
+ * reports, so a shorter wait flashes the empty state on every open; a tab whose thread has no workspace yet never
+ * reports, and showed a blank pane with no way forward.
+ */
+export const TERMINAL_EMPTY_AFTER_MS = 800
+
 /** Standard sidebar owner share plus terminal model and localized copy. */
 export type TerminalBodyProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'sidebarTerminal'> & InjectFace<TerminalBodyInjected>
 
@@ -31,12 +38,32 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t, addEx
   const model = view(tab.id)
   const state = useTerminal(tab.id)
   useEffect(() => model.mount(), [model])
-  if (state === undefined) return null
-  const newTerminal = <Button variant="primary" size={state.issue === 'missingTerminal' ? 'md' : 'sm'}
+  const waiting = state === undefined
+  const [stalled, setStalled] = useState(false)
+  useEffect(() => {
+    setStalled(false)
+    if (!waiting) return
+    const timer = setTimeout(() => { setStalled(true) }, TERMINAL_EMPTY_AFTER_MS)
+    return () => { clearTimeout(timer) }
+  }, [waiting])
+  const newTerminalButton = (size: 'md' | 'sm') => <Button variant="primary" size={size}
     icon={<span className={css.actionIcon} aria-hidden="true"><PlusIcon size={16} strokeWidth={1.5} /></span>}
     onClick={() => { tab.actions.openTab('terminal', { replaceTab: true }) }}>
     {t('new')}
   </Button>
+  if (state === undefined) {
+    if (!stalled) return null
+    // dshfiles: say what the tab is for and offer a way forward instead of a blank pane.
+    return <section className={css.root} data-sidebar-terminal data-sidebar-terminal-empty>
+      <div className={css.empty}>
+        <SquareTerminalIcon aria-hidden size={36} strokeWidth={1.25} className={css.emptyIcon} />
+        <h2 className={css.emptyTitle}>{t('title')}</h2>
+        <p className={css.emptyMessage}>{t('notStarted')}</p>
+        {newTerminalButton('md')}
+      </div>
+    </section>
+  }
+  const newTerminal = newTerminalButton(state.issue === 'missingTerminal' ? 'md' : 'sm')
   if (state.issue === 'missingTerminal') return <section className={css.root} data-sidebar-terminal>
     <div className={css.empty}>
       {/* dshfiles: lucide's terminal glyph in muted ink instead of a hard-coded dark tile (one icon family, theme colours). */}
