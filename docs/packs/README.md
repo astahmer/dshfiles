@@ -21,3 +21,4 @@ A pack is a named set of owned plugins adopted together; a plugin may sit in sev
 Every UI plugin joins a pack or this list; `features:check` fails one in neither.
 
 1. [`@dshfiles/loopback-access`](../../plugins/@dshfiles/loopback-access/README.md) — Network plumbing: its one setting only matters once the Web server binds a LAN address, which no pack does.
+2. [`@dshfiles/seasonal-theme`](../../plugins/@dshfiles/seasonal-theme/README.md) — Seasonal decorations switched on by choosing the christmas Appearance theme, not chosen as a pack.
