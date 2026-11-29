@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ShellTranslate } from '../native/locales.js'
 import { jsonValueSchema, SettingsSchemaModel, type JsonValue } from './schema-model.js'
-import { SettingsForm } from './settings-form.js'
+import { catalogOptions, ModelCatalogContext, SettingsForm, type CatalogProvider } from './settings-form.js'
 
 const text = (value: JsonValue | undefined): string => Schema.decodeUnknownOption(Schema.String)(value).pipe(Option.getOrElse(() => ''))
 const wire = (schema: Schemastery): JsonValue => Schema.decodeUnknownSync(jsonValueSchema)(schema.toJSON())
@@ -434,3 +434,44 @@ describe('a list of rules (Policies)', () => {
     expect(row('rules')?.textContent).not.toContain('`')
   })
 })
+
+describe('provider and model fields (round ten)', () => {
+  const providers: readonly CatalogProvider[] = [
+    { id: 'codex', name: 'Codex', models: [{ id: 'gpt-6-luna', name: 'GPT-6 Luna' }] },
+    { id: 'claude', name: 'Claude', models: [{ id: 'claude-haiku-5', name: 'claude-haiku-5' }] },
+  ]
+  const schema = wire(
+    Schemastery.object({
+      triageProvider: Schemastery.string().role('model-provider').default(''),
+      triageModel: Schemastery.string().role('model', { provider: 'triageProvider' }).default(''),
+    }),
+  )
+  const fields = SettingsSchemaModel.settingFields({ schema, secrets: [], text })
+  const snapshot = (value: JsonValue): ConfigFormSnapshot<unknown> => ({ status: 'ready', value, base: {}, user: value, revision: 1, writable: true })
+
+  it('offers the catalog: providers, then the models of the chosen provider, keeping a stored id it no longer lists', () => {
+    const [provider, model] = fields.map(field => (field.control.kind === 'text' ? field.control.catalog : undefined))
+    if (provider === undefined || model === undefined) throw new Error('catalog roles missing')
+    expect(catalogOptions({ role: provider, providers, provider: undefined, value: '', t }).map(option => option.value)).toEqual(['', 'codex', 'claude'])
+    expect(catalogOptions({ role: model, providers, provider: 'codex', value: '', t }).map(option => option.value)).toEqual(['', 'gpt-6-luna'])
+    expect(catalogOptions({ role: model, providers, provider: '', value: '', t }).map(option => option.value)).toEqual(['', 'gpt-6-luna', 'claude-haiku-5'])
+    const kept = catalogOptions({ role: model, providers, provider: 'codex', value: 'gpt-5-old', t })
+    expect(kept[1]).toEqual({ value: 'gpt-5-old', label: 'form.catalogMissing {"value":"gpt-5-old"}', disabled: true })
+  })
+
+  it('draws a searchable picker once the catalog loads, and a text field without a catalog', async () => {
+    const source = { load: async () => providers }
+    await act(async () =>
+      root.render(
+        <ModelCatalogContext.Provider value={source}>
+          <SettingsForm fields={fields} form={formOf(snapshot({ triageProvider: 'codex', triageModel: 'gpt-6-luna' }))} namespace="backlog" t={t} />
+        </ModelCatalogContext.Provider>,
+      ),
+    )
+    expect(row('triageProvider')?.querySelector('[data-setting-catalog="provider"]')).not.toBeNull()
+    expect(row('triageModel')?.querySelector('[data-setting-catalog="model"]')?.textContent).toContain('GPT-6 Luna')
+    await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshot({ triageProvider: 'codex' }))} namespace="backlog" t={t} />))
+    expect(row('triageProvider')?.querySelector('input')).not.toBeNull()
+  })
+})
+

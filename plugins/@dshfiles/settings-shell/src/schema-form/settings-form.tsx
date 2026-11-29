@@ -1,5 +1,6 @@
 import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { Combobox, type ComboboxOption } from '@dshfiles/plugin-ui/components/ui/combobox'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@dshfiles/plugin-ui/components/ui/input-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
@@ -10,13 +11,14 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfi
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@dshfiles/plugin-ui/components/ui/collapsible'
 import { ChevronRightIcon, PlusIcon, RotateCcwIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import * as Schema from 'effect/Schema'
 import * as Option from 'effect/Option'
 import type { ShellTranslate } from '../native/locales.js'
 import {
   jsonValueSchema,
   SettingsSchemaModel,
+  type CatalogRole,
   type ChoiceOption,
   type ItemField,
   type JsonShape,
@@ -337,6 +339,109 @@ const TextInput = (props: {
   )
 }
 
+/** One provider of the model catalog and its models, as the model picker names them. */
+export interface CatalogProvider {
+  readonly id: string
+  readonly name: string
+  readonly models: readonly { readonly id: string; readonly name: string }[]
+}
+
+/** Where the form reads the model catalog for provider and model fields; without one they stay plain text fields. */
+export interface ModelCatalogSource {
+  readonly load: () => Promise<readonly CatalogProvider[]>
+}
+
+export const ModelCatalogContext = createContext<ModelCatalogSource | undefined>(undefined)
+
+/** The picker's choices: "Not set" first, a stored value the catalog no longer lists kept as it is, then the catalog. */
+export const catalogOptions = (input: {
+  readonly role: CatalogRole
+  readonly providers: readonly CatalogProvider[]
+  readonly provider: string | undefined
+  readonly value: string
+  readonly t: ShellTranslate
+}): readonly ComboboxOption[] => {
+  const listed: ComboboxOption[] =
+    input.role.kind === 'provider'
+      ? input.providers.map(provider => ({ value: provider.id, label: provider.name, keywords: [provider.id] }))
+      : input.providers
+          .filter(provider => input.provider === undefined || input.provider === '' || provider.id === input.provider)
+          .flatMap(provider =>
+            provider.models.map(model => ({
+              value: model.id,
+              label: model.name,
+              keywords: [model.id, provider.id, provider.name],
+              ...(model.name === model.id ? {} : { description: model.id }),
+              group: provider.name,
+            })),
+          )
+  const kept: ComboboxOption[] =
+    input.value === '' || listed.some(option => option.value === input.value)
+      ? []
+      : [{ value: input.value, label: input.t('form.catalogMissing', { value: input.value }), disabled: true }]
+  return [{ value: '', label: input.t('form.catalogNone') }, ...kept, ...listed]
+}
+
+type CatalogLoad = { readonly state: 'loading' } | { readonly state: 'ready'; readonly providers: readonly CatalogProvider[] } | { readonly state: 'failed' }
+
+/**
+ * A provider or model id picked from the model catalog, searchable, instead of typed from memory (round ten). Until
+ * the catalog answers, or when it cannot, the field stays a text field so the setting is never out of reach.
+ */
+const CatalogInput = (props: {
+  readonly label: string
+  readonly role: CatalogRole
+  readonly source: ModelCatalogSource
+  readonly provider: string | undefined
+  readonly value: JsonValue | undefined
+  readonly disabled: boolean
+  readonly t: ShellTranslate
+  readonly onChange: (value: JsonValue) => void
+}): JSX.Element => {
+  const [load, setLoad] = useState<CatalogLoad>({ state: 'loading' })
+  useEffect(() => {
+    let live = true
+    props.source.load().then(
+      providers => {
+        if (live) setLoad({ state: 'ready', providers })
+      },
+      () => {
+        if (live) setLoad({ state: 'failed' })
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [props.source])
+  const value = Schema.decodeUnknownOption(Schema.String)(props.value).pipe(Option.getOrElse(() => ''))
+  if (load.state !== 'ready') {
+    return (
+      <div className="dshx:flex dshx:flex-col dshx:items-end dshx:gap-1 dshx:@max-pane-narrow:items-start">
+        <TextInput disabled={props.disabled} label={props.label} multiline={false} onChange={props.onChange} value={props.value} />
+        {load.state === 'failed' && <span className="dshx:text-xs dshx:text-muted-foreground">{props.t('form.catalogUnavailable')}</span>}
+      </div>
+    )
+  }
+  const options = catalogOptions({ role: props.role, providers: load.providers, provider: props.provider, value, t: props.t })
+  return (
+    <div className="dshx:w-64 dshx:max-w-full" data-setting-catalog={props.role.kind}>
+      <Combobox
+        disabled={props.disabled}
+        emptyLabel={props.t(props.role.kind === 'provider' ? 'form.catalogNoProviders' : 'form.catalogNoModels')}
+        label={props.label}
+        matchTriggerWidth
+        onValueChange={next => props.onChange(next)}
+        options={options}
+        placeholder={props.t('form.catalogNone')}
+        searchLabel={props.label}
+        searchPlaceholder={props.t(props.role.kind === 'provider' ? 'form.catalogSearchProviders' : 'form.catalogSearchModels')}
+        triggerClassName="dshx:w-full"
+        value={value}
+      />
+    </div>
+  )
+}
+
 const ScalarInput = (props: {
   readonly label: string
   readonly control: ScalarControl
@@ -346,9 +451,25 @@ const ScalarInput = (props: {
   readonly className?: string
   /** The row's write is in flight: the control already shows the value asked for and stays usable (round three item 29). */
   readonly busy?: boolean | undefined
+  /** For a model field: the provider its sibling field names, which narrows the models offered. */
+  readonly catalogProvider?: string | undefined
   readonly onChange: (value: JsonValue) => void
 }): JSX.Element => {
   const { control } = props
+  const catalogSource = useContext(ModelCatalogContext)
+  if (control.kind === 'text' && control.catalog !== undefined && catalogSource !== undefined)
+    return (
+      <CatalogInput
+        disabled={props.disabled}
+        label={props.label}
+        onChange={props.onChange}
+        provider={props.catalogProvider}
+        role={control.catalog}
+        source={catalogSource}
+        t={props.t}
+        value={props.value}
+      />
+    )
   if (control.kind === 'boolean') {
     return (
       <Switch
@@ -686,6 +807,7 @@ const SettingControlInput = (props: {
   readonly value: JsonValue | undefined
   readonly disabled: boolean
   readonly busy?: boolean | undefined
+  readonly catalogProvider?: string | undefined
   readonly t: ShellTranslate
   readonly onChange: (value: JsonValue) => void
 }): JSX.Element => {
@@ -700,7 +822,18 @@ const SettingControlInput = (props: {
   if (control.kind === 'json') {
     return <JsonInput disabled={props.disabled} label={props.label} onChange={props.onChange} shape={control.shape} t={props.t} value={props.value} />
   }
-  return <ScalarInput busy={props.busy} control={control} disabled={props.disabled} label={props.label} onChange={props.onChange} t={props.t} value={props.value} />
+  return (
+    <ScalarInput
+      busy={props.busy}
+      catalogProvider={props.catalogProvider}
+      control={control}
+      disabled={props.disabled}
+      label={props.label}
+      onChange={props.onChange}
+      t={props.t}
+      value={props.value}
+    />
+  )
 }
 
 /** How long a deep-linked row stays highlighted after it scrolls into view. */
@@ -721,6 +854,8 @@ const SettingRow = (props: {
   readonly refused: boolean
   /** This row's write is in flight. */
   readonly saving: boolean
+  /** A model field's provider, read from its sibling field. */
+  readonly catalogProvider?: string | undefined
   readonly t: ShellTranslate
   readonly write: (field: SettingField, value: JsonValue) => Promise<boolean>
 }): JSX.Element => {
@@ -745,7 +880,16 @@ const SettingRow = (props: {
   const keyShown = keyMatches(key, props.highlight)
   const sourceShown = showsSource(props.provenance)
   const control = (
-    <SettingControlInput busy={props.saving} control={field.control} disabled={props.disabled} label={field.title} onChange={save} t={props.t} value={props.value} />
+    <SettingControlInput
+      busy={props.saving}
+      catalogProvider={props.catalogProvider}
+      control={field.control}
+      disabled={props.disabled}
+      label={field.title}
+      onChange={save}
+      t={props.t}
+      value={props.value}
+    />
   )
   return (
     <div
@@ -889,6 +1033,13 @@ export const SettingsForm = (props: {
     if (focusedAdvanced) setAdvancedOpen(true)
   }, [focusedAdvanced, focusKey])
   const advancedShown = advancedOpen ?? (focusedAdvanced || advanced.some(isModified))
+  // A model field narrows its choices to the provider its sibling names (backlog's triageModel to triageProvider).
+  const catalogProviderOf = (field: SettingField): string | undefined => {
+    const catalog = field.control.kind === 'text' ? field.control.catalog : undefined
+    if (catalog?.kind !== 'model' || catalog.providerKey === undefined) return undefined
+    const sibling = SettingsSchemaModel.valueAt(values, [...field.path.slice(0, -1), catalog.providerKey])
+    return typeof sibling === 'string' ? sibling : undefined
+  }
   const rows = (fields: readonly SettingField[]): ReactNode =>
     fields.map((field, index) => {
       const outcome = outcomes.get(field.path.join('.'))
@@ -899,6 +1050,7 @@ export const SettingsForm = (props: {
         <Fragment key={field.path.join('.')}>
           {group !== '' && group !== previous && <h4 className="dshx:settings-heading dshx:first:mt-0">{group}</h4>}
           <SettingRow
+            catalogProvider={catalogProviderOf(field)}
             disabled={disabled}
             field={field}
             focused={focusKey === field.path.join('.')}

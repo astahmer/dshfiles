@@ -61,7 +61,7 @@ import { OriginFilterBar } from './origin-filter-bar.js'
 import { PluginEntryCard } from './plugin-entry-card.js'
 import { PluginSettingsPageView } from './plugin-settings-page.js'
 import type { SettingField } from './schema-form/schema-model.js'
-import { SettingsForm } from './schema-form/settings-form.js'
+import { ModelCatalogContext, SettingsForm, type CatalogProvider, type ModelCatalogSource } from './schema-form/settings-form.js'
 import { SettingsPluginPages, type NamespaceLabel, type PluginSettingsPage } from './plugin-settings.js'
 import { DSHFILES_PLUGINS_SECTION_ID, SettingsGroups, type GroupedEntries, type SettingsOriginFilter } from './settings-groups.js'
 import { SettingsNavigationModel } from './navigation-state.js'
@@ -601,6 +601,26 @@ export default defineClient({
     }
     metadata?.plugin?.provide(SettingsNavigation, navigation)
 
+    // Provider and model fields pick from the Host's model catalog (round ten: they were free text). One read serves
+    // every field on the page for 30 s; a failed read is dropped so the next field asks again.
+    const CATALOG_FRESH_MS = 30_000
+    let catalogRead: { readonly at: number; readonly providers: Promise<readonly CatalogProvider[]> } | undefined
+    const modelCatalogSource: ModelCatalogSource = {
+      load: () => {
+        if (catalogRead !== undefined && Date.now() - catalogRead.at < CATALOG_FRESH_MS) return catalogRead.providers
+        const providers = ctx.remote.session.modelCatalog().then(result => {
+          if (!result.ok) throw new Error(result.error.message)
+          return result.value.groups.map(group => ({ id: group.id, name: group.name, models: group.models.map(model => ({ id: model.id, name: model.name })) }))
+        })
+        const read = { at: Date.now(), providers }
+        catalogRead = read
+        providers.catch(() => {
+          if (catalogRead === read) catalogRead = undefined
+        })
+        return providers
+      },
+    }
+
     /** Everything the Settings page shows, minus its frame and close button: the stage page and the docking hub share it. */
     const settingsViewProps = (input: {
       readonly renderSlot: ShellRenderSlot
@@ -622,6 +642,7 @@ export default defineClient({
       renderSlot: input.renderSlot,
       pluginPages: SettingsGroups.searchablePages(input.groups),
       renderPluginPage: (page: PluginSettingsPage, heading: PluginPageHeading) => (
+        <ModelCatalogContext.Provider key={page.pageId} value={modelCatalogSource}>
         <PluginSettingsPageView
           entry={<PluginEntryCard namespace={page.ns} page={page.title} t={input.t} />}
           form={formFor(page.ns)}
@@ -632,9 +653,12 @@ export default defineClient({
           t={input.t}
           {...(input.field?.sectionId === page.pageId ? { focusPath: input.field.fieldPath } : {})}
         />
+        </ModelCatalogContext.Provider>
       ),
       renderMatches: (page: PluginSettingsPage, fields: readonly SettingField[], highlight: string) => (
-        <SettingsForm fields={fields} form={formFor(page.ns)} highlight={highlight} key={page.pageId} namespace={page.ns} t={input.t} />
+        <ModelCatalogContext.Provider key={page.pageId} value={modelCatalogSource}>
+          <SettingsForm fields={fields} form={formFor(page.ns)} highlight={highlight} namespace={page.ns} t={input.t} />
+        </ModelCatalogContext.Provider>
       ),
       sectionOwner,
       t: input.t,

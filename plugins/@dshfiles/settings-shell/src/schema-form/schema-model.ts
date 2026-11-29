@@ -53,11 +53,17 @@ export interface NumberControl {
   factor?: number
 }
 
+/**
+ * A text field whose value names something in the model catalog: `role('model-provider')` a provider id,
+ * `role('model', { provider: 'triageProvider' })` a model id, of the provider its sibling field names when given.
+ */
+export type CatalogRole = { readonly kind: 'provider' } | { readonly kind: 'model'; readonly providerKey?: string }
+
 export type ScalarControl =
   | { readonly kind: 'boolean' }
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
   | NumberControl
-  | { readonly kind: 'text'; readonly multiline: boolean; readonly secretReference?: true }
+  | { readonly kind: 'text'; readonly multiline: boolean; readonly secretReference?: true; readonly catalog?: CatalogRole }
 
 /** One labelled field of an item in a list of objects (a Policies rule's Name, Tool, Match). */
 export interface ItemField {
@@ -120,6 +126,7 @@ const nodeSchema = Schema.Struct({
 type SchemaNode = typeof nodeSchema.Type & { readonly meta: Readonly<Record<string, JsonValue>> }
 const envelopeSchema = Schema.Struct({ uid: Schema.Number.check(Schema.isInt()), refs: Schema.Record(Schema.String, jsonValueSchema) })
 const primitiveSchema = Schema.Union([Schema.String, Schema.Number, Schema.Boolean, Schema.Null])
+const roleExtraSchema = Schema.Struct({ provider: Schema.optionalKey(Schema.String) })
 const numberMeta = Schema.Struct({ min: Schema.optionalKey(Schema.Number), max: Schema.optionalKey(Schema.Number), step: Schema.optionalKey(Schema.Number) })
 
 interface Walk {
@@ -269,6 +276,11 @@ const scalarControl = (walk: Walk, node: SchemaNode, key: string): ScalarControl
   if (node.type === 'boolean') return { kind: 'boolean' }
   if (node.type === 'string') {
     if (node.meta.role === 'secret-ref') return { kind: 'text', multiline: false, secretReference: true }
+    if (node.meta.role === 'model-provider') return { kind: 'text', multiline: false, catalog: { kind: 'provider' } }
+    if (node.meta.role === 'model') {
+      const providerKey = decoded(roleExtraSchema, node.meta.extra)?.provider
+      return { kind: 'text', multiline: false, catalog: providerKey === undefined ? { kind: 'model' } : { kind: 'model', providerKey } }
+    }
     return { kind: 'text', multiline: node.meta.role === 'textarea' }
   }
   if (node.type === 'number' || node.type === 'natural' || node.type === 'percent') {

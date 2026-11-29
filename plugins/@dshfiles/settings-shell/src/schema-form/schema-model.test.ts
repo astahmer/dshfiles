@@ -226,3 +226,24 @@ describe('paths', () => {
     expect(SettingsSchemaModel.hasValueAt(undefined, ['enabled'])).toBe(false)
   })
 })
+
+describe('catalog roles (round ten)', () => {
+  it('reads provider and model fields as catalog pickers, a model naming its provider field', () => {
+    const fields = SettingsSchemaModel.settingFields({
+      schema: Schema.decodeUnknownSync(jsonValueSchema)(
+        Schemastery.object({
+          triageProvider: Schemastery.string().role('model-provider').default(''),
+          triageModel: Schemastery.string().role('model', { provider: 'triageProvider' }).default(''),
+          anyModel: Schemastery.string().role('model').default(''),
+        }).toJSON(),
+      ),
+      text,
+    })
+    expect(fields.map(field => field.control)).toEqual([
+      { kind: 'text', multiline: false, catalog: { kind: 'provider' } },
+      { kind: 'text', multiline: false, catalog: { kind: 'model', providerKey: 'triageProvider' } },
+      { kind: 'text', multiline: false, catalog: { kind: 'model' } },
+    ])
+  })
+})
+
