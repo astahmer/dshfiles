@@ -88,6 +88,16 @@ describe('installToolCallTreeWrapper', () => {
     expect(screen.getAllByRole('note').map(note => note.textContent)).toEqual(['meta root', 'meta child'])
   })
 
+  it('never forces the timing label visible, so a hidden thread hides its timings too', () => {
+    const entry = toolCallEntry(NativeTree)
+    installToolCallTreeWrapper({ slots: ledger([entry]), Meta })
+    renderWrapped(entry, { renderSlot: nativeRenderSlot, root: { callId: 'root' } })
+    const label = document.querySelector('[data-dshfiles-tool-meta-label]')
+    // `visibility: visible` on a descendant shows through an ancestor's `visibility: hidden`; `inherit` does not.
+    expect(label?.className).toContain('data-[dshfiles-tool-meta-anchored]:[visibility:inherit]')
+    expect(label?.className).not.toMatch(/(^|\s|:)visible(\s|$)/)
+  })
+
   it('wraps a renderer registered later and puts every original back on dispose', () => {
     const slots = ledger([])
     const dispose = installToolCallTreeWrapper({ slots, Meta })
@@ -200,7 +210,8 @@ describe('installToolCallTreeWrapper', () => {
       expect(labels.map(label => label.hasAttribute(ANCHORED_ATTRIBUTE))).toEqual([true, true])
       // Hidden until anchored: the class pair is what keeps an unanchored label off a card's own header.
       expect(labels[0]?.className).toContain('dshx:invisible')
-      expect(labels[0]?.className).toContain('dshx:data-[dshfiles-tool-meta-anchored]:visible')
+      // Anchored it inherits rather than forcing `visible`, which would show through a hidden thread.
+      expect(labels[0]?.className).toContain('dshx:data-[dshfiles-tool-meta-anchored]:[visibility:inherit]')
     })
 
     it('takes the 24 px height of a disclosure header, so the time sits on its centre line (council round 22, item 9)', () => {
