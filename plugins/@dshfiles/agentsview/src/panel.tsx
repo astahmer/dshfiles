@@ -19,6 +19,7 @@ import { SessionFormat } from './format.js'
 import { AgentLogs } from './parsers.js'
 import type { AgentsviewKey, AgentsviewTranslate } from './locales.js'
 import { type AgentKind, agentKindValues, type ItemKind, type SessionSummary, type TranscriptItem } from './types.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 /** Request drafts keep optional filters unset instead of assigning `undefined`. */
 interface ReadInput {
@@ -436,6 +437,8 @@ export const AgentSessionsPanel = (props: { readonly t: AgentsviewTranslate }): 
   return (
     // The kit Page: one h1 the phone top bar replaces, its count as plain text (never a zero), Refresh on the h1's line.
     <Page
+      mark={<PanelGlyph />}
+      markTone="knowledge"
       fill
       className="dshx:overflow-hidden"
       heading={t('title')}
