@@ -152,14 +152,31 @@
       "destination": "none",
       "currentSurface": "host: sessions API",
       "configuration": [],
-      "states": ["created", "prompted", "message-queued", "running", "idle", "instructions-set"],
+      "states": [
+        "created",
+        "prompted",
+        "message-queued",
+        "running",
+        "idle",
+        "instructions-set",
+        "existing-placement",
+        "isolated-placement",
+        "placement-blocked"
+      ],
       "failureModes": [
         "A native refusal (unknown thread, busy agent) reaches the caller with its own message and a session-* code.",
+        "Explicit isolated placement requires a project and an available VCS provider returning isolated:true; refusal or cancellation creates no Session and never falls back to a shared checkout. Omitted/existing placement performs no VCS discovery.",
         "A command the thread does not offer fails with command-unavailable instead of running nothing.",
         "Keyed instructions need the profile's storage-domain row; without it setInstruction fails with storage-unavailable."
       ],
       "externalDependencies": [],
       "verification": [
+        {
+          "kind": "host-test",
+          "id": "session-controller.placement-admission",
+          "file": "plugins/@dshfiles/session-controller/tests/host/thread-placement.test.ts",
+          "testName": "refuses required isolation without a provider before creating or prompting"
+        },
         {
           "kind": "gherkin",
           "id": "session-controller.drive-threads",
