@@ -758,7 +758,7 @@ palette commands, status items, agent tools, infrastructure; 210 features.
 | pwa/installable-app: Install the Web UI as an app on the phone | infrastructure | host: served manifest, icon routes and index head |
 | request-messages/dispatch-request-messages: Let plugins adjust each model request | infrastructure | host: no UI |
 | rich-composer/composer-contract: Composer contract for other plugins | infrastructure | client: Composer contract |
-| rich-composer/conversation-header: Keep the conversation header compact | infrastructure | conversation header |
+| rich-composer/conversation-header: Keep the thread header compact | infrastructure | conversation header |
 | rich-composer/sent-annotations: Keep sent annotations across browsers | infrastructure | host: plugin storage per Session · client: Composer annotations |
 | rich-composer/workbench-conversation-views: Dock a thread view | infrastructure | workbench: docked Conversation views |
 | session-controller/drive-threads: Drive threads from another plugin | infrastructure | host: sessions API |

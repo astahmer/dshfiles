@@ -38,6 +38,8 @@ Nothing subscribes by itself: every subscription runs turns, so one exists only 
 
 ![Agents › Support › Events](docs/screenshots/mcp-events-agent-events.png)
 
+<img alt="Agents › Support › Events at 390 px" src="docs/screenshots/mcp-events-agent-events-narrow.png" width="260">
+
 ## How events arrive
 
 | Delivery                         | Used when                                              | Needs                                                                                                             |
