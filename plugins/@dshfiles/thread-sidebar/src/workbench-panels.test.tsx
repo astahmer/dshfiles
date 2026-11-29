@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PREFERENCES } from './organization.js'
 import { storedPreferences } from './preferences.js'
 import { registerSidebarWorkbenchPanels } from './workbench-panels.js'
+import { workbenchPaletteActions } from './workbench-palette.js'
 import { SidebarDockHost } from './sidebar-dock-host.js'
 import { sidebarSectionHookContext, type sidebarChildren } from './sidebar-contract.js'
 
@@ -124,6 +125,15 @@ describe('sidebar workbench panels', () => {
     source.registry.register({ id: 'unrelated', title: 'Unrelated', component: () => null })
     source.dispose()
     expect(source.registry.list().map(panel => panel.id)).toEqual(['unrelated'])
+  })
+
+  it('keeps every sidebar fragment out of the New tab chooser and the palette (round ten R5)', () => {
+    const source = setup()
+    expect(source.registry.list().every(panel => panel.hiddenFromAdd === true)).toBe(true)
+    const open = vi.fn()
+    const registry = { list: source.registry.list, open }
+    expect(workbenchPaletteActions({ registry, existingMainPanelIds: new Set() })).toEqual([])
+    source.dispose()
   })
 
   it('lends the visible Sidebar pane’s element to the root and refuses an ordinary close (b:952m)', () => {
