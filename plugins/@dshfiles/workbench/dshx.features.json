@@ -887,7 +887,7 @@
       "id": "dockable-panel-layouts",
       "title": "Arrange plugin panels in independent layouts",
       "summary": "Arrange panels in layouts with splits, and switch or reset them from Pane options.",
-      "details": "Quiet group chrome has New tab after tabs and Pane options at the far right, without a Workbench heading or persistent toolbar. Pane options groups its items with an icon each: panels (Open thread panel, Show or Hide bottom panel, Move tab to), Split right/down, Split right/down and Manage layouts… together, then Reset layout alone, last and destructive. Splits are Dockview groups; saved layouts win. Scratchpad and Ticker remain developer fixtures.",
+      "details": "Quiet group chrome has New tab after tabs and Pane options at the far right, without a Workbench heading or persistent toolbar. Pane options groups its items with an icon each: panels (Open thread panel, Show or Hide bottom panel, Move tab to), arrangement (Split right/down and Manage layouts…), then Reset layout alone, last and destructive. Splits are Dockview groups; saved layouts win. Scratchpad and Ticker remain developer fixtures.",
       "reach": ["click button \"Collapse sidebar\"", "click button \"Pane options\"", "click menuitem \"Manage layouts…\"", "expect dialog \"Saved layouts\""],
       "surfaces": ["client", "integration", "storage", "settings"],
       "surface": "settingsSection",
