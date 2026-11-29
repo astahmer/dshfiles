@@ -41,9 +41,12 @@ export interface ResourceInvalidationSource {
   readonly tags: readonly string[]
   readonly subscribe: (handlers: {
     readonly onInvalidate: () => void
-    readonly onLive: (live: boolean) => void
-    /** The source will not connect (no event stream, or the Host does not publish it): a first read stops waiting. */
-    readonly onUnavailable: () => void
+    /**
+     * `reason: 'unavailable'` says the source will not connect (no event stream, or the Host does not publish it), so a
+     * first read stops waiting. It rides on `onLive` rather than a handler of its own: every bundle shares the v1 page
+     * store, and a store an older bundle created passes only these two handlers and ignores the extra argument.
+     */
+    readonly onLive: (live: boolean, reason?: 'unavailable') => void
   }) => () => void
 }
 
@@ -363,17 +366,18 @@ const createResourceStore = (): ResourceStore => {
       sources.set(source.id, state)
       state.unsubscribe = source.subscribe({
         onInvalidate: () => invalidate({ tags: source.tags }),
-        onUnavailable: () => {
-          if (!state.connecting) return
-          state.connecting = false
-          for (const attached of state.keys) {
-            const target = entries.get(attached)
-            if (target !== undefined && target.snapshot.status === 'idle') reconcile(target)
+        onLive: (live, reason) => {
+          const settled = state.connecting && (live || reason === 'unavailable')
+          if (settled) state.connecting = false
+          if (state.live === live) {
+            // Still not live, but no longer connecting: a held first read goes now.
+            if (settled)
+              for (const attached of state.keys) {
+                const target = entries.get(attached)
+                if (target !== undefined && target.snapshot.status === 'idle') reconcile(target)
+              }
+            return
           }
-        },
-        onLive: live => {
-          if (live) state.connecting = false
-          if (state.live === live) return
           state.live = live
           for (const attached of state.keys) {
             const target = entries.get(attached)

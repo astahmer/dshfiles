@@ -358,12 +358,15 @@ describe('ResourceStore', () => {
   it('stops holding a first read when its source reports it will not connect', async () => {
     const store = ResourceStoreModel.create()
     const fetch = countingFetch()
-    const handlers: Array<{ onUnavailable: () => void }> = []
+    const handlers: Array<{ onLive: (live: boolean, reason?: 'unavailable') => void }> = []
     const pushes: ResourceInvalidationSource = { id: 'board.changed', tags: ['board'], subscribe: next => (handlers.push(next), () => undefined) }
     store.subscribe(store.register({ key: 'board', fetch, tags: ['board'], invalidatedBy: [pushes] }), () => undefined)
     await vi.advanceTimersByTimeAsync(100)
+    // Still connecting holds the read; only the unavailable reason releases it.
+    handlers[0]?.onLive(false)
+    await flush()
     expect(fetch).toHaveBeenCalledTimes(0)
-    handlers[0]?.onUnavailable()
+    handlers[0]?.onLive(false, 'unavailable')
     await flush()
     expect(fetch).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(5_000)
