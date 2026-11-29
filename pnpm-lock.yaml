@@ -2338,6 +2338,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 18.3.31
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 18.3.7(@types/react@18.3.31)
       jsdom:
         specifier: 'catalog:'
         version: 26.1.0
@@ -9754,6 +9757,9 @@ importers:
       '@dshfiles/plugin-ui':
         specifier: workspace:*
         version: link:../plugin-ui
+      '@dshfiles/rich-composer':
+        specifier: workspace:*
+        version: link:../rich-composer
       '@dshfiles/settings-shell':
         specifier: workspace:*
         version: link:../settings-shell

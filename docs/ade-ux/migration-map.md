@@ -33,8 +33,7 @@ Every entry of today's Navigation list and where its features go. No entry survi
 | --- | --- | --- |
 | Activity Timeline: Activity | Inbox, Observe | activity-timeline/activity-condensation → Inbox (attentionProvider)<br>activity-timeline/activity-feed → Observe (destinationSection)<br>activity-timeline/verification-receipts → Observe (destinationSection) |
 | Agent CLI threads | Knowledge | agentsview/agent-sessions-panel → Knowledge (destinationSection) |
-| Agent Toolkit: Capabilities | Thread panel | agent-toolkit/agent-toolkit-page → Thread panel (threadFacet) |
-| Agents | Agents | agents/agent-colour → Agents (destinationSection)<br>agents/agent-registry → Agents (destinationSection)<br>agents/agent-tools-tree → Agents (destinationSection) |
+| Agents | Thread panel, Agents | agent-toolkit/agent-toolkit-page → Thread panel (threadFacet)<br>agents/agent-colour → Agents (destinationSection)<br>agents/agent-registry → Agents (destinationSection)<br>agents/agent-tools-tree → Agents (destinationSection) |
 | AI Accounts: Accounts | Settings | ai-accounts/account-lifecycle → Settings (settingsSection)<br>ai-accounts/model-routing → Settings (settingsSection)<br>ai-accounts/reference-dashboard → Settings (settingsSection) |
 | AI Accounts: Quota forecast | Observe | ai-accounts/quota-forecast → Observe (destinationSection) |
 | AI Accounts: Usage history | Observe | ai-accounts/usage-history-and-pricing → Observe (destinationSection) |
@@ -74,8 +73,8 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | agent tools contributed by configured plugins | 1 | No place of its own 1 |
 | Agent tools theme_define / theme_set (customTheme) / theme_remove / theme_get; Settings › General › Appearance (Custom theme id, Dracula preset) | 1 | Settings 1 |
 | agent tools traces_store_space, traces_reclaim_space | 1 | No place of its own 1 |
-| Agents › Browser (browse) › Pair a browser and Paired browsers | 1 | Agents 1 |
-| Agents › Browser (browse); command palette and New tab › Browser (browse) | 1 | Agents 1 |
+| Agents › Browser › Pair a browser and Paired browsers | 1 | Agents 1 |
+| Agents › Browser; command palette and New tab › Browser | 1 | Agents 1 |
 | Backlog composer | 1 | Composer 1 |
 | Backlog settings › Remote sync › Add Jira connection (rendered by @dshfiles/backlog) | 1 | No place of its own 1 |
 | Backlog settings › Remote sync › Add Notion connection (rendered by @dshfiles/backlog) | 1 | No place of its own 1 |
@@ -98,7 +97,7 @@ Features grouped by the region they occupy today (the prefix of `currentSurface`
 | Host contract | 1 | Inbox 1 |
 | Hosts › Add folder (directory-only picker) | 1 | Composer 1 |
 | Inbox | 1 | Inbox 1 |
-| Inbox › Needs you (source browse.handoff); Browser (browse) header badge | 1 | Inbox 1 |
+| Inbox › Needs you (source browse.handoff); Browser header badge | 1 | Inbox 1 |
 | keyboard | 5 | No place of its own 5 |
 | left-nav | 123 | Work 37, Observe 24, Settings 16, Land 15, Inbox 13, Agents 6, Knowledge 6, Thread panel 4, No place of its own 1, Threads 1 |
 | main-tabs | 12 | No place of its own 7, Thread panel 4, Settings 1 |
@@ -167,7 +166,7 @@ rail destination (default); 35 features.
 | thread-sidebar/manual-archive-undo: Undo a manual thread archive | rowAction | thread-list: Archive › Undo |
 | thread-sidebar/manual-unread: Keep selected threads manually unread | rowAction | thread-list: row menu › Mark unread |
 | thread-sidebar/no-folder-promotion: Turn a No folder thread into a project | rowAction | thread-list: No folder row › Turn into project |
-| thread-sidebar/open-thread-in-side-panel: Open a thread in the right side panel | rowAction | thread-list: row menu › Open in side panel |
+| thread-sidebar/open-thread-in-side-panel: Open a thread in the right side panel | rowAction | thread-list: row menu › Show in thread panel |
 | thread-sidebar/project-header-chat: Start a thread from a project header | rowAction | thread-list: project header › New chat |
 | thread-sidebar/rename-thread-title: Edit a thread title from its row menu | rowAction | thread-list: row menu › Rename |
 | thread-sidebar/session-header-actions: Manage a thread from its header | rowAction | thread-header: Pin / More menu |
@@ -196,7 +195,7 @@ rail destination; 24 features.
 | ai-accounts/quota-inbox-items: Quota-blocked threads in the Inbox, resumable in place | attentionProvider | left-nav: Inbox › ai-accounts.quota-continuation |
 | backlog/attention-inbox: Items that need you | attentionProvider | left-nav: Backlog › Triage view (links to the Inbox) |
 | backlog/backlog-inbox-items: Backlog requests in the Inbox | attentionProvider | left-nav: Inbox › backlog.attention |
-| browse/handoff-attention: Tabs waiting on you reach the Inbox | attentionProvider | Inbox › Needs you (source browse.handoff); Browser (browse) header badge |
+| browse/handoff-attention: Tabs waiting on you reach the Inbox | attentionProvider | Inbox › Needs you (source browse.handoff); Browser header badge |
 | hmr-gate/deferred-update-inbox-item: Plugin updates waiting for a restart in the Inbox | attentionProvider | left-nav: Inbox › hmr-gate.deferred-update |
 | jj-integration/land-inbox-items: Blocked and ready-to-land workspaces in the Inbox | attentionProvider | left-nav: Inbox › jj-integration.land-blocked / jj-integration.ready-to-land |
 | thread-sidebar/auto-resume-after-restart: Resume threads a managed restart cut off | attentionProvider | activity: Resumed automatically after the restart |
@@ -295,8 +294,8 @@ rail destination; 9 features.
 | agents/agent-colour: Colour an agent | destinationSection | left-nav: Agents |
 | agents/agent-registry: Manage agents | destinationSection | left-nav: Agents |
 | agents/agent-tools-tree: Choose an agent's tools, subagents and projects | destinationSection | left-nav: Agents › agent editor › Tools, Delegation, Default for projects |
-| browse/browser-pairing: Pair a browser with a one-time code | destinationSection | Agents › Browser (browse) › Pair a browser and Paired browsers |
-| browse/browser-panel: See the browser agents drive | destinationSection | Agents › Browser (browse); command palette and New tab › Browser (browse) |
+| browse/browser-pairing: Pair a browser with a one-time code | destinationSection | Agents › Browser › Pair a browser and Paired browsers |
+| browse/browser-panel: See the browser agents drive | destinationSection | Agents › Browser; command palette and New tab › Browser |
 | agents/agent-mention-preview: Preview an agent from its mention | entityProvider | overlay: shared reference preview card (input-trigger entity registry), agent kind |
 
 ### Observe
@@ -442,7 +441,7 @@ facets of the active thread; 32 features.
 
 | Feature | Surface | Today |
 | --- | --- | --- |
-| agent-toolkit/agent-toolkit-page: Agent toolkit page | threadFacet | left-nav: Agent Toolkit: Capabilities |
+| agent-toolkit/agent-toolkit-page: Agent toolkit page | threadFacet | left-nav: Agents › Agent toolkit |
 | agent-toolkit/thread-context-facet: See what a thread loads into its context | threadFacet | thread panel: Context tab |
 | annotations/preview-file: Annotate an HTML preview | threadFacet | dialog: annotate an HTML preview |
 | background-jobs/thread-jobs-facet: Jobs tab in the thread panel | threadFacet | workbench: Choose a view › Thread panels › Jobs |
@@ -642,7 +641,7 @@ palette commands, status items, agent tools, infrastructure; 204 features.
 | usage/usage-otel-export: Export usage as metrics | agentToolOnly | agent tool: usage_otel_metrics |
 | whiteboard/agent-diagrams: Agent-drawn diagrams | agentToolOnly | agent tools: whiteboard_list, whiteboard_read, whiteboard_write, whiteboard_rename, whiteboard_delete, whiteboard_restore |
 | agent-toolkit/agent-toolkit-palette: Open the agent toolkit from the command palette | command | palette: Open the agent toolkit |
-| btw/btw-side-question-entry-points: Open a side question from the palette, a shortcut or the composer | command | palette: Ask a side question (btw) |
+| btw/btw-side-question-entry-points: Open a side question from the palette, a shortcut or the composer | command | palette: Ask a side question |
 | command-palette/ask-dsh: Ask DSH from an empty palette | command | palette: Ask DSH |
 | command-palette/command-effective-keys: Commands show the keys they answer to | command | palette: Commands › keys |
 | command-palette/contributed-commands: List commands from every plugin | command | palette: Commands |

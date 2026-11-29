@@ -1593,10 +1593,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -1637,10 +1637,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -1684,10 +1684,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -1732,10 +1732,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -1780,10 +1780,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -1858,10 +1858,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -1902,10 +1902,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -2257,7 +2257,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Agent toolkit page",
       "summary": "See every tool, skill, plugin and MCP server the agent can use in a thread.",
       "destination": "thread-panel",
-      "currentSurface": "left-nav: Agent Toolkit: Capabilities",
+      "currentSurface": "left-nav: Agents › Agent toolkit",
       "reach": [
         {
           "text": "click tab \"Agents\"",
@@ -2267,17 +2267,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
-          "text": "expect heading \"Capabilities\"",
+          "text": "expect heading \"Agent toolkit\"",
           "action": "expect",
           "by": "heading",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -2318,17 +2318,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Capabilities\"",
+          "text": "click button \"Agent toolkit\"",
           "action": "click",
           "by": "button",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
-          "text": "expect heading \"Capabilities\"",
+          "text": "expect heading \"Agent toolkit\"",
           "action": "expect",
           "by": "heading",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -2354,7 +2354,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
         }
       ],
       "onboarding": {
-        "firstAction": "Open Agents › Capabilities while a thread is on screen.",
+        "firstAction": "Open Agents › Agent toolkit while a thread is on screen.",
         "doneWhen": "The page lists the tools, plugins, MCP servers and skills that thread can use.",
         "open": {
           "panel": "dshfiles-agent-toolkit"
@@ -2406,10 +2406,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "expect heading \"Capabilities\"",
+          "text": "expect heading \"Agent toolkit\"",
           "action": "expect",
           "by": "heading",
-          "name": "Capabilities",
+          "name": "Agent toolkit",
           "value": null
         },
         {
@@ -2461,10 +2461,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Open right sidebar\"",
+          "text": "click button \"Open thread panel\"",
           "action": "click",
           "by": "button",
-          "name": "Open right sidebar",
+          "name": "Open thread panel",
           "value": null
         },
         {
@@ -5944,7 +5944,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "backlog",
       "id": "board-column-preferences",
       "title": "Customize Backlog board columns",
-      "summary": "Reorder or hide board columns in this browser without changing any item.",
+      "summary": "Reorder, hide or reset board columns in this browser without changing any item.",
       "destination": "work",
       "currentSurface": "left-nav: Backlog › Board › Configure board columns",
       "reach": [
@@ -5977,10 +5977,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "expect button \"Configure board columns\"",
+          "text": "expect menuitemcheckbox \"Dropped\"",
           "action": "expect",
-          "by": "button",
-          "name": "Configure board columns",
+          "by": "menuitemcheckbox",
+          "name": "Dropped",
+          "value": null
+        },
+        {
+          "text": "expect menuitem \"Reset columns\"",
+          "action": "expect",
+          "by": "menuitem",
+          "name": "Reset columns",
           "value": null
         }
       ],
@@ -11892,7 +11899,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "See the browser agents drive",
       "summary": "See whether the browse relay runs, which browsers are connected and which tabs your agents hold.",
       "destination": "agents",
-      "currentSurface": "Agents › Browser (browse); command palette and New tab › Browser (browse)",
+      "currentSurface": "Agents › Browser; command palette and New tab › Browser",
       "reach": [
         {
           "text": "click button \"Open command palette\"",
@@ -11902,24 +11909,24 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "fill combobox \"Search the command palette\" \"Browser (browse)\"",
+          "text": "fill combobox \"Search the command palette\" \"Browser\"",
           "action": "fill",
           "by": "combobox",
           "name": "Search the command palette",
-          "value": "Browser (browse)"
+          "value": "Browser"
         },
         {
-          "text": "click option \"Browser (browse)*\"",
+          "text": "click option \"Browser*\"",
           "action": "click",
           "by": "option",
-          "name": "Browser (browse)*",
+          "name": "Browser*",
           "value": null
         },
         {
-          "text": "expect heading \"Browser (browse)\"",
+          "text": "expect heading \"Browser\"",
           "action": "expect",
           "by": "heading",
-          "name": "Browser (browse)",
+          "name": "Browser",
           "value": null
         }
       ],
@@ -11939,22 +11946,22 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Browser (browse)\"",
+          "text": "click button \"Browser\"",
           "action": "click",
           "by": "button",
-          "name": "Browser (browse)",
+          "name": "Browser",
           "value": null
         },
         {
-          "text": "expect heading \"Browser (browse)\"",
+          "text": "expect heading \"Browser\"",
           "action": "expect",
           "by": "heading",
-          "name": "Browser (browse)",
+          "name": "Browser",
           "value": null
         }
       ],
       "onboarding": {
-        "firstAction": "Open Browser (browse) from the command palette to see whether the relay and your browser are connected.",
+        "firstAction": "Open Browser from the command palette to see whether the relay and your browser are connected.",
         "doneWhen": "The panel shows the browse version and your browser as connected.",
         "open": {
           "command": "@dshfiles/browse.open"
@@ -11968,7 +11975,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Pair a browser with a one-time code",
       "summary": "Pair a browser with the browse relay by entering a one-time code that DSH shows, and list the browsers already paired.",
       "destination": "agents",
-      "currentSurface": "Agents › Browser (browse) › Pair a browser and Paired browsers",
+      "currentSurface": "Agents › Browser › Pair a browser and Paired browsers",
       "reach": [
         {
           "text": "click button \"Open command palette\"",
@@ -11978,17 +11985,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "fill combobox \"Search the command palette\" \"Browser (browse)\"",
+          "text": "fill combobox \"Search the command palette\" \"Browser\"",
           "action": "fill",
           "by": "combobox",
           "name": "Search the command palette",
-          "value": "Browser (browse)"
+          "value": "Browser"
         },
         {
-          "text": "click option \"Browser (browse)*\"",
+          "text": "click option \"Browser*\"",
           "action": "click",
           "by": "option",
-          "name": "Browser (browse)*",
+          "name": "Browser*",
           "value": null
         },
         {
@@ -12015,10 +12022,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click button \"Browser (browse)\"",
+          "text": "click button \"Browser\"",
           "action": "click",
           "by": "button",
-          "name": "Browser (browse)",
+          "name": "Browser",
           "value": null
         },
         {
@@ -12038,7 +12045,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Tabs waiting on you reach the Inbox",
       "summary": "When an agent waits on you in the browser, for a sign-in or a captcha, the wait shows up in your Inbox.",
       "destination": "inbox",
-      "currentSurface": "Inbox › Needs you (source browse.handoff); Browser (browse) header badge",
+      "currentSurface": "Inbox › Needs you (source browse.handoff); Browser header badge",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null
@@ -12080,7 +12087,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Open a side question from the palette, a shortcut or the composer",
       "summary": "Ask a side question from the command palette, a keyboard shortcut or a composer button too.",
       "destination": "none",
-      "currentSurface": "palette: Ask a side question (btw)",
+      "currentSurface": "palette: Ask a side question",
       "reach": [
         {
           "text": "click button \"New thread\"",
@@ -12111,10 +12118,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click option \"Ask a side question (btw)*\"",
+          "text": "click option \"Ask a side question*\"",
           "action": "click",
           "by": "option",
-          "name": "Ask a side question (btw)*",
+          "name": "Ask a side question*",
           "value": null
         },
         {
@@ -12153,10 +12160,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": "Escape"
         },
         {
-          "text": "click button \"Ask a side question (btw)\"",
+          "text": "click button \"Ask a side question\"",
           "action": "click",
           "by": "button",
-          "name": "Ask a side question (btw)",
+          "name": "Ask a side question",
           "value": null
         },
         {
@@ -13762,10 +13769,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": "rebase-ready-thread"
         },
         {
-          "text": "click button \"Open right sidebar\"",
+          "text": "click button \"Open thread panel\"",
           "action": "click",
           "by": "button",
-          "name": "Open right sidebar",
+          "name": "Open thread panel",
           "value": null
         },
         {
@@ -14477,43 +14484,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         }
       ],
-      "reachNarrow": [
-        {
-          "text": "click button \"Threads\"",
-          "action": "click",
-          "by": "button",
-          "name": "Threads",
-          "value": null
-        },
-        {
-          "text": "click button \"Open command palette\"",
-          "action": "click",
-          "by": "button",
-          "name": "Open command palette",
-          "value": null
-        },
-        {
-          "text": "fill combobox \"Search the command palette\" \"Zen mode\"",
-          "action": "fill",
-          "by": "combobox",
-          "name": "Search the command palette",
-          "value": "Zen mode"
-        },
-        {
-          "text": "click option \"Zen mode*\"",
-          "action": "click",
-          "by": "option",
-          "name": "Zen mode*",
-          "value": null
-        },
-        {
-          "text": "expect button \"More\"",
-          "action": "expect",
-          "by": "button",
-          "name": "More",
-          "value": null
-        }
-      ],
+      "reachNarrow": null,
       "onboarding": null
     },
     {
@@ -18028,10 +17999,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "expect menuitem \"Open in side panel\"",
+          "text": "expect menuitem \"Show in thread panel\"",
           "action": "expect",
           "by": "menuitem",
-          "name": "Open in side panel",
+          "name": "Show in thread panel",
           "value": null
         },
         {
@@ -19259,10 +19230,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": "@t:"
         },
         {
-          "text": "expect text \"Threads · @f: files\"",
+          "text": "expect text \"Threads only. Type @f: for files instead\"",
           "action": "expect",
           "by": "text",
-          "name": "Threads · @f: files",
+          "name": "Threads only. Type @f: for files instead",
           "value": null
         }
       ],
@@ -20281,10 +20252,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": "@t:"
         },
         {
-          "text": "expect text \"Threads · @f: files\"",
+          "text": "expect text \"Threads only. Type @f: for files instead\"",
           "action": "expect",
           "by": "text",
-          "name": "Threads · @f: files",
+          "name": "Threads only. Type @f: for files instead",
           "value": null
         }
       ],
@@ -20814,7 +20785,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "onboarding",
       "id": "whats-new",
       "title": "See what changed in your plugins since your last visit",
-      "summary": "What's new lists the latest changes to your plugins, newest first.",
+      "summary": "What's new lists the latest features of your plugins, newest first, and counts the fixes.",
       "destination": "knowledge",
       "currentSurface": "rail: Knowledge › Getting started › What's new",
       "reach": [
@@ -25536,16 +25507,16 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "currentSurface": "left-nav: Thread Sidebar: Board",
       "reach": [
         {
-          "text": "expect region \"Threads\"",
-          "action": "expect",
-          "by": "region",
+          "text": "click tab \"Threads\"",
+          "action": "click",
+          "by": "tab",
           "name": "Threads",
           "value": null
         },
         {
-          "text": "click tab \"Threads\"",
-          "action": "click",
-          "by": "tab",
+          "text": "expect region \"Threads\"",
+          "action": "expect",
+          "by": "region",
           "name": "Threads",
           "value": null
         },
@@ -25571,17 +25542,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "expect region \"Thread board\"",
+          "text": "expect region \"Board\"",
           "action": "expect",
           "by": "region",
-          "name": "Thread board",
+          "name": "Board",
           "value": null
         },
         {
-          "text": "expect region \"Active column\"",
+          "text": "expect region \"column*\"",
           "action": "expect",
           "by": "region",
-          "name": "Active column",
+          "name": "column*",
           "value": null
         },
         {
@@ -26608,10 +26579,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click menuitem \"Mute thread\"",
+          "text": "click menuitem \"Mute\"",
           "action": "click",
           "by": "menuitem",
-          "name": "Mute thread",
+          "name": "Mute",
           "value": null
         },
         {
@@ -27655,7 +27626,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Open a thread in the right side panel",
       "summary": "Open a thread in the right side panel instead of the main view.",
       "destination": "threads",
-      "currentSurface": "thread-list: row menu › Open in side panel",
+      "currentSurface": "thread-list: row menu › Show in thread panel",
       "reach": [
         {
           "text": "click button \"New thread\"",
@@ -30708,17 +30679,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "fill combobox \"Search the command palette\" \"Toggle the right pane\"",
+          "text": "fill combobox \"Search the command palette\" \"Toggle thread panel\"",
           "action": "fill",
           "by": "combobox",
           "name": "Search the command palette",
-          "value": "Toggle the right pane"
+          "value": "Toggle thread panel"
         },
         {
-          "text": "click option \"Toggle the right pane*\"",
+          "text": "click option \"Toggle thread panel*\"",
           "action": "click",
           "by": "option",
-          "name": "Toggle the right pane*",
+          "name": "Toggle thread panel*",
           "value": null
         },
         {
@@ -30750,17 +30721,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "fill combobox \"Search the command palette\" \"Toggle the right pane\"",
+          "text": "fill combobox \"Search the command palette\" \"Toggle thread panel\"",
           "action": "fill",
           "by": "combobox",
           "name": "Search the command palette",
-          "value": "Toggle the right pane"
+          "value": "Toggle thread panel"
         },
         {
-          "text": "click option \"Toggle the right pane*\"",
+          "text": "click option \"Toggle thread panel*\"",
           "action": "click",
           "by": "option",
-          "name": "Toggle the right pane*",
+          "name": "Toggle thread panel*",
           "value": null
         },
         {
@@ -31010,10 +30981,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "expect menuitem \"Toggle the bottom panel\"",
+          "text": "expect menuitem \"Show bottom panel\"",
           "action": "expect",
           "by": "menuitem",
-          "name": "Toggle the bottom panel",
+          "name": "Show bottom panel",
           "value": null
         }
       ],
@@ -31320,10 +31291,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click menuitem \"Layouts\"",
+          "text": "click menuitem \"Manage layouts…\"",
           "action": "click",
           "by": "menuitem",
-          "name": "Layouts",
+          "name": "Manage layouts…",
           "value": null
         },
         {
@@ -31361,10 +31332,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": null
         },
         {
-          "text": "click menuitem \"Open right pane\"",
+          "text": "click menuitem \"Open thread panel\"",
           "action": "click",
           "by": "menuitem",
-          "name": "Open right pane",
+          "name": "Open thread panel",
           "value": null
         },
         {
