@@ -11,8 +11,16 @@ const REVEAL_TOLERANCE_PX = 1
  * open, which reads as the strip vibrating. Wait for the strip to stop resizing, then correct once.
  */
 const REVEAL_SETTLE_MS = 100
+/**
+ * The empty space after the last tab (dockview-theme.css draws it as the strip's `::after`), so the strip can scroll
+ * its start edge past a cut tab when the selected tab is the last one. A pseudo-element flex item counts as scrollable
+ * overflow in every engine, and Dockview's own scrollbar clamps to that same scroll width.
+ */
+export const STRIP_END_SPACE_PROPERTY = '--dshfiles-workbench-strip-end-space'
 
 const settled = new WeakMap<Element, ReturnType<typeof setTimeout>>()
+/** The end space each strip currently carries, so its natural scroll width can be measured without it. */
+const endSpaces = new WeakMap<Element, number>()
 
 /** How far `strip` must scroll to hold `tab` whole; 0 when the tab is already inside. */
 export const revealOffset = (strip: Pick<DOMRect, 'left' | 'right'>, tab: Pick<DOMRect, 'left' | 'right'>): number => {
@@ -29,20 +37,29 @@ export interface TabSpan {
 export interface StripView {
   readonly scrollLeft: number
   readonly clientWidth: number
+  /** The scroll width of the tabs alone, without any end space this module added. */
   readonly scrollWidth: number
+}
+
+/** Where the strip scrolls, and how much empty space it needs after its last tab to get there. */
+export interface StripReveal {
+  readonly scrollLeft: number
+  readonly endSpace: number
 }
 
 /**
  * Where the strip should scroll so the selected tab is whole and the strip's start edge does not cut a tab mid-word.
  * The selected tab comes first; the start edge then snaps back to show the cut tab whole when the selected tab still
- * fits, or forward past it otherwise. Never past what the strip can scroll: a clamped write is measured as the same clip
- * on the next reveal and the strip keeps nudging instead of settling.
+ * fits, or forward past it otherwise. Snapping forward can need more scroll than the tabs give: with the last tab
+ * selected the strip already sits at its end, and a clamped snap left a sliver of the cut tab (its close button) at the
+ * start. That case asks for the missing pixels as end space after the last tab, never more than the cut tab's sliver.
  */
-export const revealTarget = (view: StripView, tabs: readonly TabSpan[], active: number): number => {
+export const revealTarget = (view: StripView, tabs: readonly TabSpan[], active: number): StripReveal => {
   const selected = tabs[active]
   const furthest = Math.max(view.scrollWidth - view.clientWidth, 0)
   const clamp = (offset: number): number => Math.min(Math.max(offset, 0), furthest)
-  if (selected === undefined) return clamp(view.scrollLeft)
+  const at = (scrollLeft: number, endSpace = 0): StripReveal => ({ scrollLeft, endSpace })
+  if (selected === undefined) return at(clamp(view.scrollLeft))
   let target = view.scrollLeft
   if (selected.start < target - REVEAL_TOLERANCE_PX) target = selected.start
   else if (selected.end > target + view.clientWidth + REVEAL_TOLERANCE_PX) target = selected.end - view.clientWidth
@@ -50,11 +67,12 @@ export const revealTarget = (view: StripView, tabs: readonly TabSpan[], active: 
   const cut = tabs.find(
     (tab, index) => index !== active && tab.start < target - REVEAL_TOLERANCE_PX && tab.end > target + REVEAL_TOLERANCE_PX,
   )
-  if (cut === undefined) return target
+  if (cut === undefined) return at(target)
   // Show the cut tab whole when the selected one still fits after it; otherwise start at the tab after it.
-  if (selected.end <= cut.start + view.clientWidth + REVEAL_TOLERANCE_PX) return clamp(cut.start)
-  const forward = clamp(cut.end)
-  return selected.start >= forward - REVEAL_TOLERANCE_PX ? forward : target
+  if (selected.end <= cut.start + view.clientWidth + REVEAL_TOLERANCE_PX) return at(clamp(cut.start))
+  if (selected.start < cut.end - REVEAL_TOLERANCE_PX) return at(target)
+  const forward = Math.max(cut.end, 0)
+  return at(forward, forward > furthest + REVEAL_TOLERANCE_PX ? forward - furthest : 0)
 }
 
 const scrollIntoStrip = (strip: HTMLElement, tab: HTMLElement): void => {
@@ -64,9 +82,20 @@ const scrollIntoStrip = (strip: HTMLElement, tab: HTMLElement): void => {
     const box = each.getBoundingClientRect()
     return { start: box.left - origin, end: box.right - origin }
   })
-  const target = revealTarget(strip, spans, tabs.indexOf(tab))
-  if (Math.abs(target - strip.scrollLeft) < REVEAL_TOLERANCE_PX) return
-  strip.scrollLeft = target
+  const current = endSpaces.get(strip) ?? 0
+  const view = { scrollLeft: strip.scrollLeft, clientWidth: strip.clientWidth, scrollWidth: strip.scrollWidth - current }
+  const target = revealTarget(view, spans, tabs.indexOf(tab))
+  if (Math.abs(target.endSpace - current) >= REVEAL_TOLERANCE_PX || (target.endSpace === 0 && current !== 0)) {
+    if (target.endSpace === 0) {
+      strip.style.removeProperty(STRIP_END_SPACE_PROPERTY)
+      endSpaces.delete(strip)
+    } else {
+      strip.style.setProperty(STRIP_END_SPACE_PROPERTY, `${Math.ceil(target.endSpace)}px`)
+      endSpaces.set(strip, Math.ceil(target.endSpace))
+    }
+  }
+  if (Math.abs(target.scrollLeft - strip.scrollLeft) < REVEAL_TOLERANCE_PX) return
+  strip.scrollLeft = target.scrollLeft
 }
 
 /** Dockview scrolls at activation, before React has mounted the title and header actions that set the final widths. */
@@ -146,7 +175,10 @@ export class TabReveal {
       resized.disconnect()
       for (const group of api.groups) {
         const strip = group.element.querySelector(TABLIST_SELECTOR)
-        if (strip !== null) TabReveal.cancel(strip)
+        if (strip === null) continue
+        TabReveal.cancel(strip)
+        if (strip instanceof HTMLElement) strip.style.removeProperty(STRIP_END_SPACE_PROPERTY)
+        endSpaces.delete(strip)
       }
     }
   }

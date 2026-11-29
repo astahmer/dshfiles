@@ -118,6 +118,15 @@
 /* A scrolled strip has no scrollbar: the edge that hides tabs fades out, so a cut-off title reads as "more this way"
  * instead of a clipped glyph. tab-strip-edges.ts marks the strip and leaves out an edge the selected tab sits on, so
  * the selected tab is never the faded one. A mask reads only alpha, so the opaque stop is the text colour, not a hex. */
+/* Space after the last tab, only while tab-reveal.ts asks for it: with the last tab selected the strip already sits at
+ * its end, so the start edge can only snap past a cut tab's sliver (its close button) when the strip may scroll a few
+ * pixels further. A pseudo flex item counts as scrollable overflow in every engine, unlike end padding. */
+.dshfiles-workbench-theme .dv-tabs-container:not(.dv-tabs-container-vertical)::after {
+  content: '';
+  flex: none;
+  width: var(--dshfiles-workbench-strip-end-space, 0px);
+}
+
 .dshfiles-workbench-theme .dv-tabs-container[data-workbench-tabs-clipped='start'] {
   mask-image: linear-gradient(to right, transparent, currentColor 28px);
 }
