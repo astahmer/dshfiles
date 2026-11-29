@@ -216,7 +216,7 @@ export const UsagePanel = (props: { readonly openThread: OpenThread; readonly pa
               >
                 {/* On a narrow pane the range fits its line: Custom becomes its calendar glyph (its name stays for screen
                     readers) instead of pushing the segments into a sideways scroller. */}
-                <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2" data-usage-filter-group="range">
+                <div className="dshx:flex dshx:min-w-0 dshx:max-w-full dshx:flex-wrap dshx:items-center dshx:gap-2" data-usage-filter-group="range">
                   {/* The range filters one page under the section tabs: a quiet ToggleGroup, so the page draws one level of
                       tabs, not underline tabs over a segmented track (round ten 10b). A custom range presses no preset. */}
                   <ToggleGroup
@@ -285,7 +285,8 @@ export const UsagePanel = (props: { readonly openThread: OpenThread; readonly pa
                     </PopoverContent>
                   </Popover>
                 </div>
-                <div className="dshx:flex dshx:shrink-0 dshx:flex-wrap dshx:items-center dshx:gap-2" data-usage-filter-group="view">
+                {/* Not shrink-0: on a phone the group is as wide as the pane and its selects wrap, never off the edge (10b). */}
+                <div className="dshx:flex dshx:min-w-0 dshx:max-w-full dshx:flex-wrap dshx:items-center dshx:gap-2" data-usage-filter-group="view">
                   <Select value={preferences.bucket} onValueChange={value => update({ bucket: BUCKETS.find(bucket => bucket === value) ?? 'day' })}>
                     <SelectTrigger aria-label={`Grain: ${BUCKET_LABELS[preferences.bucket]}`} className="dshx:justify-start dshx:gap-1.5">
                       <span className="dshx:text-muted-foreground">Grain:</span>
