@@ -16,7 +16,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ChildTurnGuard, ChildTurnTracker, type TurnObservation } from './child-turn-guard.ts'
+import { ChildTurnGuard, ChildTurnTracker } from './child-turn-guard.ts'
 import { installChildTurnGuard } from './child-turn-guard-host.ts'
 import * as tool from './native/index.ts'
 
