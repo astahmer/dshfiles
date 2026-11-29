@@ -20,6 +20,10 @@
       "types": "./src/api.ts",
       "default": "./dist/api.js"
     },
+    "./question-wait-remote": {
+      "types": "./src/question-wait-remote.ts",
+      "default": "./dist/question-wait-remote.js"
+    },
     "./interaction-feed": {
       "types": "./src/interaction-feed.ts",
       "default": "./dist/interaction-feed.js"
@@ -53,6 +57,8 @@
     "@deepseek-ai/dsh": "0.2.2-rc.2",
     "@deepseek-ai/dsh-agent": "catalog:",
     "@deepseek-ai/dsh-agent-loop": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-api-gateway": "catalog:",
+    "@deepseek-ai/dsh-api-remote-access": "0.2.2-rc.2",
     "@deepseek-ai/dsh-api-session-controller": "catalog:",
     "@deepseek-ai/dsh-client-connection": "catalog:",
     "@deepseek-ai/dsh-client-file-upload": "0.2.2-rc.2",
@@ -75,6 +81,9 @@
     "@deepseek-ai/dsh-tool-cordis": "catalog:",
     "@deepseek-ai/dsh-tool-executor-native": "0.2.2-rc.2",
     "@deepseek-ai/dsh-tools": "catalog:",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-typert-registry": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-user-questions": "0.2.2-rc.2",
     "@dshfiles/dshx": "workspace:*",
     "@dshfiles/session-source-port": "workspace:*",
     "@effect/vitest": "catalog:",
@@ -83,7 +92,8 @@
     "@types/ws": "catalog:",
     "react": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",
@@ -104,7 +114,8 @@
     "@deepseek-ai/dsh-session": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-session-reference": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-tool-cordis": ">=0.2.2-rc.2 <0.3.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.2 <0.3.0-0"
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.2-rc.2 <0.3.0-0"
   },
   "dsh": {
     "bundle": {

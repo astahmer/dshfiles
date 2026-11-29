@@ -29,6 +29,7 @@ import { isApiOwnerMissing } from '@dshfiles/dshx/api'
 import { createApiClient } from '@dshfiles/dshx/api/client'
 import { multiHostApi } from '@dshfiles/multi-host/api'
 import { watchRemoteInteractions } from '@dshfiles/multi-host/interaction-feed'
+import { mountQuestionWait } from '@dshfiles/multi-host/question-wait-remote'
 import { createWaterfallRequest, PendingQuestion, type QuestionAnswer, type QuestionRpcChannel } from './contract/slots.ts'
 import { createCardSeat } from '../card-visibility.ts'
 import { createForegroundRequest } from '../foreground-request.ts'
@@ -390,20 +391,27 @@ const remoteAnswer = (answer: QuestionAnswer) => ({
 
 /** Present what the runtimes that own mirrored Sessions hold open, through the same cards. */
 function publishRemoteQuestions(input: {
+  readonly ctx: ClientContext
   readonly cards: QuestionCards
   readonly multiHost: MultiHost
   readonly reconcile: () => void
 }): () => void {
-  const { cards, multiHost, reconcile } = input
+  const { ctx, cards, multiHost, reconcile } = input
+  const claims = mountQuestionWait(ctx.remote).catch(() => undefined)
   const remote = new RemoteQuestions({
     cardFor: ({ sessionId, questions, callId }) => {
       const card = cards.ensure(sessionId, questions, callId)
       return {
         attachWaterfall: (channel) => { card.pending.attachWaterfall(channel) },
         detachWaterfall: (channel) => { card.pending.detachWaterfall(channel) },
+        onPresentation: listener => card.pending.onPresentation(listener),
         trackRequest: (completion) => card.trackRequest(completion),
         remove: () => { card.remove() },
       }
+    },
+    claim: async (address, signal) => {
+      const mounted = await claims
+      return signal.aborted ? undefined : mounted?.attach(address, signal)
     },
     answer: async (request) => { unwrapMultiHost(await multiHost.sessionQuestionAnswer(request)) },
     decline: async (request) => { unwrapMultiHost(await multiHost.sessionQuestionDecline(request)) },
@@ -413,6 +421,7 @@ function publishRemoteQuestions(input: {
   return () => {
     stop()
     remote.dispose()
+    void claims.then(mounted => mounted?.dispose())
   }
 }
 
@@ -439,7 +448,7 @@ export function apply(ctx: ClientContext): void {
   const multiHost = createApiClient(ctx, multiHostApi, '@dshfiles/multi-host')
   ctx.effect(() => {
     const continued = publishContinuedQuestions(ctx, cards, multiHost)
-    const stopRemote = publishRemoteQuestions({ cards, multiHost, reconcile: continued.reconcile })
+    const stopRemote = publishRemoteQuestions({ ctx, cards, multiHost, reconcile: continued.reconcile })
     return () => {
       stopRemote()
       continued.stop()

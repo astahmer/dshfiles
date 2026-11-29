@@ -922,7 +922,7 @@
         "A request the owner withdrew is refused here with a message to check the thread, and the card closes.",
         "An answer the owner refuses stays a failed attempt on the card, and the request stays held.",
         "A connection lost after an answer was sent reports an unknown outcome and is never retried automatically.",
-        "A runtime that refuses the wait claim keeps its own timer and the card shows no countdown.",
+                  "A passive bridge does not stop the owner's timeout. Only a mounted timed question card claims the wait; if the claim ends, the owner can continue and still accept a late human reply.",
         "A dropped event stream forgets what it held; the owner delivers it again on the next stream."
       ],
       "externalDependencies": [],
@@ -995,6 +995,12 @@
           "span": "multi-host remote interaction settle",
           "file": "plugins/@dshfiles/multi-host/tests/remote-interactions.test.ts",
           "testName": "records one span per answer, naming no question text"
+        },
+        {
+          "kind": "custom",
+          "span": "multi-host remote question wait",
+          "file": "plugins/@dshfiles/multi-host/tests/remote-interactions.test.ts",
+          "testName": "claims only the exact timed delivery for each browser and releases each independently"
         }
       ]
     },

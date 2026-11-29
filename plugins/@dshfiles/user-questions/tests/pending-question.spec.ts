@@ -33,6 +33,20 @@ afterEach(() => {
 })
 
 describe('PendingQuestion wait lifecycle', () => {
+  it('keeps one mounted presentation when another occurrence unmounts', () => {
+    const pending = new PendingQuestion(SESSION, QUESTIONS)
+    const visibility = vi.fn()
+    const stop = pending.onPresentation(visibility)
+    const first = pending.present()
+    const second = pending.present()
+    expect(visibility.mock.calls).toEqual([[true]])
+    first()
+    first()
+    expect(visibility.mock.calls).toEqual([[true]])
+    second()
+    expect(visibility.mock.calls).toEqual([[true], [false]])
+    stop()
+  })
   it('counts a timed request down, freezes it on focus and resumes from the remaining time', () => {
     vi.useFakeTimers()
     vi.setSystemTime(1_000)
