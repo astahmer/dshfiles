@@ -179,7 +179,7 @@ export const createWorkbenchTab = (registry: WorkbenchPanelRegistry) =>
               <>
                 <ContextMenuItem onSelect={() => channel.actions.keep(tab.id)}>Keep tab</ContextMenuItem>
                 <ContextMenuItem onSelect={() => channel.actions.togglePin(tab.id)}>{tab.pinned ? 'Unpin tab' : 'Pin tab'}</ContextMenuItem>
-                <ContextMenuItem onSelect={() => channel.actions.moveAside(tab.id)}>Move to side panel</ContextMenuItem>
+                <ContextMenuItem onSelect={() => channel.actions.moveAside(tab.id)}>Move to thread panel</ContextMenuItem>
                 <ContextMenuItem onSelect={close}>Close tab</ContextMenuItem>
                 <ContextMenuItem onSelect={() => channel.actions.closeOthers(tab.id)}>Close other tabs</ContextMenuItem>
                 <ContextMenuItem onSelect={() => channel.actions.closeToRight(tab.id)}>Close tabs to the right</ContextMenuItem>

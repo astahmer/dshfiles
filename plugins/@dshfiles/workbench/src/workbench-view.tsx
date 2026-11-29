@@ -1,7 +1,13 @@
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { EmptyState } from '@dshfiles/plugin-ui/components/page'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
-import { PlusIcon, SquareSplitHorizontalIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
+import { Columns2Icon, LayoutTemplateIcon, PlusIcon, RotateCcwIcon, Rows2Icon, SquareSplitHorizontalIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { missingPanelMessage } from './missing-panel.js'
 import {
@@ -94,6 +100,8 @@ interface WorkbenchViewProps {
   readonly onClose?: () => void
   /** Composed workspaces reset all presentation owners together, not only this Dockview. */
   readonly onResetLayout?: () => void
+  /** Opens the saved-layouts dialog; the Pane options menu offers it in its own group when given. */
+  readonly onManageLayouts?: () => void
   /** Header text; defaults to the workbench title. */
   readonly heading?: string
   /** Main-seat first-run layout; legacy surfaces retain their existing defaults. */
@@ -101,7 +109,8 @@ interface WorkbenchViewProps {
   readonly onAddSurface?: () => void
   /**
    * Per-surface actions in the view's header, given the live API and the open
-   * panel ids, so a surface can offer the moves it owns.
+   * panel ids, so a surface can offer the moves it owns. They form the menu's
+   * first group (panels: open, show, move), so each item carries an icon.
    */
   readonly headerActions?: (context: { readonly api: DockviewApi | null; readonly openIds: readonly string[]; readonly menu: true }) => JSX.Element | null
 }
@@ -650,11 +659,32 @@ export const WorkbenchView = (props: WorkbenchViewProps): JSX.Element => {
                   onPointerDown={event => event.stopPropagation()}
                 />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              {/* Groups: panels, split, layouts, then Reset layout alone and last: it discards the arrangement. Kept
+                  clear of the window edge, since the trigger sits at the far right. */}
+              <DropdownMenuContent align="end" collisionPadding={8}>
                 {current.props.headerActions?.({ api: current.api, openIds: current.openIds, menu: true })}
-                <DropdownMenuItem onSelect={() => NewViewTabs.open(groupProps.containerApi, groupProps.group, 'right')}>Split right</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => NewViewTabs.open(groupProps.containerApi, groupProps.group, 'below')}>Split down</DropdownMenuItem>
+                {/* The panels group can render nothing (no move, thread panel already open): a leading rule hides. */}
+                <DropdownMenuSeparator className="dshx:first:hidden" />
+                <DropdownMenuItem onSelect={() => NewViewTabs.open(groupProps.containerApi, groupProps.group, 'right')}>
+                  <Columns2Icon aria-hidden />
+                  {t('splitRight')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => NewViewTabs.open(groupProps.containerApi, groupProps.group, 'below')}>
+                  <Rows2Icon aria-hidden />
+                  {t('splitDown')}
+                </DropdownMenuItem>
+                {current.props.onManageLayouts !== undefined && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={current.props.onManageLayouts}>
+                      <LayoutTemplateIcon aria-hidden />
+                      {t('manageLayouts')}
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
+                  variant="destructive"
                   onSelect={() => {
                     if (current.props.onResetLayout !== undefined) current.props.onResetLayout()
                     else {
@@ -666,6 +696,7 @@ export const WorkbenchView = (props: WorkbenchViewProps): JSX.Element => {
                     }
                   }}
                 >
+                  <RotateCcwIcon aria-hidden />
                   {t('resetLayout')}
                 </DropdownMenuItem>
               </DropdownMenuContent>

@@ -14,7 +14,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@dshfiles/plugin-ui/components/ui/dialog'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
-import { LayoutGridIcon, LayoutTemplateIcon, MoveIcon, PanelBottomIcon, PanelRightOpenIcon } from '@dshfiles/plugin-ui/icons'
+import { LayoutGridIcon, MoveIcon, PanelBottomIcon, PanelRightOpenIcon } from '@dshfiles/plugin-ui/icons'
 import type { DockviewApi, DockviewDndOverlayEvent, DockviewGroupPanel } from 'dockview-react'
 import dockviewSheet from 'virtual:dshfiles-workbench/dockview-css'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -60,6 +60,7 @@ import { threadOnScreen } from './thread-on-screen.js'
 import { captureLayoutArrangement, restoreLayoutArrangement } from './layout-arrangements.js'
 import { SavedLayouts, savedLayouts, type SavedLayout } from './saved-layouts.js'
 import { bottomPanelCommand } from './bottom-panel-shortcut.js'
+import { migrateLegacyToggleBinding, threadPanelCommand, THREAD_PANEL_TOGGLE_ID } from './thread-panel-command.js'
 import { workbenchSettings } from './settings.js'
 import { WorkbenchView, type WorkbenchPanelDrop } from './workbench-view.js'
 import { NewViewTabs, type NewViewSelection } from './new-view.js'
@@ -83,7 +84,7 @@ const RIGHT_PANE_ID = '@dshfiles/workbench/side-panel'
 const RIGHT_PANE_KIND = 'dshfiles-workbench-side-panel'
 const PANEL_ASIDE_EVENT = 'dshfiles:move-panel-aside'
 const panelAsideRequestSchema = Schema.Struct({ panelId: Schema.String.check(Schema.isMinLength(1)) })
-const TOGGLE_COMMAND_ID = 'workbench.toggleSidePanel'
+const TOGGLE_COMMAND_ID = THREAD_PANEL_TOGGLE_ID
 const SHEET_SELECTOR = 'style[data-dshfiles-workbench-sheet]'
 
 /**
@@ -232,12 +233,8 @@ export default defineClient({
               onDropPanel={handleDrop('main')}
               acceptDroppedPanel={acceptsForeignPanel}
               onApi={api => drainPendingOpen('main', api)}
-              headerActions={context => (
-                <>
-                  <LayoutsMenu />
-                  <MoveMenu from="main" {...context} />
-                </>
-              )}
+              onManageLayouts={() => showLayouts?.()}
+              headerActions={context => <MoveMenu from="main" {...context} />}
             />
           )
         }),
@@ -415,11 +412,11 @@ export default defineClient({
                   syncTabs.current()
                 }}
                 onAddSurface={() => addNestedSurface('main')}
+                onManageLayouts={() => showLayouts?.()}
                 headerActions={context => (
                   <>
                     <ToggleRightPanel />
                     <ToggleBottomPanel />
-                    <LayoutsMenu />
                     <MoveMenu from="main" {...context} />
                   </>
                 )}
@@ -987,7 +984,7 @@ export default defineClient({
       return shown ? null : (
         <DropdownMenuItem onSelect={dockActions.open}>
           <PanelRightOpenIcon aria-hidden />
-          Open right pane
+          {translate('openRightPane')}
         </DropdownMenuItem>
       )
     }
@@ -996,7 +993,7 @@ export default defineClient({
     const ToggleBottomPanel = decorate(() => {
       const settings = useSettings(workbenchSettings)
       const shown = settings.value?.bottomPanel === 'shown'
-      const label = shown ? translate('hideBottomPanel') : translate('toggleBottomPanel')
+      const label = shown ? translate('hideBottomPanel') : translate('showBottomPanel')
       return (
         <DropdownMenuItem onSelect={() => switchBottomPanel?.(!shown)}>
           <PanelBottomIcon aria-hidden />
@@ -1044,7 +1041,7 @@ export default defineClient({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <MoveIcon aria-hidden />
-            Move tab to
+            {translate('moveTabTo')}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {entries.map(entry => (
@@ -1250,13 +1247,8 @@ export default defineClient({
       )
     })
 
+    // Pane options › Manage layouts… (each surface's onManageLayouts) opens the dialog below.
     let showLayouts: (() => void) | undefined
-    const LayoutsMenu = (): JSX.Element => (
-      <DropdownMenuItem onSelect={() => showLayouts?.()}>
-        <LayoutTemplateIcon aria-hidden />
-        {translate('layouts')}
-      </DropdownMenuItem>
-    )
     // The dialog outlives dropdown content. Opening it must not unmount its state
     // when the menu dismisses in response to the modal's focus transfer.
     const LayoutsDialog = decorate(() => {
@@ -1447,10 +1439,10 @@ export default defineClient({
                 rightDockUnsubscribe.current?.()
                 rightDockUnsubscribe.current = rememberPhoneRightPanel(api)
               }}
+              onManageLayouts={() => showLayouts?.()}
               headerActions={context => (
                 <>
                   <ToggleBottomPanel />
-                  <LayoutsMenu />
                   <MoveMenu from="right" {...context} />
                 </>
               )}
@@ -1499,12 +1491,8 @@ export default defineClient({
               acceptDroppedPanel={acceptsForeignPanel}
               onApi={api => drainPendingOpen('bottom', api)}
               onClose={() => switchBottomPanel?.(false)}
-              headerActions={context => (
-                <>
-                  <LayoutsMenu />
-                  <MoveMenu from="bottom" {...context} />
-                </>
-              )}
+              onManageLayouts={() => showLayouts?.()}
+              headerActions={context => <MoveMenu from="bottom" {...context} />}
             />
           )
         }),
@@ -1687,23 +1675,21 @@ export default defineClient({
     }
     commands?.add(Command, bottomPanelCommand({ title: translate('toggleBottomPanel'), toggle: toggleBottomPanel, mac: navigator.platform.startsWith('Mac') }))
     if (isShortcutCommandId(TOGGLE_COMMAND_ID)) {
-      // No default chord: listed under Settings › Shortcuts and in the command palette for the user to bind.
+      // The one "Toggle thread panel": sidebar-right registers no toggle of its own while Workbench owns the panel, so
+      // this command takes the original chord and the binding a user stored for it (thread-panel-command.ts).
       ctx.effect(() => {
         try {
-          return ctx.shortcuts.register({
-            id: TOGGLE_COMMAND_ID,
-            label: () => translate('toggleRightPanel'),
-            aliases: ['workbench', 'dock', 'panels', 'side panel', 'global dock'],
-            defaults: {},
-            regions: ['page', 'editable'],
-            modals: [],
-            resolve: () => ({ status: 'handled', run: toggleRightPanel }),
-          })
+          const release = ctx.shortcuts.register(threadPanelCommand({ id: TOGGLE_COMMAND_ID, label: () => translate('toggleRightPanel'), toggle: toggleRightPanel }))
+          const releaseMigration = migrateLegacyToggleBinding(ctx.shortcuts, TOGGLE_COMMAND_ID)
+          return () => {
+            releaseMigration()
+            release()
+          }
         } catch (error) {
-          console.warn('workbench: the right panel toggle command could not be registered', error)
+          console.warn('workbench: the thread panel toggle command could not be registered; open the panel from Pane options instead', error)
           return () => undefined
         }
-      }, 'workbench: right panel toggle command')
+      }, 'workbench: thread panel toggle command')
     }
   },
 })

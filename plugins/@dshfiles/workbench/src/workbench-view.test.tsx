@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createDockview, LocalSelectionTransfer, Orientation, PanelTransfer, type DockviewApi } from 'dockview-react'
 import { useEffect, useState } from 'react'
+import { DropdownMenuItem } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
+import { PanelBottomIcon } from '@dshfiles/plugin-ui/icons'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLayoutStore, WORKBENCH_COMPONENT } from './layout-store.js'
 import { memoryStorage, t } from './test-support.js'
@@ -975,12 +977,48 @@ describe('WorkbenchView', () => {
     expect(container.querySelector('header')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'title' })).toBeNull()
     fireEvent.keyDown(screen.getByRole('button', { name: 'Pane options' }), { key: 'Enter' })
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Split right' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'splitRight' }))
     expect(screen.getAllByRole('button', { name: 'New tab' })).toHaveLength(2)
     expect(screen.getByLabelText('Choose a view')).toBeDefined()
     const actions = container.querySelectorAll('.dv-right-actions-container')
     expect(actions).toHaveLength(2)
     expect(within(actions[0] as HTMLElement).getByRole('button', { name: 'Close pane' })).toBeDefined()
+  })
+
+  it('groups Pane options as panels, split, layouts, then Reset layout alone, last and destructive, every item with an icon', () => {
+    const manage = vi.fn()
+    const registry = registryWith('a')
+    render(
+      <WorkbenchView
+        registry={registry}
+        store={createLayoutStore({ storage: memoryStorage() })}
+        t={t}
+        onManageLayouts={manage}
+        headerActions={() => (
+          <DropdownMenuItem>
+            <PanelBottomIcon aria-hidden />
+            Show bottom panel
+          </DropdownMenuItem>
+        )}
+      />,
+    )
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Pane options' }), { key: 'Enter' })
+    const menu = screen.getByRole('menu')
+    const rows = Array.from(menu.children).map(row =>
+      row.getAttribute('role') === 'separator' ? '|' : `${row.textContent}${row.querySelector('svg') === null ? ' (no icon)' : ''}`,
+    )
+    expect(rows).toEqual(['Show bottom panel', '|', 'splitRight', 'splitDown', '|', 'manageLayouts', '|', 'resetLayout'])
+    expect(screen.getByRole('menuitem', { name: 'resetLayout' }).getAttribute('data-variant')).toBe('destructive')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'manageLayouts' }))
+    expect(manage).toHaveBeenCalledOnce()
+  })
+
+  it('hides the leading rule when the panels group renders nothing', () => {
+    render(<WorkbenchView registry={registryWith('a')} store={createLayoutStore({ storage: memoryStorage() })} t={t} headerActions={() => null} />)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Pane options' }), { key: 'Enter' })
+    const first = screen.getByRole('menu').firstElementChild
+    expect(first?.getAttribute('role')).toBe('separator')
+    expect(first?.className).toContain('dshx:first:hidden')
   })
 
   it('closes a split by merging tabs without closing resources or losing their drafts', async () => {

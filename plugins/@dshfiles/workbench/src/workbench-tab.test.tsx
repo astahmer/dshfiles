@@ -459,7 +459,7 @@ describe('workbench semantic tab chrome', () => {
   it('middle-click closes once and preserves a tab when the aside owner declines', () => {
     const tab = fixture()
     tab.menu()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to side panel' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to thread panel' }))
     expect(tab.actions.moveAside).toHaveBeenCalledExactlyOnceWith('thread:a')
     expect(tab.actions.close).not.toHaveBeenCalled()
     expect(tab.api.getPanel(tab.panel.id)).toBe(tab.panel)
@@ -533,7 +533,7 @@ describe('workbench semantic tab chrome', () => {
     const tab = fixture()
     tab.menu()
     const topLevel = (): string[] => screen.getAllByRole('menuitem').map(item => item.textContent ?? '')
-    expect(topLevel()).toEqual(['Keep tab', 'Pin tab', 'Move to side panel', 'Close tab', 'Close other tabs', 'Close tabs to the right', 'Layout'])
+    expect(topLevel()).toEqual(['Keep tab', 'Pin tab', 'Move to thread panel', 'Close tab', 'Close other tabs', 'Close tabs to the right', 'Layout'])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Layout' }))
     expect(screen.getByRole('menuitem', { name: 'Float panel' })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'Hide tab row' })).toBeTruthy()
