@@ -61,7 +61,7 @@ export const NewViewChooser = (props: {
   }
   const views = viewDefinitions.filter(matches).sort((left, right) => {
     const priority = (definition: WorkbenchPanelDefinition): number => {
-      const index = [NewThreadSource.id, 'dshfiles-settings', 'dshfiles-thread-sidebar.workbench-navigation'].indexOf(definition.id)
+      const index = [NewThreadSource.id, 'dshfiles-settings'].indexOf(definition.id)
       return index === -1 ? 3 : index
     }
     return priority(left) - priority(right) || label(left).localeCompare(label(right))

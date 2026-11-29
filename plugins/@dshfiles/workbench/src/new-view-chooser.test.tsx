@@ -19,13 +19,12 @@ describe('NewViewChooser', () => {
   it('names each view without its plugin, searches the full names, and keeps special-view ordering', () => {
     const definitions = [
       source('backlog', 'Backlog: Items'),
-      source('dshfiles-thread-sidebar.workbench-navigation', 'Navigation'),
       source('dshfiles-settings', 'Settings Shell: Settings'),
       source('plugins', 'Plugin Manager: Plugins'),
       source('current-conversation', 'Rich Composer: Current conversation', { allowMultiple: true }),
     ]
     render(<NewViewChooser definitions={definitions} onSelect={() => undefined} />)
-    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings', 'Navigation', 'Items', 'Plugins'])
+    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings', 'Items', 'Plugins'])
     fireEvent.change(screen.getByRole('textbox', { name: 'Search views' }), { target: { value: 'settings shell' } })
     expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings'])
     fireEvent.change(screen.getByRole('textbox', { name: 'Search views' }), { target: { value: 'Rich Composer' } })
