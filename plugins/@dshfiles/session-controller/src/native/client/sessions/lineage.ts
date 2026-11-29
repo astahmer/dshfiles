@@ -35,6 +35,7 @@ export interface SessionListEntry {
   origin?: 'subagent'
   /** Format classification supplied by the Host list. */
   formatStatus?: SessionSummary['formatStatus']
+  mirroredRuntimeId?: string
   cwd?: string
   /**
    * The row's summary projection values, never the full projection set; see
