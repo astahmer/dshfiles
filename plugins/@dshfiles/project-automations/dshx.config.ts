@@ -8,7 +8,7 @@ export default defineConfig({
   host: {
     dshxRuntime: 'snapshot',
     entry: 'src/host.ts',
-    bundleDependencies: ['@dshfiles/session-controller', '@dshfiles/credential-port', '@dshfiles/public-access'],
+    bundleDependencies: ['@dshfiles/session-controller', '@dshfiles/credential-port', '@dshfiles/public-access', '@dshfiles/vcs-provider-port'],
   },
   client: { entry: 'src/client.tsx', dshxRuntime: 'shared', shared: '@dshfiles/shared-runtime', vite: { plugins: [pluginUiVite()] } },
   build: { sourcemap: true, declarations: true, minify: true },
