@@ -34,6 +34,7 @@ import { useOpenInEditor } from './open-in-editor.js'
 import { JUJUTSU_QUERY_GC_TIME, JUJUTSU_QUERY_STALE_TIME, jujutsuQueryKeys } from './repository-query-cache.js'
 import { useJujutsuApi } from './use-jujutsu-api.js'
 import { LandLabels } from './land-labels.js'
+import { LOCKED_HINT, LOCKED_LABEL, NO_DESCRIPTION, revisionTitle } from './revision-words.js'
 
 interface SourceControlViewProps {
   readonly repoId: string
@@ -50,7 +51,7 @@ interface SourceControlViewProps {
   readonly refreshOptions: ReturnType<typeof refreshQueryOptions>
 }
 
-const firstLine = (description: string): string => description.split('\n')[0] || '(no description)'
+const firstLine = (description: string): string => description.split('\n')[0] || NO_DESCRIPTION
 
 const IconAction = (props: {
   readonly label: string
@@ -232,19 +233,21 @@ export const SourceControlView = (props: SourceControlViewProps): JSX.Element =>
                         className={cn('dshx:size-3 dshx:flex-none dshx:text-muted-foreground dshx:transition-transform', open && 'dshx:rotate-90')}
                       />
                       <span className="dshx:flex-none dshx:font-semibold">{label}</span>
-                      <span className="dshx:flex-none dshx:font-mono dshx:text-muted-foreground">{revision.shortestChangeId}</span>
-                      <span className={cn('dshx:min-w-0 dshx:truncate dshx:text-muted-foreground', revision.description.trim().length === 0 && 'dshx:italic')}>
-                        {firstLine(revision.description)}
-                      </span>
+                      {/* Plain, upright words; the change id trails, faint, as a reference rather than content. */}
+                      <span className="dshx:min-w-0 dshx:truncate dshx:text-muted-foreground">{revisionTitle(revision).text}</span>
                       {revision.immutable && (
-                        <Badge className="dshx:h-4 dshx:rounded-sm dshx:px-1 dshx:py-0 dshx:text-2xs" variant="outline">
-                          immutable
+                        <Badge className="dshx:h-4 dshx:rounded-sm dshx:px-1 dshx:py-0 dshx:text-2xs" variant="muted" aria-label={`${LOCKED_LABEL}: ${LOCKED_HINT}`}>
+                          {LOCKED_LABEL}
                         </Badge>
                       )}
+                      <span className="dshx:flex-none dshx:font-mono dshx:text-2xs dshx:text-muted-foreground/60" data-revision-change-id="">
+                        {revision.shortestChangeId}
+                      </span>
                     </button>
                   </TooltipTrigger>
                   <TooltipContent className="dshx-root" side="bottom">
-                    {revision.description || '(no description)'}
+                    {revision.description || revisionTitle(revision).text}
+                    {revision.immutable ? ` · ${LOCKED_HINT}` : ''}
                   </TooltipContent>
                 </Tooltip>
                 <span className="dshx:flex dshx:flex-none dshx:items-center dshx:opacity-0 dshx:group-hover/header:opacity-100 dshx:focus-within:opacity-100">

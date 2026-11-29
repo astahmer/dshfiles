@@ -11,6 +11,7 @@ import { RevisionGraphModel } from './graph.js'
 import { GraphNavigationModel } from './graph-navigation.js'
 import type { useGraphNavigation } from './use-graph-navigation.js'
 import { TOUCH_HIT_AREA } from './touch-hit-area.js'
+import { NO_DESCRIPTION, revisionTitleText } from './revision-words.js'
 
 type Navigation = ReturnType<typeof useGraphNavigation>
 
@@ -77,7 +78,7 @@ const RevisionTargetCombobox = ({ revisions, selectedId, search, onSelect, onSea
   const [open, setOpen] = useState(false)
   const candidates = revisions.filter(revision => RevisionGraphModel.matchesRevisionSearch(revision, search)).slice(0, 50)
   const selectedRevision = revisions.find(revision => revision.commitId === selectedId)
-  const selectedDescription = selectedRevision?.description.split('\n')[0] || '(empty)'
+  const selectedDescription = (selectedRevision === undefined ? NO_DESCRIPTION : revisionTitleText(selectedRevision))
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
@@ -119,7 +120,7 @@ const RevisionTargetCombobox = ({ revisions, selectedId, search, onSelect, onSea
               >
                 <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-2">
                   <span className="dshx:shrink-0 dshx:font-mono">{revision.shortestChangeId}</span>
-                  <span className="dshx:min-w-0 dshx:truncate">{revision.description.split('\n')[0] || '(empty)'}</span>
+                  <span className="dshx:min-w-0 dshx:truncate">{revisionTitleText(revision)}</span>
                 </span>
                 {revision.commitId === selectedId ? <CheckIcon aria-hidden className="dshx:size-3.5" /> : null}
               </CommandItem>

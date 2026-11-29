@@ -122,6 +122,7 @@ import { ReviewSelectionModel } from './review-selection.js'
 import { useGraphNavigation } from './use-graph-navigation.js'
 import { WorkspaceLabels } from './workspace-labels.js'
 import { LandLabels } from './land-labels.js'
+import { LOCKED_HINT, LOCKED_LABEL, NO_CHANGES, NO_DESCRIPTION, revisionTitle, showsNoChangesNote } from './revision-words.js'
 import { useJujutsuApi } from './use-jujutsu-api.js'
 import { TOUCH_HIT_AREA } from './touch-hit-area.js'
 
@@ -277,7 +278,7 @@ const groupRows = (revisions: readonly Revision[], byDay: boolean): readonly { r
   return groups
 }
 
-const firstLine = (description: string): string => description.split('\n')[0] || '(no description)'
+const firstLine = (description: string): string => description.split('\n')[0] || NO_DESCRIPTION
 
 const editableDescription = (description: string): string => description.replace(/\n+$/, '')
 
@@ -1385,9 +1386,16 @@ export const JujutsuPanel = (props: JujutsuPanelProps): JSX.Element => {
             <TooltipContent side="bottom">{`Copy commit ID ${revision.commitId}`}</TooltipContent>
           </Tooltip>
           {revision.immutable && (
-            <Badge className={COMPACT_BADGE} variant="outline">
-              immutable
-            </Badge>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="dshx:inline-flex">
+                  <Badge className={COMPACT_BADGE} variant="outline">
+                    {LOCKED_LABEL}
+                  </Badge>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{LOCKED_HINT}</TooltipContent>
+            </Tooltip>
           )}
           {revision.conflict && (
             <Badge className={cn(COMPACT_BADGE, 'dshx:border-warning/40 dshx:text-warning')} variant="outline">
@@ -2619,6 +2627,7 @@ const RevisionRow = (props: RevisionRowProps): JSX.Element => {
   const revision = props.revision
   const draggable = !revision.immutable
   const described = revision.description.trim().length > 0
+  const title = revisionTitle(revision)
   const changeId = reverseHexChangeId(revision.changeId, Math.max(3, revision.shortestChangeId.length))
   const rowWorkspaces = WorkspaceLabels.forRow(revision, props.defaultWorkspaceCommitId)
   const workspaceLabel = (workspace: string): JSX.Element => (
@@ -2827,20 +2836,19 @@ const RevisionRow = (props: RevisionRowProps): JSX.Element => {
                   >
                     {props.reviewSelected && <span className="dshx:sr-only">Selected for review:</span>}
                     {revision.conflict && <span className="dshx:sr-only">Conflict:</span>}
-                    {revision.empty && <span className="dshx:flex-none dshx:text-muted-foreground dshx:italic">(empty)</span>}
-                    {described ? (
-                      <span
-                        className={cn(
-                          'dshx:min-w-0 dshx:truncate',
-                          revision.workingCopy && 'dshx:font-medium',
-                          revision.immutable && 'dshx:text-muted-foreground',
-                        )}
-                      >
-                        {firstLine(revision.description)}
-                      </span>
-                    ) : (
-                      <span className="dshx:min-w-0 dshx:truncate dshx:text-muted-foreground dshx:italic">(no description)</span>
-                    )}
+                    {/* Plain words, upright: "No changes" or "No description" in place of jj's "(empty) (no description)". */}
+                    <span
+                      className={cn(
+                        'dshx:min-w-0 dshx:truncate',
+                        title.placeholder
+                          ? 'dshx:text-muted-foreground'
+                          : cn(revision.workingCopy && 'dshx:font-medium', revision.immutable && 'dshx:text-muted-foreground'),
+                      )}
+                      data-revision-title={title.placeholder ? 'placeholder' : 'description'}
+                    >
+                      {title.text}
+                    </span>
+                    {showsNoChangesNote(revision) && <span className="dshx:flex-none dshx:text-xs dshx:text-muted-foreground">· {NO_CHANGES}</span>}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
@@ -2878,12 +2886,11 @@ const RevisionRow = (props: RevisionRowProps): JSX.Element => {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span aria-hidden className="dshx:w-12 dshx:flex-none dshx:text-right">
-                    <span className="dshx:rounded-sm dshx:bg-muted-foreground/15 dshx:px-1 dshx:py-px dshx:font-mono dshx:text-2xs">
-                      <span className={revision.immutable ? 'dshx:text-muted-foreground' : 'dshx:font-semibold dshx:text-foreground/85'}>
-                        {changeId.slice(0, revision.shortestChangeId.length)}
-                      </span>
-                      <span className="dshx:text-muted-foreground">{changeId.slice(revision.shortestChangeId.length)}</span>
+                  {/* The change id is a reference, not content: faint mono with no chip, its unique prefix one step darker. */}
+                  <span aria-hidden className="dshx:w-12 dshx:flex-none dshx:text-right" data-revision-change-id="">
+                    <span className="dshx:font-mono dshx:text-2xs">
+                      <span className="dshx:text-muted-foreground">{changeId.slice(0, revision.shortestChangeId.length)}</span>
+                      <span className="dshx:text-muted-foreground/50">{changeId.slice(revision.shortestChangeId.length)}</span>
                       {revision.divergent && <span className="dshx:text-violet">/{revision.changeOffset}</span>}
                     </span>
                   </span>

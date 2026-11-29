@@ -9,6 +9,7 @@ import { Repositories } from './repositories.js'
 import { RepositoryIdentity, type RegisteredRepo } from './repository-identity.js'
 import { RevisionReader, type MutationTarget } from './revision-reader.js'
 import { resolveWorkspaceDestination, sameWorkspaceParent } from './workspace-path.js'
+import { NO_DESCRIPTION } from './revision-words.js'
 
 const PREVIEW_TTL = Duration.minutes(5)
 const MAX_PREVIEWS = 32
@@ -24,7 +25,7 @@ interface Preview {
 
 const refuse = (reason: MutationRefused['reason']) => Effect.fail(new MutationRefused({ reason }))
 
-const firstLine = (description: string): string => description.split('\n')[0] || '(no description)'
+const firstLine = (description: string): string => description.split('\n')[0] || NO_DESCRIPTION
 
 const findRevision = Effect.fnUntraced(function* (revisions: readonly Revision[], commitId: string) {
   if (!JujutsuMutationModel.isCommitId(commitId)) return yield* refuse('invalid-revision')
@@ -60,7 +61,7 @@ const mutationPreview = Effect.fnUntraced(function* (input: {
       return {
         title: 'Update description',
         summary: 'Change ' + revision.shortestChangeId + ' description',
-        detail: 'Current:\n' + (revision.description || '(empty)') + '\n\nNew:\n' + action.message,
+        detail: 'Current:\n' + (revision.description || NO_DESCRIPTION) + '\n\nNew:\n' + action.message,
       }
     }
     case 'split': {
@@ -90,7 +91,7 @@ const mutationPreview = Effect.fnUntraced(function* (input: {
           '\nDestination: ' +
           firstLine(destination.description) +
           '\n\nResulting description:\n' +
-          (action.message ?? (destination.description || '(empty)') + '\n(destination description kept)'),
+          (action.message ?? (destination.description || NO_DESCRIPTION) + '\n(destination description kept)'),
       }
     }
     case 'rebase': {
