@@ -123,3 +123,12 @@ describe('the mode chip in a narrow bar (unslop phone 6)', () => {
     expect(chip).toContain('dshx:in-data-model-icon:shrink')
   })
 })
+
+describe('the access vocabulary (unslop round ten R6)', () => {
+  // Composer settings said "(Full access, Ask, …)" while the chip says Read only / Can edit / Full access.
+  it('names the three access levels in Composer settings as the chip does', () => {
+    const settings = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'composer-controls-settings.ts'), 'utf8')
+    expect(settings).toContain('Read only, Can edit, Full access')
+    expect(settings).not.toMatch(/Full access, Ask|permission mode/u)
+  })
+})

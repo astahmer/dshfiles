@@ -5,7 +5,7 @@ import { defineSettings } from '@dshfiles/dshx/settings'
 export const composerControlsSettings = defineSettings({
   namespace: 'dshfiles-rich-composer',
   schema: Schema.object({
-    hidePermissionSelector: Schema.boolean().default(false).description('Hide the permission mode selector (Full access, Ask, …) from the composer controls.'),
+    hidePermissionSelector: Schema.boolean().default(false).description('Hide the file access chip (Read only, Can edit, Full access) and its plan mode choice from the composer bar.'),
     showComposerExtras: Schema.boolean()
       .default(false)
       .description(

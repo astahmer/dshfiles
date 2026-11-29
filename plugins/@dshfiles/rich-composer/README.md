@@ -178,7 +178,8 @@ In the new-thread bar the agent preset and the chip sit side by side under one h
 
 ## Composer settings
 
-`hidePermissionSelector` (Plugins page, off by default) hides the permission mode selector, the mode chip included. The
+`hidePermissionSelector` (Plugins page, off by default) hides the file access chip (Read only, Can edit, Full access)
+and its plan mode choice. The
 seat is a single Slot: the mode chip holds it at priority -1, and an empty occupant at -2 shadows it while the setting
 is on and is disposed when it turns off; the change applies live.
 
