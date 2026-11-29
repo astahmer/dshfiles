@@ -2,6 +2,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { revalidateLogic, useAppForm } from '@dshfiles/plugin-ui/form'
 import * as Schema from 'effect/Schema'
 import { AccountConnectionMethodModel } from './account-connection-method.js'
+import { AccountConnectionHomeCopy } from './account-connection-home-copy.js'
 import {
   configureAccountConnectionInputSchema,
   type AccountConnectionMethod,
@@ -100,6 +101,7 @@ export const AccountConnectionOptions = (props: ConnectionOptionsProps): JSX.Ele
 
 const ConnectionHomes = (props: ConnectionOptionsProps): JSX.Element => {
   const codex = props.account.kind === 'codex'
+  const homeCopy = AccountConnectionHomeCopy.forKind(props.account.kind)
   const form = useAppForm({
     defaultValues: { homePath: props.account.homePath, shadowHomePath: props.account.shadowHomePath },
     validationLogic: revalidateLogic(),
@@ -118,31 +120,7 @@ const ConnectionHomes = (props: ConnectionOptionsProps): JSX.Element => {
         }}
       >
         <fieldset disabled={props.busy} className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-3">
-          <form.AppField name="homePath">
-            {field => (
-              <field.TextField
-                label={
-                  codex
-                    ? 'Shared Codex home'
-                    : props.account.kind === 'antigravity'
-                      ? 'HOME for agy'
-                      : props.account.kind === 'vibe'
-                        ? 'VIBE_HOME'
-                        : 'CLAUDE_CONFIG_DIR'
-                }
-                monospace
-                description={
-                  codex
-                    ? 'Shared state; custom homes need a separate auth overlay.'
-                    : props.account.kind === 'antigravity'
-                      ? 'Home whose .gemini folder holds this Google login. Empty uses your own; give each extra Google account its own folder.'
-                      : props.account.kind === 'vibe'
-                        ? 'Vibe profile folder holding the `vibe --setup` login. Empty uses ~/.vibe.'
-                        : 'Directory containing your Claude Code login.'
-                }
-              />
-            )}
-          </form.AppField>
+          <form.AppField name="homePath">{field => <field.TextField label={homeCopy.label} monospace description={homeCopy.description} />}</form.AppField>
           {codex ? (
             <form.AppField name="shadowHomePath">
               {field => (

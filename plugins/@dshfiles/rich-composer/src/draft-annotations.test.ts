@@ -120,7 +120,7 @@ describe('draft annotations', () => {
       { discrete: true },
     )
 
-    expect(shell.annotations.snapshot()).toEqual([{ id: 1, text: 'Four helpers are now running', comment: 'phone too?', source: '' }])
+    expect(shell.annotations.snapshot()).toEqual([{ id: expect.any(Number), text: 'Four helpers are now running', comment: 'phone too?', source: '' }])
     expect(quoteKey()).toBeUndefined()
     shell.setDraft('Fix it')
     shell.submit()

@@ -195,6 +195,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 2
     },
     {
+      "name": "delivery-timeline",
+      "description": "Read-only GitHub PR and Actions timeline with explicit DSH links and source freshness.",
+      "ui": true,
+      "features": 1
+    },
+    {
       "name": "dialogs",
       "description": "The app's confirm, alert, prompt and select dialogs and its toasts, provided to every plugin through the dshx Dialogs and Toasts contracts",
       "ui": true,
@@ -492,7 +498,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "rich-composer",
       "description": "Owned fork of DSH's native Conversation plugin with structured session-reference paste.",
       "ui": true,
-      "features": 13
+      "features": 14
     },
     {
       "name": "schedule",
@@ -12604,6 +12610,54 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
+      "key": "delivery-timeline#delivery-timeline",
+      "plugin": "delivery-timeline",
+      "id": "delivery-timeline",
+      "title": "Delivery timeline",
+      "summary": "Read open GitHub pull requests and recent Actions runs with explicit DSH thread links, source freshness and unattended-failure signals. No merge, agent prompting, ETA or deployment inference.",
+      "destination": "observe",
+      "currentSurface": "left-nav: Delivery timeline",
+      "reach": [
+        {
+          "text": "click button \"Delivery timeline\"",
+          "action": "click",
+          "by": "button",
+          "name": "Delivery timeline",
+          "value": null
+        },
+        {
+          "text": "expect heading \"Delivery timeline\"",
+          "action": "expect",
+          "by": "heading",
+          "name": "Delivery timeline",
+          "value": null
+        }
+      ],
+      "reachNarrow": [
+        {
+          "text": "click button \"Delivery timeline\"",
+          "action": "click",
+          "by": "button",
+          "name": "Delivery timeline",
+          "value": null
+        },
+        {
+          "text": "expect heading \"Delivery timeline\"",
+          "action": "expect",
+          "by": "heading",
+          "name": "Delivery timeline",
+          "value": null
+        }
+      ],
+      "onboarding": {
+        "firstAction": "Open Delivery timeline and read an explicit GitHub owner/repository.",
+        "doneWhen": "Open PRs show their recent Actions runs and explicit DSH links.",
+        "open": {
+          "panel": "dshfiles-delivery-timeline"
+        }
+      }
+    },
+    {
       "key": "dialogs#app-dialogs",
       "plugin": "dialogs",
       "id": "app-dialogs",
@@ -21950,6 +22004,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
+      "key": "rich-composer#draft-annotations",
+      "plugin": "rich-composer",
+      "id": "draft-annotations",
+      "title": "Keep pending annotations after refresh",
+      "summary": "The Host owns pending thread annotations in versioned plugin storage. Hydration preserves IDs, quotes and source locators; queued ID-level edits do not erase unrelated browser additions. The existing annotation chip opens restrained bordered quote rows and offers retry when savi…",
+      "destination": "none",
+      "currentSurface": "composer: annotation chip",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
       "key": "rich-composer#sent-annotations",
       "plugin": "rich-composer",
       "id": "sent-annotations",
@@ -25616,8 +25682,8 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "id": "reminder-wake",
       "title": "Wake a settled or archived thread for its reminder",
       "summary": "A reminder is a prompt that comes back to its thread, but a settled thread rejects the step it proposes and the Schedule service refuses an archived target outright, so the reminder would be dropped. The Host never settles a thread holding an active reminder, however far out its…",
-      "destination": "settings",
-      "currentSurface": "settings: Thread sidebar › Reminder wake",
+      "destination": "none",
+      "currentSurface": "host: reminder wake timer and settled-step gate; generic Thread sidebar settings control",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null

@@ -157,6 +157,8 @@ export interface SessionSummary {
   readonly agentAvailable: boolean
   /** Current for attached Sessions; otherwise the persistence format status when reported. */
   readonly formatStatus?: 'current' | 'migration-required'
+  /** Owning runtime, stamped by the mirror adapter; absent for local Sessions. */
+  readonly mirroredRuntimeId?: string
   readonly sessionId: SessionId
   readonly createdAt?: number
   readonly updatedAt: number
