@@ -1126,6 +1126,9 @@ export default defineClient({
             openThread,
             continueInProject: async (sessionId: SessionSummary['id'], projectId: string) => (await continueInProject(sessionId, projectId)).continuedSessionId,
             useThreadDirectories,
+            // The row menu's Rename and Open in thread panel, so the header's ⋯ offers the same verbs (round ten).
+            renameSession,
+            openAside,
           }),
         },
         decorate(HeaderThreadActions),

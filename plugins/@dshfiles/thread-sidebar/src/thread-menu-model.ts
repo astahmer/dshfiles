@@ -8,8 +8,14 @@
  * offers what still applies to it. Pure, so the layout is tested without rendering a menu.
  */
 
+/**
+ * Reading the thread on screen: Find in thread and Turns lead the menu in their own group when the thread is on screen
+ * (round ten: Find sat on top of Pin with no separator). Without Find (the list's row menu), Turns stays under More.
+ */
+export const THREAD_MENU_READING = ['find', 'turns'] as const
+
 /** Verbs at the top level: the lifecycle verbs and the three a supervisor reaches for most. */
-export const THREAD_MENU_TOP = ['find', 'pin', 'done', 'snooze', 'restore', 'rename', 'side-panel', 'copy-link'] as const
+export const THREAD_MENU_TOP = ['pin', 'done', 'snooze', 'restore', 'rename', 'side-panel', 'copy-link'] as const
 
 /** "Open in": every other place the thread, or a view of it, can open. */
 export const THREAD_MENU_OPEN_IN = ['thread-views', 'side-panel-views', 'continue-in', 'native-open-in'] as const
@@ -30,11 +36,12 @@ export const THREAD_MENU_MORE = [
   ['archive'],
 ] as const
 
+export type ThreadMenuReadingId = (typeof THREAD_MENU_READING)[number]
 export type ThreadMenuTopId = (typeof THREAD_MENU_TOP)[number]
 export type ThreadMenuOpenInId = (typeof THREAD_MENU_OPEN_IN)[number]
 export type ThreadMenuCopyId = (typeof THREAD_MENU_COPY)[number]
 export type ThreadMenuMoreId = (typeof THREAD_MENU_MORE)[number][number]
-export type ThreadMenuEntryId = ThreadMenuTopId | ThreadMenuOpenInId | ThreadMenuCopyId | ThreadMenuMoreId
+export type ThreadMenuEntryId = ThreadMenuReadingId | ThreadMenuTopId | ThreadMenuOpenInId | ThreadMenuCopyId | ThreadMenuMoreId
 
 /** What still applies to an archived thread: bring it back, refer to it, read what refers to it. */
 const ARCHIVED_ENTRIES: ReadonlySet<ThreadMenuEntryId> = new Set<ThreadMenuEntryId>([
@@ -72,6 +79,8 @@ export interface ThreadMenuLayoutInput {
 }
 
 export interface ThreadMenuLayout {
+  /** Find in thread and Turns, only while Find is offered; a separator follows it. */
+  readonly reading: readonly ThreadMenuReadingId[]
   readonly top: readonly ThreadMenuTopId[]
   readonly openIn: readonly ThreadMenuOpenInId[]
   readonly copy: readonly ThreadMenuCopyId[]
@@ -87,16 +96,20 @@ const layout = (input: ThreadMenuLayoutInput): ThreadMenuLayout => {
     if (id === 'restore') return input.archived
     return !input.archived || ARCHIVED_ENTRIES.has(id)
   }
+  const reading = shown('find') ? THREAD_MENU_READING.filter(shown) : []
+  const inReading = (id: ThreadMenuEntryId): boolean => reading.some(candidate => candidate === id)
   return {
+    reading,
     top: THREAD_MENU_TOP.filter(shown),
     openIn: THREAD_MENU_OPEN_IN.filter(shown),
     copy: THREAD_MENU_COPY.filter(shown),
-    more: THREAD_MENU_MORE.map(cluster => cluster.filter(shown)).filter(cluster => cluster.length > 0),
+    more: THREAD_MENU_MORE.map(cluster => cluster.filter(id => shown(id) && !inReading(id))).filter(cluster => cluster.length > 0),
   }
 }
 
 /** How many rows the menu shows before any submenu opens: its top verbs plus one row per non-empty submenu. */
 const topLevelCount = (menu: ThreadMenuLayout): number =>
+  menu.reading.length +
   menu.top.length + (menu.openIn.length > 0 ? 1 : 0) + (menu.copy.length > 0 ? 1 : 0) + (menu.more.length > 0 ? 1 : 0)
 
 /**

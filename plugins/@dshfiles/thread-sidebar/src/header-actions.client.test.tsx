@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -35,7 +35,7 @@ const labels = {
   threadSidebarOpenIn: 'Open in',
   threadSidebarCopy: 'Copy',
   threadSidebarMore: 'More',
-  threadSidebarMute: 'Mute thread',
+  threadSidebarMute: 'Mute',
   threadSidebarMuted: 'Muted',
   threadSidebarMuteFor1Hour: 'For 1 hour',
   threadSidebarMuteFor8Hours: 'For 8 hours',
@@ -55,6 +55,11 @@ const labels = {
   threadSidebarReferencedBy: 'Referenced by',
   threadSidebarFindInThread: 'Find in thread',
   threadSidebarTurns: 'Turns',
+  threadSidebarRenameThread: 'Rename',
+  threadSidebarRenameThreadTitle: 'Rename thread',
+  threadSidebarThreadName: 'Thread name',
+  threadSidebarCancel: 'Cancel',
+  threadSidebarOpenInSidePanel: 'Open in thread panel',
   threadSidebarContinueIn: 'Continue in project',
   threadSidebarCopyAsMarkdown: 'Copy thread as Markdown',
   threadSidebarDownloadLog: 'Download thread log',
@@ -99,6 +104,8 @@ const mount = (options?: { archived?: boolean; blank?: boolean; running?: boolea
     if (options?.failPin === true) throw new Error('pin failed')
   })
   const unpinSession = vi.fn(async () => {})
+  const renameSession = vi.fn(async (_sessionId: string, _title: string) => {})
+  const openAside = vi.fn((_sessionId: string) => undefined)
   const headerActionProps: Parameters<typeof HeaderThreadActions>[0] = {
     sessionId,
     useSessions: select => select(sessions),
@@ -110,6 +117,8 @@ const mount = (options?: { archived?: boolean; blank?: boolean; running?: boolea
     openThread: vi.fn(),
     continueInProject: vi.fn(async () => sessionId),
     useThreadDirectories: () => NO_THREAD_DIRECTORIES,
+    renameSession,
+    openAside,
     t: key => labelFor(key),
   }
   const actions = (
@@ -130,7 +139,7 @@ const mount = (options?: { archived?: boolean; blank?: boolean; running?: boolea
       actions
     ),
   )
-  return { ...view, pinSession, unpinSession }
+  return { ...view, pinSession, unpinSession, renameSession, openAside }
 }
 
 const openMoreMenu = (): void => {
@@ -172,12 +181,25 @@ describe('HeaderThreadActions', () => {
     mount()
     openMoreMenu()
     const rows = screen.getAllByRole('menuitem')
-    // The lifecycle verbs and the three most used ones, then one row per submenu: a short list, never the old 13 rows.
-    expect(rows.map(row => row.textContent)).toEqual(['Find in threadCtrlF', 'Pin', 'Done', 'Snooze', 'Copy thread link', 'Open in', 'Copy', 'More'])
+    // Reading the thread, then the row menu's own top level (round ten: Rename and Open in thread panel, with the list's
+    // key hints), then one row per submenu.
+    expect(rows.map(row => row.textContent)).toEqual([
+      'Find in threadCtrlF',
+      'Turns',
+      'PinP',
+      'DoneE',
+      'SnoozeH',
+      'Rename',
+      'Open in thread panel',
+      'Copy thread link',
+      'Open in',
+      'Copy',
+      'More',
+    ])
     expect(rows.filter(row => row.querySelector('svg, img') === null).map(row => row.textContent)).toEqual([])
     openSubmenu('More')
     const moreRows = screen.getAllByRole('menuitem').filter(row => !rows.includes(row))
-    expect(moreRows.map(row => row.textContent)).toEqual(['Turns', 'Mute thread', 'Referenced by', 'Archive'])
+    expect(moreRows.map(row => row.textContent)).toEqual(['Mute', 'Referenced by', 'Archive'])
     expect(moreRows.filter(row => row.querySelector('svg, img') === null).map(row => row.textContent)).toEqual([])
   })
 
@@ -220,7 +242,7 @@ describe('HeaderThreadActions', () => {
     mount()
     openMoreMenu()
     openSubmenu('More')
-    openSubmenu('Mute thread')
+    openSubmenu('Mute')
     expect(screen.getByRole('menuitem', { name: 'Unmute' }).getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Until tomorrow morning' }))
     const wake = new Date(storedPreferences.get()?.mutedThreads.s1?.until ?? 0)
@@ -239,13 +261,26 @@ describe('HeaderThreadActions', () => {
     openMoreMenu()
     expect(screen.queryByRole('menuitem', { name: 'Pin' })).toBeNull()
     // Find in thread (with its ⌘F / Ctrl+F keycap) leads the menu, archived or not: a reading tool, not a lifecycle verb.
-    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Find in threadCtrlF', 'Restore', 'Copy thread link', 'Copy', 'More'])
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Find in threadCtrlF', 'Turns', 'Restore', 'Rename', 'Copy thread link', 'Copy', 'More'])
     openSubmenu('More')
     expect(screen.queryByRole('menuitem', { name: 'Archive' })).toBeNull()
-    expect(screen.getByRole('menuitem', { name: 'Turns' })).toBeTruthy()
     cleanup()
     mount({ blank: true })
     expect(screen.queryByRole('group', { name: 'Thread actions' })).toBeNull()
+  })
+
+  it('renames the thread in a dialog and opens it in the thread panel, as the row menu does (round ten)', async () => {
+    const header = mount()
+    openMoreMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open in thread panel' }))
+    expect(header.openAside).toHaveBeenCalledWith('s1')
+    openMoreMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }))
+    const field = await screen.findByLabelText('Thread name')
+    fireEvent.change(field, { target: { value: 'Fix the login race' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    await waitFor(() => expect(header.renameSession).toHaveBeenCalledWith('s1', 'Fix the login race'))
+    await waitFor(() => expect(screen.queryByLabelText('Thread name')).toBeNull())
   })
 
   it('offers the thread-reference submenu without resolving it until it opens', () => {

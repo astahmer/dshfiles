@@ -19,6 +19,9 @@ import {
 } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
 import { HostSnapshotsModel } from './snapshots.js'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@dshfiles/plugin-ui/components/ui/dialog'
+import { Input } from '@dshfiles/plugin-ui/components/ui/input'
+import { Label } from '@dshfiles/plugin-ui/components/ui/label'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
 import {
   AppWindowIcon,
@@ -36,7 +39,7 @@ import {
 import { ThreadToolsModel } from '@dshfiles/chat/thread-tools'
 import { ThreadViewsModel, type ThreadHeaderMenu, type ThreadHeaderMenuAction } from '@dshfiles/rich-composer/thread-views'
 import { PanelRightIcon } from '@dshfiles/plugin-ui/icons'
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { ThreadDirectories } from '@dshfiles/vcs-provider-port/workspace-attribution'
 import { ThreadMuteModel, THREAD_MUTE_OPTIONS, type ThreadMuteOption } from './thread-mute.js'
 import { ThreadChildrenModel } from './thread-children.js'
@@ -63,6 +66,10 @@ interface HeaderThreadActionsInjected {
   continueInProject: (sessionId: SessionSummary['id'], projectId: string) => Promise<SessionSummary['id']>
   /** Where the VCS providers keep each project's thread workspaces, so a custom threads directory groups correctly. */
   useThreadDirectories: (workspaces: readonly { readonly path: string }[]) => ThreadDirectories
+  /** Rename the thread (the row menu's Rename); absent leaves the entry out. */
+  renameSession?: ((sessionId: SessionSummary['id'], title: string) => Promise<void>) | undefined
+  /** Show the thread in the thread panel (the row menu's entry); absent leaves the entry out. */
+  openAside?: ((sessionId: SessionSummary['id']) => void) | undefined
 }
 
 // Only the slot props this component reads, so a test can supply them without the whole runtime surface.
@@ -226,6 +233,8 @@ interface HeaderMenuBodyProps {
     readonly restore: () => void
     readonly copyId: () => void
     readonly copyLink: () => void
+    readonly rename?: (() => void) | undefined
+    readonly openAside?: (() => void) | undefined
   }
 }
 
@@ -269,6 +278,9 @@ const HeaderMenuBody = ({ sessionId, t, openThread, state, run }: HeaderMenuBody
       onSelect: run.updateParked,
     },
     restore: { kind: 'item', label: t('threadSidebarRestore'), onSelect: run.restore },
+    // The row menu's Rename and Open in thread panel (round ten: the header dropped both).
+    ...(run.rename === undefined ? undefined : { rename: { kind: 'item', label: t('threadSidebarRenameThread'), onSelect: run.rename } }),
+    ...(run.openAside === undefined ? undefined : { 'side-panel': { kind: 'item', label: t('threadSidebarOpenInSidePanel'), onSelect: run.openAside } }),
     'copy-link': { kind: 'item', label: t('threadSidebarCopyLink'), onSelect: run.copyLink },
     ...(threadViews.length === 0
       ? undefined
@@ -334,6 +346,58 @@ const HeaderMenuBody = ({ sessionId, t, openThread, state, run }: HeaderMenuBody
   )
 }
 
+/**
+ * Rename from the header (round ten: the row menu has Rename, the header's ⋯ did not). The list renames in its row; the
+ * header has no row to edit in, so it asks in a dialog.
+ */
+const RenameThreadDialog = (props: {
+  readonly open: boolean
+  readonly onOpenChange: (open: boolean) => void
+  readonly title: string
+  readonly t: HeaderThreadActionsProps['t']
+  readonly onRename: (title: string) => Promise<void>
+}): JSX.Element => (
+  <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+    <DialogContent className="dshx-root dshx:sm:max-w-md">
+      {props.open ? <RenameThreadForm {...props} /> : null}
+    </DialogContent>
+  </Dialog>
+)
+
+const RenameThreadForm = (props: Parameters<typeof RenameThreadDialog>[0]): JSX.Element => {
+  const fieldId = useId()
+  const [title, setTitle] = useState(props.title)
+  const [saving, setSaving] = useState(false)
+  const next = title.trim()
+  return (
+    <form
+      className="dshx:grid dshx:gap-4"
+      onSubmit={event => {
+        event.preventDefault()
+        if (next === '' || saving) return
+        setSaving(true)
+        void props.onRename(next).finally(() => setSaving(false))
+      }}
+    >
+      <DialogHeader>
+        <DialogTitle>{props.t('threadSidebarRenameThreadTitle')}</DialogTitle>
+      </DialogHeader>
+      <div className="dshx:grid dshx:gap-1.5">
+        <Label htmlFor={fieldId}>{props.t('threadSidebarThreadName')}</Label>
+        <Input id={fieldId} autoFocus autoComplete="off" value={title} onChange={event => setTitle(event.target.value)} />
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={() => props.onOpenChange(false)}>
+          {props.t('threadSidebarCancel')}
+        </Button>
+        <Button type="submit" disabled={next === '' || saving}>
+          {props.t('threadSidebarRenameThread')}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
 export const HeaderThreadActions = ({
   sessionId,
   useSessions,
@@ -345,6 +409,8 @@ export const HeaderThreadActions = ({
   openThread,
   continueInProject,
   useThreadDirectories,
+  renameSession,
+  openAside,
   t,
 }: HeaderThreadActionsProps) => {
   const sessionState = useSessions(HostSnapshotsModel.selectStableSessionListState)
@@ -355,6 +421,7 @@ export const HeaderThreadActions = ({
   const { preferences, updatePreferences } = usePreferences()
   const [actionFailed, setActionFailed] = useState(false)
   const [copyStatus, setCopyStatus] = useState('')
+  const [renaming, setRenaming] = useState(false)
   // Expired mutes are pruned by the sidebar's own clock; this header only needs the moment it opened.
   const [openedAt] = useState(() => Date.now())
   // The header's own More actions fold into this menu while their owner can resolve them; the header then draws no
@@ -516,10 +583,29 @@ export const HeaderThreadActions = ({
                 restore: () => void updateThreadOperation('unarchive'),
                 copyId: () => void copy(sessionId, 'threadSidebarIdCopied'),
                 copyLink: () => void copy(ThreadUrlModel.buildThreadUrl(window.location.href, sessionId, workspaceId), 'threadSidebarLinkCopied'),
+                ...(renameSession === undefined ? undefined : { rename: () => setRenaming(true) }),
+                ...(openAside === undefined ? undefined : { openAside: () => openAside(sessionId) }),
               }}
             />
           </DropdownMenuContent>
         </DropdownMenu>
+        {renameSession === undefined ? null : (
+          <RenameThreadDialog
+            open={renaming}
+            onOpenChange={setRenaming}
+            title={session.displayTitle}
+            t={t}
+            onRename={async title => {
+              setActionFailed(false)
+              try {
+                await renameSession(sessionId, title)
+                setRenaming(false)
+              } catch {
+                setActionFailed(true)
+              }
+            }}
+          />
+        )}
         {actionFailed ? (
           <span className="dshx:px-2 dshx:py-1.5 dshx:text-xs dshx:text-destructive" role="alert">
             {t('threadSidebarActionFailure')}

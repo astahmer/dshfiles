@@ -1688,7 +1688,7 @@
         "expect text \"This turn failed*\"",
         "rightclick button \"Mute target*\" at 8,8",
         "click menuitem \"More\"",
-        "click menuitem \"Mute thread\"",
+        "click menuitem \"Mute\"",
         "click menuitem \"Until tomorrow morning\"",
         "expect img \"Muted\""
       ],
@@ -3336,7 +3336,7 @@
       "surfaces": ["client"],
       "surface": "rowAction",
       "destination": "threads",
-      "currentSurface": "thread-list: row menu › Open in side panel",
+      "currentSurface": "thread-list: row menu › Open in thread panel",
       "configuration": [
         {
           "key": "hiddenRowActions",

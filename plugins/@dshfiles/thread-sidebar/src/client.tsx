@@ -110,6 +110,7 @@ import {
   AlarmClockIcon,
   ArchiveIcon,
   ArchiveRestoreIcon,
+  ArrowUpRightIcon,
   BellIcon,
   BellOffIcon,
   BellRingIcon,
@@ -154,6 +155,7 @@ import {
   useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
   type ReactElement,
+  type ReactNode,
   type CSSProperties,
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -6204,15 +6206,19 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       if (targets.length > 0) listUndo.current = state.verbs[verb](targets)
     }
     const available = () => live().targets().length > 0
-    const action = (id: string, label: () => string, keys: readonly string[], verb: keyof typeof threadVerbs) => ({
+    // Each action carries the row menu's icon (thread-menu.tsx), so no row falls back to the palette's ⌘ placeholder
+    // that made "Done … E" read as ⌘E (round ten R8).
+    const action = (id: string, label: () => string, keys: readonly string[], verb: keyof typeof threadVerbs, icon: ReactNode) => ({
       id: `@dshfiles/thread-sidebar/thread-action/${id}`,
       group: 'thread' as const,
       heading,
       label,
       keys,
+      icon,
       isAvailable: available,
       run: run(verb),
     })
+    // The row menu's order: Open, then Pin, Done, Snooze, Mark unread, Mute (round ten R8).
     return PaletteBridge.addActions([
       {
         id: '@dshfiles/thread-sidebar/thread-action/open',
@@ -6220,6 +6226,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         heading,
         label: () => live().tSidebar('threadSidebarKeyOpen'),
         keys: ['Enter'],
+        icon: <ArrowUpRightIcon aria-hidden="true" />,
         isAvailable: () => live().targets().length === 1,
         run: () => {
           const target = live().targets()[0]
@@ -6227,13 +6234,27 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         },
       },
       action(
+        'pin',
+        () => live().tSidebar(every(id => live().pinnedSessionIds.has(SessionId(id))) ? 'threadSidebarUnpin' : 'threadSidebarPin'),
+        ['P'],
+        'pin',
+        <PinIcon aria-hidden="true" />,
+      ),
+      action(
         'done',
         () => live().tSidebar(every(id => live().settledSessionIds.has(SessionId(id))) ? 'threadSidebarUnsettle' : 'threadSidebarSettle'),
         ['E'],
         'done',
+        <CircleCheckIcon aria-hidden="true" />,
       ),
-      action('pin', () => live().tSidebar(every(id => live().pinnedSessionIds.has(SessionId(id))) ? 'threadSidebarUnpin' : 'threadSidebarPin'), ['P'], 'pin'),
-      action('park', () => live().tSidebar(every(id => live().parkedSessionIds.has(id)) ? 'threadSidebarUnpark' : 'threadSidebarPark'), ['H'], 'park'),
+      action(
+        'park',
+        () => live().tSidebar(every(id => live().parkedSessionIds.has(id)) ? 'threadSidebarUnpark' : 'threadSidebarPark'),
+        ['H'],
+        'park',
+        <AlarmClockIcon aria-hidden="true" />,
+      ),
+      action('unread', () => live().tSidebar('threadSidebarMarkUnread'), ['U'], 'unread', <MailIcon aria-hidden="true" />),
       action(
         'mute',
         () =>
@@ -6246,8 +6267,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
           ),
         ['M'],
         'mute',
+        <BellIcon aria-hidden="true" />,
       ),
-      action('unread', () => live().tSidebar('threadSidebarMarkUnread'), ['U'], 'unread'),
     ])
   }, [isPrimarySurface])
   // ⌘K "Filter: ‹preset›" rows (b:xpvk): one per enabled preset, re-registered only when the presets' ids or names change.

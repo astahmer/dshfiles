@@ -109,6 +109,12 @@ const ICONS = {
   archive: ArchiveIcon,
 } as const satisfies Record<ThreadMenuEntryId, LucideIcon>
 
+/**
+ * The list key that runs each verb, shown on every surface the menu opens from (round ten: the header's ⋯ dropped them).
+ * A surface may still pass its own; a touch device shows none.
+ */
+const KEYS: Partial<Record<ThreadMenuEntryId, string>> = { pin: 'P', done: 'E', snooze: 'H', 'mark-unread': 'U' }
+
 export interface ThreadMenuProps {
   readonly kit: ThreadMenuKit
   readonly entries: ThreadMenuEntries
@@ -154,7 +160,7 @@ export const ThreadMenu = (props: ThreadMenuProps): JSX.Element => {
         </kit.Sub>
       )
     }
-    const keys = ThreadMenuModel.keyHint(spec.keys, props.coarsePointer)
+    const keys = ThreadMenuModel.keyHint(spec.keys ?? KEYS[id], props.coarsePointer)
     return (
       <kit.Item
         key={id}
@@ -193,8 +199,11 @@ export const ThreadMenu = (props: ThreadMenuProps): JSX.Element => {
         )
       : null,
   ].filter(node => node !== null)
+  // Find in thread and Turns read the thread on screen: their own group heads the menu, apart from the lifecycle verbs.
   return (
     <>
+      {menu.reading.map(entry)}
+      {menu.reading.length > 0 && (menu.top.length > 0 || groups.length > 0) ? <kit.Separator /> : null}
       {menu.top.map(entry)}
       {menu.top.length > 0 && groups.length > 0 ? <kit.Separator /> : null}
       {groups}

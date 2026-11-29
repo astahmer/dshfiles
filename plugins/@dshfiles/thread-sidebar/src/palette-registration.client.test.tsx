@@ -71,3 +71,19 @@ describe('the sidebar registers its palette rows by content (performance P1)', (
     expect(shell).not.toContain('useEffect(() => PaletteBridge.addActions(paletteActions), [paletteActions])')
   })
 })
+
+describe('Ctrl+K thread actions (round ten R8)', () => {
+  it('registers Open, Pin, Done, Snooze, Mark unread and Mute in the row menu order, each with its icon', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { dirname, join } = await import('node:path')
+    const { fileURLToPath } = await import('node:url')
+    const client = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'client.tsx'), 'utf8')
+    const start = client.indexOf("id: '@dshfiles/thread-sidebar/thread-action/open'")
+    const block = client.slice(start, client.indexOf('])', start))
+    const order = ['/open', "'pin'", "'done'", "'park'", "'unread'", "'mute'"].map(token => block.indexOf(token))
+    expect(order.every(index => index >= 0)).toBe(true)
+    expect(order).toEqual(order.toSorted((left, right) => left - right))
+    // Without an icon each row took the palette's ⌘ placeholder, and "⌘ Done … E" read as ⌘E.
+    for (const icon of ['ArrowUpRightIcon', 'PinIcon', 'CircleCheckIcon', 'AlarmClockIcon', 'MailIcon', 'BellIcon']) expect(block).toContain(`<${icon} `)
+  })
+})

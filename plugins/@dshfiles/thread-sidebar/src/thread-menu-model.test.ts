@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { THREAD_MENU_COPY, THREAD_MENU_MORE, THREAD_MENU_OPEN_IN, THREAD_MENU_TOP, ThreadMenuModel, type ThreadMenuEntryId } from './thread-menu-model.js'
+import { THREAD_MENU_COPY, THREAD_MENU_MORE, THREAD_MENU_OPEN_IN, THREAD_MENU_READING, THREAD_MENU_TOP, ThreadMenuModel, type ThreadMenuEntryId } from './thread-menu-model.js'
 
 const EVERY_ENTRY: ReadonlySet<ThreadMenuEntryId> = new Set<ThreadMenuEntryId>([
+  ...THREAD_MENU_READING,
   ...THREAD_MENU_TOP,
   ...THREAD_MENU_OPEN_IN,
   ...THREAD_MENU_COPY,
@@ -18,7 +19,7 @@ describe('the thread menu layout', () => {
     const menu = ThreadMenuModel.layout({ offered: ROW, archived: false, phone: false })
     expect(menu.top).toEqual(['pin', 'done', 'snooze', 'rename', 'side-panel', 'copy-link'])
     expect(ThreadMenuModel.topLevelCount(menu)).toBe(9)
-    const everywhere = [...menu.top, ...menu.openIn, ...menu.copy, ...menu.more.flat()]
+    const everywhere: ThreadMenuEntryId[] = [...menu.reading, ...menu.top, ...menu.openIn, ...menu.copy, ...menu.more.flat()]
     expect([...ROW].filter(id => id !== 'restore' && !everywhere.includes(id))).toEqual([])
   })
 
@@ -28,6 +29,8 @@ describe('the thread menu layout', () => {
       'pin',
       'done',
       'snooze',
+      'rename',
+      'side-panel',
       'copy-link',
       'continue-in',
       'copy-id',
@@ -39,7 +42,12 @@ describe('the thread menu layout', () => {
     const headerMenu = ThreadMenuModel.layout({ offered: header, archived: false, phone: false })
     const rowMenu = ThreadMenuModel.layout({ offered: ROW, archived: false, phone: false })
     const shared = (ids: readonly ThreadMenuEntryId[]): ThreadMenuEntryId[] => ids.filter(id => header.has(id) && ROW.has(id))
-    expect(shared(headerMenu.top)).toEqual(shared(rowMenu.top))
+    // Round ten: the header offers the row's whole top level, Rename and Open in thread panel included.
+    expect(headerMenu.top).toEqual(rowMenu.top)
+    // Find in thread and Turns read the thread on screen: their own group heads the header's menu; the row has neither.
+    expect(headerMenu.reading).toEqual(['find', 'turns'])
+    expect(headerMenu.more.flat()).not.toContain('turns')
+    expect(rowMenu.reading).toEqual([])
     expect(shared(headerMenu.more.flat())).toEqual(shared(rowMenu.more.flat()))
     // Archive closes the thread for good, so it is the last row of More in both.
     expect(headerMenu.more.at(-1)).toEqual(['archive'])

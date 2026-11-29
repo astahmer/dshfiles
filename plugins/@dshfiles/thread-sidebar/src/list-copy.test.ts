@@ -23,7 +23,10 @@ test('the restart notice says what to do next when DSH cannot restart itself', (
 
 test('row menu labels: a submenu has a chevron, not an ellipsis too, and no label says plugin', () => {
   expect(english).toContain("threadSidebarNotifyOnFinish: 'Notify when finished',")
-  expect(english).toContain("threadSidebarOpenPluginInSidePanel: 'Open a view in side panel',")
+  expect(english).toContain("threadSidebarOpenPluginInSidePanel: 'Show a view in thread panel',")
+  // The right-hand region is the thread panel (docs/ade-ux glossary), never the side panel or the right pane.
+  expect(english).toContain("threadSidebarOpenInSidePanel: 'Open in thread panel',")
+  expect(values(english).filter(value => /side panel|right pane|right sidebar/iu.test(value))).toEqual([])
 })
 
 /** Every quoted value of one locale table, without its key. */
@@ -38,8 +41,9 @@ test('lifecycle verbs follow the glossary: Done, Restore and Snooze', () => {
   expect(english).toContain("threadSidebarUnsettle: 'Restore',")
   expect(english).toContain("threadSidebarPark: 'Snooze',")
   expect(english).toContain("threadSidebarUnpark: 'Unsnooze',")
-  // Mute and Archive are different actions (silence alerts; DSH's own hard close) and keep their names.
-  expect(english).toContain("threadSidebarMute: 'Mute thread',")
+  // Mute and Archive are different actions (silence alerts; DSH's own hard close) and keep their names. Mute is one word
+  // like its sibling verbs, in the row menu, the header and Ctrl+K alike (round ten R8).
+  expect(english).toContain("threadSidebarMute: 'Mute',")
   expect(english).toContain("threadSidebarArchive: 'Archive',")
 })
 
