@@ -14,6 +14,7 @@ import {
 } from '@dshfiles/plugin-ui/components/ui/alert-dialog'
 import { Badge } from '@dshfiles/plugin-ui/components/ui/badge'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -684,26 +685,20 @@ export const NotesTab = (props: {
                   />
                   <kbd className="dshx:rounded dshx:border dshx:border-border dshx:px-1 dshx:text-2xs dshx:text-muted-foreground">/</kbd>
                 </div>
-                <div className="dshx:flex dshx:items-center dshx:gap-0.5">
-                  <Button
-                    variant={view === 'list' ? 'secondary' : 'ghost'}
-                    size="icon-sm"
-                    aria-label="List view"
-                    aria-pressed={view === 'list'}
-                    onClick={() => setView('list')}
-                  >
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  aria-label="Notes layout"
+                  value={view}
+                  onValueChange={next => (next === 'list' || next === 'grid' ? setView(next) : undefined)}
+                >
+                  <ToggleGroupItem value="list" aria-label="List view">
                     <ListIcon />
-                  </Button>
-                  <Button
-                    variant={view === 'grid' ? 'secondary' : 'ghost'}
-                    size="icon-sm"
-                    aria-label="Grid view"
-                    aria-pressed={view === 'grid'}
-                    onClick={() => setView('grid')}
-                  >
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="grid" aria-label="Grid view">
                     <LayoutGridIcon />
-                  </Button>
-                </div>
+                  </ToggleGroupItem>
+                </ToggleGroup>
               </div>
               <div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-1.5">
                 {filterSelect({
