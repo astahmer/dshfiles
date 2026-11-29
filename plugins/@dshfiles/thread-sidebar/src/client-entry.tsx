@@ -1266,6 +1266,24 @@ export default defineClient({
       },
       // SAFETY: the multi-host plugin registers exactly this panel id.
       openRemoteThreads: () => ctx.layout.selectPanel('dshfiles-multi-host-thread' as MainPanelId),
+      openRemoteSession: (sessionId: string) => {
+        const id = SessionId(sessionId)
+        const openIfListed = (): void => {
+          const session = ctx.sessions.list.getSnapshot().byId[id]
+          if (session === undefined || session.blank) return
+          void openSessionRestoringArchived(id)
+        }
+        if (ctx.sessions.list.getSnapshot().byId[id] !== undefined) {
+          openIfListed()
+          return
+        }
+        void ctx.sessions
+          .refresh()
+          .then(openIfListed)
+          .catch(error => {
+            console.warn(`thread-sidebar: could not refresh the Session list before opening remote Session ${id}`, error)
+          })
+      },
     })
 
     ctx.slots.inject('sidebar.workspaces', () =>

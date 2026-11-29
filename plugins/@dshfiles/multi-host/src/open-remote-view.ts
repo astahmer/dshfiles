@@ -26,15 +26,26 @@ export const openRuntimeThread = async (input: {
     readonly sessionId: string
   }) => Promise<{ readonly launchUrl: string; readonly threadUrl?: string | undefined }>
 }): Promise<boolean> => {
+  const { hostname, protocol } = window.location
+  // The leased origin is loopback on the manager, not on a browser reaching it over LAN.
+  if (protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) return false
   const tab = window.open('about:blank', '_blank')
   if (tab === null) return false
   tab.opener = null
+  let navigated = false
   try {
     const view = await input.resolve({ runtimeId: input.runtimeId, sessionId: input.sessionId })
-    await openRemoteView({ tab, ...view })
+    const launch = new URL(view.launchUrl)
+    if (view.threadUrl === undefined || launch.hostname !== hostname || launch.protocol !== protocol) return false
+    const thread = new URL(view.threadUrl)
+    if (thread.origin !== launch.origin || thread.searchParams.get('thread') !== input.sessionId) return false
+    await fetch(launch, { credentials: 'include', mode: 'no-cors', cache: 'no-store' })
+    tab.location.href = thread.href
+    navigated = true
     return true
   } catch {
-    tab.close()
     return false
+  } finally {
+    if (!navigated) tab.close()
   }
 }
