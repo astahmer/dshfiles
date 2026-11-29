@@ -181,13 +181,9 @@ export const UsagePanel = (props: { readonly openThread: OpenThread; readonly pa
         className="dshx:min-w-0 dshx:gap-4"
       >
         <div className="dshx:min-w-0 dshx:overflow-x-auto dshx:border-b dshx:border-border">
-          <TabsList variant="line" aria-label="Usage views" className="dshx:h-9 dshx:gap-5 dshx:p-0">
+          <TabsList variant="line" aria-label="Usage views">
             {USAGE_TAB_ITEMS.map(tab => (
-              <TabsTrigger
-                key={tab.value}
-                value={tab.value}
-                className="dshx:h-full dshx:flex-none dshx:rounded-none dshx:px-0 dshx:after:bottom-[-1px]! dshx:after:bg-foreground"
-              >
+              <TabsTrigger key={tab.value} value={tab.value}>
                 {tab.label}
               </TabsTrigger>
             ))}
