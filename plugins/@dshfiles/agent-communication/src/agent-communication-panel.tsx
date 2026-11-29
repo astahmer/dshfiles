@@ -390,6 +390,8 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   return (
     <TooltipProvider>
       <Page
+        // Master–detail: the three panes take the pane's full width, not the 880px list lane (round ten 10b).
+        width="full"
         mark={<PanelGlyph />}
         markTone="agents"
         heading={t('messages')}
@@ -425,6 +427,8 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
               </Alert>
             ) : null}
             {tab === 'messages' ? (
+              // Its own container: the panes switch layout by the width they really have, not the page's.
+              <div className="dshx:@container dshx:min-w-0">
               <div className="dshx:grid dshx:items-start dshx:gap-3 dshx:@min-[60rem]:grid-cols-[15rem_minmax(0,1fr)_18rem]">
                 <Card className={cn('dshx:min-w-0', panes.list)} data-narrow-pane="list">
                   <CardHeader className="dshx:pb-3">
@@ -496,7 +500,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
                   <CardHeader className="dshx:flex dshx:flex-row dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-3">
                     <div className="dshx:hidden dshx:w-full dshx:@max-[60rem]:block">
                       <Button variant="ghost" size="sm" className="dshx:-ml-2" onClick={() => setNarrowPane('list')}>
-                        <ChevronLeftIcon aria-hidden /> {t('backToConversations')}
+                        <ChevronLeftIcon aria-hidden /> {t('back')}
                       </Button>
                     </div>
                     <div className="dshx:min-w-0">
@@ -660,6 +664,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
                     )}
                   </CardContent>
                 </Card>
+              </div>
               </div>
             ) : (
               <DiagnosticPanel data={diagnostics} labels={labels} t={t} />

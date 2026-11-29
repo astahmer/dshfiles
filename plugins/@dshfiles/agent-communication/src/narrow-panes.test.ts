@@ -21,5 +21,14 @@ describe('Messages on a narrow pane (list → detail)', () => {
     expect(panel).toContain("setNarrowPane('conversation')")
     expect(panel.match(/t\('directMessages'\)/gu)?.length ?? 0).toBeLessThanOrEqual(3)
     expect(panel).toContain("{t('conversations')}")
+    // One "Conversations" on screen: the way back says Back (10b).
+    expect(panel).not.toContain("t('backToConversations')")
+    expect(panel).toContain("{t('back')}")
+  })
+
+  it('is master–detail on the full pane, and lays its panes out by their own container', () => {
+    const panel = read('agent-communication-panel.tsx')
+    expect(panel).toMatch(/<Page\n(?:\s*\/\/[^\n]*\n)*\s*width="full"/u)
+    expect(panel).toContain('<div className="dshx:@container dshx:min-w-0">')
   })
 })
