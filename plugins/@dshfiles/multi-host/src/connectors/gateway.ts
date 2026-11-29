@@ -31,6 +31,7 @@ import {
   type PluginApiError,
 } from '../errors.js'
 import { redactSecrets } from '../redact.js'
+import { ownerInputContentType, ownerInputPath, maxOwnerInputFrameBytes, decodeOwnerInputFrame, type OwnerInputFrame } from '../owner-input-feed.js'
 
 const maxNativeResponseBytes = 32 * 1024 * 1024
 const maxNativeRequestBytes = 48 * 1024 * 1024
@@ -118,6 +119,8 @@ export interface Gateway {
   readonly stream: (request: StreamRequest) => Stream.Stream<unknown, GatewayStreamError>
   /** This connection as an answering owner client of the runtime: its `ready`, waterfall, cancel and emit frames. */
   readonly events: Stream.Stream<unknown, GatewayStreamError>
+  /** Metadata-only owner feed, independent of the answering waterfall connection. */
+  readonly inputStatus?: Stream.Stream<OwnerInputFrame, InvalidResponse | StreamUnreachable>
   /** Settle one waterfall that `events` delivered to the client named by its `ready` frame. */
   readonly answerEvent: (input: {
     readonly clientId: string
@@ -315,6 +318,40 @@ export const connectGateway = Effect.fn('multi-host gateway connect')(function* 
     return collected
   })
 
+  const inputStatus = Stream.unwrap(
+    client.get(`${origin}${ownerInputPath}`, { headers: { cookie } }).pipe(
+      Effect.provideService(FetchHttpClient.RequestInit, { redirect: 'error' }),
+      Effect.timeout('8 seconds'),
+      Effect.mapError(() => new StreamUnreachable()),
+      Effect.flatMap(response => {
+        if (response.status !== 200 || response.headers['content-type'] !== ownerInputContentType) return Effect.fail(new StreamUnreachable())
+        return Effect.succeed(
+          response.stream.pipe(
+            Stream.mapError(() => new StreamUnreachable()),
+            Stream.mapAccumEffect(
+              () => Buffer.alloc(0),
+              (tail, chunk) =>
+                Effect.gen(function* () {
+                  const input = Buffer.concat([tail, chunk])
+                  const lines: string[] = []
+                  let offset = 0
+                  for (let end = input.indexOf(10, offset); end !== -1; end = input.indexOf(10, offset)) {
+                    if (end - offset > maxOwnerInputFrameBytes) return yield* new InvalidResponse()
+                    lines.push(input.toString('utf8', offset, end))
+                    offset = end + 1
+                  }
+                  if (input.length - offset > maxOwnerInputFrameBytes) return yield* new InvalidResponse()
+                  return [Buffer.from(input.subarray(offset)), lines] as const
+                }),
+            ),
+            Stream.mapEffect(line => decodeOwnerInputFrame(line).pipe(Effect.mapError(() => new InvalidResponse()))),
+            Stream.timeoutOrElse({ duration: '40 seconds', orElse: () => Stream.fail(new StreamUnreachable()) }),
+          ),
+        )
+      }),
+    ),
+  ).pipe(Stream.withSpan('multi-host remote input follow'))
+
   return {
     origin,
     launchUrl: runtimeLaunchUrl,
@@ -326,5 +363,6 @@ export const connectGateway = Effect.fn('multi-host gateway connect')(function* 
     stream: request => frames({ origin, cookie, request }).pipe(Stream.catchTag('StreamClosed', () => Stream.empty)),
     events: frames({ origin, cookie, request: { endpoint: remoteEventStream, args: {} } }).pipe(Stream.catchTag('StreamClosed', () => Stream.empty)),
     answerEvent,
+    inputStatus,
   } satisfies Gateway
 })

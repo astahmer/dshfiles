@@ -250,6 +250,12 @@ foreign, and it goes to the owner, whose `session/attachment-invalid` becomes th
 recovery message. The refusal is `SessionPromptRefused`, which the Session controller shows
 as written (`session-source-port`), and the composer keeps the draft.
 
+## Input status before opening chat
+
+The owner-only Connection feed publishes Session IDs and pending question/approval kinds from the native Gateway's live pending events. It sends a complete snapshot on connection, then replacement snapshots; it does not open a Session, accept a request, or claim a timed wait. The manager follows each visible registered runtime once while its Inbox provider is present, including runtimes with no threads started from the manager.
+
+An unavailable or older owner reports unknown, not a confirmed empty snapshot. The Inbox hides that runtime's actionable rows until it reconnects without marking them Done or changing their durable state. An authoritative empty snapshot resolves the rows. The feed covers foreground waits; a timed question that has already continued and is only answerable from a projection is not reported as a live wait.
+
 ## Questions
 
 The owning runtime forwards `user-questions/request` as a waterfall to any owner client

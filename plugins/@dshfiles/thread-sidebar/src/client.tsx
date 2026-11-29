@@ -3872,7 +3872,15 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   // Rows keep the status glyphs (and their detail line) when grouped by project, so a project section still says what
   // needs you; only the status grouping sorts and sections by them.
   const statusGlyphs = stateGrouping || threadView.groupBy === 'project'
-  const inbox = useInboxThreadSignals({ enabled: statusGlyphs && sessionState.phase === 'ready' })
+  const inbox = useInboxThreadSignals({ enabled: (statusGlyphs || remoteThreads.length > 0) && sessionState.phase === 'ready' })
+  const { remoteSignalFor } = inbox
+  const mirrorInputSignal = useCallback(
+    (entry: SessionSummary) => {
+      const runtimeId = 'mirroredRuntimeId' in entry ? entry.mirroredRuntimeId : undefined
+      return typeof runtimeId === 'string' ? (remoteSignalFor(runtimeId, entry.id) ?? undefined) : undefined
+    },
+    [remoteSignalFor],
+  )
   /**
    * Resume one row however it stopped: its inbox verb (quota, another provider), its stored quota continuation when the
    * inbox is absent, or the turn a previous Host process left open.
@@ -3907,7 +3915,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
           settled: settledSessionIds.has(entry.session.id),
           unread: attention.records.has(entry.session.id),
           labels: attentionLabelsBySession.get(entry.session.id) ?? [],
-          inbox: inbox.signals.get(entry.session.id),
+          inbox: inbox.signals.get(entry.session.id) ?? mirrorInputSignal(entry.session),
           activityAt: entry.activity.updatedAt,
           settledAt: preferences.settledAt[entry.session.id],
           now,
@@ -3922,6 +3930,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     childThreadEntries,
     detachedThreadEntries,
     inbox.signals,
+    mirrorInputSignal,
     now,
     preferences.settledAt,
     settledSessionIds,
@@ -3945,7 +3954,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
             settled: settledSessionIds.has(entry.session.id),
             unread: attention.records.has(entry.session.id),
             labels: attentionLabelsBySession.get(entry.session.id) ?? [],
-            inbox: inbox.signals.get(entry.session.id),
+            inbox: inbox.signals.get(entry.session.id) ?? mirrorInputSignal(entry.session),
             activityAt: entry.activity.updatedAt,
             settledAt: preferences.settledAt[entry.session.id],
             now,
@@ -3961,6 +3970,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     attentionLabelsBySession,
     childStatusById,
     inbox.signals,
+    mirrorInputSignal,
     now,
     pinnedSessionIds,
     preferences.settledAt,
@@ -4542,7 +4552,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
             settled: false,
             unread: false,
             labels: [],
-            inbox: undefined,
+            inbox: thread.kind === 'remote' ? (inbox.remoteSignalFor(thread.remote.runtimeId, thread.remote.sessionId) ?? undefined) : undefined,
             activityAt: entry.activityAt,
             settledAt: undefined,
             now,
@@ -4583,6 +4593,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     attentionIds,
     childStatusById,
     displayWorkspaces,
+    inbox.remoteSignalFor,
     now,
     pinnedSessionIds,
     projectKeys,
@@ -5834,6 +5845,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   )
   const renderRemoteThreadRow = (thread: RemoteSidebarThread, section?: SidebarSection): JSX.Element => {
     const sessionId = SessionId(thread.sessionId)
+    const input = inbox.remoteSignalFor(thread.runtimeId, thread.sessionId)
     return (
       <RemoteThreadItem
         key={`${thread.runtimeId}:${thread.sessionId}`}
@@ -5844,6 +5856,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         hostName={thread.hostName}
         workspaceTitle={thread.workspaceTitle}
         connected={thread.connected}
+        inputStatus={input === undefined ? 'unknown' : input === null ? 'clear' : 'waiting'}
+        inputLabel={input?.reason}
         running={thread.running}
         settled={settledSessionIds.has(sessionId)}
         parked={parkedSessionIds.has(sessionId)}

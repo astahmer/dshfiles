@@ -697,34 +697,125 @@ Then('the remote question is back in the controlling chat after reconnecting', a
   })
 })
 
-const UNOPENED_QUESTION = 'Which region should the unopened thread use?'
-const UNOPENED_TITLE = 'Unopened question fixture'
-
-When('another remote thread that is not open here asks a question', async ({ page }: { readonly page: Page }) => {
-  const observation = autoDestinationObservations.get(page)
-  if (observation === undefined) throw new Error('The Auto destination journey did not create a remote thread.')
-  const call = await hostApi(pairFor(page).manager)
-  const directive = `[[title ${UNOPENED_TITLE}]] [[once call ask_user_question ${JSON.stringify({
-    questions: [{ id: 'region', header: 'Region', question: UNOPENED_QUESTION, options: [{ label: 'Paris' }, { label: 'Tokyo' }] }],
-  })}]]`
-  const started = Schema.decodeUnknownSync(withUnknownProperties({ ok: Schema.Boolean, message: Schema.optional(Schema.String) }))(
-    await call('threadStart', { runtimeId: observation.runtimeId, cwd: observation.folderPath, text: directive, model: { provider: 'commandcode_work', model: 'gpt-6-luna' } }),
-  )
-  expect(started.ok, started.message).toBe(true)
+Given('a loopback SSH DSH pair with an Inbox is booted', async ({ page }: { readonly page: Page }) => {
+  await bootLoopbackPair(page, { managerPackageIds: ['@dshfiles/activity-timeline'] })
 })
 
-Then('the unopened thread reports it is waiting and its question opens with it', async ({ page }: { readonly page: Page }) => {
+const waitingObservations = new WeakMap<Page, { readonly runtimeId: string; readonly ids: readonly string[]; readonly seenFollows: readonly string[] }>()
+const waitTitles = ['Unopened question fixture', 'Unopened approval fixture', 'Unrelated remote fixture'] as const
+const okReply = Schema.decodeUnknownSync(withUnknownProperties({ ok: Schema.Boolean, message: Schema.optional(Schema.String) }))
+
+When('the remote starts a question, an approval and an unrelated thread without opening their chats', async ({ page }: { readonly page: Page }) => {
+  const pair = pairFor(page)
+  const call = await hostApi(pair.manager)
+  const directory = Schema.decodeUnknownSync(runtimeDirectorySchema)(await call('list'))
+  const host = directory.hosts.find(item => item.name === scratchRemoteName)
+  const runtime = directory.runtimes.find(item => item.hostId === host?.id)
+  if (runtime === undefined) throw new Error('Scratch runtime missing')
+  const seenFollows: string[] = []
+  page.on('websocket', socket =>
+    socket.on('framesent', frame => {
+      if (typeof frame.payload === 'string' && frame.payload.includes('session/follow')) seenFollows.push(frame.payload)
+    }),
+  )
+  const messages = [
+    `[[once call ask_user_question ${JSON.stringify({ questions: [{ id: 'region', question: 'Synthetic region?', options: [{ label: 'Paris' }, { label: 'Tokyo' }] }] })}]]`,
+    `[[once call bash ${JSON.stringify({ command: 'echo inert', description: 'Echo an inert marker', sandbox_permissions: 'danger-full-access', justification: 'Scratch fixture; do not approve.' })}]]`,
+    'No action is needed',
+  ]
+  const launch = new URL(pair.remote.url)
+  const exchange = await fetch(launch, { redirect: 'manual' })
+  const cookie = exchange.headers.getSetCookie().map(header => header.split(';', 1)[0]).join('; ')
+  if (cookie === '') throw new Error('Scratch owner refused the launch exchange')
+  const native = async (method: string, request: object): Promise<unknown> => {
+    const endpoint = `session/${method}`
+    const response = await fetch(new URL(`/api/${endpoint}`, launch.origin), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ type: 'client-request', rpcId: randomUUID(), method: endpoint, payload: { args: { request } } }),
+    })
+    if (!response.ok) throw new Error(`Scratch owner ${endpoint} refused HTTP ${response.status}`)
+    const envelope = Schema.decodeUnknownSync(withUnknownProperties({ result: Schema.Unknown }))(await response.json())
+    return envelope.result
+  }
+  const ids: string[] = []
+  for (const [index, title] of waitTitles.entries()) {
+    const created = Schema.decodeUnknownSync(nativeCreateSchema)(await native('create', { cwd: pair.remote.homeRoot }))
+    if (!created.ok) throw new Error(created.message)
+    const { sessionId } = created.value
+    const model = okReply(await native('selectModel', { sessionId, provider: 'commandcode_work', model: 'gpt-6-luna' }))
+    expect(model.ok, model.message).toBe(true)
+    const prompted = okReply(
+      await native('prompt', {
+        requestId: randomUUID(),
+        sessionId,
+        mode: 'queue',
+        content: [{ type: 'text', text: `[[title ${title}]] ${messages[index] ?? ''}` }],
+      }),
+    )
+    expect(prompted.ok, prompted.message).toBe(true)
+    ids.push(sessionId)
+  }
+  const registry = Schema.decodeUnknownSync(remoteThreadListSchema)(await call('threadList'))
+  expect(registry.threads.some(thread => ids.includes(thread.sessionId))).toBe(false)
+  waitingObservations.set(page, { runtimeId: runtime.id, ids, seenFollows })
+})
+
+const waitsFor = (page: Page) => {
+  const waits = waitingObservations.get(page)
+  if (waits === undefined) throw new Error('Start the synthetic waits first.')
+  return waits
+}
+
+const waitingInbox = async (page: Page) => {
+  const api = await connectDshxApi({ url: pairFor(page).manager.url, packageId: '@dshfiles/activity-timeline', apiId: 'attention', version: 1 })
+  return async () => {
+    const result = Schema.decodeUnknownSync(
+      Schema.Struct({ items: Schema.Array(Schema.Struct({ source: Schema.String, subject: Schema.Struct({ id: Schema.String }), reason: Schema.String })) }),
+    )(await api('list', { view: 'needs-you' }))
+    return result.items.filter(item => item.source.startsWith('multi-host.remote-input.')).map(item => [item.subject.id, item.reason])
+  }
+}
+
+Then('the exact unopened remote rows report input in Threads and Inbox', async ({ page }: { readonly page: Page }) => {
+  const waits = waitsFor(page)
+  const read = await waitingInbox(page)
   await recordAssertion(page, 'multi-host-unopened-thread-waiting', async () => {
+    await expect.poll(read, { timeout: 30_000 }).toEqual(
+      expect.arrayContaining([
+        [waits.ids[0], 'Input needed'],
+        [waits.ids[1], 'Approval needed'],
+      ]),
+    )
+    expect((await read()).map(([id]) => id)).not.toContain(waits.ids[2])
     await page.getByRole('tab', { name: 'Threads', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Needs you (1)', exact: true })).toBeVisible({ timeout: 45_000 })
-    await page.getByRole('button', { name: new RegExp(UNOPENED_TITLE, 'u') }).first().click()
-    const card = page.locator('[data-question-key]').filter({ hasText: UNOPENED_QUESTION })
-    await expect(card).toBeVisible({ timeout: 30_000 })
-    await card.getByRole('radio', { name: 'Tokyo', exact: true }).click()
-    await card.getByRole('button', { name: 'Submit', exact: true }).click()
-    const fake = fakeCommandCodeFor(page)
-    await expect.poll(() => fake.requests.flatMap(request => request.messages).some(message => message.text.includes('Tokyo') && message.text.includes('region')), { timeout: 30_000 }).toBe(true)
+    const group = page.getByRole('button', { name: 'Needs you (2)', exact: true })
+    await expect(group).toBeVisible({ timeout: 30_000 })
+    if ((await group.getAttribute('aria-expanded')) === 'true') await group.click()
+    await expect(group).toHaveAttribute('aria-expanded', 'false')
+    await expect(group).toBeVisible()
+    await group.click()
+    const section = page.getByRole('region', { name: 'Needs you', exact: true })
+    for (const title of waitTitles.slice(0, 2)) await expect(section.getByRole('button', { name: new RegExp(title, 'u') }).first()).toBeVisible()
+    await expect(section.getByRole('button', { name: new RegExp(waitTitles[2], 'u') })).toHaveCount(0)
+    expect(waits.seenFollows.some(frame => waits.ids.some(id => frame.includes(id)))).toBe(false)
   })
+})
+
+When('the owner cancels the question and approval', async ({ page }: { readonly page: Page }) => {
+  const { runtimeId, ids } = waitsFor(page)
+  const call = await hostApi(pairFor(page).manager)
+  for (const sessionId of ids.slice(0, 2)) {
+    const cancelled = okReply(await call('runtimeCall', { runtimeId, request: { namespace: 'session', method: 'cancel', args: { request: { sessionId } } } }))
+    expect(cancelled.ok, cancelled.message).toBe(true)
+  }
+})
+
+Then('both requests disappear without opening either chat', async ({ page }: { readonly page: Page }) => {
+  await expect.poll(await waitingInbox(page), { timeout: 30_000 }).toEqual([])
+  await expect(page.getByRole('button', { name: 'Needs you (2)', exact: true })).toHaveCount(0)
+  const waits = waitsFor(page)
+  expect(waits.seenFollows.some(frame => waits.ids.some(id => frame.includes(id)))).toBe(false)
   await finishJourneyAssertions(page)
 })
 

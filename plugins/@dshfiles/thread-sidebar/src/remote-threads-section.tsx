@@ -11,6 +11,7 @@ import {
   ContextMenuTrigger,
 } from '@dshfiles/plugin-ui/components/ui/context-menu'
 import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
+import { StatusGlyph } from '@dshfiles/plugin-ui/components/work-status'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
 import {
   ArchiveIcon,
@@ -108,6 +109,8 @@ export const RemoteThreadItem = (props: {
   readonly hostName: string
   readonly workspaceTitle: string | undefined
   readonly connected: boolean
+  readonly inputStatus?: 'waiting' | 'clear' | 'unknown'
+  readonly inputLabel?: string | undefined
   readonly running: boolean
   readonly settled: boolean
   readonly parked: boolean
@@ -134,6 +137,7 @@ export const RemoteThreadItem = (props: {
           className={cn('dshx:group/row dshx:relative dshx:min-w-0', props.dragging === true && 'dshx:opacity-50')}
           data-remote-thread-id={`${props.runtimeId}:${props.sessionId}`}
           data-remote-thread-session-id={props.sessionId}
+          data-remote-input={props.inputStatus}
           data-remote-thread-section-row={props.section === undefined ? undefined : ''}
           data-selected={props.selected}
         >
@@ -152,7 +156,13 @@ export const RemoteThreadItem = (props: {
                   onClick={props.onOpen}
                 >
                   <span className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2">
-                    <StatusDot className={props.running ? 'dshx:bg-info' : props.connected ? 'dshx:bg-emerald-500' : 'dshx:bg-muted-foreground/50'} />
+                    {props.inputStatus === 'waiting' && !props.archived && !props.settled ? (
+                      <StatusGlyph status="needs-you" label={props.inputLabel ?? 'Needs you'} />
+                    ) : props.inputStatus === 'unknown' && !props.running && !props.archived && !props.settled ? (
+                      <StatusGlyph status="stale" label="Input status unavailable" />
+                    ) : (
+                      <StatusDot className={props.running ? 'dshx:bg-info' : props.connected ? 'dshx:bg-emerald-500' : 'dshx:bg-muted-foreground/50'} />
+                    )}
                     <span
                       className={cn(
                         'dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-foreground',

@@ -911,7 +911,7 @@
     {
       "id": "remote-interactions",
       "title": "Answer a remote agent's questions and approvals in this client",
-      "summary": "While a mirrored thread is followed, this Host opens the owning runtime's forwarded-event stream as an owner client, holds what the runtime waits on, and shows it in the native question card or an approval panel in the same seat. Answers go back to that runtime, which stays the authority; the first answer from any client wins and nothing is delegated away from the owner's own UI.",
+      "summary": "An owner-only metadata feed reports current questions and approvals in Threads and the Inbox before a mirrored chat opens. The separate native question card and approval panel answer through the owning runtime, which stays the authority.",
       "surfaces": ["client", "host", "integration"],
       "surface": "composerContribution",
       "destination": "composer",
@@ -980,6 +980,12 @@
         },
         {
           "kind": "unit-test",
+          "id": "multi-host.remote-input-metadata",
+          "file": "plugins/@dshfiles/multi-host/tests/owner-input-observer.test.ts",
+          "testName": "observes and traces owner input metadata without an answering Client"
+        },
+        {
+          "kind": "unit-test",
           "id": "multi-host.interaction-hold-and-answer",
           "file": "plugins/@dshfiles/multi-host/tests/remote-interactions.test.ts",
           "testName": "holds a question and an approval the owner delivered, and answers each on that client"
@@ -989,6 +995,12 @@
         {
           "kind": "automatic",
           "source": "api-dispatch"
+        },
+        {
+          "kind": "custom",
+          "span": "multi-host remote input follow",
+          "file": "plugins/@dshfiles/multi-host/tests/owner-input-observer.test.ts",
+          "testName": "observes and traces owner input metadata without an answering Client"
         },
         {
           "kind": "custom",

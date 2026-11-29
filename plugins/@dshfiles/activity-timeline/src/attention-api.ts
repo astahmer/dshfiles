@@ -35,6 +35,12 @@ const timestamp = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqua
 export const ATTENTION_READ = { staleTime: 30_000, pollInterval: 15_000 } as const
 export const ATTENTION_LIST_LIMIT = 200
 
+/** Reserved for multi-host's runtime-scoped current input facts. */
+export const REMOTE_INPUT_SOURCE_PREFIX = 'multi-host.remote-input.'
+
+/** Registered runtime ids are generated lower-case UUIDs. */
+export const remoteInputSource = (runtimeId: string): string => `${REMOTE_INPUT_SOURCE_PREFIX}${runtimeId}`
+
 /** Fixed severities (plan §4.7): blocking and failed are "Needs you", ready is "Other", info only reaches the Activity log. */
 export const ATTENTION_SEVERITIES = ['blocking', 'failed', 'ready', 'info'] as const
 export const attentionSeveritySchema = Schema.Literals(ATTENTION_SEVERITIES)
@@ -148,6 +154,7 @@ export const attentionListSchema = Schema.Struct({
   items: Schema.Array(attentionItemSchema),
   counts: attentionCountsSchema,
   mutedSources: Schema.Array(attentionSourceSchema),
+  availableRemoteInputSources: Schema.optionalKey(Schema.Array(attentionSourceSchema).check(Schema.isMaxLength(128))),
 })
 export type AttentionList = typeof attentionListSchema.Type
 
@@ -205,9 +212,14 @@ export const attentionApi = defineApi({
       description: 'Provider-only: close one item because its underlying state changed (answered elsewhere, retry passed).',
     }),
     reconcile: method({
-      input: Schema.Struct({ source: attentionSourceSchema, items: Schema.Array(attentionDraftSchema).check(Schema.isMaxLength(500)) }),
+      input: Schema.Struct({
+        source: attentionSourceSchema,
+        items: Schema.Array(attentionDraftSchema).check(Schema.isMaxLength(500)),
+        unavailable: Schema.optionalKey(Schema.Literal(true)),
+      }),
       output: Schema.Struct({ published: countSchema, resolved: countSchema }),
-      description: 'Provider-only: state every open item of one source; open items not listed are resolved. Run after a restart or a missed change.',
+      description:
+        'Provider-only: state every open item of one source; open items not listed are resolved. The remote-input provider can report its source unavailable without resolving any items.',
     }),
     done: method({
       input: Schema.Struct({ id: itemIdSchema }),

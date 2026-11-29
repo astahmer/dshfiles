@@ -8,7 +8,7 @@ import { describe, expect, it } from '@effect/vitest'
 import { NodeServices } from '@effect/platform-node'
 import { Effect, Exit, FileSystem, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
-import type { AttentionDraft, AttentionPublish } from './attention-api.js'
+import { remoteInputSource, type AttentionDraft, type AttentionPublish } from './attention-api.js'
 import { AttentionInbox } from './attention-store.js'
 
 /** A real Cordis context with the JSON storage-domain backend in `root`, disposed with the layer. */
@@ -84,6 +84,41 @@ describe('attention inbox store', () => {
         expect(yield* inbox.reconcile({ source: SOURCE, items: [draft('fresh')] })).toEqual({ published: 0, resolved: 0 })
         const open = yield* inbox.list({ view: 'needs-you', limit: 10 })
         expect(open.items.map(item => item.dedupeKey).sort()).toEqual(['foreign', 'fresh'])
+      }).pipe(Effect.provide(inboxIn(root)))
+    }),
+  )
+
+  it.effect('withdraws only the unavailable runtime without resolving or altering its durable items', () =>
+    Effect.gen(function* () {
+      const root = yield* temporaryRoot
+      const source = remoteInputSource('runtime-a')
+      const neighbor = remoteInputSource('runtime-b')
+      const row = draft('waiting', { verbs: ['Open'] })
+      const previous = yield* Effect.gen(function* () {
+        const inbox = yield* AttentionInbox
+        yield* inbox.reconcile({ source, items: [row] })
+        yield* inbox.reconcile({ source: neighbor, items: [row] })
+        yield* inbox.publish(publishInput('local'))
+        const before = yield* inbox.list({ view: 'needs-you', limit: 10 })
+        expect(before.counts.needsYou).toBe(3)
+        const item = before.items.find(candidate => candidate.source === source)!
+        yield* inbox.snooze({ id: item.id, untilChange: true })
+        const snoozed = yield* inbox.get(item.id)
+        expect(yield* inbox.reconcile({ source, items: [], unavailable: true })).toEqual({ published: 0, resolved: 0 })
+        const withdrawn = yield* inbox.list({ view: 'needs-you', limit: 10 })
+        expect(withdrawn.availableRemoteInputSources).toEqual([neighbor])
+        expect(withdrawn.counts).toMatchObject({ needsYou: 2, closed: 0, snoozed: 0 })
+        expect(yield* inbox.get(item.id)).toEqual(snoozed)
+        return snoozed
+      }).pipe(Effect.provide(inboxIn(root)))
+      yield* Effect.gen(function* () {
+        const inbox = yield* AttentionInbox
+        expect((yield* inbox.list({ view: 'needs-you', limit: 10 })).availableRemoteInputSources).toEqual([])
+        expect(yield* inbox.get(previous.id)).toEqual(previous)
+        yield* inbox.reconcile({ source, items: [row] })
+        expect((yield* inbox.list({ view: 'snoozed', limit: 10 })).items).toEqual([previous])
+        expect(yield* inbox.reconcile({ source, items: [] })).toEqual({ published: 0, resolved: 1 })
+        expect((yield* inbox.list({ view: 'closed', limit: 10 })).items.map(item => item.id)).toEqual([previous.id])
       }).pipe(Effect.provide(inboxIn(root)))
     }),
   )
