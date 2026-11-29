@@ -23,6 +23,7 @@ import type {
 import type { ComposerKeyboard } from '../contract/draft-editor.ts'
 import type { ComposerBlocks } from '../contract/composer-blocks.ts'
 import type { SentAnnotationHistory } from './sent-annotations.ts'
+import { createHostDraftAnnotations } from './draft-annotations.ts'
 import type { InputSubmitMode } from '../contract/composer-submission.ts'
 import type { PopupDismissFace } from './facade.ts'
 import { SessionInputShell } from './facade.ts'
@@ -114,6 +115,7 @@ export class InputHub implements SessionInputResolver {
     const shell = new SessionInputShell({
       actx,
       annotationHistory: this.annotationHistory?.(binding.sessionId),
+      draftAnnotations: createHostDraftAnnotations(this.rootCtx, binding.sessionId),
       submissionState: () => {
         const state = session.getSnapshot()
         const model = session.projections.faceOf('modelSelection').getSnapshot() as ModelSelectionProjection | undefined

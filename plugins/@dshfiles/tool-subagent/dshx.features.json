@@ -307,12 +307,6 @@
         {
           "kind": "automatic",
           "source": "agent-tool"
-        },
-        {
-          "kind": "custom",
-          "span": "host pressure read",
-          "file": "plugins/@dshfiles/tool-subagent/src/host-io-spans.test.ts",
-          "testName": "records one host pressure read span with the platform and whether a reading came back"
         }
       ],
       "surface": "agentToolOnly",
@@ -399,14 +393,14 @@
         {
           "kind": "custom",
           "span": "host pressure read",
-          "file": "plugins/@dshfiles/tool-subagent/src/host-io-spans.test.ts",
-          "testName": "records one host pressure read span with the platform and whether a reading came back"
+          "file": "plugins/@dshfiles/tool-subagent/src/pressure-telemetry.test.ts",
+          "testName": "records pressure and holder reads without process details"
         },
         {
           "kind": "custom",
-          "span": "file holders list",
-          "file": "plugins/@dshfiles/tool-subagent/src/host-io-spans.test.ts",
-          "testName": "records one file holders list span with the requested and reported counts"
+          "span": "file holders read",
+          "file": "plugins/@dshfiles/tool-subagent/src/pressure-telemetry.test.ts",
+          "testName": "records pressure and holder reads without process details"
         }
       ],
       "surface": "infrastructure",

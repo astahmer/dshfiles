@@ -41,6 +41,8 @@ export interface SessionSummary {
   origin?: 'subagent'
   /** Format classification supplied by the Host list, when available. */
   formatStatus?: SessionListEntry['formatStatus']
+  /** Provenance of a mirrored row; never inferred from its title or id alone. */
+  mirroredRuntimeId?: string
   /** Host running state for `ids` members; a display fallback for other rows. */
   running: boolean
   /** Local ownership counts; Host metadata refreshes cannot overwrite them. */
@@ -856,6 +858,7 @@ export class ClientSessions implements ISessions {
         updatedAt: entry.updatedAt,
         ...(entry.createdAt === undefined ? {} : { createdAt: entry.createdAt }),
         formatStatus: entry.formatStatus,
+        ...(entry.mirroredRuntimeId === undefined ? {} : { mirroredRuntimeId: entry.mirroredRuntimeId }),
         ...(entry.projectionValues === undefined
           ? {}
           : { projectionValues: entry.projectionValues }),

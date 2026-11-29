@@ -492,7 +492,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "rich-composer",
       "description": "Owned fork of DSH's native Conversation plugin with structured session-reference paste.",
       "ui": true,
-      "features": 13
+      "features": 14
     },
     {
       "name": "schedule",
@@ -22968,6 +22968,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
+      "key": "rich-composer#draft-annotations",
+      "plugin": "rich-composer",
+      "id": "draft-annotations",
+      "title": "Keep pending annotations after refresh",
+      "summary": "Annotations you have not sent yet survive a refresh, and saving them can be retried.",
+      "destination": "none",
+      "currentSurface": "composer: annotation chip",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
       "key": "rich-composer#sent-annotations",
       "plugin": "rich-composer",
       "id": "sent-annotations",
@@ -26697,8 +26709,8 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "id": "reminder-wake",
       "title": "Wake a done or archived thread for its reminder",
       "summary": "A done or archived thread with an active reminder wakes before the reminder is due, so the reminder is never dropped.",
-      "destination": "settings",
-      "currentSurface": "settings: Thread sidebar › Reminder wake",
+      "destination": "none",
+      "currentSurface": "host: reminder wake timer and settled-step gate; generic Thread sidebar settings control",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null

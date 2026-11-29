@@ -675,9 +675,13 @@ Profile-level plugin install/remove exists in core `plugin_manager`
   verb opens a UI surface; navigation and layout are client-only.
 - **Right-sidebar tabs, left-sidebar grouping, tab strips, workbench docking**
   (workbench, main-tabs, thread-sidebar): client layout state.
-- **Composer and draft state** (rich-composer `insertReference`, prompt-stash
-  library and drafts, held-send status line, attachment draft retry):
-  the composer is client-owned; no Host RPC writes into a user's draft.
+- **Composer and draft state** (rich-composer `insertReference`, pending
+  annotations, prompt-stash library and drafts, held-send status line, attachment
+  draft retry): editing remains scoped to the user's composer draft and is
+  presentation-only, not an agent tool. Rich-composer's plugin-owned Host
+  persistence now backs pending annotations through its storage API; that does
+  not introduce new editing actions or claim agent-tool parity. Sent-annotation
+  history and its existing API are unchanged.
 - **Review marks** (diff-viewed, jujutsu, thread-sidebar read state): stored in
   `localStorage`, no Host projection.
 - **Jujutsu revision filters** (author/date/mine/immutable) and `open-in-editor`:

@@ -29,7 +29,7 @@ import { SubmitMachine } from './machine.ts'
 import { resolveDraftInput, snapshotDraft } from '../draft.ts'
 import { DraftEditorRuntime } from './editor/runtime.ts'
 import type { QuoteNodeLabels } from './editor/QuoteNode.tsx'
-import { DraftAnnotations, type DraftAnnotation } from './draft-annotations.ts'
+import { DraftAnnotations, type DraftAnnotation, type DraftAnnotationPersistence } from './draft-annotations.ts'
 import { SentAnnotations, type SentAnnotationHistory } from './sent-annotations.ts'
 import type { EditorProjection } from './editor/projection.ts'
 
@@ -46,6 +46,7 @@ export interface PopupDismissFace {
 export interface SessionInputDeps {
   /** Host-backed sent-annotation history for this Session; absent when the composer runs without one. */
   annotationHistory?: SentAnnotationHistory | undefined
+  draftAnnotations?: DraftAnnotationPersistence | undefined
   /** Session-scope ctx handed to claim.submit transactions. */
   actx: Context
   /** Snapshot the Session facts before asynchronous command arbitration. */
@@ -146,7 +147,7 @@ export class SessionInputShell implements SessionInput {
   /** Latest surfaced notice (null after clear); the bar renders errors as banners and information inline. */
   readonly notices: SnapshotStore<InputNotice | null> = createSnapshotStore<InputNotice | null>(null)
   /** Conversation passages quoted into this draft; they ride the next plain message. */
-  readonly annotations = new DraftAnnotations()
+  readonly annotations: DraftAnnotations
   /** Annotations already carried by sent messages; the review layer keeps them after the draft clears. */
   readonly sentAnnotations: SentAnnotations
   /** Annotations taken by an in-flight send, keyed by its attempt, so a failed send gives them back. */
@@ -191,6 +192,7 @@ export class SessionInputShell implements SessionInput {
   private readonly unsubscribeInbox: (() => void) | undefined
 
   constructor(private readonly deps: SessionInputDeps) {
+    this.annotations = new DraftAnnotations(deps.draftAnnotations)
     this.sentAnnotations = new SentAnnotations(deps.annotationHistory)
     this.draftEditor = new DraftEditorRuntime({
       onUpdate: () => { this.onEditorUpdate() },
@@ -371,6 +373,7 @@ export class SessionInputShell implements SessionInput {
     const next = this.attachmentIds.filter(candidate => candidate !== id)
     if (next.length === this.attachmentIds.length) return false
     this.attachmentIds = next
+    this.draftEditor.removeImageReferences(id)
     this.publish()
     return true
   }

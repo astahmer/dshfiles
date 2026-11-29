@@ -130,14 +130,13 @@ export class RestartControl extends Context.Service<
     )
 }
 
-/** How often a pending restart looks for running turns, and how long it waits before restarting anyway. */
+/** How often a pending restart looks for running turns, including live subagents. */
 const DRAIN_POLL = '2 seconds'
-const DRAIN_LIMIT = '30 minutes'
 
 /**
  * One restart waiting for this Host to go idle. It restarts after two polls in a row find no running turn, so a
- * queued follow-up that starts right after a turn ends is not cut off; past the limit it restarts anyway, and the
- * managed restart records whatever still runs so it resumes after boot.
+ * queued follow-up that starts right after a turn ends is not cut off. There is no deadline: an idle parent with a
+ * running child is still working, however long the child takes. The caller can cancel the pending restart.
  */
 export class RestartDrain extends Context.Service<
   RestartDrain,
@@ -166,14 +165,7 @@ export class RestartDrain extends Context.Service<
       })
 
       const drainThenRestart = idleTwice.pipe(
-        Effect.timeoutOption(DRAIN_LIMIT),
-        Effect.tap(idle =>
-          Effect.logInfo(
-            Option.isSome(idle)
-              ? 'thread-sidebar: restart when idle: no turn is running; restarting DSH'
-              : `thread-sidebar: restart when idle: turns still running after ${DRAIN_LIMIT}; restarting DSH anyway, they resume after the restart`,
-          ),
-        ),
+        Effect.tap(() => Effect.logInfo('thread-sidebar: restart when idle: no turn is running; restarting DSH')),
         Effect.andThen(Ref.set(since, Option.none())),
         Effect.andThen(control.request),
         Effect.catch(error => Effect.logWarning('thread-sidebar: the restart waiting for idle could not start', error)),

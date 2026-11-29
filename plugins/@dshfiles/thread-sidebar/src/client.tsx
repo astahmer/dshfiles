@@ -15,6 +15,7 @@ import { ApprovalDetail } from './approval-detail.js'
 import type { SessionDraft, SessionDrafts } from '@dshfiles/session-controller/draft-client'
 import { isListedUnsentThread, presentUnsentRows } from './unsent-threads.js'
 import { HostSnapshotsModel } from './snapshots.js'
+import { localSidebarSessionIds } from './sidebar-session-identity.js'
 import { DEFAULT_THREAD_BOARD_VIEW, storedThreadBoardView, ThreadBoardViewModel, type ThreadBoardViewSettings } from './thread-board-view.js'
 import { toggleCollapsedGroup } from './collapsed-groups.js'
 import { threadDragMachine, type ThreadDragCommands } from './thread-drag-machine.js'
@@ -2605,6 +2606,12 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     [threadDirectories, workspaceItems],
   )
   const remoteThreads = useRemoteSidebarThreads(props.wide !== false, localProjectsForRemoteThreads)
+  // The normal Session list also contains mirrors. Reconcile before filters/grouping so a hidden remote row
+  // never resurfaces as a second local row; leave the Host snapshot intact for open tabs and lineage lookups.
+  const localSessionIds = useMemo(
+    () => localSidebarSessionIds({ ids: sessionState.ids, byId: sessionState.byId, threads: remoteThreads }),
+    [remoteThreads, sessionState.byId, sessionState.ids],
+  )
   const remoteThreadArchive = useRemoteThreadArchive()
   const remoteRunningSessionIds = useMemo(
     () => new Set(remoteThreads.filter(thread => thread.running).map(thread => SessionId(thread.sessionId))),
@@ -2698,17 +2705,17 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     settle: (sessionIds: readonly string[]) => void
   } | null>(null)
 
-  const sessions = useMemo(() => sessionsForAutoArchive(sessionState.ids, sessionState.byId), [sessionState.byId, sessionState.ids])
+  const sessions = useMemo(() => sessionsForAutoArchive(localSessionIds, sessionState.byId), [sessionState.byId, localSessionIds])
   // Project attribution reads only ids and folders; a streaming turn republishes the list without changing either.
   const folderRowsById = useStableValue(sessionState.byId, sameFolderRows)
   const workspaceBySession = useMemo(
     () =>
       SidebarOrganization.workspaceForSessions({
         workspaces: workspaceItems,
-        sessions: sessionsForAutoArchive(sessionState.ids, folderRowsById),
+        sessions: sessionsForAutoArchive(localSessionIds, folderRowsById),
         threadDirectories,
       }),
-    [folderRowsById, sessionState.ids, threadDirectories, workspaceItems],
+    [folderRowsById, localSessionIds, threadDirectories, workspaceItems],
   )
   /** The workspace a Session really lives in, for the deep link; grouping keeps using the project attribution. */
   const realWorkspaceBySession = useMemo(() => {
@@ -2769,7 +2776,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   )
   // Both indexes look up a few ids (rebased jj threads, settled threads); folding every listed row into them on each
   // list publish was most of the sidebar's allocation while a turn streams.
-  const listedSessionIds = useMemo(() => new Set<string>(sessionState.ids), [sessionState.ids])
+  const listedSessionIds = useMemo(() => new Set<string>(localSessionIds), [localSessionIds])
   const rowsById: Readonly<Record<string, SessionSummary | undefined>> = sessionState.byId
   const rebasedIndex = useMemo(() => {
     const threads = (jjRepositories.data?.repositories ?? []).flatMap(repository => repository.threads)
@@ -2915,7 +2922,10 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   )
   const currentSessionSource = props.currentSessionId ?? ABSENT_CURRENT_SESSION_ID
   const currentSessionId = useSyncExternalStore(currentSessionSource.subscribe, currentSessionSource.getSnapshot, currentSessionSource.getSnapshot)
-  const selectedSession = useMemo(() => HostSnapshotsModel.currentSessionOf(sessions, currentSessionId), [sessions, currentSessionId])
+  const selectedSession = useMemo(
+    () => HostSnapshotsModel.currentSessionOf(sessionsForAutoArchive(sessionState.ids, sessionState.byId), currentSessionId),
+    [sessionState.ids, sessionState.byId, currentSessionId],
+  )
   const selectedSessionId = selectedSession?.id
   const subscriptions = useThreadSubscriptions()
   /**
@@ -4125,7 +4135,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
 
   const threadTree = useMemo(() => {
     const listed: SessionSummary[] = []
-    for (const sessionId of sessionState.ids) {
+    for (const sessionId of localSessionIds) {
       const session = sessionState.byId[sessionId]
       if (
         session === undefined ||
@@ -4140,7 +4150,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       listed.push(ownRow ? SidebarOrganization.withoutParent(session) : session)
     }
     return groupThreadChildren({ threads: listed })
-  }, [draftSessionIds, activeWorkspaceFilter, sessionState.byId, sessionState.ids, workspaceBySession, selectedSessionId, unsentDrafts])
+  }, [draftSessionIds, activeWorkspaceFilter, sessionState.byId, localSessionIds, workspaceBySession, selectedSessionId, unsentDrafts])
 
   // The selected row is never drawn under the list's bottom fade (round nine B6): a New thread lands in Drafts, at the
   // list's end. When the selected row reaches into the fade zone the fade turns off for it; nothing scrolls, so no row
