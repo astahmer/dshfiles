@@ -976,12 +976,12 @@ const BindingForm = (props: {
         <Combobox label="Interval" value={String(poll)} options={pollOptions} onValueChange={value => setPoll(Number(value))} triggerClassName="dshx:w-auto" />
         {props.descriptor?.capabilities.comments === 'read-write' ? (
           <label className="dshx:flex dshx:items-center dshx:gap-1.5">
-            <Switch size="sm" checked={pushAgentComments} onCheckedChange={setPushAgentComments} />
+            <Switch size="sm" aria-label="Push agent comments" checked={pushAgentComments} onCheckedChange={setPushAgentComments} />
             Push agent comments
           </label>
         ) : null}
         <label className="dshx:flex dshx:items-center dshx:gap-1.5">
-          <Switch size="sm" checked={importNew} onCheckedChange={setImportNew} />
+          <Switch size="sm" aria-label="Import new remote items" checked={importNew} onCheckedChange={setImportNew} />
           Import new remote items
         </label>
       </div>
