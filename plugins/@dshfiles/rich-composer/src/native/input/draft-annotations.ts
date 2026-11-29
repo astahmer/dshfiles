@@ -1,7 +1,7 @@
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { Context } from '@deepseek-ai/cordis'
 import { createApiClient } from '@dshfiles/dshx/client'
-import { draftAnnotationsApi } from '../../draft-annotations-api.ts'
+import { draftAnnotationsApi, annotationSaveReason, type AnnotationSaveReason } from '../../draft-annotations-api.ts'
 
 export interface DraftAnnotationPersistence {
   load(): Promise<readonly DraftAnnotation[]>
@@ -27,7 +27,7 @@ export interface DraftAnnotation {
 /** The draft's annotations: shown as one pill above the editor and sent ahead of the message text. */
 export class DraftAnnotations {
   readonly state: SnapshotStore<readonly DraftAnnotation[]> = createSnapshotStore<readonly DraftAnnotation[]>([], { flush: 'sync' })
-  readonly saveError = createSnapshotStore(false, { flush: 'sync' })
+  readonly saveError = createSnapshotStore<AnnotationSaveReason | null>(null, { flush: 'sync' })
   private pending: { upsert: readonly DraftAnnotation[]; remove: readonly number[] }[] = []
   private loaded = false
   private saving = false
@@ -41,7 +41,7 @@ export class DraftAnnotations {
   private async sync(): Promise<void> {
     if (this.persistence === undefined || this.saving) return
     this.saving = true
-    this.saveError.set(false)
+    this.saveError.set(null)
     try {
       if (!this.loaded) {
         const stored = new Map((await this.persistence.load()).map(item => [item.id, item]))
@@ -57,9 +57,9 @@ export class DraftAnnotations {
         await this.persistence.patch(patch)
         this.pending.shift()
       }
-    } catch {
-      // Never pretend a memory-only draft is durable (including a client on an older Host).
-      this.saveError.set(true)
+    } catch (error) {
+      // Only a bounded recovery category is retained, never raw errors, secrets or stack traces.
+      this.saveError.set(annotationSaveReason(error))
     } finally { this.saving = false }
   }
 
@@ -71,6 +71,16 @@ export class DraftAnnotations {
       upsert: next.filter(item => previous.find(old => old.id === item.id) !== item),
       remove: previous.filter(item => !next.some(current => current.id === item.id)).map(item => item.id),
     })
+    if (this.saveError.getSnapshot() !== null) {
+      // A rejected capacity/size write must not block the removal or shorter comment that fixes it.
+      const upsert = new Map<number, DraftAnnotation>()
+      const remove = new Set<number>()
+      for (const patch of this.pending) {
+        for (const id of patch.remove) { upsert.delete(id); remove.add(id) }
+        for (const item of patch.upsert) { remove.delete(item.id); upsert.set(item.id, item) }
+      }
+      this.pending = [{ upsert: [...upsert.values()], remove: [...remove] }]
+    }
     void this.sync()
   }
 

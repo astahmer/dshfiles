@@ -5,6 +5,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { MessageSquareTextIcon, PencilIcon, Trash2Icon, XIcon } from '@dshfiles/plugin-ui/icons'
 import type { ComposerBarProps } from '../contract/slots.ts'
 import type { DraftAnnotation, DraftAnnotations } from '../input/draft-annotations.ts'
+import { annotationSaveRecovery } from '../../draft-annotations-api.ts'
 
 /** Chat answers this with a scroll to the quoted passage and a short highlight; the detail is `text` and `source` as URL search params. */
 const REVEAL_EVENT = 'dshfiles:reveal-annotation'
@@ -155,7 +156,7 @@ export const AnnotationsPill = ({ annotations, t }: { readonly annotations: Draf
 
   return (
     <div className="dshx-root dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:px-3 dshx:pt-2" data-annotations-pill="">
-      {saveError ? <Button variant="outline" size="sm" className="dshx:h-auto dshx:max-w-full dshx:whitespace-normal dshx:text-left" onClick={annotations.retry} role="status">Annotations not saved — retry (Host update may be required)</Button> : null}
+      {saveError ? <Button variant="outline" size="sm" className="dshx:h-auto dshx:max-w-full dshx:whitespace-normal dshx:text-left" onClick={annotations.retry} role="status">{annotationSaveRecovery[saveError]}</Button> : null}
       <span className="dshx:inline-flex dshx:max-w-full dshx:min-w-0 dshx:items-center dshx:rounded-md dshx:border dshx:border-border dshx:bg-background">
         {phone ? (
           <>
