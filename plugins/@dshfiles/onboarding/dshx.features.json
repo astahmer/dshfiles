@@ -453,8 +453,8 @@
     {
       "id": "whats-new",
       "title": "See what changed in your plugins since your last visit",
-      "summary": "What's new lists the latest changes to your plugins, newest first.",
-      "details": "Getting started's What's new lists every feat(<plugin>) and fix(<plugin>) change to an owned plugin as a sentence (the type and scope dropped, the first letter capitalized, a Fix or Breaking change badge, no plugin name), newest first, at most 50, each with its date. It is read on the Host from the jj (or git) history of the dshfiles checkout this profile links Getting started from, five seconds per command and cached a minute, while the page is open or the agent asks. A change reads New only after you pressed Mark as seen once (kept per browser); a first visit shows the list without badges. When a remote's bookmark of the trunk's name differs from the local one, its changes not yet in local history fold into one quiet line that opens to the remote bookmark, the changes as of the last fetch and the fetch command to copy; nothing is fetched. A registry install says why there is no history and links the repository commits. The onboarding_whats_new agent tool returns the same list. No network or model request.",
+      "summary": "What's new lists the latest features of your plugins, newest first, and counts the fixes.",
+      "details": "Getting started's What's new lists the feat(<plugin>) changes of owned plugins that have UI as sentences (the type and scope dropped, the first letter capitalized, a Breaking change badge, no plugin name), newest first, five at first and the rest of the features one click away; fixes and Host-only plugins' changes are a count, never a list. It reads at most 50 changes, each with its date. It is read on the Host from the jj (or git) history of the dshfiles checkout this profile links Getting started from, five seconds per command and cached a minute, while the page is open or the agent asks. A change reads New only after you pressed Mark as seen once (kept per browser); a first visit shows the list without badges. When a remote's bookmark of the trunk's name differs from the local one, its changes not yet in local history fold into one quiet line that opens to the remote bookmark, the changes as of the last fetch and the fetch command to copy; nothing is fetched. A registry install says why there is no history and links the repository commits. The onboarding_whats_new agent tool returns the same list. No network or model request.",
       "reach": ["click tab \"Knowledge\"", "click button \"Getting started\"", "expect region \"What's new*\""],
       "surfaces": ["client", "host", "api", "tool", "settings"],
       "surface": "detail",
@@ -533,7 +533,7 @@
           "kind": "unit-test",
           "id": "onboarding.whats-new-readable",
           "file": "plugins/@dshfiles/onboarding/src/whats-new-section.client.test.tsx",
-          "testName": "leads with features, as sentences, newest first; fixes and the rest are one click away"
+          "testName": "lists features in plain sentences, newest first: fixes are a count, Host-only plumbing is left out"
         },
         {
           "kind": "unit-test",
