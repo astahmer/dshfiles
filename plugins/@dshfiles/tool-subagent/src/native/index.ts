@@ -89,14 +89,10 @@ export interface Config extends PresetSelectionConfig {
    */
   maxDepth?: number | 'provider-managed'
   /**
-   * Keep a delegated child working when its completed turn hands the task back
-   * ("no implementation yet, please reassign") instead of implementing it. A
-   * closing text matching `handBackPatterns` is resumed whatever the tool count,
-   * unless that turn already changed files or committed (`fileChangeTools`, or a
-   * `jj describe`/`jj commit` in a shell call); `minToolCalls` only resumes a turn
-   * that quit with no closing text at all. At most `maxResumes` continuing
-   * messages are steered, then the parent is told. `enabled: false` is the off
-   * switch.
+   * Recover a delegated child's silent quit with at most maxResumes messages.
+   * Nonempty closing answers are returned unchanged for parent review, including
+   * read-only audits, blockers and approval waits. minToolCalls bounds the
+   * silent-quit trigger; file changes or commits also suppress recovery.
    */
   childTurnGuard?: ChildTurnGuardRow
   /**
@@ -139,13 +135,11 @@ export const Config: z<Config> = z.object({
   agentPreset: z.string().min(1),
   allowedAgentPresets: (z.array(z.string().min(1)).min(1) as z<string[] | undefined>).default(undefined),
   maxDepth: z.union([z.natural().max(Number.MAX_SAFE_INTEGER), z.const('provider-managed' as const)]),
-  // Omitted fields keep the guard's own defaults; Schemastery would otherwise
-  // materialize an omitted pattern list as `[]`, which reads as "match nothing".
+  // Omitted fields keep the guard's own defaults.
   childTurnGuard: z.object({
     enabled: z.boolean().default(ChildTurnGuard.DEFAULT.enabled),
     minToolCalls: z.natural().max(Number.MAX_SAFE_INTEGER).default(ChildTurnGuard.DEFAULT.minToolCalls),
     maxResumes: z.natural().max(Number.MAX_SAFE_INTEGER).default(ChildTurnGuard.DEFAULT.maxResumes),
-    handBackPatterns: z.array(z.string()).default(undefined as unknown as string[]),
     fileChangeTools: z.array(z.string().min(1)).min(1).default(undefined as unknown as string[]),
     resumeMessage: z.string().min(1).default(ChildTurnGuard.DEFAULT.resumeMessage),
   }).default(undefined as unknown as ChildTurnGuardRow),

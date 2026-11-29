@@ -1,20 +1,7 @@
 /**
- * Turn-quality guard for delegated children.
- *
- * A provider that reads a long brief as a handoff can finish its turn as
- * `completed` answering "no implementation yet, please reassign". The parent
- * then sees a healthy completion and a child that never started. This module
- * decides, from the child's own turn, whether that completed turn handed the
- * task back; the Host wiring turns the verdict into a continuing message.
- *
- * The decision is data, not a counter of failures. A closing text that matches a
- * hand-back pattern is a hand-back whatever the tool count: a child can spend
- * its turn on setup (fetch, rebase, install) and still hand back, which is how
- * the guard missed a real one on 2026-11-27. Only a turn that already changed
- * files or committed has advanced the task, so its wording is a report and is
- * never resumed. `minToolCalls` stays as the extra trigger for a turn that quit
- * silently: no closing text and fewer calls than that is a quit too.
- *
+ * Recover silent delegated-child quits, never judge completion from prose.
+ * A nonempty answer belongs to the parent: audits, blockers and approval waits
+ * are valid results even when they mention work that was not implemented.
  * @module @dshfiles/tool-subagent/child-turn-guard
  */
 
@@ -23,21 +10,18 @@ export interface ChildTurnGuardConfig {
   /** Whether the guard runs at all; `false` is the off switch. */
   readonly enabled?: boolean
   /**
-   * Tool calls that make one turn ordinary work. A hand-back is resumed whatever
-   * this count is; a turn that closes with no text and fewer calls than this is a
-   * silent quit and is resumed too. `0` drops the silent-quit trigger.
+   * A turn with no closing text and fewer calls than this is a silent quit.
+   * `0` drops the silent-quit trigger.
    */
   readonly minToolCalls?: number
   /** Continuing messages one child may receive before the parent is told instead. */
   readonly maxResumes?: number
-  /** Case-insensitive regular expressions that recognize a hand-back in the closing text. */
-  readonly handBackPatterns?: readonly string[]
   /**
    * Tool names whose calls change files. A turn with any of them has advanced the
-   * task, so a hand-back wording in the same turn is a report, not a hand-back.
+   * task and does not need silent-quit recovery.
    */
   readonly fileChangeTools?: readonly string[]
-  /** The message steered into a child that handed its task back. */
+  /** The message steered into a child that quit without an answer. */
   readonly resumeMessage?: string
 }
 
@@ -48,9 +32,9 @@ export interface ChildTurnGuardConfig {
  */
 export const CHILD_TURN_GUARD_SOURCE = { kind: 'dshfiles-child-turn-guard' } as const
 
-/** The one continuing message a hand-back earns before the parent is told instead. */
+/** Scope-preserving recovery for a turn that ended without an answer. */
 export const DEFAULT_RESUME_MESSAGE =
-  'You stopped without implementing. Continue: implement the next step of your task; only stop on a real blocker, and name it.'
+  'Your turn ended without a closing answer. Complete only the assigned scope, or report the result or blocker to the parent; do not expand a read-only task into implementation.'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
@@ -63,7 +47,6 @@ export interface ChildTurnGuardRow {
   enabled?: boolean
   minToolCalls?: number
   maxResumes?: number
-  handBackPatterns?: string[]
   fileChangeTools?: string[]
   resumeMessage?: string
 }
@@ -73,7 +56,6 @@ export interface ChildTurnGuardPolicy {
   readonly enabled: boolean
   readonly minToolCalls: number
   readonly maxResumes: number
-  readonly handBackPatterns: readonly string[]
   readonly fileChangeTools: readonly string[]
   readonly resumeMessage: string
 }
@@ -97,12 +79,6 @@ export interface TurnObservation {
 /** What the guard does with one completed child turn. */
 export type GuardVerdict = 'resume' | 'budget-exhausted' | 'worked' | 'not-hand-back'
 
-/** Compiled hand-back matchers and the sources that were not usable as one. */
-export interface CompiledHandBackPatterns {
-  readonly patterns: readonly RegExp[]
-  readonly rejected: readonly string[]
-}
-
 /** How the tracker tells a turn's file changes and commits from its plain calls. */
 export interface TurnWorkRules {
   readonly fileChangeTools: ReadonlySet<string>
@@ -113,7 +89,6 @@ export interface TurnWorkRules {
 export interface GuardVerdictInput {
   readonly policy: ChildTurnGuardPolicy
   readonly observation: TurnObservation | undefined
-  readonly patterns: readonly RegExp[]
   readonly resumesUsed: number
 }
 
@@ -143,39 +118,8 @@ export class ChildTurnGuard {
     enabled: true,
     minToolCalls: 3,
     maxResumes: 2,
-    handBackPatterns: [
-      'reassign',
-      'cannot complete',
-      "can't complete",
-      'no implementation',
-      'unfinished',
-      'remains unverified',
-      'do not land',
-      'not implemented',
-      'hand(?:ing|ed)? back',
-      'hand[- ]?off',
-      'take over',
-    ],
     fileChangeTools: DEFAULT_FILE_CHANGE_TOOLS,
     resumeMessage: DEFAULT_RESUME_MESSAGE,
-  }
-
-  /**
-   * Compile the configured regular expressions. A row that carries an invalid
-   * source keeps every other pattern and reports the rejected ones, so one typo
-   * cannot disable the guard or fail the delegation tool's load.
-   */
-  static compile(sources: readonly string[]): CompiledHandBackPatterns {
-    const patterns: RegExp[] = []
-    const rejected: string[] = []
-    for (const source of sources) {
-      try {
-        patterns.push(new RegExp(source, 'iu'))
-      } catch {
-        rejected.push(source)
-      }
-    }
-    return { patterns, rejected }
   }
 
   /** Merge a partial row config over the defaults, without trusting any field. */
@@ -184,7 +128,6 @@ export class ChildTurnGuard {
       enabled: config?.enabled ?? ChildTurnGuard.DEFAULT.enabled,
       minToolCalls: ChildTurnGuard.boundedCount(config?.minToolCalls, ChildTurnGuard.DEFAULT.minToolCalls),
       maxResumes: ChildTurnGuard.boundedCount(config?.maxResumes, ChildTurnGuard.DEFAULT.maxResumes),
-      handBackPatterns: config?.handBackPatterns ?? ChildTurnGuard.DEFAULT.handBackPatterns,
       fileChangeTools: config?.fileChangeTools ?? ChildTurnGuard.DEFAULT.fileChangeTools,
       resumeMessage: config?.resumeMessage ?? ChildTurnGuard.DEFAULT.resumeMessage,
     }
@@ -206,27 +149,14 @@ export class ChildTurnGuard {
     return 'other'
   }
 
-  /** Whether this closing text hands the task back instead of reporting work. */
-  static matches(text: string, patterns: readonly RegExp[]): boolean {
-    return patterns.some(pattern => pattern.test(text))
-  }
-
-  /**
-   * Decide one completed child turn.
-   *
-   * Order matters: a turn that changed files or committed is work whatever its
-   * closing text says. Past that, a closing text that matches a hand-back is a
-   * hand-back at any tool count, and a text-less turn with fewer than
-   * `minToolCalls` calls is a silent quit. Only those spend resume budget.
-   */
+  /** Only an answerless, low-activity turn can consume recovery budget. */
   static verdict(input: GuardVerdictInput): GuardVerdict {
     const observation = input.observation
     if (observation === undefined) return 'not-hand-back'
     if (observation.fileChanges > 0 || observation.commits > 0) return 'worked'
     const closing = observation.closingText.trim()
-    const handBack = closing.length > 0 && ChildTurnGuard.matches(observation.closingText, input.patterns)
     const silentQuit = closing.length === 0 && input.policy.minToolCalls > 0 && observation.toolCalls < input.policy.minToolCalls
-    if (!handBack && !silentQuit) return 'not-hand-back'
+    if (!silentQuit) return 'not-hand-back'
     if (input.resumesUsed >= input.policy.maxResumes) return 'budget-exhausted'
     return 'resume'
   }
