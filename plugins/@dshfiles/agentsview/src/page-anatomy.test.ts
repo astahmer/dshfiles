@@ -19,6 +19,11 @@ describe('the Agent CLI threads page', () => {
     expect(read('panel.tsx')).toMatch(/<CollapsibleTrigger[\s\S]{0,400}t\('whereWeLook'\)/u)
   })
 
+  it('draws one Refresh: the header action, not a second one in the empty state', () => {
+    const panel = read('panel.tsx')
+    expect(panel.match(/label: t\('refresh'\)/gu)?.length).toBe(1)
+  })
+
   it('hides the filters over an empty list', () => {
     expect(read('panel.tsx')).toMatch(/\{noSources \? null : \(\s*<div className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2 dshx:@max-pane-compact:flex-col/u)
   })

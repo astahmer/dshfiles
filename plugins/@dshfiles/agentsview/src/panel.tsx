@@ -444,7 +444,8 @@ export const AgentSessionsPanel = (props: { readonly t: AgentsviewTranslate }): 
     >
       {noSources ? (
         <div className="dshx:flex dshx:flex-col dshx:items-center dshx:gap-2 dshx:rounded-lg dshx:border dshx:border-border">
-          <EmptyState action={{ label: t('refresh'), icon: <RefreshCwIcon aria-hidden />, onSelect: () => refresh.mutate() }}>{t('noSources')}</EmptyState>
+          {/* The header's Refresh is the one refresh on the page; the empty state says when to press it. */}
+          <EmptyState>{t('noSources')}</EmptyState>
           <Collapsible className="dshx:w-full dshx:max-w-prose dshx:px-4 dshx:pb-4">
             <CollapsibleTrigger className="dshx:group dshx:flex dshx:items-center dshx:gap-1 dshx:text-xs dshx:text-muted-foreground dshx:hover:text-foreground">
               <ChevronRightIcon aria-hidden className="dshx:size-3.5 dshx:transition-transform dshx:group-data-[state=open]:rotate-90" />
