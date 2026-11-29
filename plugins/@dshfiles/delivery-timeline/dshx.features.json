@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "delivery-timeline",
+      "title": "Delivery timeline",
+      "summary": "Read open GitHub pull requests and recent Actions runs with explicit DSH thread links, source freshness and unattended-failure signals. No merge, agent prompting, ETA or deployment inference.",
+      "surfaces": ["client", "host", "api", "tool"],
+      "surface": "destinationSection",
+      "destination": "observe",
+      "currentSurface": "left-nav: Delivery timeline",
+      "configuration": [],
+      "states": ["no-repository", "loading", "empty", "timeline", "failed", "activity-unknown", "bounded-history"],
+      "failureModes": [
+        "Missing gh, authentication, repository access or rate limits show recovery and Retry.",
+        "Unavailable link/activity providers remain unknown, never idle.",
+        "Only newest 30 open PRs and 100 repository Actions runs are included; other check providers and older history are not inferred."
+      ],
+      "externalDependencies": [
+        {
+          "id": "github",
+          "boundary": "Authenticated GitHub CLI (gh) on the Host",
+          "deterministicFake": "telemetry.spec.ts replaces the process spawner with JSON fixture commands"
+        }
+      ],
+      "onboarding": {
+        "firstAction": "Open Delivery timeline and read an explicit GitHub owner/repository.",
+        "doneWhen": "Open PRs show their recent Actions runs and explicit DSH links.",
+        "open": { "panel": "dshfiles-delivery-timeline" }
+      },
+      "reach": ["click button \"Delivery timeline\"", "expect heading \"Delivery timeline\""],
+      "reachNarrow": ["click button \"Delivery timeline\"", "expect heading \"Delivery timeline\""],
+      "telemetry": [
+        { "kind": "automatic", "source": "api-dispatch" },
+        { "kind": "automatic", "source": "agent-tool" },
+        {
+          "kind": "custom",
+          "span": "delivery timeline github read",
+          "file": "tests/telemetry.spec.ts",
+          "testName": "records one delivery timeline github read span and only bounded read commands"
+        }
+      ],
+      "verification": [
+        { "kind": "gherkin", "id": "delivery-timeline.browser-journey", "featureFile": "tooling/dshx/e2e/features/delivery-timeline.feature" },
+        {
+          "kind": "unit-test",
+          "id": "delivery-timeline.ownership",
+          "file": "tests/host.spec.ts",
+          "testName": "does not infer idle activity from an unavailable or truncated thread listing"
+        }
+      ]
+    }
+  ]
+}
