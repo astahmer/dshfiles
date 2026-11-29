@@ -92,9 +92,12 @@ export function MessageIconActions({
               </PopoverTrigger>
             </Tooltip>
             <PopoverContent side="bottom" align="start" className={`dshx-root ${css.menu}`}>
+              {/* Unslop round ten: groups by purpose. The feedback toggles lead and a rule follows them (CSS, since plugin
+                  slot entries draw them); then the verbs, Fork thread last; usage details after a rule of their own. */}
               <div className={css.menuRow} data-message-actions-menu role="group" aria-label={t('message.more')}>
                 {extraActions}
                 {branch}
+                {usageAction != null && (extraActions != null || branch !== false) ? <div className={css.menuSeparator} role="separator" /> : null}
                 {usageAction}
               </div>
             </PopoverContent>

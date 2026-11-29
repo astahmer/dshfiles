@@ -190,6 +190,31 @@
   }
 }
 
+/* Unslop round ten: one rule between the menu's groups. The feedback toggles (aria-pressed, drawn by a plugin's slot
+   entry, maybe inside a wrapper) are the first group; the first row after them starts the next. */
+.menuSeparator {
+  flex: none;
+  height: 1px;
+  margin: 4px -4px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.menuRow > :is(button[aria-pressed], :has(button[aria-pressed])) + :not(:is(button[aria-pressed], :has(button[aria-pressed]), .menuSeparator)) {
+  position: relative;
+  margin-top: 9px;
+}
+
+.menuRow > :is(button[aria-pressed], :has(button[aria-pressed])) + :not(:is(button[aria-pressed], :has(button[aria-pressed]), .menuSeparator))::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  left: -4px;
+  height: 1px;
+  background: var(--dsw-alias-border-l2);
+  pointer-events: none;
+}
+
 /* An icon-only toggle (the stock Good / Bad response buttons, which carry aria-pressed) reads its accessible name as
    the row's words. */
 .menuRow :where(button[aria-pressed][aria-label]:not(:has(> :not(svg))))::after {

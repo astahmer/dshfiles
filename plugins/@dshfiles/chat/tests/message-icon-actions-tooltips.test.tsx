@@ -49,3 +49,34 @@ describe('MessageIconActions overflow trigger', () => {
     expect(glyph?.getAttribute('stroke-width')).toBe('2')
   })
 })
+
+// Unslop round ten: the turn ⋯ menu mixed nouns and verbs with no separators, and named the fork "Branch into a new
+// thread" while the thread menus say "Fork thread".
+describe('MessageIconActions ⋯ menu', () => {
+  it('names the fork verb as the thread menus do', async () => {
+    const { en } = await import('../src/native/locale.ts')
+    expect(en['message.branch']).toBe('Fork thread')
+  })
+
+  it('puts usage details after a rule of their own', async () => {
+    render(
+      <MessageIconActions
+        text="hello"
+        clock="end"
+        onBranch={() => undefined}
+        extraActions={<button type="button" aria-pressed="false" aria-label="Good response" />}
+        usageAction={<button type="button">Usage</button>}
+        t={t}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'message.more' }))
+    const menu = await screen.findByRole('group', { name: 'message.more' })
+    const children = [...menu.children]
+    expect(children.map(child => child.getAttribute('role') ?? child.getAttribute('aria-label') ?? child.textContent)).toEqual([
+      'Good response',
+      'message.branch',
+      'separator',
+      'Usage',
+    ])
+  })
+})
