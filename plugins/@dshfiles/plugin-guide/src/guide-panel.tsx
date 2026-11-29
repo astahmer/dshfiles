@@ -14,6 +14,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { pluginGuideApi } from './api.js'
 import { GUIDE_KINDS, KIND_LABEL, PluginGuide, RISK_LABEL, type GuideCatalog, type GuideEntry, type GuideKind } from './catalog-model.js'
 import { InlineCode } from './inline-code.js'
+import { BookOpenIcon } from '@dshfiles/plugin-ui/icons'
 
 const RISK_VARIANT = { additive: 'success', 'id-reuse-replaces': 'warning', replaces: 'warning', 'shell-owned': 'destructive' } as const
 
@@ -136,6 +137,8 @@ export const PluginGuidePanel = (props: PluginGuidePanelProps): ReactNode => {
   return (
     <main aria-label="Plugin guide" className="dshx-root dshx:h-full">
       <Page
+        mark={<BookOpenIcon />}
+        markTone="settings"
         scroll
         heading="Plugin guide"
         description="Where a DSH plugin can extend the app, what each surface adds or replaces, and where its contract is declared."
