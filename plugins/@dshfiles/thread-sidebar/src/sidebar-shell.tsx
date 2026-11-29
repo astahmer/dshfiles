@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
 } from '@dshfiles/plugin-ui/components/ui/alert-dialog'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@dshfiles/plugin-ui/components/ui/dialog'
 import { Textarea } from '@dshfiles/plugin-ui/components/ui/textarea'
 import { Checkbox } from '@dshfiles/plugin-ui/components/ui/checkbox'
@@ -1934,7 +1935,10 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
                   >
                     {headerIconFor(entry, 16)}
                     <span className="dshx:truncate">{entry.label}</span>
-                    {current ? <CheckIcon className="dshx:ml-auto dshx:size-4" aria-hidden="true" /> : null}
+                    {/* The kit's one selected mark in a seat every row keeps (round ten). */}
+                    <span className="dshx:ml-auto dshx:flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true">
+                      {current ? <MenuCheckGlyph /> : null}
+                    </span>
                   </Button>
                 ))}
               </PopoverContent>

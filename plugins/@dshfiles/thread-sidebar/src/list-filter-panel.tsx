@@ -8,6 +8,7 @@
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { StatusGlyph, type WorkStatus } from '@dshfiles/plugin-ui/components/work-status'
 import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
 import { ArchiveIcon, BellOffIcon, BookmarkPlusIcon, CheckIcon, CircleCheckIcon, ChevronDownIcon, RotateCcwIcon, SaveIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
@@ -178,7 +179,8 @@ const ChipMarkGlyph = (props: { readonly mark: ChipMark }): JSX.Element => {
  */
 const ChipSeat = (props: { readonly on: boolean; readonly filter: ThreadStatusFilter }): JSX.Element => (
   <span className="dshx:inline-flex dshx:size-3 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true" data-chip-seat="">
-    {props.on ? <CheckIcon className="dshx:size-3" strokeWidth={2.5} data-chip-check="" /> : <ChipMarkGlyph mark={STATUS_CHIP_MARK[props.filter]} />}
+    {/* The kit's selected ink (round ten, MenuCheckGlyph's control-on), at the chip's 12px seat. */}
+    {props.on ? <CheckIcon className="dshx:size-3 dshx:text-control-on" strokeWidth={2.5} data-chip-check="" /> : <ChipMarkGlyph mark={STATUS_CHIP_MARK[props.filter]} />}
   </span>
 )
 
@@ -446,10 +448,6 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
                     editing && 'dshx:pointer-coarse:h-auto dshx:pointer-coarse:flex-wrap dshx:pointer-coarse:gap-y-0',
                   )}
                 >
-                  {/* The check says which preset the list shows; "· edited" says it changed (no dot: council round 29, item 1). */}
-                  <span className="dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true" data-preset-seat="">
-                    {active ? <CheckIcon className="dshx:size-4" /> : null}
-                  </span>
                   {/* Only the name truncates; "· edited" always shows whole (council round 30, item 1). */}
                   <span className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:text-left dshx:pointer-coarse:h-11" data-preset-label="">
                     <span className="dshx:min-w-0 dshx:truncate" data-preset-name="">
@@ -470,6 +468,11 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
                   <span className="dshx:w-5 dshx:shrink-0 dshx:text-right dshx:text-xs dshx:tabular-nums dshx:text-muted-foreground" data-preset-count="">
                     {preset.count === null || preset.count === 0 ? '' : preset.count}
                   </span>
+                  {/* The kit's one selected mark (round ten): a 16px control-on check in a trailing seat every row keeps, so
+                      checking one never moves its label; "· edited" says it changed (no dot: council round 29, item 1). */}
+                  <span className="dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true" data-preset-seat="">
+                    {active ? <MenuCheckGlyph /> : null}
+                  </span>
                   {editing ? (
                     // The coarse-pointer seat: the row's second line, under the label.
                     <span aria-hidden="true" className="dshx:hidden dshx:pointer-coarse:block dshx:pointer-coarse:h-11 dshx:pointer-coarse:basis-full" data-preset-actions-seat="" />
@@ -484,9 +487,9 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
             if (!presets.edited || preset === undefined) return null
             return (
               // Over the edited row's seat (placed by the layout effect above), outside the radiogroup, so it holds only
-              // radios. On a coarse pointer their words start at the label's x: 24px into the second line, less the
-              // button's own 8px padding.
-              <div ref={actionsRef} className="dshx:absolute dshx:flex dshx:items-center dshx:gap-0.5 dshx:pointer-coarse:gap-1 dshx:pointer-coarse:pl-4" data-preset-actions="">
+              // radios. On a coarse pointer their words start near the label's x: the label now leads its row (the check
+              // moved to the trailing seat, round ten), so the second line needs no inset beyond the buttons' own padding.
+              <div ref={actionsRef} className="dshx:absolute dshx:flex dshx:items-center dshx:gap-0.5 dshx:pointer-coarse:gap-1" data-preset-actions="">
                 <RowIconButton label={t('threadSidebarPresetDiscardChanges', { name: preset.label })} text={t('threadSidebarPresetDiscardShort')} tone="quiet" onClick={focusPresetThen(presets.onDiscard)} data-preset-discard-changes="">
                   <RotateCcwIcon />
                 </RowIconButton>

@@ -600,7 +600,11 @@ describe('an edited preset keeps its identity (round 29, item 5)', () => {
     expect(row.getAttribute('data-state')).toBe('on')
     const seat = row.querySelector('[data-preset-seat]')
     expect(seat?.querySelector('svg')).not.toBeNull()
+    // The kit's one selected mark, trailing (round ten): after the label, never before it.
+    expect(seat?.querySelector('[data-slot="menu-check"]')).not.toBeNull()
     const label = row.querySelector('[data-preset-label]')
+    if (label === null || seat === null) throw new Error('The row has a label and a seat.')
+    expect(label.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(label?.textContent).toBe('Working · threadSidebarPresetEditedShort')
     const tag = label?.querySelector('[data-preset-edited-tag]')
     expect(tag?.className).toContain('dshx:text-xs')
@@ -924,8 +928,11 @@ describe('preset end columns (round 30, item 6)', () => {
     for (const row of rows) {
       const count = element(row.querySelector('[data-preset-count]'))
       for (const token of COLUMN) expect(count.className, row.getAttribute('aria-label') ?? '').toContain(token)
-      // The count ends line 1; an edited row's coarse-pointer second line follows it (round 31, item 1).
-      expect(Array.from(row.children).filter(child => !child.className.includes('dshx:pointer-coarse:basis-full')).at(-1)).toBe(count)
+      // The count and then the trailing check seat end line 1 (round ten: the kit's one selected mark is trailing); an edited
+      // row's coarse-pointer second line follows them (round 31, item 1).
+      const line1 = Array.from(row.children).filter(child => !child.className.includes('dshx:pointer-coarse:basis-full'))
+      expect(line1.at(-1)?.hasAttribute('data-preset-seat')).toBe(true)
+      expect(line1.at(-2)).toBe(count)
     }
     expect(screen.getByRole('radio', { name: 'Empty' }).querySelector('[data-preset-count]')?.textContent).toBe('')
   })
@@ -1148,9 +1155,9 @@ describe('the edited row on two lines (round 31, item 1)', () => {
     expect(element(desk).className).toContain('dshx:pointer-coarse:hidden')
     expect(element(desk).nextElementSibling?.hasAttribute('data-preset-count')).toBe(true)
     for (const token of ['dshx:hidden', 'dshx:pointer-coarse:block', 'dshx:pointer-coarse:basis-full', 'dshx:pointer-coarse:h-11']) expect(element(line).className).toContain(token)
-    expect(element(line).previousElementSibling?.hasAttribute('data-preset-count')).toBe(true)
-    // Their words start at the label's x on that line: 24px in (the 16px check and an 8px gap), less the button's 8px.
-    expect(element(document.querySelector('[data-preset-actions]')).className).toContain('dshx:pointer-coarse:pl-4')
+    expect(element(line).previousElementSibling?.hasAttribute('data-preset-seat')).toBe(true)
+    // The label leads its row now that the check is trailing (round ten): the second line needs no 24px inset.
+    expect(element(document.querySelector('[data-preset-actions]')).className).not.toContain('dshx:pointer-coarse:pl-4')
   })
 
   it('puts Discard first and spells Save out on a phone: "Save as new preset…" for the built-in, "Save" for a user preset', () => {
