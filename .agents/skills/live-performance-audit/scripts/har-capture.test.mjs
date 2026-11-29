@@ -183,6 +183,10 @@ test(
       await assert.rejects(profileHost(target), /Inspector options are configured/)
       assert.equal(portRows(), '')
     })
+    await withNode(['--env-file=/dev/null'], async target => {
+      await assert.rejects(profileHost(target), /loaded indirectly/)
+      assert.equal(portRows(), '')
+    })
     await withNode(['--inspect=127.0.0.1:9229'], async target => {
       assert(portRows().includes(`pid=${target.pid},`))
       await assert.rejects(profileHost(target), /Inspector options are configured/)

@@ -44,11 +44,11 @@ function identify(pid, webPort) {
     readFileSync(`/proc/${pid}/environ`, 'utf8')
       .split('\x00')
       .find(value => value.startsWith('NODE_OPTIONS=')) ?? ''
-  // Reject configured endpoints (including aliases/signal changes) rather than infer how they bind.
-  const inspectorOption = /--(?:inspect|debug|disable[-_]sigusr1)/i
+  // A startup config or env file can set the inspector address without any explicit inspector flag.
+  const inspectorOption = /--(?:inspect|debug|disable[-_]sigusr1|env[-_]file|experimental[-_](?:default[-_])?config[-_]file)/i
   requireFact(
     !nativeArgs.some(arg => inspectorOption.test(arg)) && !inspectorOption.test(nodeOptions),
-    'Inspector options are configured; refusing to signal or alter that target.',
+    'Inspector options are configured or loaded indirectly; refusing to signal or alter that target.',
   )
   const valid = () => startTicks(pid) === start && exactlyOwned(rowsAt(webPort), pid)
   requireFact(valid(), 'Host PID or Web port changed before attachment.')
