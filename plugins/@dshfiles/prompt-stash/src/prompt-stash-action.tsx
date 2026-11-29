@@ -208,14 +208,15 @@ const PromptStashAction = (
             </Button>
           </div>
           <div className="dshx:flex dshx:items-center dshx:justify-between dshx:gap-2 dshx:border-b dshx:px-3">
-            <TabsList variant="line" aria-label="Prompt source" className="dshx:h-8 dshx:gap-3 dshx:p-0">
-              <TabsTrigger value="saved" className="dshx:flex-none dshx:px-0 dshx:text-xs">
+            {/* Unslop round ten: the kit's tab look as is (one tab style across the shell). */}
+            <TabsList variant="line" aria-label="Prompt source">
+              <TabsTrigger value="saved">
                 Saved
               </TabsTrigger>
-              <TabsTrigger value="recent" className="dshx:flex-none dshx:px-0 dshx:text-xs">
+              <TabsTrigger value="recent">
                 Recent here ({Math.min(recentPrompts.length, MAX_RECENT_PROMPTS)})
               </TabsTrigger>
-              <TabsTrigger value="history" className="dshx:flex-none dshx:px-0 dshx:text-xs">
+              <TabsTrigger value="history">
                 All threads
               </TabsTrigger>
             </TabsList>
