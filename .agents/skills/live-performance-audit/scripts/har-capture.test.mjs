@@ -1,88 +1,197 @@
 import assert from 'node:assert/strict'
+import { execFile, execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
 import { test } from 'node:test'
-import { batchAnswerBytes, redactHar } from './har-capture.mjs'
+import { promisify } from 'node:util'
+import { createCensus } from './har-capture.mjs'
+import { profileHost, summarizeCpu } from './host-cpu-profile.mjs'
 
-const entry = (body, url) => ({
-  startedDateTime: '2026-11-06T10:00:00.000Z',
-  time: 12,
-  timings: { blocked: 1, wait: 10 },
-  request: {
-    method: 'POST',
-    url,
-    httpVersion: 'HTTP/1.1',
-    headers: [{ name: 'cookie', value: 'session=secret-cookie' }],
-    cookies: [{ name: 'session', value: 'secret-cookie' }],
-    queryString: [{ name: 'token', value: 'secret-token' }],
-    bodySize: body.length,
-    postData: { mimeType: 'application/json', text: body },
-  },
-  response: {
-    status: 200,
-    statusText: 'OK',
-    httpVersion: 'HTTP/1.1',
-    headers: [{ name: 'set-cookie', value: 'session=secret-cookie' }],
-    cookies: [],
-    content: { size: 42, mimeType: 'application/json', text: '{"thread":"private text"}' },
-    redirectURL: '',
-    bodySize: 42,
-  },
-})
-
-test('redaction keeps timings, sizes and duplicate digests but no credential or content', () => {
-  const har = {
-    log: {
-      pages: [{ title: 'private title' }],
-      entries: [
-        entry('{"rpcId":1,"method":"session/page","params":{"note":"private text"}}', 'http://127.0.0.1:3080/api/remote/session/page?token=secret-token'),
-        entry('{"rpcId":2,"method":"session/page","params":{"note":"private text"}}', 'http://127.0.0.1:3080/api/remote/session/page?token=secret-token'),
-      ],
-    },
+const exec = promisify(execFile)
+const canary = 'FIXTURE_PRIVATE_CANARY'
+const read = '/api/dshx-1234abcf/list'
+const deny = '/api/thread/acknowledge'
+const browserScript = new URL('./har-capture.mjs', import.meta.url)
+const withServer = async (fn, run) => {
+  const server = createServer(fn)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    return await run(`http://127.0.0.1:${server.address().port}`)
+  } finally {
+    server.closeAllConnections()
+    await new Promise(done => server.close(done))
   }
-  const redacted = redactHar(har)
-  const text = JSON.stringify(redacted)
-  for (const secret of ['secret-token', 'secret-cookie', 'private text', 'private title']) assert.equal(text.includes(secret), false, secret)
-  const [first, second] = redacted.log.entries
-  assert.equal(first.request.postData.text, second.request.postData.text)
-  assert.equal(first.request.postData._bodyBytes > 0, true)
-  assert.deepEqual(first.timings, { blocked: 1, wait: 10 })
-  assert.equal(first.response.content.size, 42)
-  assert.equal(new URL(first.request.url).pathname, '/api/remote/session/page')
-})
+}
 
-test('a batch POST keeps each call endpoint, payload digest and answer size, never the payload', () => {
-  const body = id =>
-    JSON.stringify({
-      entries: [
-        {
-          id,
-          endpoint: 'dshx-abc123/state',
-          payload: { version: 1, input: { note: 'private text' }, traceparent: `00-${'1'.repeat(31)}${id}-${'2'.repeat(16)}-01` },
-        },
-        { id: id + 1, endpoint: 'dshx-def456/list', payload: { version: 1, input: {} } },
-      ],
+test('CDP projections drop URLs, headers, caller inputs, and raw frames', () => {
+  const origin = 'http://127.0.0.1:1'
+  const census = createCensus(origin, new Set([read]))
+  const event = (id, endpoint) =>
+    census.started(id, {
+      type: 'Fetch',
+      timestamp: 1,
+      request: { url: `${origin}${endpoint}?token=${canary}`, headers: { Authorization: canary }, postData: canary },
+      frameId: canary,
     })
-  const first = body(1)
-  const second = body(3)
-  const answered = entry(first, 'http://127.0.0.1:3080/api/dshx-batch')
-  answered.response.content = {
-    size: 120,
-    mimeType: 'application/x-ndjson',
-    text: `{"id":2,"result":{"ok":true,"value":"private text"}}\n{"id":1,"status":503}\n`,
-  }
-  const redacted = redactHar({ log: { entries: [answered, entry(second, 'http://127.0.0.1:3080/api/dshx-batch')] } })
-  assert.equal(JSON.stringify(redacted).includes('private text'), false)
-  const [one, two] = redacted.log.entries.map(item => item.request.postData._batch)
-  assert.deepEqual(
-    one.map(call => [call.endpoint, call.responseBytes]),
-    [
-      ['dshx-abc123/state', 22],
-      ['dshx-def456/list', 53],
-    ],
-  )
-  assert.equal(one[0].digest, two[0].digest, 'traceparent and call id do not split identical reads')
-  assert.equal(two[0].responseBytes, null)
+  event(canary, read)
+  census.response(canary, { status: 200, headers: { 'Set-Cookie': canary }, timing: { sendStart: 2, sendEnd: 3, receiveHeadersStart: 9 } })
+  census.data(canary, 42)
+  census.ended(canary, 1.025, 48)
+  event('2', `/api/files/${canary}`)
+  census.countMethods([read, deny])
+  const report = census.report('cold', { domNodes: 3, privateTitle: canary, paints: { 'first-paint': canary } })
+  assert(!JSON.stringify(report).includes(canary))
+  assert.deepEqual(report.api[read].ttfbMs, { n: 1, p50: 6, p95: 6, max: 6 })
+  assert.deepEqual(report.forwardedCalls, { [read]: 1 })
+  assert.equal(report.api[read].decodedBytes, 42)
+  assert.equal(report.requests, 2)
 })
 
-test('batchAnswerBytes measures each NDJSON line by call id and skips a cut line', () => {
-  assert.deepEqual(batchAnswerBytes('{"id":4,"result":{"ok":true,"value":1}}\n{"id":5,"status":404}\n{"id":6,"res'), { 4: 40, 5: 22 })
+test(
+  'real Chrome: no persistent HAR, title, payload or private redirect; deny writes and sockets',
+  { skip: !process.env.PERF_TEST_CHROME, timeout: 35_000 },
+  async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'dsh-perf-test-'))
+    const count = { reads: 0, batches: 0, mutation: 0, privatePath: 0 }
+    const profileNames = () =>
+      readdirSync('/dev/shm')
+        .filter(name => name.startsWith('dsh-perf-'))
+        .sort()
+    const before = profileNames()
+    try {
+      await withServer(
+        (req, res) => {
+          const path = new URL(req.url, 'http://localhost').pathname
+          if (path === '/') {
+            res.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': `fixture=${canary}; HttpOnly` })
+            return res.end(`<title>${canary}</title><p>${canary}</p><script>
+          fetch('${read}', { method:'POST', headers:{'X-Canary':'${canary}'}, body:'${canary}' }).catch(() => {});
+          fetch('/api/dshx-batch', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({entries:[{endpoint:'${read.slice(5)}',payload:'${canary}'}]}) }).catch(() => {});
+          fetch('/api/dshx-batch', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({entries:[{endpoint:'${read.slice(5)}'},{endpoint:'${deny.slice(5)}'}]}) }).catch(() => {});
+          fetch('${deny}', { method:'POST', body:'${canary}' }).catch(() => {});
+          fetch('/assets/redirect.js').catch(() => {});
+          new WebSocket(location.origin.replace('http:', 'ws:')+'/socket/${canary}');
+        </script>`)
+          }
+          if (path === '/assets/redirect.js') {
+            res.writeHead(307, { Location: `/api/threads/${canary}` })
+            return res.end()
+          }
+          if (path === read) count.reads++
+          if (path === '/api/dshx-batch') count.batches++
+          if (path === deny) count.mutation++
+          if (path.includes(canary)) count.privatePath++
+          res.end(canary.repeat(100))
+        },
+        async origin => {
+          const outfile = join(folder, 'census.json')
+          const argv = [
+            browserScript.pathname,
+            '--origin',
+            origin,
+            '--chrome',
+            process.env.PERF_TEST_CHROME,
+            '--seconds',
+            '1',
+            '--out',
+            outfile,
+            '--read-api',
+            read,
+          ]
+          const withLaunch = launch => ({ ...process.env, LAUNCH_URL: launch, TMPDIR: folder, DEBUG: 'pw:api', PWDEBUG: '1' })
+          const { stdout, stderr } = await exec(process.execPath, argv, { env: withLaunch(`${origin}/?launch=${canary}`) })
+          assert(!stdout.includes(canary) && !stderr.includes(canary))
+          assert.deepEqual(readdirSync(folder), ['census.json'])
+          assert.equal(statSync(outfile).mode & 0o777, 0o600)
+          assert.equal(readFileSync(outfile, 'utf8'), stdout)
+          const report = JSON.parse(stdout)
+          assert.deepEqual(count, { reads: 1, batches: 1, mutation: 0, privatePath: 0 })
+          assert.equal(report.phases[0].forwardedCalls[read], 2)
+          assert(report.phases[0].blocked >= 3)
+          assert.equal(report.phases[0].blockedSocket, 1)
+          assert.equal(report.phases[0].api[read].decodedBytes, 100 * canary.length)
+          assert.equal(report.phases[0].domNodes >= 5, true)
+          const failed = join(folder, 'failed.json')
+          const invalidArgv = argv.map(arg => (arg === outfile ? failed : arg))
+          await assert.rejects(exec(process.execPath, invalidArgv, { env: withLaunch(`${origin}/assets/redirect.js?launch=${canary}`) }), error => {
+            assert(!error.stdout.includes(canary) && !error.stderr.includes(canary))
+            return error.code === 1
+          })
+          assert(!existsSync(failed))
+        },
+      )
+      assert.deepEqual(profileNames(), before)
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  },
+)
+
+const portRows = () => execFileSync('ss', ['-H', '-ltnp', 'sport = :9229'], { encoding: 'utf8' }).trim()
+const withNode = async (options, run) => {
+  const child = spawn(
+    process.execPath,
+    [...options, '-e', "const h=require('node:http').createServer((req,res)=>{res.end('fixture')}); h.listen(0,'127.0.0.1',()=>console.log(h.address().port))"],
+    { env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  try {
+    const lines = createInterface({ input: child.stdout })
+    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(5_000) })
+    assert(/^[0-9]+$/.test(line))
+    return await run({ pid: child.pid, webPort: Number(line), seconds: 1 })
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      const closed = once(child, 'close')
+      child.kill('SIGTERM') // Only a synthetic process started by this fixture.
+      await closed
+    }
+  }
+}
+
+test('CPU summary omits raw frame functions and source paths', () => {
+  const result = summarizeCpu(
+    {
+      nodes: [{ id: 9, callFrame: { functionName: canary, url: `file:///${canary}/@dshfiles/fixture/static.js?token=${canary}` } }],
+      samples: [9, 9],
+      timeDeltas: [9000, 2000],
+    },
+    1,
+  )
+  assert(!JSON.stringify(result).includes(canary))
+  assert.deepEqual(result.owners, [{ name: '@dshfiles/fixture', inclusiveMs: 2 }])
 })
+
+test(
+  'Linux inspector attaches only to the verified fixture and releases its listener',
+  { skip: process.platform !== 'linux' || process.env.PERF_TEST_INSPECTOR !== '1', timeout: 25_000 },
+  async () => {
+    assert.equal(portRows(), '', 'Do not run this fixture while an inspector is open.')
+    await withNode([], async target => {
+      await assert.rejects(profileHost({ ...target, pid: process.pid }), /Web port ownership/)
+      assert.equal(portRows(), '')
+      const sample = await profileHost(target)
+      assert(sample.samples > 0)
+      assert.equal(portRows(), '')
+      assert.equal((await fetch(`http://127.0.0.1:${target.webPort}`)).status, 200)
+    })
+    await withNode(['--inspect-port=0.0.0.0:9229'], async target => {
+      await assert.rejects(profileHost(target), /Inspector options are configured/)
+      assert.equal(portRows(), '')
+    })
+    await withNode(['--inspect=127.0.0.1:9229'], async target => {
+      assert(portRows().includes(`pid=${target.pid},`))
+      await assert.rejects(profileHost(target), /Inspector options are configured/)
+      assert(portRows().includes(`pid=${target.pid},`))
+      await withNode([], async other => {
+        await assert.rejects(profileHost(other), /already occupied/)
+        assert(portRows().includes(`pid=${target.pid},`))
+      })
+    })
+    assert.equal(portRows(), '')
+  },
+)
