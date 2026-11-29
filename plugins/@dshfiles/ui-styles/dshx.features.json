@@ -62,7 +62,7 @@
         {
           "key": "interfaceFont / codeFont",
           "defaultValue": "geist / geist-mono",
-          "constraints": "geist or system; geist-mono or system. A family typed in Settings › Font still wins.",
+          "constraints": "geist or system; geist-mono or system. A family typed in General › More font settings still wins.",
           "coveredBy": ["ui-styles.appearance-defaults"]
         }
       ],

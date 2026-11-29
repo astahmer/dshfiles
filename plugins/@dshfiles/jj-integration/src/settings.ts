@@ -10,10 +10,11 @@ export const jjIntegrationSettings = defineSettings({
         'Start new threads in their own jj workspace (the composer toggle overrides it per thread).',
       ),
     autoIntegrationScope: Schema.union([
-      Schema.const('none').description('Keep landing manual.'),
-      Schema.const('isolated').description('Land verified, isolated thread workspaces automatically (new threads are isolated only when asked).'),
+      // "Label: detail": Settings shows the label in the select and the detail under it (a bare sentence became the label).
+      Schema.const('none').description('Manual: you land each thread yourself.'),
+      Schema.const('isolated').description('Isolated threads: land verified, isolated thread workspaces automatically (new threads are isolated only when asked).'),
       Schema.const('all').description(
-        'Isolate each new thread and land its verified workspace automatically (shared checkouts stay manual).',
+        'Every thread: isolate each new thread and land its verified workspace automatically (shared checkouts stay manual).',
       ),
     ])
       .default('none')

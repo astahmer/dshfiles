@@ -14,7 +14,7 @@ export const composerControlsSettings = defineSettings({
     showAgentPresetPicker: Schema.boolean()
       .default(false)
       .description(
-        'Always show the agent mode picker in the composer.',
+        'Always show the agent preset picker in the composer.',
       ),
     sendWhenUploaded: Schema.boolean()
       .default(true)

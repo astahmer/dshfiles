@@ -31,7 +31,7 @@ export const appearanceSettings = defineSettings({
     contrast: override(APPEARANCE_BOUNDS.contrast, 0.05, 'Spread of borders and text from the background, 1–1.5.'),
     interfaceFont: Schema.union([Schema.const('geist').description('Geist (default)'), Schema.const('system').description('System font')])
       .default('geist')
-      .description('Interface font. A family typed in Settings › Font still wins.'),
+      .description('Interface font, unless a family is typed in General › More font settings.'),
     codeFont: Schema.union([Schema.const('geist-mono').description('Geist Mono (default)'), Schema.const('system').description('System monospace')])
       .default('geist-mono')
       .description('Code font for code blocks, diffs and inline code.'),
