@@ -72,7 +72,7 @@ drops such calls, so nothing ran; the model is told to resend them smaller. Past
 
 ## Codex Terra partial answers
 
-The owned loop recognizes the process-local completion cue from [AI Accounts](../ai-accounts/README.md#gpt-61-terra-partial-answers) before the stock stream accumulator clones the terminal chunk. It reuses normal same-turn step admission, checks the existing goal and selection again after awaits, and never writes the cue or a continuation prompt to Session history. The behavior is limited to that provider's explicit nonterminal completion signal; the `ai-accounts.codexPartialAnswerFollowups` setting controls its bounded count.
+The owned loop recognizes the process-local completion cue from [AI Accounts](../ai-accounts/README.md#gpt-61-terra-partial-answers) before the stock stream accumulator clones the terminal chunk. It reuses normal same-turn step admission and checks the current goal and selection synchronously at the managed fetch handoff. It drops a revoked cue without cancelling the turn or its goal, and never writes the cue or a continuation prompt to Session history. The behavior is limited to that provider's explicit nonterminal completion signal; the `ai-accounts.codexPartialAnswerFollowups` setting controls its bounded count.
 
 ## Delta
 

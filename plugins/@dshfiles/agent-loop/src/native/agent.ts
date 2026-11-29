@@ -364,7 +364,7 @@ export class ReactLoopAgent implements Agent {
     this.outputLimitContinuations = 0
     let turnEnds: TurnEndReason | null = null
     let target: InboxTarget = 'next-turn'
-    let codexFollowups = 0
+    const codexBudget = { spent: 0 }
     let codexContinuation: CodexContinuation | undefined
     try {
       while (true) {
@@ -402,12 +402,11 @@ export class ReactLoopAgent implements Agent {
           try {
             // max-tokens is sticky: once any step hits the ceiling, later steps
             // that complete normally must not downgrade the turn outcome.
-            const stepEnd = await this.step(decision, codexFollowups, followup)
+            const stepEnd = await this.step(decision, codexBudget, followup)
             // max-tokens stays sticky: a later completed step must not
             // downgrade the turn outcome.
             if (stepEnd?.kind === 'codex-followup') {
               codexContinuation = stepEnd.continuation
-              codexFollowups = codexContinuation.spent
               if (turnEnds?.kind !== 'max-tokens') turnEnds = null
             } else if (turnEnds === null || turnEnds.kind !== 'max-tokens') turnEnds = stepEnd
           } catch (error: unknown) {
@@ -487,7 +486,7 @@ export class ReactLoopAgent implements Agent {
   }
 
   private async step(
-    decision: Extract<PreparedStep, { kind: 'enter' }>, codexFollowups: number, followup?: CodexContinuation,
+    decision: Extract<PreparedStep, { kind: 'enter' }>, codexBudget: { spent: number }, followup?: CodexContinuation,
   ): Promise<StepEndReason | { kind: 'codex-followup'; continuation: CodexContinuation } | null> {
     /* v8 ignore next -- private callers establish the running phase before executing a step */
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": step outside running phase`)
@@ -503,9 +502,9 @@ export class ReactLoopAgent implements Agent {
       || selection.reasoningEffort !== followup.selection.reasoningEffort)) return { kind: 'completed' }
     const renderedPrompt = renderPrompt(assembly)
     let firstAttempt = true
+    const mayObserveCodexAnswer = selection.model === CODEX_PARTIAL_ANSWER_MODEL
+    let originGoal = mayObserveCodexAnswer ? this.codexGoalFence() : undefined
     while (true) {
-      const mayObserveCodexAnswer = selection.model === CODEX_PARTIAL_ANSWER_MODEL
-      const originGoal = mayObserveCodexAnswer ? this.codexGoalFence() : undefined
       const { config, preparedCall } = await this.prepareRequest(turn, step, selection, signal)
       if (isOnlyCodexFollowup && !this.codexFollowupAllowed(followup)) return { kind: 'completed' }
       const currentContext = this.loopCtx.systemPrompt.refreshContext(assembly, {
@@ -534,6 +533,13 @@ export class ReactLoopAgent implements Agent {
             }
           } else {
             this.session.append('user/message', message, { surfaceOp: 'append' })
+            // Only native admission of this exact goal round can advance the captured fence.
+            const source = message.source
+            if (originGoal != null && source.kind === 'goal' && source.goalId === originGoal.id && source.revision === originGoal.revision
+              && source.round === originGoal.roundsStarted + 1) {
+              const admitted = this.codexGoalFence()
+              if (admitted?.id === source.goalId && admitted.revision === source.revision && admitted.roundsStarted === source.round) originGoal = admitted
+            }
           }
         }
       }
@@ -559,12 +565,16 @@ export class ReactLoopAgent implements Agent {
       const outputLimitCut = new OutputLimitCut()
       let cutCalls: readonly CutToolCall[] = []
       let readCodexLimit: (() => number) | undefined
+      let codexDispatchRevoked = false
       const guardWire = !isOnlyCodexFollowup ? undefined : () => {
         const current = this.model.current()
-        if (!this.codexFollowupAllowed(followup) || (current !== undefined &&
-          (current.provider !== selection.provider || current.model !== selection.model || current.reasoningEffort !== selection.reasoningEffort))) {
-          this.cancel({ kind: 'hook', reason: 'The goal, model selection or Codex continuation limit changed before sending the follow-up.' }, { keepInbox: true })
+        codexDispatchRevoked = !this.codexFollowupAllowed(followup) || (current !== undefined &&
+          (current.provider !== selection.provider || current.model !== selection.model || current.reasoningEffort !== selection.reasoningEffort))
+        if (!codexDispatchRevoked && codexBudget.spent < followup.spent) {
+          codexBudget.spent = followup.spent
+          this.ctx.logger.debug('Dispatching Codex Terra same-turn follow-up (%d/%d)', followup.spent, followup.readLimit())
         }
+        return !codexDispatchRevoked
       }
       const stopListeningForCodex = mayObserveCodexAnswer ? beginCodexPartialAnswerAttempt(signal, guardWire) : undefined
       try {
@@ -574,6 +584,8 @@ export class ReactLoopAgent implements Agent {
         started = true
         for await (const chunk of stream) {
           signal.throwIfAborted()
+          // Skip the adapter's synthetic error from our local veto, including live publication.
+          if (codexDispatchRevoked) break
           cutCalls = argumentLimit.observe(chunk) ?? []
           if (cutCalls.length > 0) {
             // Leaving the loop returns the iterator, which aborts the provider request.
@@ -631,6 +643,11 @@ export class ReactLoopAgent implements Agent {
         stopListeningForCodex?.()
       }
       try {
+        // A revoked cue sent no request. Do not turn it into an error or cancellation of the native goal.
+        if (codexDispatchRevoked) {
+          live.abandon()
+          return { kind: 'completed' }
+        }
         const finish = live.finish
         if (finish.kind === 'error' || finish.kind === 'aborted') {
           live.settle(
@@ -685,9 +702,8 @@ export class ReactLoopAgent implements Agent {
         const toolCalls = message.content.filter(block => block.type === 'tool-call')
         if (toolCalls.length === 0) {
           if (finish.kind === 'stop' && readCodexLimit !== undefined) {
-            const continuation = { spent: codexFollowups + 1, goal: originGoal, selection, readLimit: readCodexLimit }
+            const continuation = { spent: codexBudget.spent + 1, goal: originGoal, selection, readLimit: readCodexLimit }
             if (this.codexFollowupAllowed(continuation)) {
-              this.ctx.logger.debug('Codex Terra requested another sample (%d/%d)', continuation.spent, readCodexLimit())
               return { kind: 'codex-followup', continuation }
             }
           }

@@ -3,6 +3,7 @@ import { zstdDecompressSync } from 'node:zlib'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import GoalService from '@deepseek-ai/dsh-goal'
+import * as GoalRoundDriver from '@deepseek-ai/dsh-goal-round-driver'
 import { LlmError, LlmRuntime, ReasoningEffortId, createUserMessage, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type { ResolvedPiAiProviderProfile } from '@deepseek-ai/dsh-llm-pi-ai'
 import * as NativeLlmRetry from '@deepseek-ai/dsh-llm-retry'
@@ -75,12 +76,14 @@ function fixtureResponse(reply: Reply, request: number): Response {
 interface Scenario {
   readonly model?: string
   readonly replies: readonly Reply[]
-  readonly goal?: 'active' | 'pause' | 'replace' | 'replace-before-wire'
+  readonly goal?: 'active' | 'pause' | 'replace' | 'automatic'
+  readonly nativeDriver?: boolean
+  readonly lateRevocation?: 'cancel' | 'pause' | 'replace'
   readonly cancel?: boolean
   readonly denySecondAdmission?: boolean
   readonly limit?: number
   readonly stockLoop?: boolean
-  readonly reserve?: boolean
+  readonly reserve?: boolean | 'followup'
   readonly noObserver?: boolean
   readonly normalRetries?: number
   readonly switchModel?: boolean
@@ -100,9 +103,8 @@ async function run(scenario: Scenario) {
     await ctx.plugin(TokenMeter)
     if (scenario.stockLoop) await ctx.plugin(StockAgentLoop)
     else await OwnedAgentLoop.apply(ctx)
-    // Use the native goal domain but not its scheduler: this fixture measures the same-turn
-    // adapter/loop boundary independently of any subsequent automatic goal round.
     await ctx.plugin(GoalService)
+    if (scenario.nativeDriver) await ctx.plugin(GoalRoundDriver)
     if (scenario.normalRetries !== undefined) await ctx.plugin(NativeLlmRetry)
 
     let toolRuns = 0
@@ -142,7 +144,7 @@ async function run(scenario: Scenario) {
       ...upstream,
       id: PROVIDER,
       getModels: () => [wireModel],
-      streamSimple: (model, context, options) => upstream.streamSimple(model, context, { ...options, fetch: fetchFixture }),
+      streamSimple: (model, context, options) => upstream.streamSimple(model, context, options),
     }
     const wrapped = partialAnswers.wrapProvider(fixtureProvider)
     const provider = withLunaReserve({
@@ -151,13 +153,18 @@ async function run(scenario: Scenario) {
         streamSimple: (model, context, options) =>
           wrapped.streamSimple(model, context, {
             ...options,
+            fetch: fetchFixture,
             onPayload: async (payload, currentModel) => {
-              if (wireRequests.length === 1) beforePayload?.()
+              if (wireRequests.length === 1) {
+                const revoke = beforePayload
+                beforePayload = undefined
+                revoke?.()
+              }
               return options?.onPayload?.(payload, currentModel)
             },
           }),
       },
-      onReserve: () => scenario.reserve === true,
+      onReserve: () => scenario.reserve === true || (scenario.reserve === 'followup' && wireRequests.length > 0),
     })
     const profile: ResolvedPiAiProviderProfile = {
       provider: PROVIDER,
@@ -217,7 +224,9 @@ async function run(scenario: Scenario) {
     })
     try {
       const { agent } = handle
-      if (scenario.goal !== undefined) ctx.goals.create(agent, { objective: 'Complete the fixture task.' })
+      if ((scenario.goal !== undefined && scenario.goal !== 'automatic') || scenario.lateRevocation === 'pause' || scenario.lateRevocation === 'replace') {
+        ctx.goals.create(agent, { objective: 'Complete the fixture task.' })
+      }
       const originalGoal = ctx.goals.get(agent)
       const admissionSteps: number[] = []
       const offRequest = agent.ctx.on('agent/request', ({ step }, next) => {
@@ -226,15 +235,29 @@ async function run(scenario: Scenario) {
         return next()
       })
       const settleGoalOrCancel = (target: Agent): void => {
-        if (scenario.cancel) target.cancel({ kind: 'user' })
+        if (scenario.cancel || scenario.lateRevocation === 'cancel') target.cancel({ kind: 'user' })
         if (originalGoal === undefined) return
-        if (scenario.goal === 'pause') ctx.goals.pause(target, { id: originalGoal.id, revision: originalGoal.revision })
-        if (scenario.goal === 'replace' || scenario.goal === 'replace-before-wire') {
+        if (scenario.goal === 'pause' || scenario.lateRevocation === 'pause') ctx.goals.pause(target, { id: originalGoal.id, revision: originalGoal.revision })
+        if (scenario.goal === 'replace' || scenario.lateRevocation === 'replace') {
           ctx.goals.clear(target, { id: originalGoal.id, revision: originalGoal.revision })
-          ctx.goals.create(target, { objective: 'A different fixture task.' })
+          ctx.goals.create(target, { objective: 'A different fixture task.', maxGoalRounds: 1 })
         }
       }
-      if (scenario.goal === 'replace-before-wire') beforePayload = () => settleGoalOrCancel(agent)
+      if (scenario.lateRevocation !== undefined) {
+        // Terra restores phase through another async payload wrapper; Reserve goes straight
+        // through this hook. Revoke before each path's first possible fetch.
+        beforePayload = () => {
+          const revoke = () => settleGoalOrCancel(agent)
+          if (scenario.reserve === 'followup') queueMicrotask(revoke)
+          else queueMicrotask(() => queueMicrotask(revoke))
+        }
+      }
+      let offGoal: (() => void) | undefined
+      const blocked = new Promise<void>(resolve => {
+        offGoal = agent.ctx.on('goal/changed', ({ change }) => {
+          if (change.operation === 'block') resolve()
+        })
+      })
       const offEvent = ctx.on('session/event', (session, event) => {
         if (session !== agent.session || event.type !== 'step/end' || event.data.step !== 1) return
         // Goal mutations append to this Session, which is still publishing step/end here.
@@ -244,9 +267,12 @@ async function run(scenario: Scenario) {
           queueMicrotask(() => agent.model.select({ provider: PROVIDER, model: SOL, reasoningEffort: ReasoningEffortId('medium') }))
       })
       try {
-        await agent.followup(createUserMessage({ content: [{ type: 'text', text: USER_TEXT }], source: { kind: 'user' } }))
+        if (scenario.goal === 'automatic') ctx.goals.create(agent, { objective: 'Automatic fixture task.', maxGoalRounds: 1 })
+        else await agent.followup(createUserMessage({ content: [{ type: 'text', text: USER_TEXT }], source: { kind: 'user' } }))
+        if (scenario.nativeDriver) await blocked
         await agent.whenIdle()
       } finally {
+        offGoal?.()
         offEvent()
         offRequest()
       }
@@ -358,7 +384,7 @@ describe('Codex Responses partial answers through the owned agent loop', () => {
   it('does not dispatch a stale cue after the user selects another model', async () => {
     const result = await run({ replies: [PARTIAL], switchModel: true })
     expect(result.wireRequests).toHaveLength(1)
-    expect(result.endings).toMatchObject([{ kind: 'aborted', reason: { kind: 'hook' } }])
+    expect(result.endings).toEqual([{ kind: 'completed' }])
   })
 
   it('does not issue a follow-up after cancellation', async () => {
@@ -367,12 +393,42 @@ describe('Codex Responses partial answers through the owned agent loop', () => {
     expect(result.endings).toMatchObject([{ kind: 'aborted' }])
   })
 
-  it('cancels without sending when the goal changes at the provider payload boundary', async () => {
-    const result = await run({ replies: [PARTIAL], goal: 'replace-before-wire' })
+  it.each([
+    ['replace', undefined],
+    ['pause', undefined],
+    ['cancel', undefined],
+    ['replace', 'followup'],
+    ['pause', 'followup'],
+    ['cancel', 'followup'],
+  ] as const)('does not dispatch after late %s (Reserve: %s)', async (lateRevocation, reserve) => {
+    const result = await run({ replies: [PARTIAL, FINAL], lateRevocation, ...(reserve === undefined ? {} : { reserve }) })
     expect(result.admissionSteps).toEqual([1, 2])
     expect(result.wireRequests).toHaveLength(1)
-    expect(result.endings).toMatchObject([{ kind: 'aborted' }])
+    expect(result.endings).toMatchObject([{ kind: lateRevocation === 'cancel' ? 'aborted' : 'completed' }])
+    if (lateRevocation === 'replace') expect(result.goal?.id).not.toBe(result.originalGoal?.id)
+    if (lateRevocation === 'pause') expect(result.goal?.phase).toBe('paused')
+  })
+
+  it('continues within the real admitted automatic goal round', async () => {
+    const result = await run({ replies: [PARTIAL, FINAL], goal: 'automatic', nativeDriver: true })
+    expect(result.terminalFlags).toEqual([false, true])
+    expect(result.admissionSteps).toEqual([1, 2])
+    expect(result.answerSteps).toEqual([1, 2])
+    expect(result.turnsStarted).toBe(1)
+    expect(result.humanInputs).toBe(0)
+    expect(result.goal).toMatchObject({ phase: 'blocked', roundsStarted: 1, blockedReason: { code: 'round-limit' } })
+    expect(result.wireRequests[1]).toContain('"phase":"partial_answer"')
+  })
+
+  it('lets the native driver admit a replacement goal on its own new turn, not as the stale follow-up', async () => {
+    const result = await run({ replies: [PARTIAL, FINAL], lateRevocation: 'replace', nativeDriver: true })
     expect(result.goal?.id).not.toBe(result.originalGoal?.id)
+    expect(result.goal).toMatchObject({ phase: 'blocked', roundsStarted: 1, blockedReason: { code: 'round-limit' } })
+    expect(result.admissionSteps).toEqual([1, 2, 1])
+    expect(result.answerSteps).toEqual([1, 1])
+    expect(result.turnsStarted).toBe(2)
+    expect(result.endings).toEqual([{ kind: 'completed' }, { kind: 'completed' }])
+    expect(result.wireRequests).toHaveLength(2)
   })
 
   it.each(['pause', 'replace'] as const)('does not run a stale cue after goal %s', async goal => {

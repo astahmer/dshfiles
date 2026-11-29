@@ -89,23 +89,22 @@ export class CodexPartialAnswers {
         if (attempt === undefined || loop === undefined || model.api !== 'openai-codex-responses') {
           return upstream.streamSimple(model, context, options)
         }
-        if (model.id !== loop.CODEX_PARTIAL_ANSWER_MODEL) {
-          if (!loop.hasCodexPartialAnswerDispatchFence(attempt.signal)) return upstream.streamSimple(model, context, options)
-          // Reserve keeps its own behavior; fence only a follow-up already authorized by Terra.
-          return upstream.streamSimple(model, context, {
-            ...options,
-            onPayload: async (payload, currentModel) => {
-              const transformed = await options?.onPayload?.(payload, currentModel)
-              loop.checkCodexPartialAnswerDispatch(attempt.signal)
-              return transformed
-            },
-          })
-        }
+        // Check after Pi-Ai's asynchronous payload hook, at its existing fetch handoff.
+        // A Reserve rewrite cannot bypass a fence on a step already authorized by Terra.
+        const guardedOptions = loop.hasCodexPartialAnswerDispatchFence(attempt.signal)
+          ? {
+              ...options,
+              fetch: ((input, init) => {
+                if (!loop.checkCodexPartialAnswerDispatch(attempt.signal)) throw new Error('Codex partial-answer follow-up was revoked')
+                return (options?.fetch ?? globalThis.fetch)(input, init)
+              }) satisfies typeof fetch,
+            }
+          : options
+        if (model.id !== loop.CODEX_PARTIAL_ANSWER_MODEL) return upstream.streamSimple(model, context, guardedOptions)
         return upstream.streamSimple(model, context, {
-          ...options,
+          ...guardedOptions,
           onPayload: async (payload, currentModel) => {
             const transformed = (await options?.onPayload?.(payload, currentModel)) ?? payload
-            loop.checkCodexPartialAnswerDispatch(attempt.signal)
             return this.readLimit() === 0 ? transformed : restorePhase(transformed, model, context)
           },
           onProviderStreamEvent: async (event, currentModel) => {

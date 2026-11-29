@@ -5,10 +5,10 @@ export const MAX_CODEX_PARTIAL_ANSWER_FOLLOWUPS = 2
 
 // Live Host-only handshake. An SDK observer cannot enable a different loop or
 // resurrect a cue from durable history. Both Host bundles import this subpath.
-const consumers = new WeakMap<AbortSignal, { beforeSend?: () => void }>()
+const consumers = new WeakMap<AbortSignal, { beforeSend?: () => boolean }>()
 const cues = new WeakMap<FinishReason, { signal: AbortSignal; readLimit: () => number }>()
 
-export function beginCodexPartialAnswerAttempt(signal: AbortSignal, beforeSend?: () => void): () => void {
+export function beginCodexPartialAnswerAttempt(signal: AbortSignal, beforeSend?: () => boolean): () => void {
   consumers.set(signal, beforeSend === undefined ? {} : { beforeSend })
   return () => {
     consumers.delete(signal)
@@ -23,9 +23,9 @@ export function hasCodexPartialAnswerDispatchFence(signal: AbortSignal): boolean
   return consumers.get(signal)?.beforeSend !== undefined
 }
 
-export function checkCodexPartialAnswerDispatch(signal: AbortSignal): void {
-  consumers.get(signal)?.beforeSend?.()
+export function checkCodexPartialAnswerDispatch(signal: AbortSignal): boolean {
   signal.throwIfAborted()
+  return consumers.get(signal)?.beforeSend?.() ?? false
 }
 
 export function markCodexPartialAnswer(signal: AbortSignal, finish: FinishReason, readLimit: () => number): void {
