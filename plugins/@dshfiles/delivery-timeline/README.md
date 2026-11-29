@@ -52,8 +52,10 @@ External Conductor/Claude/OpenCode sessions are not scanned.
 - No reverse dependency is introduced. The consumer owns the timeline schema;
   the GitHub adapter fills it. One internal adapter is enough for this scope.
 - Repository input belongs to each mounted view. Query data is keyed by exact
-  repository. Visible views refresh once a minute; failed refreshes keep prior
-  data marked stale with recovery. Close the view to stop its polling.
+  repository. Mounted views with query observers refresh once a minute; an
+  inactive but still mounted tab can keep polling. Failed refreshes keep prior
+  data marked stale with recovery. Closing/unmounting the view removes its
+  observer and stops its polling.
 - Native thread opening retains the controller's normal permissions. API/tool
   calls use the same dshx dispatch path. No new mutations are exposed.
 
