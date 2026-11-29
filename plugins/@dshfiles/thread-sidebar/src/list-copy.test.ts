@@ -93,3 +93,10 @@ test('the hover actions setting says actions show when the title leaves room (ro
   expect(/threadSidebarRowActionsHint: [^\n]*when the title leaves room[^\n]*⋯ menu/u.test(english)).toBe(true)
   expect(english).not.toContain('A narrow row shows the first ones that fit')
 })
+
+test('a thread without a project says No project, and adding one says project, never folder (round ten R6)', () => {
+  expect(english).toContain("threadSidebarUnassigned: 'No project',")
+  expect(english).toContain("threadSidebarAddFolder: 'Add project…',")
+  expect(english).toContain("threadSidebarCloneRepository: 'Clone repository…',")
+  expect(values(english).filter(value => /\bunassigned\b|add folder/iu.test(value))).toEqual([])
+})

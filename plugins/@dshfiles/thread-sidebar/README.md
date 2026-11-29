@@ -314,7 +314,7 @@ activate it. Draft text uses the existing per-Session composer storage, includin
 page-reload restoration in the same browser origin; it is not synced between
 devices or between localhost and LAN addresses. No separate project text cache is
 introduced. Workspace isolation and error feedback remain with the existing
-creation flow. Unassigned, remote and unavailable project groups, and date/status
+creation flow. No project, remote and unavailable project groups, and date/status
 groups, have no **+**.
 
 The draft lifecycle uses the paired owned `session-controller`, `workspace-nav`
@@ -588,7 +588,7 @@ drops the draft. **Save as new preset…** (first in the presets' ⋯ menu) name
 new preset (a dialog, pinned to the top on a phone so the
 keyboard never covers it) that stores the
 grouping, filters and the current project scope (`projectFilter`: an id, `''` for
-Unassigned, `null` for All projects), and applies it. **Preset options** (the ⋯
+No project, `null` for All projects), and applies it. **Preset options** (the ⋯
 beside the Presets heading) holds
 **Rename…**, **Save changes to “‹preset›”**, **Delete…** (a confirmation, then an
 Undo notice that puts the preset back where it was), **Manage presets…** (the

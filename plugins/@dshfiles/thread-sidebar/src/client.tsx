@@ -463,6 +463,7 @@ const ALL_PROJECTS = '__all__'
 /** Picker entries that open the project add flow (productivity pass Q5, T5.5), never a filter value. */
 const ADD_FOLDER = '__add-folder__'
 const NEW_PROJECT = '__new-project__'
+const CLONE_REPOSITORY = '__clone-repository__'
 /**
  * How often the sidebar re-reads the JJ inventory while the page is visible. The Host keeps a repository view for sixty
  * seconds, so a shorter schedule spent a full jj scan on every other tick.
@@ -5360,8 +5361,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
 
   const selectProject = (value: string): void => {
     // Productivity pass Q5 (T5.5): the picker's last entries add a project instead of filtering.
-    if (value === ADD_FOLDER || value === NEW_PROJECT) {
-      ProjectAddFlow.open(value === NEW_PROJECT ? 'create' : 'browse')
+    if (value === ADD_FOLDER || value === NEW_PROJECT || value === CLONE_REPOSITORY) {
+      ProjectAddFlow.open(value === NEW_PROJECT ? 'create' : value === CLONE_REPOSITORY ? 'clone' : 'browse')
       return
     }
     setSettingsOpen(false)
@@ -5382,7 +5383,14 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
             value: ADD_FOLDER,
             label: props.tSidebar('threadSidebarAddFolder'),
             group: props.tSidebar('threadSidebarAddProject'),
-            keywords: ['open folder', 'register', 'add workspace'],
+            keywords: ['open folder', 'register', 'add workspace', 'add folder'],
+          },
+          // The composer's project picker offers Clone repository beside Create project (round ten R6): so does this one.
+          {
+            value: CLONE_REPOSITORY,
+            label: props.tSidebar('threadSidebarCloneRepository'),
+            group: props.tSidebar('threadSidebarAddProject'),
+            keywords: ['clone', 'git', 'repository', 'url'],
           },
           {
             value: NEW_PROJECT,
