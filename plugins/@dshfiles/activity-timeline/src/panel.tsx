@@ -5,6 +5,8 @@ import { EmptyState, Page, PageSection } from '@dshfiles/plugin-ui/components/pa
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { SearchInput } from '@dshfiles/plugin-ui/components/ui/search-input'
 import { Separator } from '@dshfiles/plugin-ui/components/ui/separator'
+import { Toggle } from '@dshfiles/plugin-ui/components/ui/toggle'
+import { StatusGlyph } from '@dshfiles/plugin-ui/components/work-status'
 import { RefreshCwIcon } from '@dshfiles/plugin-ui/icons'
 import { useDebouncedValue } from '@dshfiles/plugin-ui/hooks/debounced-value'
 import { EntityLabels } from '@dshfiles/plugin-ui/hooks/entity-labels'
@@ -29,10 +31,11 @@ const statsKey = ['activity-timeline', 'stats'] as const
 /** How many rows one page carries; the tail page polls and the older pages load on demand. */
 const FEED_PAGE_LIMIT = 80
 
-const SOURCE_INITIALS = { session: 'AG', communication: 'CO', integration: 'JJ', workspace: 'WS', system: 'SY' } as const satisfies Record<
-  ActivitySource,
-  string
->
+/**
+ * The kit feed draws an initials tile before each row. Here it carried the source ("AG" on every agent row), which
+ * says nothing the filter does not: hide it, and mark only the rows that need attention, with the Failed glyph.
+ */
+export const HIDE_FEED_TILE = 'dshx:[&_span[aria-hidden]:has(+[data-slot=activity-feed-sentence])]:hidden'
 
 const formatDay = (at: number): string => new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -57,7 +60,7 @@ const formatExact = (at: number): string => new Date(at).toLocaleString()
  * Rows group under their day, so each row keeps only its clock. The initials tile says the source once (no chip beside
  * it repeats the word) and attention is the one tile with colour, as the tinted status trio.
  */
-const feedEvent = (props: {
+export const feedEvent = (props: {
   readonly item: CondensedItem
   readonly selected: boolean
   readonly t: ActivityTimelineTranslate
@@ -65,11 +68,7 @@ const feedEvent = (props: {
   readonly today: string
 }): ActivityFeedEvent => {
   const item = props.item
-  const actor: ActivityActor = {
-    name: props.t(item.source),
-    initials: SOURCE_INITIALS[item.source],
-    tone: item.level === 'attention' ? 'destructive' : 'muted',
-  }
+  const actor: ActivityActor = { name: props.t(item.source), initials: '' }
   const day = formatDay(item.at)
   return {
     id: item.id,
@@ -84,8 +83,9 @@ const feedEvent = (props: {
         {/* The tile is decorative: the row still says its source, and that it needs attention, to a screen reader. */}
         <span className="dshx:sr-only">{props.t(item.source)}</span>{' '}
         {item.level === 'attention' ? (
-          <span className="dshx:sr-only" data-activity-attention="">
-            {props.t('attention')}
+          <span className="dshx:flex dshx:shrink-0 dshx:items-center" data-activity-attention="">
+            <StatusGlyph status="failed" decorative className="dshx:size-3.5" />
+            <span className="dshx:sr-only">{props.t('attention')}</span>
           </span>
         ) : null}{' '}
         {item.count > 1 ? <Badge variant="outline">{item.count}×</Badge> : null}{' '}
@@ -256,22 +256,16 @@ export const ActivityTimelinePanel = (props: {
         />
         <div className="dshx:flex dshx:min-w-0 dshx:max-w-full dshx:items-center dshx:gap-2 dshx:@max-pane-compact:overflow-x-auto dshx:@max-pane-compact:pb-1">
           {(['session', 'communication', 'integration'] as const).map(source => (
-            <Button
-              key={source}
-              size="sm"
-              variant={sources.includes(source) ? 'secondary' : 'outline'}
-              aria-pressed={sources.includes(source)}
-              onClick={() => toggleSource(source)}
-            >
+            <Toggle key={source} size="sm" variant="quiet" pressed={sources.includes(source)} onPressedChange={() => toggleSource(source)}>
               {t(source)}
-            </Button>
+            </Toggle>
           ))}
-          <Button size="sm" variant={attentionOnly ? 'secondary' : 'outline'} aria-pressed={attentionOnly} onClick={() => setAttentionOnly(value => !value)}>
+          <Toggle size="sm" variant="quiet" pressed={attentionOnly} onPressedChange={setAttentionOnly}>
             {t('attentionOnly')}
-          </Button>
-          <Button size="sm" variant={detailed ? 'secondary' : 'outline'} aria-pressed={detailed} onClick={() => setDetailed(value => !value)}>
+          </Toggle>
+          <Toggle size="sm" variant="quiet" pressed={detailed} onPressedChange={setDetailed}>
             {t('detailed')}
-          </Button>
+          </Toggle>
         </div>
       </div>
       {feedQuery.error === null ? null : (
@@ -283,6 +277,8 @@ export const ActivityTimelinePanel = (props: {
       <div className="dshx:grid dshx:min-h-0 dshx:gap-4 dshx:@4xl:grid-cols-[minmax(0,1fr)_22rem]">
         <PageSection
           heading={t('feed')}
+          // What grouping hides belongs to the feed it groups, under its heading, and only while it groups.
+          description={detailed ? undefined : t('routineHidden')}
           actions={
             <>
               {pendingNew > 0 ? (
@@ -316,7 +312,7 @@ export const ActivityTimelinePanel = (props: {
               events={feedEvents}
               emptyLabel={null}
               onSelectEvent={selectFeedEvent}
-              className="dshx:[&_h3]:tracking-normal dshx:[&_h3]:normal-case"
+              className={`dshx:[&_h3]:tracking-normal dshx:[&_h3]:normal-case ${HIDE_FEED_TILE}`}
             />
           </div>
           {feedQuery.isFetchingNextPage ? (
@@ -387,7 +383,6 @@ export const ActivityTimelinePanel = (props: {
               </p>
             </>
           )}
-          <p className="dshx:mt-auto dshx:text-xs dshx:text-muted-foreground">{t('routineHidden')}</p>
         </PageSection>
       </div>
     </Page>

@@ -5,7 +5,7 @@ export const ACTIVITY_TIMELINE_LOCALE_NAMESPACE = 'dshfiles.activityTimeline'
 
 const en = {
   title: 'Activity',
-  subtitle: 'One chronological feed across agents, communication, and jj integration. Observation only.',
+  subtitle: 'What agents did, the messages they sent and what they landed, in order.',
   connected: 'Host connected',
   unavailable: 'DSH not reachable',
   loading: 'Loading…',
@@ -17,7 +17,7 @@ const en = {
   allSources: 'All sources',
   session: 'Agent',
   communication: 'Communication',
-  integration: 'Integration',
+  integration: 'Landing',
   workspace: 'Workspace',
   system: 'System',
   attentionOnly: 'Attention only',
@@ -52,7 +52,7 @@ const en = {
 
 const zh = {
   title: '活动',
-  subtitle: '跨 Agent、通信与 jj 集成的单一时间线。仅用于观察。',
+  subtitle: 'Agent 做了什么、发送了哪些消息、合入了什么，按时间排列。',
   connected: 'Host 已连接',
   unavailable: '无法连接 DSH',
   loading: '正在加载…',
