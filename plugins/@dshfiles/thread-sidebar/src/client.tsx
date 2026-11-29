@@ -3471,9 +3471,13 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     }
   }
 
+  /**
+   * Right-click never starts a selection (round ten: it selected the row and raised the "1 selected" bar). Inside a batch
+   * the batch menu acts on it; outside, the row's own menu acts on that row and lets an unrelated batch go.
+   */
   const selectRowForContext = (sessionId: SessionSummary['id']): void => {
-    if (selectionRef.current.sessionIds.includes(sessionId)) return
-    setThreadSelection(ThreadSelectionModel.selectOnly(sessionId))
+    const next = ThreadSelectionModel.forContextMenu(selectionRef.current, sessionId)
+    if (next !== selectionRef.current) setThreadSelection(next)
   }
 
   const clearThreadSelection = (): void => setThreadSelection(EMPTY_THREAD_SELECTION)
@@ -6343,7 +6347,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
     if (threadSelection.sessionIds.length > 0) setThreadSelection(EMPTY_THREAD_SELECTION)
   }
 
-  /** Right-clicking outside a batch starts a new single-row selection; inside it, the batch survives. */
+  /** Right-clicking outside a batch lets it go without selecting the row; inside it, the batch survives. */
   const handleSelectionContextMenuCapture = (event: ReactMouseEvent<HTMLDivElement>): void => {
     const target = event.target
     if (!(target instanceof Element)) return
@@ -6357,6 +6361,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   const selectedSessionIds = threadSelection.sessionIds
   const allSelectedPinned = selectedSessionIds.length > 0 && selectedSessionIds.every(sessionId => pinnedSessionIds.has(sessionId))
   const allSelectedSettled = selectedSessionIds.length > 0 && selectedSessionIds.every(sessionId => settledSessionIds.has(SessionId(sessionId)))
+  const allSelectedSnoozed = selectedSessionIds.length > 0 && selectedSessionIds.every(sessionId => parkedSessionIds.has(sessionId))
   const applyToSelection = async (operation: RowOperation): Promise<void> => {
     const targetIds = selectedSessionIds.flatMap(sessionId => {
       const session = sessionState.byId[SessionId(sessionId)]
@@ -8086,9 +8091,10 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
             count={selectedSessionIds.length}
             allPinned={allSelectedPinned}
             allSettled={allSelectedSettled}
+            allSnoozed={allSelectedSnoozed}
             onTogglePinned={() => void applyToSelection(allSelectedPinned ? 'unpin' : 'pin')}
             onSettle={settleSelection}
-            onArchive={() => void applyToSelection('archive')}
+            onToggleSnoozed={() => batchSetParked(!allSelectedSnoozed)}
             onClear={() => setThreadSelection(EMPTY_THREAD_SELECTION)}
             t={props.tSidebar}
           />

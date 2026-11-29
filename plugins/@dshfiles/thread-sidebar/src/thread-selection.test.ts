@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { isThreadSelectionBackgroundClick, shouldClearUnreadOnReselect, ThreadSelectionModel } from './thread-selection.js'
+import { EMPTY_THREAD_SELECTION, isThreadSelectionBackgroundClick, shouldClearUnreadOnReselect, ThreadSelectionModel } from './thread-selection.js'
 
 const ids = ['a', 'b', 'c', 'd', 'e'] as const
 
@@ -78,5 +78,17 @@ describe('thread selection model', () => {
     expect(isThreadSelectionBackgroundClick({ target: background, surface })).toBe(true)
     expect(isThreadSelectionBackgroundClick({ target: row, surface })).toBe(false)
     expect(isThreadSelectionBackgroundClick({ target: menuItem, surface })).toBe(false)
+  })
+})
+
+describe('a right-click on a row (round ten)', () => {
+  it('never starts a selection: no bar for the menu of one row', () => {
+    expect(ThreadSelectionModel.forContextMenu(EMPTY_THREAD_SELECTION, 'a')).toBe(EMPTY_THREAD_SELECTION)
+  })
+
+  it('keeps a batch the row belongs to and lets go of one it does not', () => {
+    const batch = ThreadSelectionModel.toggle(ThreadSelectionModel.selectOnly('a'), 'b')
+    expect(ThreadSelectionModel.forContextMenu(batch, 'b')).toBe(batch)
+    expect(ThreadSelectionModel.forContextMenu(batch, 'c')).toBe(EMPTY_THREAD_SELECTION)
   })
 })

@@ -21,9 +21,10 @@ const mount = (overrides: Partial<Parameters<typeof ThreadSelectionBar>[0]> = {}
     count: 1,
     allPinned: false,
     allSettled: false,
+    allSnoozed: false,
     onTogglePinned: vi.fn(),
     onSettle: vi.fn(),
-    onArchive: vi.fn(),
+    onToggleSnoozed: vi.fn(),
     onClear: vi.fn(),
     t: (key: string, params?: { readonly count?: number }) => (params?.count === undefined ? key : `${key}:${String(params.count)}`),
     ...overrides,
@@ -37,27 +38,28 @@ const mount = (overrides: Partial<Parameters<typeof ThreadSelectionBar>[0]> = {}
 }
 
 describe('the selection bar under the thread list', () => {
-  it('fits the list column: in a narrow one its three verbs keep their icons and names, without the label text', () => {
+  it('names its verbs, the row menu\'s Pin, Done and Snooze, even in the default 200px column (round ten)', () => {
     mount()
     const bar = screen.getByRole('toolbar', { name: 'threadSidebarSelection' })
-    // The bar is the container its own labels read: at the default 200px column the last button ran past the edge.
-    expect(bar.className).toContain('dshx:@container/selection')
-    const verbs = ['threadSidebarPin', 'threadSidebarSettle', 'threadSidebarArchive'].map(name => screen.getByRole('button', { name }))
+    // The bar was three unlabelled icons, one of them Archive, which the row menu keeps under More.
+    const verbs = ['threadSidebarPin', 'threadSidebarSettle', 'threadSidebarPark'].map(name => screen.getByRole('button', { name }))
     for (const verb of verbs) {
       expect(verb.querySelector('svg')).not.toBeNull()
-      expect(verb.querySelector('[data-selection-label]')?.className).toContain('dshx:@max-[17rem]/selection:sr-only')
+      expect(verb.querySelector('.dshx\\:sr-only, [class*="sr-only"]')).toBeNull()
     }
+    expect(screen.queryByRole('button', { name: 'threadSidebarArchive' })).toBeNull()
+    expect(bar.querySelector('[data-selection-verbs]')?.childElementCount).toBe(3)
   })
 
   it('runs each verb and clears the selection', () => {
-    const props = mount({ allPinned: true })
+    const props = mount({ allPinned: true, allSnoozed: true })
     fireEvent.click(screen.getByRole('button', { name: 'threadSidebarUnpin' }))
     fireEvent.click(screen.getByRole('button', { name: 'threadSidebarSettle' }))
-    fireEvent.click(screen.getByRole('button', { name: 'threadSidebarArchive' }))
+    fireEvent.click(screen.getByRole('button', { name: 'threadSidebarUnpark' }))
     fireEvent.click(screen.getByRole('button', { name: 'threadSidebarClearSelection' }))
     expect(props.onTogglePinned).toHaveBeenCalledOnce()
     expect(props.onSettle).toHaveBeenCalledOnce()
-    expect(props.onArchive).toHaveBeenCalledOnce()
+    expect(props.onToggleSnoozed).toHaveBeenCalledOnce()
     expect(props.onClear).toHaveBeenCalledOnce()
   })
   it('says how to extend the selection in the kit tooltip, not a native title', () => {
