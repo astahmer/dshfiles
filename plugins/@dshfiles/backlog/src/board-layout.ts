@@ -13,8 +13,8 @@ export const BOARD_LAYOUT = {
     'dshx:@max-pane-compact:snap-x dshx:@max-pane-compact:snap-mandatory dshx:@max-pane-compact:overflow-x-auto dshx:@max-pane-compact:overscroll-x-contain dshx:@max-pane-compact:pb-1',
   column:
     'dshx:@max-pane-compact:w-72 dshx:@max-pane-compact:flex-none dshx:@max-pane-compact:snap-start dshx:@max-pane-narrow:w-[88%]',
-  /** The check sits on the label's line: the checkbox item's indicator is centred on the row, not its top. */
-  columnToggle: 'dshx:min-w-0 dshx:flex-1 dshx:[&>span:first-child]:top-1/2 dshx:[&>span:first-child]:size-4 dshx:[&>span:first-child]:-translate-y-1/2',
+  /** The label takes the row; the kit draws the check on its trailing edge, centred on the label line. */
+  columnToggle: 'dshx:min-w-0 dshx:flex-1',
   /** 28 px arrows (44 px on a coarse pointer); a disabled arrow fades well below the live ones. */
   moveButton: 'dshx:text-muted-foreground dshx:pointer-coarse:size-11 dshx:disabled:opacity-25',
 } as const

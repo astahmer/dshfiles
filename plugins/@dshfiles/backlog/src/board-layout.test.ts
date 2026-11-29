@@ -24,8 +24,8 @@ describe('Backlog board on a narrow pane', () => {
 })
 
 describe('Board columns menu', () => {
-  it('centres each check on its label line and draws touch-sized arrows that clearly read disabled', () => {
-    expect(BOARD_LAYOUT.columnToggle).toContain('dshx:[&>span:first-child]:top-1/2')
+  it('leaves the check to the kit and draws touch-sized arrows that clearly read disabled', () => {
+    expect(BOARD_LAYOUT.columnToggle).not.toContain('span:first-child')
     expect(BOARD_LAYOUT.moveButton).toContain('dshx:pointer-coarse:size-11')
     expect(BOARD_LAYOUT.moveButton).toContain('dshx:disabled:opacity-25')
     expect(boardView).not.toMatch(/size="icon-xs"\s+aria-label=\{`Move/u)
