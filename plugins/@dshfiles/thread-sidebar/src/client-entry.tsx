@@ -1379,6 +1379,9 @@ export default defineClient({
               sessions={ctx.sessions}
               openThread={sessionId => openThread(SessionId(sessionId))}
               confirmLand={confirmLand}
+              {...(ctx.slots.entriesOfSlot('main').some(entry => entry.options.key === 'attention-inbox')
+                ? { openInbox: () => ctx.layout.selectPanel('attention-inbox' as MainPanelId) }
+                : {})}
             />
           </PluginQueryProvider>
         )),

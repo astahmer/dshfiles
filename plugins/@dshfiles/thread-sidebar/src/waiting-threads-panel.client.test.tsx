@@ -65,3 +65,23 @@ describe('Inbox › Waiting threads Land', () => {
     expect(inbox.act).not.toHaveBeenCalled()
   })
 })
+
+describe('Inbox › Waiting threads layout and empty state (round ten)', () => {
+  it('sits in the Inbox lane, left-aligned, not a centred 768px column', () => {
+    render(<WaitingThreadsPanel t={t} sessions={sessions} openThread={() => undefined} />)
+    const page = document.querySelector<HTMLElement>('[data-slot="page"]') ?? document.querySelector<HTMLElement>('[data-slot="page-container"]')
+    const classes = [...document.querySelectorAll<HTMLElement>('[class]')].map(element => element.className).join(' ')
+    expect(page).not.toBeNull()
+    expect(classes).toContain('dshx:max-w-lane')
+    expect(classes).not.toContain('dshx:mx-auto dshx:w-full dshx:max-w-3xl')
+  })
+
+  it('offers the Inbox from an empty tab instead of a dead end', () => {
+    const openInbox = vi.fn()
+    // The Needs you tab is empty: the only signal is a ready one.
+    render(<WaitingThreadsPanel t={t} sessions={sessions} openThread={() => undefined} openInbox={openInbox} />)
+    expect(screen.getByText('waitingThreadsEmptyNeedsYou')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'waitingThreadsOpenInbox' }))
+    expect(openInbox).toHaveBeenCalledOnce()
+  })
+})

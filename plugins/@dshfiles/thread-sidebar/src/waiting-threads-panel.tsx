@@ -26,6 +26,8 @@ export const WaitingThreadsPanel = (props: {
   readonly openThread: (sessionId: string) => void
   /** Opens the thread header's Land confirmation; false when nothing can confirm. Land never runs on one click here. */
   readonly confirmLand?: ((sessionId: string) => boolean) | undefined
+  /** Opens the Inbox page, the empty state's next step; absent while no Inbox is installed. */
+  readonly openInbox?: (() => void) | undefined
 }): JSX.Element => {
   const t = props.t
   const [tab, setTab] = useState<WaitingThreadTab>('needs-you')
@@ -67,7 +69,8 @@ export const WaitingThreadsPanel = (props: {
       mark={<InboxIcon />}
       markTone="inbox"
       description={t('waitingThreadsDescription')}
-      className="dshx:mx-auto dshx:w-full dshx:max-w-3xl"
+      // The Inbox's own lane, left-aligned like it (round ten: this page sat in a centred 768px column beside it).
+      width="lane"
       tabs={{
         label: t('waitingThreadsTitle'),
         value: tab,
@@ -88,7 +91,10 @@ export const WaitingThreadsPanel = (props: {
         </p>
       )}
       {inbox.loaded && visible.length === 0 ? (
-        <EmptyState>{tab === 'needs-you' ? t('waitingThreadsEmptyNeedsYou') : t('waitingThreadsEmptyReview')}</EmptyState>
+        // An empty tab names where to go next (round ten: it dead-ended): the Inbox, which holds every item waiting.
+        <EmptyState {...(props.openInbox === undefined ? {} : { action: { label: t('waitingThreadsOpenInbox'), onSelect: props.openInbox } })}>
+          {tab === 'needs-you' ? t('waitingThreadsEmptyNeedsYou') : t('waitingThreadsEmptyReview')}
+        </EmptyState>
       ) : null}
       {visible.length === 0 ? null : (
         <EntityList aria-label={labels[tab]}>
