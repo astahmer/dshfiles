@@ -13,7 +13,8 @@ import {
 } from '@dshfiles/plugin-ui/components/ui/alert-dialog'
 import { FileViewer, useRegistry } from '@dshfiles/dshx/client'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
-import { EyeIcon, ExternalLinkIcon, FileQuestionIcon, FolderOpenIcon, FolderTreeIcon, RefreshCwIcon, SaveIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import { Toggle } from '@dshfiles/plugin-ui/components/ui/toggle'
+import { EyeIcon, ExternalLinkIcon, FileQuestionIcon, FilesIcon, FolderOpenIcon, FolderTreeIcon, RefreshCwIcon, SaveIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { useMachine } from '@dshfiles/plugin-ui/machine'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
@@ -240,7 +241,7 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
     const empty = 'No thread to show yet. Start a thread with New thread, and its files show here.'
     if (props.page === undefined) return <p className="dshx-root dshx:p-3 dshx:text-xs dshx:text-muted-foreground">{empty}</p>
     return (
-      <Page className="dshx-root" heading="Files" description={FILES_DESCRIPTION} scroll>
+      <Page className="dshx-root" heading="Files" mark={<FilesIcon />} description={FILES_DESCRIPTION} scroll>
         <EmptyState>{empty}</EmptyState>
       </Page>
     )
@@ -289,9 +290,9 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
       }}
     >
       <div className="dshx:flex dshx:h-8 dshx:flex-none dshx:items-center dshx:gap-1 dshx:border-b dshx:px-1">
-        <Button aria-label="Toggle file tree" aria-pressed={showTree} onClick={() => setShowTree(value => !value)} size="icon-xs" variant="ghost">
+        <Toggle aria-label="File tree" pressed={showTree} onPressedChange={setShowTree} size="sm">
           <FolderTreeIcon />
-        </Button>
+        </Toggle>
         <div aria-label="Open files" className="dshx:flex dshx:min-w-0 dshx:flex-1 dshx:items-center dshx:gap-0.5 dshx:overflow-x-auto" role="group">
           {sessionDocuments.map(document => (
             <div
@@ -323,15 +324,9 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
           ))}
         </div>
         {viewer !== undefined && active !== undefined && (
-          <Button
-            aria-label={viewer.title}
-            aria-pressed={viewing}
-            onClick={() => toggleViewer(active.id)}
-            size="icon-xs"
-            variant={viewing ? 'secondary' : 'ghost'}
-          >
+          <Toggle aria-label={viewer.title} pressed={viewing} onPressedChange={() => toggleViewer(active.id)} size="sm">
             <EyeIcon />
-          </Button>
+          </Toggle>
         )}
         <Button
           aria-label="Save"
@@ -433,6 +428,7 @@ export const EditorPanel = (props: EditorPanelProps): JSX.Element => {
       className="dshx-root dshx:bg-background dshx:text-foreground"
       fill
       heading="Files"
+      mark={<FilesIcon />}
       meta={<ThreadPicker threads={props.page.threads} select={props.page.select} value={sessionId} />}
       bodyClassName="dshx:gap-0"
     >

@@ -5,7 +5,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { Spinner } from '@dshfiles/plugin-ui/components/ui/spinner'
-import { ChevronLeftIcon, EllipsisIcon, FileCodeIcon, FileTextIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from '@dshfiles/plugin-ui/icons'
+import { ChevronLeftIcon, EllipsisIcon, FileCodeIcon, FilePenLineIcon, FileTextIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import {
   AlertDialog,
@@ -244,6 +244,7 @@ const ThreadArtifacts = (props: {
     <Page
       fill
       heading="Artifacts"
+      mark={<FilePenLineIcon />}
       {...(list.data === undefined ? {} : { count: artifacts.length })}
       meta={<ThreadPicker threads={props.choice.threads} select={props.choice.select} value={props.sessionId} />}
       bodyClassName="dshx:gap-0"
@@ -352,7 +353,7 @@ export const ArtifactsPanel = (props: {
   return (
     <div className="dshx-root dshx:h-full dshx:min-h-0 dshx:bg-background dshx:text-foreground">
       {props.sessionId === undefined && (
-        <Page heading="Artifacts" description="Documents a thread writes and you edit: Markdown and HTML.">
+        <Page heading="Artifacts" mark={<FilePenLineIcon />} description="Documents a thread writes and you edit: Markdown and HTML.">
           <EmptyState>No thread to show yet. Start a thread with New thread, and its artifacts show here.</EmptyState>
         </Page>
       )}
