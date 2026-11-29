@@ -19,6 +19,7 @@ import { NotesTab } from './notes-tab.tsx'
 import { PanelFormat } from './panel-format.ts'
 import { ThreadsTab } from './threads-tab.tsx'
 import { MemoryCopy } from './memory-copy.ts'
+import { PanelGlyph } from './panel-glyph.js'
 
 type MemoryTab = 'notes' | 'threads' | 'analytics'
 
@@ -206,6 +207,8 @@ export const MemoryPanel = (props: { readonly openThread: (sessionId: string) =>
     <TooltipProvider delayDuration={500}>
       <main className="dshx-root dshx:flex dshx:h-full dshx:min-h-0 dshx:flex-col dshx:bg-background dshx:text-foreground">
         <Page
+          mark={<PanelGlyph />}
+          markTone="knowledge"
           heading="Memory"
           description={MemoryCopy.description(tab)}
           meta={
