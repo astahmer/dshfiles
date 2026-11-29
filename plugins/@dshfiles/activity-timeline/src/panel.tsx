@@ -25,6 +25,7 @@ import { activityFeedKeys, activityFeedQueries, NO_PAGES, type ActivityFeedFilte
 import { mergeFeedItems } from './feed-history.js'
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import type { ActivityTimelineTranslate } from './locales.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 const statsKey = ['activity-timeline', 'stats'] as const
 
@@ -230,6 +231,9 @@ export const ActivityTimelinePanel = (props: {
 
   return (
     <Page
+      width="wide"
+      mark={<PanelGlyph />}
+      markTone="observe"
       heading={t('title')}
       description={t('subtitle')}
       meta={

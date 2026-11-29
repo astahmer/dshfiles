@@ -17,17 +17,12 @@ import { InboxPanel, openThread } from './inbox-panel.js'
 import { InboxPhoneBar } from './inbox-phone-bar.js'
 import { ThreadQuestionDock } from './thread-question-dock.js'
 import { ACTIVITY_TIMELINE_LOCALE_NAMESPACE, activityTimelineLocale } from './locales.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 const PANEL_ID = 'activity-timeline'
 /** Temporary left-nav placement until the Phase 3 rail (docs/ade-ux §4.2). */
 const INBOX_PANEL_ID = 'attention-inbox'
 
-const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
-  <svg aria-hidden width={props.size ?? 18} height={props.size ?? 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-    <path d="M4 6h16M4 12h10M4 18h13" />
-    <circle cx="19" cy="12" r="1.4" />
-  </svg>
-)
 
 export default defineClient({
   name: '@dshfiles/activity-timeline',
