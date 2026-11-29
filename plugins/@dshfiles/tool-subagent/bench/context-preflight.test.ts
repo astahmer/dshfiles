@@ -61,12 +61,9 @@ const normalize = (value: unknown): unknown => {
 const boundary = (request: GenerateOptions) => ({ messages: request.messages, tools: request.tools ?? [], system: request.system ?? '' })
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8')
 
-const withPreflight = async (run: (fixture: {
-  root: string
-  ctx: Context
-  track: (handle: { dispose(): Promise<void> }) => void
-  networkCalls: () => number
-}) => Promise<void>): Promise<void> => {
+const withPreflight = async (
+  run: (fixture: { root: string; ctx: Context; track: (handle: { dispose(): Promise<void> }) => void; networkCalls: () => number }) => Promise<void>,
+): Promise<void> => {
   await using cleanup = new AsyncDisposableStack()
   const prefix = join(tmpdir(), 'context-preflight-')
   const root = await mkdtemp(prefix)
@@ -75,10 +72,14 @@ const withPreflight = async (run: (fixture: {
 
   // Freeze Date only; real scheduling remains enabled. Hash assertions compare repeats within this run.
   vi.useFakeTimers({ toFake: ['Date'] })
-  cleanup.defer(() => { vi.useRealTimers() })
+  cleanup.defer(() => {
+    vi.useRealTimers()
+  })
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
   const network = vi.spyOn(globalThis, 'fetch')
-  cleanup.defer(() => { network.mockRestore() })
+  cleanup.defer(() => {
+    network.mockRestore()
+  })
   network.mockImplementation(async () => {
     throw new Error('Network forbidden in offline preflight')
   })
@@ -223,7 +224,11 @@ test.each([true, false])('cleans up after a disposer rejects (body rejected: %s)
       scratch = root
       ctx.effect(() => disposeContext, 'preflight cleanup probe')
       track({ dispose: disposeEarlierHandle })
-      track({ dispose: async () => { throw disposeFailure } })
+      track({
+        dispose: async () => {
+          throw disposeFailure
+        },
+      })
       if (bodyRejected) throw timeout
     })
     if (bodyRejected) {
