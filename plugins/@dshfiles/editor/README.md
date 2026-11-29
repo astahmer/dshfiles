@@ -10,6 +10,8 @@ Depends on `@dshfiles/workbench` for its dockable panel and `@dshfiles/plugin-ui
 
 The Workbench chooser exposes the reusable **Files** view; its open-file tabs retain their filenames.
 
+A Files or Artifacts page shows the thread on screen, and its header picker switches only that page: two pages (Files on one thread, Artifacts on another) keep separate picks, the side editor keeps following the screen, and each pick is saved under its page occurrence so it returns after a reload. A pick lasts until another thread comes on screen; opening a file in the editor hands Files pages back to that file's thread.
+
 A Markdown tab's **Preview** renders through Chat's code-fence registry (`@dshfiles/chat/fenced-markdown`): a
 ` ```mermaid ` fence is a diagram card with its source one click away wherever `@dshfiles/mermaid-diagrams` is
 active, and the native code card otherwise.
