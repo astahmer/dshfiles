@@ -1822,7 +1822,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "agent-questions",
       "id": "cross-thread-question-inbox",
       "title": "List and answer thread questions",
-      "summary": "Root Agents can list timed native questions across Sessions or by id, plus direct-child durable questions, with recommendation, timeout, and answerability metadata. `answer_thread_question` answers a form on a live root Session whether its wait returned pending or it is still op…",
+      "summary": "Root Agents can list timed native questions across Sessions or by id, plus direct-child durable questions, with recommendation, timeout, and answerability metadata. `answer_thread_question` relays a user-supplied answer only to an open native form that is not a plan review. Cont…",
       "destination": "inbox",
       "currentSurface": "agent tool: list_thread_questions / answer_thread_question",
       "reach": [
@@ -1975,7 +1975,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "agent-questions",
       "id": "native-questions-inbox",
       "title": "Thread questions in the Inbox",
-      "summary": "Every native ask_user_question form waiting in a live root thread is a blocking Inbox item about that thread. A continued form with one single-select question is answerable in place with its options, through the same native answer API as answer_thread_question; any other form sa…",
+      "summary": "Every native ask_user_question form waiting in a live root thread is a blocking Inbox item about that thread. A continued form with one single-select question is answerable in place with its options, through the native human answer API; any other form says to answer it in the th…",
       "destination": "inbox",
       "currentSurface": "left-nav: Inbox › agent-questions.native-question",
       "reach": [

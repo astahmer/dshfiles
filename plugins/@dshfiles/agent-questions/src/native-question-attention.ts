@@ -120,7 +120,7 @@ const make = Effect.gen(function* () {
     yield* inbox.reconcile({ source: NATIVE_QUESTION_SOURCE, items: [...drafts] })
   })
 
-  /** Answer submits the chosen option through the native answer API, the same path answer_thread_question takes. */
+  /** A human Inbox action submits the chosen option through the native continued answer API. */
   const answer = Effect.fn('agent-questions native attention answer')(function* (request: AttentionActRequest) {
     if (request.verb !== 'Answer') return refused('Thread questions take Answer here; open the thread for anything else.')
     const item = (yield* read).find(candidate => `${candidate.sessionId}:${candidate.callId}` === request.item.dedupeKey)

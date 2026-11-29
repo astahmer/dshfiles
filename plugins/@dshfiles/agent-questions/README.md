@@ -2,8 +2,8 @@
 
 This bundle provides the Host-owned parent/child question contract and its
 `ask_parent_question`, `answer_parent_question`, and `list_thread_questions` tools.
-It also exposes `answer_thread_question` for continued native questions in live
-root Sessions. It persists each child question under a stable id, binds it to one
+It also exposes `answer_thread_question` to relay a human-supplied answer to
+an open native question in a live root Session. It persists each child question under a stable id, binds it to one
 direct parent and child Session, and keeps the answer available for a later wait
 after Host restart.
 
@@ -77,13 +77,11 @@ labels only, one label for a single-select question, and an option or custom
 text for every question — the same rules a person's card applies, so a refused
 batch leaves the form open and returns the reason. When the Agent answer wins,
 the foreground wait closes, the thread continues with that answer, and the card
-closes with it. `answer_thread_question` submits a complete structured batch to
-a form on a live root Agent, whether it was continued past its wait or is still
-open; accepted continued replies are queued until that Agent admits them. The
-native projection does not expose this in-memory queue before
-admission, so a continued row may still appear while its answer is queued; the
-native service rejects duplicate submissions. `answer_parent_question` remains
-the answer path for direct-child plugin questions. Global native inspection and
+closes with it. Continued forms and plan reviews require the human question
+card (or the human Inbox action where offered); the Agent tool does not make
+native continued replies, which carry human authority. The native service
+queues a human's continued reply until admission and rejects duplicates.
+`answer_parent_question` remains the answer path for direct-child plugin questions. Global native inspection and
 answering are root-only.
 
 The same Host bundle supports revisioned Markdown feedback. A child submits an

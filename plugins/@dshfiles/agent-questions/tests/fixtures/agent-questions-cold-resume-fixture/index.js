@@ -239,9 +239,9 @@ export const apply = async context => {
           answers: [{ id: 'decision', selected: [] }],
         },
       })
-      const unavailableNativeAnswerView = JSON.parse(requireToolSuccess(unavailableNativeAnswer, 'Continued native question answer guard'))
-      if (unavailableNativeAnswerView.status !== 'not-continued') {
-        throw new Error('The native answer tool accepted a call that was not continued.')
+      const unavailableNativeAnswerView = JSON.parse(requireToolSuccess(unavailableNativeAnswer, 'Open native question answer guard'))
+      if (unavailableNativeAnswerView.status !== 'not-open') {
+        throw new Error('The native answer tool accepted a call with no open form.')
       }
       const unauthorizedNativeAnswer = await executeTool(context, {
         agent: child,

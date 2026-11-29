@@ -289,7 +289,10 @@ projection. Live projection values travel on `session/control`, which serves one
 own Sessions, so the bridge also follows the runtime's control stream and hands each
 value to the Session controller through `SessionSourceRegistry.publishProjection`. This
 is also what keeps a mirrored thread's other live values, such as its inbox, current
-after the opening snapshot.
+after the opening snapshot. An Agent can relay a user-supplied answer only on the
+ordinary open waterfall. A continued reply carries human provenance on the owner,
+so Agents cannot submit one; plan reviews and approval prompts also stay with
+the human card.
 
 ## Approvals
 

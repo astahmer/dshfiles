@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import { createServer as createNetServer, type Server as NetServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 import * as Schema from 'effect/Schema'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import { createTestHost, type TestHost } from '@dshfiles/dshx/testing'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { WebSocketServer } from 'ws'
 import multiHostHost from '../src/host.js'
 
 // The wire shape of each failure class a multi-host API call surfaces. Two shapes exist: value handlers report
@@ -20,6 +21,7 @@ const originalHome = process.env.DSH_HOME
 const temporary: string[] = []
 const servers: Server[] = []
 let host: TestHost
+let managerHome: string
 
 const wireEnvelope = Schema.Struct({
   result: Schema.Union([
@@ -36,9 +38,13 @@ type WireOutcome =
 
 type ApiInput = Parameters<TestHost['connection']['requestApi']>[0]['input']
 
-const call = async (method: string, input: ApiInput): Promise<WireOutcome> => {
+const request = async (method: string, input: ApiInput) => {
   const response = await host.connection.requestApi({ packageId: '@dshfiles/multi-host', apiId: 'multi-host', method, version: 1, input })
-  const envelope = Schema.decodeUnknownSync(wireEnvelope)(await response.json())
+  return Schema.decodeUnknownSync(wireEnvelope)(await response.json())
+}
+
+const call = async (method: string, input: ApiInput): Promise<WireOutcome> => {
+  const envelope = await request(method, input)
   if (!envelope.result.ok) return { shape: 'error', code: envelope.result.error.code, message: envelope.result.error.message }
   const failed = Schema.decodeUnknownOption(failedOutput)(envelope.result.value.output)
   if (failed._tag === 'Some') return { shape: 'value', code: failed.value.code, message: failed.value.message }
@@ -93,6 +99,7 @@ const localRuntime = (port: number) => ({
 
 beforeAll(async () => {
   const home = await mkdtemp(join(tmpdir(), 'multi-host-wire-home-'))
+  managerHome = home
   const bin = await mkdtemp(join(tmpdir(), 'multi-host-wire-bin-'))
   temporary.push(home, bin)
   await writeFile(join(bin, 'ssh'), `#!/bin/sh\nexec "${process.execPath}" "${fixturePath}" "$@"\n`)
@@ -205,6 +212,187 @@ describe('multi-host wire failures by class', () => {
     const outcome = await run()
     expect(outcome).toMatchObject(expected)
     if (outcome.shape !== 'success') expect(outcome.message.length).toBeGreaterThan(0)
+  })
+
+  test('the registered answer tool cannot submit a continued reply; a browser still reaches owner lookup', async () => {
+    const input = { sessionId: 'not-registered', callId: 'fixture-call', answer: { answers: [{ id: 'q', selected: ['Choice'] }] } }
+    const result = await host.runTool({ name: 'multi_host_answer_question', arguments: input })
+    expect(result).toMatchObject({ isError: false, value: { ok: false, code: 'question-human-answer-required' } })
+    expect(await call('sessionQuestionAnswer', input)).toMatchObject({ shape: 'value', code: 'session/not-remote' })
+  })
+
+  test('keeps human-only remote intents on the owner’s foreground waterfall', async () => {
+    const runtimeId = '23232323-2323-4323-8323-232323232323'
+    const sessionId = 'fixture-intent-session'
+    const identity = {
+      protocolVersion: 1,
+      runtimeId,
+      profile: 'fixture',
+      homeLeaf: 'fixture',
+      dshVersion: '0.2.2-rc.2',
+      capabilities: ['workspace', 'session', 'agent'],
+    }
+    const deadline = new AbortController()
+    const received: unknown[] = []
+    const requestSchema = Schema.fromJsonString(Schema.Struct({ rpcId: Schema.String, payload: Schema.Unknown }))
+    const server = createServer(async (req, res) => {
+      if (req.method === 'GET' && req.url?.startsWith('/?token=')) {
+        res.writeHead(303, { location: '/', 'set-cookie': 'dsh-auth-fixture=1; Path=/; HttpOnly' }).end()
+        return
+      }
+      const chunks: string[] = []
+      req.setEncoding('utf8')
+      for await (const chunk of req) chunks.push(String(chunk))
+      const decoded = Schema.decodeUnknownOption(requestSchema)(chunks.join(''))
+      if (decoded._tag === 'None') {
+        res.writeHead(400).end()
+        return
+      }
+      const { rpcId, payload } = decoded.value
+      if (req.url?.endsWith('/identity')) {
+        res.end(JSON.stringify({ type: 'server-response', rpcId, result: { ok: true, value: { version: 1, output: identity } } }))
+      } else if (req.url === '/api/$events/result') {
+        received.push(payload)
+        res.end(JSON.stringify({ type: 'server-response', rpcId, result: { ok: true } }))
+      } else {
+        res.writeHead(404).end()
+      }
+    })
+    servers.push(server)
+    const mux = new WebSocketServer({ server })
+    mux.on('connection', socket => {
+      socket.on('message', raw => {
+        const opening = Schema.decodeUnknownOption(
+          Schema.fromJsonString(Schema.Struct({ type: Schema.Literal('open'), endpoint: Schema.String, streamId: Schema.String })),
+        )(String(raw))
+        if (opening._tag === 'None' || opening.value.endpoint !== '$events') return
+        const send = (value: unknown) => socket.send(JSON.stringify({ type: 'item', streamId: opening.value.streamId, value }))
+        send({ type: 'ready', clientId: 'owner-fixture' })
+        for (const [eventId, intent] of [
+          ['ordinary', undefined],
+          ['review', { kind: 'plan-review', approve: 'Continue' }],
+          ['approval-intent', { kind: 'approval', approve: 'Continue', reject: 'Stop' }],
+        ] as const) {
+          send({
+            type: 'waterfall',
+            event: 'user-questions/request',
+            eventId,
+            agentId: sessionId,
+            request: {
+              questions: [
+                {
+                  id: 'q',
+                  question: 'Fixture?',
+                  detail: 'Fixture scope',
+                  options: [{ label: 'Continue' }, { label: 'Stop' }],
+                  ...(intent === undefined ? {} : { intent }),
+                },
+              ],
+            },
+          })
+        }
+      })
+      deadline.signal.addEventListener('abort', () => socket.terminate(), { once: true })
+    })
+    try {
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+      expect(await call('runtimeUpsert', localRuntime(portOf(server)))).toEqual({ shape: 'success' })
+      const dir = join(managerHome, 'plugins', 'multi-host')
+      await writeFile(
+        join(dir, 'threads.json'),
+        JSON.stringify({ schemaVersion: 1, threads: [{ sessionId, runtimeId, cwd: '', title: '', createdAt: '2026-11-29T00:00:00.000Z' }] }),
+      )
+      await vi.waitFor(async () =>
+        expect(await request('sessionInteractions', { sessionId })).toMatchObject({
+          result: {
+            ok: true,
+            value: { output: { interactions: expect.arrayContaining([{ id: 'approval-intent', runtimeId, sessionId, request: expect.any(Object) }]) } },
+          },
+        }),
+      )
+      const answer = { answers: [{ id: 'q', selected: ['Continue'] }] }
+      const relay = (interactionId: string) => host.runTool({ name: 'multi_host_answer_question', arguments: { sessionId, interactionId, answer } })
+      for (const interactionId of ['review', 'approval-intent']) {
+        expect(await relay(interactionId)).toMatchObject({ isError: false, value: { ok: false, code: 'question-human-answer-required' } })
+      }
+      expect(received).toEqual([])
+      expect(await relay('ordinary')).toMatchObject({ isError: false, value: { ok: true, accepted: true } })
+      expect(await request('sessionQuestionAnswer', { sessionId, interactionId: 'approval-intent', answer })).toMatchObject({
+        result: { ok: true, value: { output: { ok: true, accepted: true } } },
+      })
+      expect(received).toEqual([
+        { args: { clientId: 'owner-fixture', eventId: 'ordinary', outcome: { kind: 'result', value: answer } } },
+        { args: { clientId: 'owner-fixture', eventId: 'approval-intent', outcome: { kind: 'result', value: answer } } },
+      ])
+    } finally {
+      deadline.abort()
+      mux.close()
+    }
+  })
+
+  test('forwards an exact browser continued-answer call and respects the owner’s stale-call refusal', async () => {
+    const runtimeId = '13131313-1313-4313-8313-131313131313'
+    const sessionId = 'fixture-remote-session'
+    const callId = 'fixture-continued-call'
+    const identity = {
+      protocolVersion: 1,
+      runtimeId,
+      profile: 'fixture',
+      homeLeaf: 'fixture',
+      dshVersion: '0.2.2-rc.2',
+      capabilities: ['workspace', 'session', 'agent'],
+    }
+    const received: unknown[] = []
+    const rpc = Schema.fromJsonString(Schema.Struct({ rpcId: Schema.String, payload: Schema.Struct({ args: Schema.optional(Schema.Unknown) }) }))
+    const server = createServer(async (req, res) => {
+      if (req.method === 'GET' && req.url?.startsWith('/?token=')) {
+        res.writeHead(303, { location: '/', 'set-cookie': 'dsh-auth-fixture=1; Path=/; HttpOnly' })
+        res.end()
+        return
+      }
+      const chunks: string[] = []
+      req.setEncoding('utf8')
+      for await (const chunk of req) chunks.push(String(chunk))
+      const decoded = Schema.decodeUnknownOption(rpc)(chunks.join(''))
+      if (decoded._tag === 'None') {
+        res.writeHead(400).end()
+        return
+      }
+      const { rpcId, payload } = decoded.value
+      if (req.url?.endsWith('/identity')) {
+        res.end(JSON.stringify({ type: 'server-response', rpcId, result: { ok: true, value: { version: 1, output: identity } } }))
+        return
+      }
+      if (req.url === '/api/userQuestions/answer') {
+        received.push(payload.args)
+        const accepted = Schema.is(Schema.Struct({ agentId: Schema.Literal(sessionId), callId: Schema.Literal(callId) }))(payload.args)
+        res.end(JSON.stringify({ type: 'server-response', rpcId, result: { ok: true, value: accepted } }))
+        return
+      }
+      res.writeHead(404).end()
+    })
+    servers.push(server)
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    expect(await call('runtimeUpsert', localRuntime(portOf(server)))).toEqual({ shape: 'success' })
+    const dir = join(managerHome, 'plugins', 'multi-host')
+    await mkdir(dir, { recursive: true })
+    await writeFile(
+      join(dir, 'threads.json'),
+      JSON.stringify({ schemaVersion: 1, threads: [{ sessionId, runtimeId, cwd: '', title: '', createdAt: '2026-11-29T00:00:00.000Z' }] }),
+    )
+    const answer = { answers: [{ id: 'q', selected: ['Choice'] }] }
+    const input = { sessionId, callId, answer }
+    const agent = await host.runTool({ name: 'multi_host_answer_question', arguments: input })
+    expect(agent).toMatchObject({ isError: false, value: { ok: false, code: 'question-human-answer-required' } })
+    expect(received).toEqual([])
+    expect(await request('sessionQuestionAnswer', input)).toMatchObject({ result: { ok: true, value: { output: { ok: true, accepted: true } } } })
+    expect(await request('sessionQuestionAnswer', { ...input, callId: 'stale' })).toMatchObject({
+      result: { ok: true, value: { output: { ok: true, accepted: false } } },
+    })
+    expect(received).toEqual([
+      { agentId: sessionId, callId, answer },
+      { agentId: sessionId, callId: 'stale', answer },
+    ])
   })
 
   test('a failed connection test still reports the hops that ran', async () => {

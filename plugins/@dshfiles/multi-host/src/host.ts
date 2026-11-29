@@ -1365,15 +1365,27 @@ const handlers = Api.handlers(multiHostApi, {
       return { ok: true as const, interactions: rows.filter(row => input.sessionId === undefined || row.sessionId === input.sessionId) }
     }).pipe(Effect.catch(error => Effect.succeed({ ok: false as const, ...failed(error) })))
   }),
-  sessionQuestionAnswer: Effect.fn('multi-host session question answer')(function* (input) {
+  sessionQuestionAnswer: Effect.fn('multi-host session question answer')(function* (input, { caller }: Api.ApiCall) {
+    const humanAnswerRequired = {
+      ok: false as const,
+      code: 'question-human-answer-required',
+      message: 'This question needs a human answer. Open its question card on the owning thread and answer there.',
+    }
     if (input.interactionId !== undefined) {
       const held = yield* heldInteraction({ sessionId: input.sessionId, id: input.interactionId })
       if (!held.ok) return held
       if (held.interaction.request.kind !== 'question') return interactionKindMismatch
+      if (
+        caller.kind === 'agent' &&
+        held.interaction.request.questions.some(question => question.intent?.kind === 'plan-review' || question.intent?.kind === 'approval')
+      )
+        return humanAnswerRequired
       const settled = yield* settleHeld({ interaction: held.interaction, outcome: { kind: 'result', value: answerValue(input.answer) } })
       return settled.ok ? { ok: true as const, accepted: true } : settled
     }
     if (input.callId === undefined) return { ok: false as const, code: 'question-unknown', message: 'Name the waiting question or its tool call.' }
+    // The owner's native answer API attests a continued reply as human input.
+    if (caller.kind === 'agent') return humanAnswerRequired
     const callId = input.callId
     return yield* Effect.gen(function* () {
       const owner = yield* sessionOwner(input.sessionId)

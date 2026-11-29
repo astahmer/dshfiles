@@ -1095,7 +1095,12 @@ const effectMultiHostApi = defineApi({
       output: Schema.Union([Schema.Struct({ ok: Schema.Literal(true), accepted: Schema.Boolean }), failedSchema]),
       description:
         'Answer one question on a remote thread with one answer per question, on the runtime that owns the thread. Call only when the user asked you to give that answer; never choose one yourself.',
-      tool: { name: 'multi_host_answer_question', render: compactJson },
+      tool: {
+        name: 'multi_host_answer_question',
+        description:
+          'Relay a user-supplied answer to an open question on a remote thread by its interactionId. Call only when the user asked you to give that answer; never choose one yourself. Continued questions, plan reviews and approvals must be answered by the human on the question card.',
+        render: compactJson,
+      },
     }),
     sessionQuestionDecline: method({
       input: Schema.Struct({ sessionId: sessionIdSchema, interactionId: interactionIdSchema, reason: Schema.Literals(['cancelled', 'timed-out']) }),
