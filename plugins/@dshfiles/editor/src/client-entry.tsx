@@ -32,6 +32,7 @@ import { openFileLinksPreference } from './open-file-links-preference.js'
 import { EDITOR_SETTINGS_NAMESPACE } from './settings-namespace.js'
 import { editorSettings } from './settings.js'
 import { createFollowedSession } from './followed-session.js'
+import { createRecentThreads, type SessionListSource } from './recent-threads.js'
 import { MarkdownPreview } from './markdown-preview.js'
 import { createSessionScreen } from './session-screen.js'
 import { createWorkspaceFileIndex } from './workspace-files.js'
@@ -67,11 +68,17 @@ const sessionCwdSchema = Schema.Struct({ cwd: Schema.String.check(Schema.isMinLe
  * observable's own reference (and `this`).
  */
 const clientSessionsSchema = Schema.Struct({
-  list: Schema.declare<{ readonly getSnapshot: () => object }>(
-    (value): value is { readonly getSnapshot: () => object } =>
-      typeof value === 'object' && value !== null && 'getSnapshot' in value && typeof value.getSnapshot === 'function',
+  list: Schema.declare<SessionListSource>(
+    (value): value is SessionListSource =>
+      typeof value === 'object' &&
+      value !== null &&
+      'getSnapshot' in value &&
+      typeof value.getSnapshot === 'function' &&
+      'subscribe' in value &&
+      typeof value.subscribe === 'function',
   ),
 })
+const noSessionList: SessionListSource = { getSnapshot: () => ({}), subscribe: () => () => undefined }
 
 export default defineClient({
   name: '@dshfiles/editor',
@@ -133,6 +140,29 @@ export default defineClient({
     const subscribeSession = followedSession.subscribe
     const currentSession = followedSession.get
 
+    // A Files or Artifacts page opened before any thread was on screen shows the most recent thread, and its header
+    // picker shows another: "Open a thread to…" with no way to pick one was a dead end while threads existed.
+    const recentThreads = createRecentThreads(Option.isSome(clientSessions) ? clientSessions.value.list : noSessionList, currentSession)
+    const pageSession = (): SessionId | undefined => {
+      const followed = currentSession()
+      if (followed !== undefined) return followed
+      const recent = recentThreads.mostRecent()
+      return recent === undefined ? undefined : SessionId(recent)
+    }
+    const subscribePage = (listener: () => void): (() => void) => {
+      const offFollowed = subscribeSession(listener)
+      const offList = recentThreads.subscribe(listener)
+      return () => {
+        offFollowed()
+        offList()
+      }
+    }
+    const threadChoice = (threads: ReturnType<typeof recentThreads.options>) => ({
+      threads,
+      select: (threadId: string) => followedSession.show(SessionId(threadId)),
+    })
+    const usePageThreads = () => useSyncExternalStore(subscribePage, recentThreads.options, recentThreads.options)
+
     const SessionEditorPanel = (): JSX.Element => {
       const sessionId = useSyncExternalStore(subscribeSession, currentSession, noSession)
       return <EditorPanel loadEngine={loadEngine} remote={ctx.remote} sessionId={sessionId} store={store} />
@@ -142,14 +172,25 @@ export default defineClient({
         <SessionEditorPanel />
       </PluginQueryProvider>
     ))
+    // The Workbench tab is a page: a Files header with the thread picker.
+    const FilesPage = decorate(() => {
+      const sessionId = useSyncExternalStore(subscribePage, pageSession, noSession)
+      const threads = usePageThreads()
+      return (
+        <PluginQueryProvider>
+          <EditorPanel loadEngine={loadEngine} remote={ctx.remote} sessionId={sessionId} store={store} page={threadChoice(threads)} />
+        </PluginQueryProvider>
+      )
+    })
 
     // The workbench keeps moved panels mounted, so the Monaco instance and its view state survive docking changes.
     const workbench = workbenchPanels()
     const Artifacts = decorate(() => {
-      const sessionId = useSyncExternalStore(subscribeSession, currentSession, noSession)
+      const sessionId = useSyncExternalStore(subscribePage, pageSession, noSession)
+      const threads = usePageThreads()
       return (
         <PluginQueryProvider>
-          <ArtifactsPanel sessionId={sessionId} loadEngine={loadEngine} />
+          <ArtifactsPanel sessionId={sessionId} loadEngine={loadEngine} choice={threadChoice(threads)} />
         </PluginQueryProvider>
       )
     })
@@ -167,7 +208,7 @@ export default defineClient({
         workbench.open(artifactsPanelId)
       },
     })
-    ctx.effect(() => workbench.register({ id: WORKBENCH_PANEL_ID, title: 'Files', component: Panel }), 'dshfiles-editor: workbench panel')
+    ctx.effect(() => workbench.register({ id: WORKBENCH_PANEL_ID, title: 'Files', component: FilesPage }), 'dshfiles-editor: workbench panel')
     // Its panel registry is page-global and may exist without it; the workbench is loaded when its own main panel is.
     const workbenchInstalled = (): boolean => ctx.slots.entriesOfSlot('main').some(entry => entry.options.key === WORKBENCH_MAIN_PANEL_ID)
     const showEditor = (): void => {

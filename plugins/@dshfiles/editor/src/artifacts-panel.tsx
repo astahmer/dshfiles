@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react'
 import { editorArtifactsApi } from './artifacts-api.js'
 import type { CodeEditorEngine, CodeEditorHandle } from './code-editor.js'
 import { createArtifactDrafts, type ArtifactDraftSource } from './artifact-drafts.js'
+import { ThreadPicker, type ThreadChoice } from './thread-picker.js'
 
 const ArtifactEditor = (props: {
   readonly sessionId: string
@@ -204,6 +205,7 @@ const ThreadArtifacts = (props: {
   readonly occurrence: string
   readonly active: boolean
   readonly loadEngine: () => Promise<CodeEditorEngine>
+  readonly choice: ThreadChoice
 }): JSX.Element => {
   const api = useApi(editorArtifactsApi)
   const queryClient = useQueryClient()
@@ -243,6 +245,7 @@ const ThreadArtifacts = (props: {
       fill
       heading="Artifacts"
       {...(list.data === undefined ? {} : { count: artifacts.length })}
+      meta={<ThreadPicker threads={props.choice.threads} select={props.choice.select} value={props.sessionId} />}
       bodyClassName="dshx:gap-0"
       // One primary (b:ysaj): the kinds are a menu, not three stacked buttons.
       primaryAction={{
@@ -335,7 +338,12 @@ const ThreadArtifacts = (props: {
   )
 }
 
-export const ArtifactsPanel = (props: { readonly sessionId: string | undefined; readonly loadEngine: () => Promise<CodeEditorEngine> }): JSX.Element => {
+export const ArtifactsPanel = (props: {
+  readonly sessionId: string | undefined
+  readonly loadEngine: () => Promise<CodeEditorEngine>
+  /** The recent threads, and how to show another one (the header's thread picker). */
+  readonly choice: ThreadChoice
+}): JSX.Element => {
   const [occurrence] = useState(() => randomUUID())
   const [sessions, setSessions] = useState<readonly string[]>([])
   useEffect(() => {
@@ -344,13 +352,19 @@ export const ArtifactsPanel = (props: { readonly sessionId: string | undefined; 
   return (
     <div className="dshx-root dshx:h-full dshx:min-h-0 dshx:bg-background dshx:text-foreground">
       {props.sessionId === undefined && (
-        <Page heading="Artifacts">
-          <EmptyState>Open a thread to see its artifacts.</EmptyState>
+        <Page heading="Artifacts" description="Documents a thread writes and you edit: Markdown and HTML.">
+          <EmptyState>No thread to show yet. Start a thread with New thread, and its artifacts show here.</EmptyState>
         </Page>
       )}
       {sessions.map(sessionId => (
         <div key={sessionId} className="dshx:h-full" style={{ display: sessionId === props.sessionId ? 'block' : 'none' }}>
-          <ThreadArtifacts sessionId={sessionId} occurrence={occurrence} active={sessionId === props.sessionId} loadEngine={props.loadEngine} />
+          <ThreadArtifacts
+            sessionId={sessionId}
+            occurrence={occurrence}
+            active={sessionId === props.sessionId}
+            loadEngine={props.loadEngine}
+            choice={props.choice}
+          />
         </div>
       ))}
     </div>

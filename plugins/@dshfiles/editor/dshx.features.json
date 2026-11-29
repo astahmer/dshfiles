@@ -5,7 +5,7 @@
       "id": "thread-artifacts",
       "title": "Edit thread artifacts",
       "summary": "Create and edit Markdown and HTML documents that belong to a thread, which the agent can edit too.",
-      "details": "Create and edit durable Markdown and HTML documents owned by a thread, with revision-checked saves shared with agent tools.",
+      "details": "Create and edit durable Markdown and HTML documents owned by a thread, with revision-checked saves shared with agent tools. Opened before any thread was on screen, Artifacts (and the Files page) shows the most recent thread, and the header's Thread picker switches to another recent one.",
       "surfaces": ["client", "host", "integration"],
       "surface": "threadFacet",
       "destination": "thread-panel",
@@ -35,6 +35,12 @@
           "kind": "gherkin",
           "id": "editor.thread-artifacts",
           "featureFile": "tooling/dshx/e2e/features/editor.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "editor.page-thread-fallback",
+          "file": "plugins/@dshfiles/editor/src/recent-threads.test.ts",
+          "testName": "names the most recent thread for a Files or Artifacts page opened before any thread was on screen (R5)"
         }
       ],
       "telemetry": [
