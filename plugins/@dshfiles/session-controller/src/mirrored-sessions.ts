@@ -144,6 +144,7 @@ export class MirroredSessions {
         const key = String(row.sessionId)
         if (known.has(key)) continue
         known.add(key)
+        // Registered sources supply provenance in their list snapshot; never look up ownership per row.
         merged.push(row)
         this.publish(row)
       }

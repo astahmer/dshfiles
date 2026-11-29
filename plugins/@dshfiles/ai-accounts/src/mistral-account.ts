@@ -278,27 +278,25 @@ const readMistralUsage = async (input: {
   const key = await readMistralKey(input.keyEnv, input.resolveCredential, input.authSource, input.readCliKey)
   if (key === '') return ProviderUsageModel.emptyUsage('unauthenticated', `Run \`vibe --setup\` or store ${DEFAULT_MISTRAL_KEY_ENV} for this account.`)
   const signal = ProviderUsageModel.usageSignal(input.signal)
-  // Inaccessible billing (403/404) is no data, as in Vibe; unreadable successful bodies get stage diagnostics.
-  let subscriptionFailure: MistralBodyDecodeFailure | undefined
-  let budgetFailure: MistralBodyDecodeFailure | undefined
+  // Subscription metadata is best effort. Only budget failures invalidate the quota reading.
   const readSubscription = async (): Promise<MistralSubscription | null> => {
     try {
       const response = await getJson({ apiKey: key, path: '/v1/billing/subscription', operation: 'credits', signal })
       if (!response.ok) return null
       return await decodeMistralBody(response, 'subscription', value => AiAccountsSchema.decode(subscriptionSchema, value))
-    } catch (cause) {
-      if (cause instanceof MistralBodyDecodeFailure) subscriptionFailure = cause
+    } catch {
+      // The decode span still records a bounded failure, but plan metadata must not suppress a valid budget.
       return null
     }
   }
-  const readBudget = async (): Promise<MistralBudget | null> => {
+  const readBudget = async (): Promise<{ readonly budget: MistralBudget | null } | { readonly unavailable: string }> => {
     try {
       const response = await getJson({ apiKey: key, path: '/v1/billing/budget', operation: 'credits', signal })
-      if (!response.ok) return null
-      return await decodeMistralBody(response, 'budget', value => AiAccountsSchema.decode(budgetSchema, value))
+      if (response.status === 403 || response.status === 404) return { budget: null }
+      if (!response.ok) return { unavailable: `Mistral returned ${String(response.status)} for billing usage; refresh later.` }
+      return { budget: await decodeMistralBody(response, 'budget', value => AiAccountsSchema.decode(budgetSchema, value)) }
     } catch (cause) {
-      if (cause instanceof MistralBodyDecodeFailure) budgetFailure = cause
-      return null
+      return { unavailable: cause instanceof MistralBodyDecodeFailure ? cause.message : 'Mistral billing usage could not be read; refresh later or check the provider status.' }
     }
   }
   try {
@@ -313,10 +311,8 @@ const readMistralUsage = async (input: {
     if (!models.ok) return ProviderUsageModel.emptyUsage('error', `Mistral returned ${String(models.status)} for the model list; refresh later.`)
     await decodeMistralBody(models, 'models', value => AiAccountsSchema.decode(modelListSchema, value))
     if (input.signal?.aborted !== true) input.onAuthenticated?.()
-    // Malformed/unreadable billing is a failed read, not evidence of a missing or exhausted allowance.
-    const bodyFailure = budgetFailure ?? subscriptionFailure
-    if (bodyFailure !== undefined) return ProviderUsageModel.emptyUsage('error', bodyFailure.message)
-    return mistralUsageCard(subscription, budget, input.kind)
+    if ('unavailable' in budget) return ProviderUsageModel.emptyUsage('error', budget.unavailable)
+    return mistralUsageCard(subscription, budget.budget, input.kind)
   } catch (cause) {
     return ProviderUsageModel.emptyUsage('error', cause instanceof Error ? cause.message : 'Mistral could not be reached; refresh later.')
   }
