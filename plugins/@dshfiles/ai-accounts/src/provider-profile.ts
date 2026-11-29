@@ -3,6 +3,7 @@ import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { ResolvedPiAiProviderProfile } from '@deepseek-ai/dsh-llm-pi-ai'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import type { FastModeService } from './codex-fast-mode.js'
+import type { CodexPartialAnswers } from './codex-partial-answer.js'
 import { cacheRetentionFor, type CacheRetention } from './cache-retention.js'
 import type { DeclaredRetryAfter } from './provider-retry-after.js'
 import { AccountsRules } from './api.js'
@@ -342,12 +343,14 @@ export class EffortPinnedAdapter extends PiAiAdapter {
   private readonly routeFor: (options: GenerateOptions) => string
   private readonly pricingFor: ((provider: string, model: string) => LlmImageRequestPricing | undefined) | undefined
   private readonly declaredRetryAfter: DeclaredRetryAfter | undefined
+  private readonly codexPartialAnswers: CodexPartialAnswers | undefined
 
   constructor(
     config: ConstructorParameters<typeof PiAiAdapter>[0],
     deps: {
       reasoningDefaults: ReadonlyMap<string, Readonly<Record<string, string>>>
       fastMode: FastModeService
+      codexPartialAnswers?: CodexPartialAnswers
       /**
        * The account that serves this request on the wire. A fail-over swaps the
        * route here only, like Luna Reserve swaps the model, so the picker, the
@@ -367,6 +370,7 @@ export class EffortPinnedAdapter extends PiAiAdapter {
     this.routeFor = deps.routeFor ?? (options => options.provider)
     this.pricingFor = deps.imageRequestPricing
     this.declaredRetryAfter = deps.declaredRetryAfter
+    this.codexPartialAnswers = deps.codexPartialAnswers
   }
 
   override imageRequestPricing(provider: string, model: string): LlmImageRequestPricing | undefined {
@@ -417,9 +421,14 @@ export class EffortPinnedAdapter extends PiAiAdapter {
     return this.declaredRetryAfter.attach(wireOptions.provider, stream)
   }
 
+  private observeStream(options: GenerateOptions, wireOptions: GenerateOptions, chunks: AsyncIterable<StreamChunk>): AsyncIterable<StreamChunk> {
+    const stream = this.withFastMode(options, wireOptions, this.withDeclaredRetryAfter(wireOptions, retryableUpstreamReplayOverflow(chunks)))
+    return this.codexPartialAnswers?.wrapStream(options.signal, stream) ?? stream
+  }
+
   override stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     const wireOptions = this.wireCall(options)
-    return this.withFastMode(options, wireOptions, this.withDeclaredRetryAfter(wireOptions, retryableUpstreamReplayOverflow(super.stream(wireOptions))))
+    return this.observeStream(options, wireOptions, super.stream(wireOptions))
   }
 
   override prepareCall(provider: string, model: string, signal?: AbortSignal): Promise<PreparedAdapterCall> {
@@ -428,7 +437,7 @@ export class EffortPinnedAdapter extends PiAiAdapter {
       model: this.withModelDefault(call.model),
       stream: (options: GenerateOptions) => {
         const wireOptions = this.wireCall(options)
-        return this.withFastMode(options, wireOptions, this.withDeclaredRetryAfter(wireOptions, retryableUpstreamReplayOverflow(call.stream(wireOptions))))
+        return this.observeStream(options, wireOptions, call.stream(wireOptions))
       },
     }))
   }
