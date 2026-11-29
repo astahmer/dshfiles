@@ -449,10 +449,12 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                   </Tooltip>
                 )}
                 {/* The name truncates with the composer row (a native container); the row's own compact flag drops the
-                  effort instead of the name, so the trigger always says which model answers. */}
+                  effort instead of the name, so the trigger always says which model answers. Unslop round ten: in a narrow
+                  row (a phone; under 31rem the composer's seat shrinks with the line) the flex line truncates the name, not
+                  the 15rem guess at the other controls, which cut "gpt-6-lu…" with room left beside it. */}
                 {shortLabel === undefined ? (
                   <span
-                    className="dshx:max-w-[clamp(4rem,calc(100cqw-15rem),14rem)] dshx:min-w-0 dshx:truncate dshx:text-xs dshx:font-medium"
+                    className="dshx:max-w-[clamp(4rem,calc(100cqw-15rem),14rem)] dshx:@max-[31rem]:max-w-56 dshx:min-w-0 dshx:truncate dshx:text-xs dshx:font-medium"
                     data-model-picker-text
                   >
                     {triggerLabel}
@@ -461,7 +463,7 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span
-                        className="dshx:max-w-[clamp(4rem,calc(100cqw-15rem),14rem)] dshx:min-w-0 dshx:truncate dshx:text-xs dshx:font-medium"
+                        className="dshx:max-w-[clamp(4rem,calc(100cqw-15rem),14rem)] dshx:@max-[31rem]:max-w-56 dshx:min-w-0 dshx:truncate dshx:text-xs dshx:font-medium"
                         data-model-picker-text
                       >
                         {triggerLabel}
@@ -647,7 +649,7 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                     )}
                   </div>
                   {catalogEmpty ? null : (
-                    // Round 3 R12, round 4 T9/T16: "Select" enters the mode (disabled, not gone, when no row matches, so the
+                    // Round 3 R12, round 4 T9/T16, round ten: "Select several" enters the mode (disabled, not gone, when no row matches, so the
                     // search never widens); "Cancel" leaves it and drops the selection, always available. The label says the
                     // state, so no aria-pressed; on, it takes the selected wash and edge.
                     <Button
@@ -664,7 +666,7 @@ export const ModelEffortPicker = ({ locked, available, directory, load, select, 
                       // Round 5 U8: Cancel is a plain outline button, not a pressed state.
                       variant={several ? 'outline' : 'ghost'}
                     >
-                      {several ? t('cancel') : t('select')}
+                      {several ? t('cancel') : t('selectSeveral')}
                     </Button>
                   )}
                 </div>

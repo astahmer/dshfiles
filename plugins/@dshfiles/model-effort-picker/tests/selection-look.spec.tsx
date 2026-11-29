@@ -28,12 +28,13 @@ const row = (active: boolean, fanOutSelected = false): string =>
 const rowClasses = (html: string): string => /<div[^>]*class="([^"]*)"[^>]*data-model-picker-row/u.exec(html)?.[1] ?? ''
 
 describe('selection is neutral, never indigo (council picker C4)', () => {
-  it('marks the model in use with its 14 px ink check and the name at 600 only, no wash or edge (round 4 T1)', () => {
+  it('marks the model in use with the kit check and the name at 600 only, no wash or edge (round 4 T1, round ten)', () => {
     const html = row(true)
     const classes = rowClasses(html)
     expect(classes).not.toMatch(/bg-selected-wash|selected-edge|info|ring-1/u)
     expect(/<span[^>]*data-model-picker-name[^>]*>/u.exec(html)?.[0]).toContain('dshx:font-semibold')
-    expect(/<svg[^>]*data-model-current-check[^>]*>/u.exec(html)?.[0]).toMatch(/dshx:size-3\.5 dshx:text-foreground/u)
+    // Unslop round ten: the kit's one selected mark (16 px, control-on ink), as every menu draws it.
+    expect(/<span[^>]*data-model-current-check[^>]*><svg[^>]*>/u.exec(html)?.[0]).toMatch(/data-slot="menu-check"[^>]*|dshx:size-4 dshx:text-control-on/u)
   })
 
   it('leaves other rows plain, and a fan-out choice untinted', () => {

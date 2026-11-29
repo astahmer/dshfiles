@@ -29,11 +29,11 @@ describe('one inspector gutter (council picker round 3, R13)', () => {
     expect(tagOf(source('fallbacks-section.tsx'), 'data-model-fallback-policy')).not.toMatch(/dshx:px-/u)
   })
 
-  it('ends "Weekly quota left" where the quota values end: the rows\' 8 px inset, 14 px check column and 8 px gap', () => {
+  it('ends "Weekly quota left" where the quota values end: the rows\' 8 px inset, 16 px check column and 8 px gap', () => {
     const html = rows()
-    expect(/<div[^>]*data-model-accounts-heading[^>]*>/u.exec(html)?.[0]).toMatch(/dshx:pr-7\.5/u)
+    expect(/<div[^>]*data-model-accounts-heading[^>]*>/u.exec(html)?.[0]).toMatch(/dshx:pr-8/u)
     expect(/<button[^>]*role="radio"[^>]*>/u.exec(html)?.[0]).toMatch(/dshx:gap-2 [^"]*dshx:px-2/u)
-    expect(html).toMatch(/<span class="dshx:flex dshx:w-3\.5 dshx:shrink-0 dshx:justify-center">/u)
+    expect(html).toMatch(/<span class="dshx:flex dshx:w-4 dshx:shrink-0 dshx:justify-center">/u)
   })
 
   it("top-aligns the phone details header, Back and Close in 44 pt boxes on the title's first line", () => {

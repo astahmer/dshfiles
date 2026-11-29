@@ -1,5 +1,5 @@
 import { useId, useRef, type KeyboardEvent } from 'react'
-import { CheckIcon } from '@dshfiles/plugin-ui/icons'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { AccountColor, AccountDot, type AccountAccent } from '@dshfiles/ai-accounts/account-color'
 import { ModelPickerModel, type ModelQuota } from './model-picker-model.js'
@@ -43,7 +43,7 @@ export const AccountRows = (props: {
   return (
     <section aria-labelledby={headingId} className="dshx:mt-3 dshx:flex dshx:flex-col dshx:gap-1" data-model-accounts>
       <div
-        className="dshx:flex dshx:items-baseline dshx:justify-between dshx:gap-2 dshx:pr-7.5 dshx:pointer-fine:pr-7.25"
+        className="dshx:flex dshx:items-baseline dshx:justify-between dshx:gap-2 dshx:pr-8 dshx:pointer-fine:pr-7.75"
         data-model-accounts-heading
         data-model-section-heading
       >
@@ -108,8 +108,12 @@ export const AccountRows = (props: {
                     <span aria-hidden="true">{percent === undefined ? '—' : `${quota?.onReserve === true ? '☾ ' : ''}${String(percent)}%`}</span>
                   </span>
                 )}
-                <span className="dshx:flex dshx:w-3.5 dshx:shrink-0 dshx:justify-center">
-                  {checked ? <CheckIcon aria-hidden="true" className="dshx:size-3.5 dshx:text-foreground" data-model-account-check /> : null}
+                <span className="dshx:flex dshx:w-4 dshx:shrink-0 dshx:justify-center">
+                  {checked ? (
+                    <span className="dshx:flex" data-model-account-check>
+                      <MenuCheckGlyph />
+                    </span>
+                  ) : null}
                 </span>
               </button>
             )

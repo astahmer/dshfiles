@@ -101,7 +101,7 @@ describe('select mode keeps the list and turns details into a tray (council pick
     expect(text(selection('bar', 0))).toContain('0 selected · up to 6')
   })
 
-  it('names the mode control "Select" / "Cancel" in sight (no aria-pressed), on with the selected wash and edge (round 4 T9)', () => {
+  it('names the mode control "Select several" / "Cancel" in sight (no aria-pressed), on with the selected wash and edge (round 4 T9)', () => {
     const picker = source('model-effort-picker.tsx')
     const control = picker.slice(
       picker.lastIndexOf('<Button', picker.indexOf('data-model-select-several')),
@@ -112,7 +112,8 @@ describe('select mode keeps the list and turns details into a tray (council pick
     // Round 5 U8: Cancel is a plain outline button, not the pressed wash.
     expect(control).toContain("variant={several ? 'outline' : 'ghost'}")
     expect(control).not.toContain('selected-wash')
-    expect(control).toContain("{several ? t('cancel') : t('select')}")
+    // Unslop round ten: a bare "Select" beside the search did not say what it selects for.
+    expect(control).toContain("{several ? t('cancel') : t('selectSeveral')}")
     // Cancel is always available; Select waits only while nothing matches.
     expect(control).toContain('disabled={!several && rows.length === 0}')
   })

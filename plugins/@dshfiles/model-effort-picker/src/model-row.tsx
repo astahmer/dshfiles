@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
-import { CheckIcon, ChevronRightIcon, ZapIcon } from '@dshfiles/plugin-ui/icons'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
+import { CheckIcon, ChevronRightIcon, InfoIcon, ZapIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { AccountDot, type AccountAccent } from '@dshfiles/ai-accounts/account-color'
 import { ModelPickerModel, type ModelQuota } from './model-picker-model.js'
@@ -240,8 +241,13 @@ export const ModelRow = (props: {
         </span>
         {/* Round 5 U8: select mode has no check column, so the quota sits 8 px from the row's edge. */}
         {selectMode ? null : (
-          <span className="dshx:flex dshx:w-3.5 dshx:shrink-0 dshx:items-center dshx:justify-center" data-model-row-check-slot>
-            {props.active ? <CheckIcon aria-hidden="true" className="dshx:size-3.5 dshx:text-foreground dshx:shrink-0" data-model-current-check /> : null}
+          // Unslop round ten: the kit's one selected mark (16 px, control-on ink), as every menu draws it.
+          <span className="dshx:flex dshx:w-4 dshx:shrink-0 dshx:items-center dshx:justify-center" data-model-row-check-slot>
+            {props.active ? (
+              <span className="dshx:flex dshx:shrink-0" data-model-current-check>
+                <MenuCheckGlyph />
+              </span>
+            ) : null}
           </span>
         )}
       </div>
@@ -257,7 +263,11 @@ export const ModelRow = (props: {
           tabIndex={-1}
           type="button"
         >
-          <ChevronRightIcon aria-hidden="true" className="dshx:size-3.5" />
+          {/* Unslop round ten: a tap on the row uses the model, so on touch a chevron ("this row goes somewhere") beside the
+              model in use's check read as two answers for one row. Touch gets the details button's own glyph, ⓘ. The
+              pointer keeps the chevron, which Right opens from the search. */}
+          <ChevronRightIcon aria-hidden="true" className="dshx:size-3.5 dshx:pointer-coarse:hidden" />
+          <InfoIcon aria-hidden="true" className="dshx:hidden dshx:size-4 dshx:pointer-coarse:block" data-model-details-glyph="info" />
         </button>
       )}
     </div>
