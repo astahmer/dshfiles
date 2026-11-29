@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
-import { RotateCcwIcon, WrenchIcon } from '@dshfiles/plugin-ui/icons'
+import { BotIcon, LayersIcon, RotateCcwIcon, WrenchIcon } from '@dshfiles/plugin-ui/icons'
 import { errorMessage, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import { usePhoneThreadTool } from '@dshfiles/rich-composer/phone-thread-menu'
 import type { ReactNode } from 'react'
@@ -79,7 +79,8 @@ export const ThreadToolsControl = (props: ThreadToolsControlProps): ReactNode =>
     if (!ThreadTools.isValue(value) || value === state.value) return
     change.mutate(ThreadTools.requestFor(value, state.agent))
   }
-  const label = `Tools: ${state.tools}. Thread agent @${state.agent} (${state.source}). Change tools`
+  const summary = ThreadTools.summary(state)
+  const label = `Tools: ${state.tools}. ${summary.agent} Change tools`
   return (
     <DropdownMenu modal={false} open={menu.open} onOpenChange={menu.onOpenChange}>
       <DropdownMenuTrigger asChild>
@@ -111,27 +112,24 @@ export const ThreadToolsControl = (props: ThreadToolsControlProps): ReactNode =>
         onCloseAutoFocus={phoneTool.onCloseAutoFocus}
       >
         <DropdownMenuLabel className="dshx:flex dshx:flex-col dshx:gap-0.5">
-          <span>
-            Thread agent <span className="dshx:font-mono!">@{state.agent}</span>
-          </span>
-          <span className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
-            {state.source}
-            {state.recorded ? '' : ' · decided at its next request'} · now {state.tools}
+          <span>Tools for this thread</span>
+          <span className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground" data-thread-tools-summary="">
+            {summary.agent} {summary.tools}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">Use the tools of</DropdownMenuLabel>
+        <DropdownMenuLabel className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">Switch to</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={state.value} onValueChange={apply}>
           {ThreadTools.choices(agents.data ?? [], state.agent).map(agent => (
             <DropdownMenuRadioItem key={agent.handle} value={`agent:${agent.handle}`} className={ITEM} disabled={change.isPending}>
-              <span className="dshx:min-w-0 dshx:truncate">
-                {agent.glyph === '' ? '' : `${agent.glyph} `}
-                {agent.name}
-              </span>
+              {/* A kit glyph on every row, not the agent's emoji on some: the menu grammar's icons on all or none. */}
+              <BotIcon aria-hidden />
+              <span className="dshx:min-w-0 dshx:truncate">{`${agent.name}'s tools`}</span>
               <span className="dshx:ml-auto dshx:shrink-0 dshx:font-mono! dshx:text-xs dshx:text-muted-foreground">@{agent.handle}</span>
             </DropdownMenuRadioItem>
           ))}
           <DropdownMenuRadioItem value="all" className={ITEM} disabled={change.isPending}>
+            <LayersIcon aria-hidden />
             All tools
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>

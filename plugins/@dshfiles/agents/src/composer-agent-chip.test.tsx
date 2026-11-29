@@ -119,7 +119,7 @@ describe('the running thread Tools control', () => {
     const button = container.querySelector<HTMLButtonElement>('button[data-thread-tools]')
     expect(button?.dataset.threadTools).toBe('agent:reviewer')
     expect(button?.dataset.threadToolsSource).toBe('project-default')
-    expect(button?.getAttribute('aria-label')).toBe("Tools: @reviewer's tools. Thread agent @reviewer (project default). Change tools")
+    expect(button?.getAttribute('aria-label')).toBe("Tools: @reviewer's tools. Runs as @reviewer, the project's default agent. Change tools")
   })
 
   // Council round 34 A2: a 44px Tools button made the phone bar 12px taller and put Send 8px off the + control's line.
@@ -164,7 +164,7 @@ describe('the running thread Tools control', () => {
       await act(async () => {
         if (tool !== undefined) menu.pick(tool)
       })
-      expect(document.querySelector('[role="menu"]')?.textContent).toContain('Use the tools of')
+      expect(document.querySelector('[role="menu"]')?.textContent).toContain('Tools for this thread')
       // Open, it stands in place again, so the menu has its trigger.
       expect(container.querySelector('button[data-thread-tools]')?.hasAttribute('data-phone-thread-tool-hidden')).toBe(false)
     } finally {
