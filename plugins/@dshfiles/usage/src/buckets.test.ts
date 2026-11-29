@@ -45,3 +45,21 @@ describe('usage bucket chart identity', () => {
     expect(() => scene(rows)).not.toThrow()
   })
 })
+
+describe('x-axis ticks fit the plot', () => {
+  const week = ['23 Nov', '24 Nov', '25 Nov', '26 Nov', '27 Nov', '28 Nov', '29 Nov']
+  it('labels every day of a week on a desktop card', () => {
+    const shown = week.filter(label => UsageBucketsModel.sparseTickFormat(week, UsageBucketsModel.tickBudget(1000))(label) !== '')
+    expect(shown).toHaveLength(7)
+  })
+  it('thins a week to every other day on a phone card, so the dates never run together', () => {
+    const budget = UsageBucketsModel.tickBudget(270)
+    const shown = week.filter(label => UsageBucketsModel.sparseTickFormat(week, budget)(label) !== '')
+    expect(shown).toEqual(['23 Nov', '25 Nov', '27 Nov', '29 Nov'])
+    expect(shown.length * UsageBucketsModel.TICK_SLOT_PX).toBeLessThanOrEqual(270)
+  })
+  it('keeps the desktop budget until the card is measured', () => {
+    expect(UsageBucketsModel.tickBudget(null)).toBe(8)
+    expect(UsageBucketsModel.tickBudget(40)).toBe(2)
+  })
+})

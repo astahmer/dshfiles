@@ -8,7 +8,7 @@ import { BAND_PADDING, BAR_GEOMETRY, CHART_GRID, VALUE_SCALE, singleBucketTotal,
 import { DATA_SERIES, FAILED_SERIES } from './data-series.js'
 import { errorMessage, keepPreviousData, useQuery } from '@dshfiles/plugin-ui/query'
 import { useApi } from '@dshfiles/dshx/client'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usageApi, type ChartQuery } from './api.js'
 import { trendCaption } from './trend-caption.js'
 import { UsageBucketsModel } from './buckets.js'
@@ -40,6 +40,9 @@ const purposeLabelsByKey = new Map(Object.entries(UsageFormattingModel.purposeLa
  * under its legend (council round 6, D1).
  */
 export const TREND_CARD = 'dshx:rounded-lg dshx:border dshx:border-border dshx:bg-card dshx:px-4 dshx:pt-3.5 dshx:pb-1.5 dshx:@max-pane-narrow:px-3'
+
+/** The value axis and the card's sides take about this much of the measured width before the plot starts. */
+const Y_AXIS_ALLOWANCE_PX = 72
 
 const Panel = (props: { readonly title?: string; readonly description?: string; readonly className?: string; readonly children: ReactNode }): JSX.Element => (
   <ChartFrame title={props.title} description={props.description} className={cn('dshx:border-t dshx:border-border dshx:pt-4', props.className)}>
@@ -163,19 +166,31 @@ export const UsageCharts = (props: {
     }
   }, [view, props.range.from, props.range.to, props.bucket, props.groupBy, tzOffsetMinutes])
 
+  // The x axis labels as many buckets as the card's width holds (a phone's 7-day chart labels every other day).
+  const [plotWidth, setPlotWidth] = useState<number | null>(null)
+  const resizeObserver = useRef<ResizeObserver | null>(null)
+  const measureRef = useCallback((element: HTMLDivElement | null) => {
+    resizeObserver.current?.disconnect()
+    resizeObserver.current = null
+    if (element === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(entries => setPlotWidth(entries[0]?.contentRect.width ?? null))
+    observer.observe(element)
+    resizeObserver.current = observer
+  }, [])
+  const tickBudget = UsageBucketsModel.tickBudget(plotWidth === null ? null : plotWidth - Y_AXIS_ALLOWANCE_PX)
   const xAxis = useMemo(
     () => ({
       scale: () => scaleBand<string>().domain(series.labels).padding(BAND_PADDING),
       axis: {
         ticks: {
           format: (value: string) =>
-            UsageBucketsModel.sparseTickFormat(series.labels)(value) === ''
+            UsageBucketsModel.sparseTickFormat(series.labels, tickBudget)(value) === ''
               ? ''
               : UsageBucketsModel.bucketKeyLabel(value, props.bucket, props.range.to - props.range.from > DAY_MS),
         },
       },
     }),
-    [series.labels, props.bucket, props.range.from, props.range.to],
+    [series.labels, props.bucket, props.range.from, props.range.to, tickBudget],
   )
   const pointAxis = useMemo(
     () => ({
@@ -183,13 +198,13 @@ export const UsageCharts = (props: {
       axis: {
         ticks: {
           format: (value: string) =>
-            UsageBucketsModel.sparseTickFormat(series.labels)(value) === ''
+            UsageBucketsModel.sparseTickFormat(series.labels, tickBudget)(value) === ''
               ? ''
               : UsageBucketsModel.bucketKeyLabel(value, props.bucket, props.range.to - props.range.from > DAY_MS),
         },
       },
     }),
-    [series.labels, props.bucket, props.range.from, props.range.to],
+    [series.labels, props.bucket, props.range.from, props.range.to, tickBudget],
   )
 
   const trendRows = trendMetric === 'cost' ? series.cost : trendMetric === 'tokens' ? series.groupedTokens : series.groupedRequests
@@ -336,7 +351,7 @@ export const UsageCharts = (props: {
     )
 
   return (
-    <div className="dshx:flex dshx:flex-col dshx:gap-3">
+    <div ref={measureRef} className="dshx:flex dshx:flex-col dshx:gap-3">
       <CostSummary days={days} pricingNote={props.pricingNote} summary={summary} />
 
       {jevCard}

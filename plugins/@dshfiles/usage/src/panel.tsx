@@ -214,11 +214,13 @@ export const UsagePanel = (props: { readonly openThread: OpenThread; readonly pa
               {/* Two groups, 16 px apart: the range (segments and Custom), then the view triggers, each named in one
                   grammar ("Grain: Daily", "Group: Model", "Purpose: All") (council round 11, D1). */}
               <div
-                className="dshx:flex dshx:min-w-0 dshx:flex-wrap dshx:items-center dshx:gap-x-4 dshx:gap-y-2 dshx:@max-pane-narrow:flex-nowrap dshx:@max-pane-narrow:overflow-x-auto dshx:@max-pane-narrow:pb-0.5"
+                className="dshx:flex dshx:min-w-0 dshx:flex-wrap dshx:items-center dshx:gap-x-4 dshx:gap-y-2"
                 role="group"
                 aria-label="Filters"
               >
-                <div className="dshx:flex dshx:shrink-0 dshx:items-center dshx:gap-2" data-usage-filter-group="range">
+                {/* On a narrow pane the range fits its line: Custom becomes its calendar glyph (its name stays for screen
+                    readers) instead of pushing the segments into a sideways scroller. */}
+                <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2" data-usage-filter-group="range">
                   <SlidingSegments<(typeof PRESETS)[number]>
                     aria-label="Time range"
                     // A custom range checks no preset: remount without the pill instead of leaving it on the last preset.
@@ -251,7 +253,11 @@ export const UsagePanel = (props: { readonly openThread: OpenThread; readonly pa
                         }}
                       >
                         <CalendarIcon aria-hidden />
-                        {preferences.preset === 'custom' ? `${formatShortDay(range.from)} – ${formatShortDay(range.to - 1)}` : 'Custom'}
+                        {preferences.preset === 'custom' ? (
+                          `${formatShortDay(range.from)} – ${formatShortDay(range.to - 1)}`
+                        ) : (
+                          <span className="dshx:@max-pane-narrow:sr-only">Custom</span>
+                        )}
                         <ChevronDownIcon aria-hidden />
                       </Button>
                     </PopoverTrigger>

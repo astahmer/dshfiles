@@ -29,9 +29,18 @@ export class UsageBucketsModel {
     return spansDays ? `${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ${hour}` : hour
   }
 
-  /** Label at most ~8 ticks on a band axis; the rest keep their tick but no text. */
-  static sparseTickFormat(labels: readonly string[]): (value: string) => string {
-    const step = Math.max(1, Math.ceil(labels.length / 8))
+  /** About 64 px per labelled tick ("23 Nov" at the 12 px axis size plus a gap), so labels never run together. */
+  static readonly TICK_SLOT_PX = 64
+
+  /** How many ticks a plot this wide can label: 2 to 8; an unmeasured plot keeps the desktop 8. */
+  static tickBudget(widthPx: number | null): number {
+    if (widthPx === null || widthPx <= 0) return 8
+    return Math.max(2, Math.min(8, Math.floor(widthPx / UsageBucketsModel.TICK_SLOT_PX)))
+  }
+
+  /** Label at most `maxTicks` ticks on a band axis; the rest keep their tick but no text. */
+  static sparseTickFormat(labels: readonly string[], maxTicks = 8): (value: string) => string {
+    const step = Math.max(1, Math.ceil(labels.length / Math.max(1, maxTicks)))
     const shown = new Set(labels.filter((_, index) => index % step === 0))
     return value => (shown.has(value) ? value : '')
   }

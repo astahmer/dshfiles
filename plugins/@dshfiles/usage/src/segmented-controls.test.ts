@@ -135,7 +135,7 @@ describe('Usage filter triggers (council round 7, D3 / A4)', () => {
     const panel = read('panel.tsx')
     const row = panel.slice(panel.indexOf('aria-label="Filters"'), panel.indexOf("{preferences.tab === 'log' ? ("))
     const custom = /<PopoverTrigger asChild>([\s\S]*?)<\/PopoverTrigger>/u.exec(row)?.[1] ?? ''
-    expect(custom).toMatch(/'Custom'\}\s*<ChevronDownIcon aria-hidden \/>\s*<\/Button>/u)
+    expect(custom).toMatch(/>Custom<\/span>\s*\)\}\s*<ChevronDownIcon aria-hidden \/>\s*<\/Button>/u)
   })
 })
 
