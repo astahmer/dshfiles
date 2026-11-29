@@ -10,7 +10,8 @@ import { Separator } from '@dshfiles/plugin-ui/components/ui/separator'
 import { Spinner } from '@dshfiles/plugin-ui/components/ui/spinner'
 import { Textarea } from '@dshfiles/plugin-ui/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@dshfiles/plugin-ui/components/ui/tooltip'
-import { MessageSquareIcon, RefreshCwIcon, SendIcon } from '@dshfiles/plugin-ui/icons'
+import { ChevronLeftIcon, MessageSquareIcon, RefreshCwIcon, SendIcon } from '@dshfiles/plugin-ui/icons'
+import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { useDebouncedValue } from '@dshfiles/plugin-ui/hooks/debounced-value'
 import { EntityLabels } from '@dshfiles/plugin-ui/hooks/entity-labels'
 import { useLoadMore } from '@dshfiles/plugin-ui/hooks/use-load-more'
@@ -23,6 +24,7 @@ import type { CommunicationDiagnosticAgent, CommunicationDiagnostics, Communicat
 import { useLayoutEffect, useRef, useState } from 'react'
 import { agentCommunicationApi, type AgentCommunicationBrowseInput, type AgentCommunicationPostInput } from './api.js'
 import { MessagePages } from './message-pages.js'
+import { narrowPaneClasses, type NarrowPane } from './narrow-panes.js'
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import type { AgentCommunicationTranslate } from './locales.js'
 import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
@@ -34,6 +36,7 @@ const REPORT_LIMIT = 100
 const PAGE_SIZE = 50
 
 type ConversationSelection = { readonly kind: 'all' } | { readonly kind: 'direct'; readonly agentId: string }
+
 
 interface SendVariables {
   readonly input: AgentCommunicationPostInput
@@ -247,6 +250,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   const api = useApi(agentCommunicationApi)
   const queryClient = useQueryClient()
   const [selection, setSelection] = useState<ConversationSelection>({ kind: 'all' })
+  const [narrowPane, setNarrowPane] = useState<NarrowPane>('list')
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
   const [draftIntent, setDraftIntent] = useState<'notice' | 'request'>('notice')
@@ -329,6 +333,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
     container.scrollTop = container.scrollHeight
   }, [historyPageCount, messageQueryIdentity, messages.length])
   const selectedMessage = messages.find(message => message.id === selectedMessageId) ?? null
+  const panes = narrowPaneClasses(narrowPane, selectedMessage !== null)
   const recipientQuery = useQuery({
     queryKey: [...messageRecipientsKey, selectedMessageId],
     enabled: selectedMessageId !== null,
@@ -360,6 +365,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   }
   const changeSelection = (next: ConversationSelection): void => {
     setSelection(next)
+    setNarrowPane('conversation')
     setSelectedMessageId(null)
     setDraft('')
     setDraftIntent('notice')
@@ -416,13 +422,13 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
             ) : null}
             {tab === 'messages' ? (
               <div className="dshx:grid dshx:items-start dshx:gap-3 dshx:@min-[60rem]:grid-cols-[15rem_minmax(0,1fr)_18rem]">
-                <Card className="dshx:min-w-0">
+                <Card className={cn('dshx:min-w-0', panes.list)} data-narrow-pane="list">
                   <CardHeader className="dshx:pb-3">
                     <CardTitle className="dshx:flex dshx:items-center dshx:gap-2">
-                      <MessageSquareIcon aria-hidden /> {t('directMessages')}
+                      <MessageSquareIcon aria-hidden /> {t('conversations')}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="dshx:flex dshx:max-h-[60vh] dshx:flex-col dshx:gap-4 dshx:overflow-y-auto dshx:p-3 dshx:pt-0">
+                  <CardContent className="dshx:flex dshx:max-h-[60vh] dshx:flex-col dshx:gap-4 dshx:overflow-y-auto dshx:p-3 dshx:pt-0 dshx:@max-[60rem]:max-h-none">
                     <Button
                       variant={selection.kind === 'all' ? 'secondary' : 'ghost'}
                       disabled={sendMutation.isPending}
@@ -482,14 +488,19 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
                   </CardContent>
                 </Card>
 
-                <Card className="dshx:min-w-0">
-                  <CardHeader className="dshx:flex-row dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-3">
+                <Card className={cn('dshx:min-w-0', panes.conversation)} data-narrow-pane="conversation">
+                  <CardHeader className="dshx:flex dshx:flex-row dshx:flex-wrap dshx:items-center dshx:justify-between dshx:gap-3">
+                    <div className="dshx:hidden dshx:w-full dshx:@max-[60rem]:block">
+                      <Button variant="ghost" size="sm" className="dshx:-ml-2" onClick={() => setNarrowPane('list')}>
+                        <ChevronLeftIcon aria-hidden /> {t('backToConversations')}
+                      </Button>
+                    </div>
                     <div className="dshx:min-w-0">
                       <CardTitle className="dshx:truncate">{currentTitle}</CardTitle>
                       <CardDescription>{shownMessageCount === 0 ? null : shownMessageCount === 1 ? t('messageCountOne') : t('messageCount', { count: shownMessageCount })}</CardDescription>
                     </div>
                     <SearchInput
-                      className="dshx:w-full dshx:max-w-xs dshx:@max-pane-narrow:max-w-none"
+                      className="dshx:min-w-0 dshx:flex-1 dshx:basis-56 dshx:max-w-xs dshx:@max-pane-narrow:max-w-none"
                       aria-label={t('search')}
                       placeholder={t('searchPlaceholder')}
                       value={search}
@@ -587,7 +598,7 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
                   </CardContent>
                 </Card>
 
-                <Card className="dshx:min-w-0">
+                <Card className={cn('dshx:min-w-0', panes.context)} data-narrow-pane="context">
                   <CardHeader>
                     <CardTitle>{t('messageContext')}</CardTitle>
                     <CardDescription>{selectedMessage === null ? currentTitle : formatTime(selectedMessage.createdAt)}</CardDescription>
