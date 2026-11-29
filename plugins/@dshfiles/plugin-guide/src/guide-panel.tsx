@@ -137,6 +137,8 @@ export const PluginGuidePanel = (props: PluginGuidePanelProps): ReactNode => {
   return (
     <main aria-label="Plugin guide" className="dshx-root dshx:h-full">
       <Page
+        // A catalog of every surface kind: the wide data frame keeps its kind filter on one row (round ten 10b).
+        width="wide"
         mark={<BookOpenIcon />}
         markTone="settings"
         scroll
