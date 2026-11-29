@@ -1304,7 +1304,7 @@ When('a thread is snoozed until tomorrow morning from its sidebar row', async ({
   // Mute is a row menu entry (it is not among the default hover actions).
   await openThreadRowMenu(targetRow)
   await openThreadSubmenu(page, 'More')
-  await clickNestedMenuItem(page, 'Mute thread')
+  await clickNestedMenuItem(page, 'Mute')
   await clickNestedMenuItem(page, 'Until tomorrow morning')
   const marker = targetRow.getByRole('img', { name: 'Muted', exact: true })
   await expect(marker).toBeVisible()

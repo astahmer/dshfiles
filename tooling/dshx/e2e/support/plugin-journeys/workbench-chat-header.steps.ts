@@ -164,7 +164,7 @@ Then('both visible headers address their own conversation and Pin and Copy targe
     await expect(aMenu.getByRole('menuitem', { name: 'Copy thread link', exact: true })).toBeVisible()
     for (const label of ['Snooze', 'Done', 'Open in', 'Copy', 'More']) await expect(aMenu.getByRole('menuitem', { name: label, exact: true })).toBeVisible()
     await aMenu.getByRole('menuitem', { name: 'More', exact: true }).click()
-    for (const label of ['Mute thread', 'Referenced by', 'Archive'])
+    for (const label of ['Mute', 'Referenced by', 'Archive'])
       await expect(page.getByRole('menu', { name: 'More', exact: true }).getByRole('menuitem', { name: label, exact: true })).toBeVisible()
     await aMenu.getByRole('menuitem', { name: 'Done', exact: true }).click()
     const unsettledMenu = await more(page, a)
