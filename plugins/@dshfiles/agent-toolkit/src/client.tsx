@@ -104,7 +104,7 @@ export default defineClient({
     })
 
     ctx.slots.inject('sidebar.panellist', () =>
-      ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 5, label: () => `Agent Toolkit: ${t('viewCapabilities')}` }, PanelGlyph),
+      ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 5, label: () => t('viewCapabilities') }, PanelGlyph),
     )
     ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, Panel))
 

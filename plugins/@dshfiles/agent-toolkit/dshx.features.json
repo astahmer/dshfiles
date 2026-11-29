@@ -6,11 +6,11 @@
       "id": "agent-toolkit-page",
       "title": "Agent toolkit page",
       "summary": "See every tool, skill, plugin and MCP server the agent can use in a thread.",
-      "details": "A main panel (sidebar → Agent Toolkit: Capabilities; main-tabs opens it as a tab) showing what the agent can use in one thread: tools with source, owner, read-only marker and preset restrictions; plugin API methods and agent tools; loaded plugins with versions, state and settings links; MCP servers with status and tools; skills with Host-reported origin, provider and invocation mode; and Memory's start block and note counts. Search and source filters narrow every section. Skill origin is never inferred from filesystem paths, and Host paths are not sent to the browser. It replaces the Tools tab of Settings › Built-in plugins.",
+      "details": "A main panel (sidebar → Agents › Agent toolkit; main-tabs opens it as a tab) showing what the agent can use in one thread: tools with source, owner, read-only marker and preset restrictions; plugin API methods and agent tools; loaded plugins with versions, state and settings links; MCP servers with status and tools; skills with Host-reported origin, provider and invocation mode; and Memory's start block and note counts. Search and source filters narrow every section. Skill origin is never inferred from filesystem paths, and Host paths are not sent to the browser. It replaces the Tools tab of Settings › Built-in plugins.",
       "reach": [
         "click tab \"Agents\"",
-        "click button \"Capabilities\"",
-        "expect heading \"Capabilities\"",
+        "click button \"Agent toolkit\"",
+        "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "click radio \"Plugins\"",
         "expect region \"Plugins (*\""
@@ -18,8 +18,8 @@
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Agents Configured agents and their messages.\"",
-        "click button \"Capabilities\"",
-        "expect heading \"Capabilities\"",
+        "click button \"Agent toolkit\"",
+        "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "click radio \"Plugins\"",
         "expect region \"Plugins (*\""
@@ -27,7 +27,7 @@
       "surfaces": ["client", "host", "api"],
       "surface": "threadFacet",
       "destination": "thread-panel",
-      "currentSurface": "left-nav: Agent Toolkit: Capabilities",
+      "currentSurface": "left-nav: Agents › Agent toolkit",
       "configuration": [],
       "states": ["loading", "populated", "filtered", "no-thread", "catalog-unavailable", "owner-missing"],
       "failureModes": [
@@ -38,7 +38,7 @@
       ],
       "externalDependencies": [],
       "onboarding": {
-        "firstAction": "Open Agents › Capabilities while a thread is on screen.",
+        "firstAction": "Open Agents › Agent toolkit while a thread is on screen.",
         "doneWhen": "The page lists the tools, plugins, MCP servers and skills that thread can use.",
         "open": {
           "panel": "dshfiles-agent-toolkit"
@@ -146,7 +146,7 @@
         "press Enter",
         "click button \"Open command palette\"",
         "click option \"Open the agent toolkit*\"",
-        "expect heading \"Capabilities\"",
+        "expect heading \"Agent toolkit\"",
         "expect combobox \"Thread\""
       ],
       "surfaces": ["client"],

@@ -9,6 +9,6 @@ describe('the hub in plain words', () => {
   })
 
   it('names the Capabilities page as the rail does', () => {
-    expect(CapabilitiesHub.sections.find(section => section.id === 'skills')?.manager.label).toBe('Capabilities')
+    expect(CapabilitiesHub.sections.find(section => section.id === 'skills')?.manager.label).toBe('Agent toolkit')
   })
 })

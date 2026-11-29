@@ -3,8 +3,10 @@ import { defineLocale } from '@dshfiles/dshx/client'
 export const AGENT_TOOLKIT_LOCALE_NAMESPACE = 'dshfiles.agent-toolkit'
 
 const en = {
-  title: 'Capabilities',
-  viewCapabilities: 'Capabilities',
+  // One name, distinct from Settings' Capabilities hub (where capabilities are added): this page is what one thread's
+  // agent can use (round ten).
+  title: 'Agent toolkit',
+  viewCapabilities: 'Agent toolkit',
   subtitle: 'Everything the agent can use in this thread: tools, plugins, MCP servers, skills and memory.',
   paletteOpen: 'Open the agent toolkit',
   thread: 'Thread',
@@ -74,7 +76,7 @@ const en = {
   memoryBlockEmpty: 'Memory adds nothing to a new thread of this project yet.',
   openMemory: 'Open the Memory panel',
   unavailable:
-    'Capabilities did not load. Refresh, or restart DSH when no thread is working.',
+    'The agent toolkit did not load. Refresh, or restart DSH when no thread is working.',
   loading: 'Reading what the agent can use…',
   noMatch: 'Nothing matches.',
   unknownVersion: '—',
@@ -82,7 +84,7 @@ const en = {
 
 const zh = {
   title: '智能体工具箱',
-  viewCapabilities: '能力',
+  viewCapabilities: '智能体工具箱',
   subtitle: '此线程中智能体可用的一切：工具、插件、MCP 服务器、技能与记忆。',
   paletteOpen: '打开智能体工具箱',
   thread: '对话',

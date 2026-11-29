@@ -57,7 +57,7 @@ const SECTIONS: readonly HubSection[] = [
     trust: 'agent-instructions',
     trustLabel: 'Agent instructions',
     trustDetail: 'A skill is text an agent follows. Read a skill from an unknown source before adding it; it can steer what the agent does.',
-    manager: { panelId: 'dshfiles-agent-toolkit', label: 'Capabilities', owner: '@dshfiles/agent-toolkit' },
+    manager: { panelId: 'dshfiles-agent-toolkit', label: 'Agent toolkit', owner: '@dshfiles/agent-toolkit' },
     agentTools: ['skill'],
   },
   {
@@ -151,3 +151,20 @@ export class CapabilitiesHub {
     ].join('\n')
   }
 }
+
+export interface PluginCount {
+  readonly total: number
+  readonly enabled: number
+  /**
+   * What was counted. `plugins` are installed packages, Settings › Plugins' count; `parts` are the Loader rows those
+   * packages register (one package can register several), so they are never called plugins (round ten: "309 loaded"
+   * here against "105 of 105" on Plugins).
+   */
+  readonly unit: 'plugins' | 'parts'
+}
+
+/** The DSH plugins card's status line: Settings › Plugins' words for plugins, and "parts" for Loader rows. */
+export const pluginCountLabel = (count: PluginCount): string =>
+  count.unit === 'plugins'
+    ? `${String(count.enabled)} of ${String(count.total)} ${count.total === 1 ? 'plugin is' : 'plugins are'} on`
+    : `${String(count.total)} ${count.total === 1 ? 'part' : 'parts'} loaded, ${String(count.enabled)} on`

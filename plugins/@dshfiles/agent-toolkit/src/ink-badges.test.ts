@@ -12,8 +12,8 @@ describe('the Capabilities page', () => {
     expect(source).not.toMatch(/'(?:info|warning|success|destructive)'/u)
   })
 
-  it('is titled Capabilities, as the rail names it', () => {
-    expect(read('locales.ts')).toMatch(/^ {2}title: 'Capabilities',$/mu)
+  it('is titled Agent toolkit, distinct from the Capabilities hub', () => {
+    expect(read('locales.ts')).toMatch(/^ {2}title: 'Agent toolkit',$/mu)
   })
 
   it('names the owning feature, not its package', () => {

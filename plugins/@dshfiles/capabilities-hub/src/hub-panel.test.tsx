@@ -48,7 +48,7 @@ const renderPanel = (hasPanel: (panelId: string) => boolean = () => true) => {
   const openPanel = vi.fn()
   render(
     <PluginQueryProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CapabilitiesHubPanel countPlugins={async () => ({ total: 40, enabled: 38 })} hasPanel={hasPanel} openPanel={openPanel} />
+      <CapabilitiesHubPanel countPlugins={async () => ({ total: 40, enabled: 38, unit: 'plugins' as const })} hasPanel={hasPanel} openPanel={openPanel} />
     </PluginQueryProvider>,
   )
   return { openPanel }
@@ -65,12 +65,12 @@ describe('CapabilitiesHubPanel', () => {
     expect(await within(mcp).findByText('1 configured, 1 enabled')).toBeTruthy()
     expect(within(mcp).getByText('Tools and credentials')).toBeTruthy()
     const plugins = within(page).getByRole('region', { name: 'DSH plugins' })
-    expect(await within(plugins).findByText('40 loaded, 38 enabled')).toBeTruthy()
+    expect(await within(plugins).findByText('38 of 40 plugins are on')).toBeTruthy()
     expect(within(plugins).getByText('Executable code')).toBeTruthy()
 
     fireEvent.click(within(mcp).getByRole('button', { name: 'Open MCP servers' }))
     fireEvent.click(within(plugins).getByRole('button', { name: 'Open Plugins' }))
-    fireEvent.click(within(skills).getByRole('button', { name: 'Open Capabilities' }))
+    fireEvent.click(within(skills).getByRole('button', { name: 'Open Agent toolkit' }))
     expect(openPanel.mock.calls).toEqual([['mcp-servers'], ['plugins'], ['dshfiles-agent-toolkit']])
   })
 
@@ -107,7 +107,7 @@ describe('CapabilitiesHubPanel', () => {
   it('keeps a missing manager visible with the fix instead of a dead button', () => {
     renderPanel(panelId => panelId !== 'dshfiles-agent-toolkit')
     const skills = screen.getByRole('region', { name: 'Skills' })
-    expect(within(skills).getByRole('button', { name: 'Open Capabilities' }).hasAttribute('disabled')).toBe(true)
+    expect(within(skills).getByRole('button', { name: 'Open Agent toolkit' }).hasAttribute('disabled')).toBe(true)
     expect(within(skills).getByText(/Add @dshfiles\/agent-toolkit to the profile and restart DSH/u)).toBeTruthy()
   })
 })
