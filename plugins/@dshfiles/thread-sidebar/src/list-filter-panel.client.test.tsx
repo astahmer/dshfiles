@@ -35,6 +35,14 @@ const english = locales.slice(0, locales.indexOf('const zh'))
 /** The list's one Filter control, from its declaration to the list's markup. */
 const filterControl = client.slice(client.indexOf('const filterMenu = ('), client.indexOf('<TooltipProvider delayDuration={500}>'))
 
+/** Source text with formatting removed (one space, none inside brackets, no trailing comma), so an assertion never depends on line wrapping. */
+const flat = (text: string): string =>
+  text
+    .replace(/\s+/gu, ' ')
+    .replace(/([([]) /gu, '$1')
+    .replace(/ ([)\]])/gu, '$1')
+    .replace(/,([)\]])/gu, '$1')
+
 describe("the thread list's Filter (round nine, owner annotation: the menu felt clunky)", () => {
   it('is one panel beside the list, not a menu of submenus', () => {
     // Before: a dropdown whose Group, Status, Source, Preset options and phone Project rows each opened a submenu.
@@ -1690,16 +1698,16 @@ describe('the mark verbs count what they change (council round 34, B11)', () => 
   })
 
   it('labels each verb with its own count and leaves it out at zero, separator included', () => {
-    expect(client).toContain('const markCounts = markShownCounts(shownThreadIds, sessionId => attention.records.has(sessionId))')
-    expect(client).toMatch(
-      /\.\.\.\(markCounts\.toRead > 0\s*\?\s*\[\{ id: 'mark-read', label: plural\(props\.tSidebar, 'threadSidebarMarkShownRead', markCounts\.toRead\)/u,
+    expect(flat(client)).toContain('const markCounts = markShownCounts(shownThreadIds, sessionId => attention.records.has(sessionId))')
+    expect(flat(client)).toMatch(
+      /\.\.\.\(markCounts\.toRead > 0 \? \[\{ id: 'mark-read', label: plural\(props\.tSidebar, 'threadSidebarMarkShownRead', markCounts\.toRead\)/u,
     )
-    expect(client).toMatch(
-      /\.\.\.\(markCounts\.toUnread > 0\s*\?\s*\[\{ id: 'mark-unread', label: plural\(props\.tSidebar, 'threadSidebarMarkShownUnread', markCounts\.toUnread\)/u,
+    expect(flat(client)).toMatch(
+      /\.\.\.\(markCounts\.toUnread > 0 \? \[\{ id: 'mark-unread', label: plural\(props\.tSidebar, 'threadSidebarMarkShownUnread', markCounts\.toUnread\)/u,
     )
-    expect(client).not.toContain("plural(props.tSidebar, 'threadSidebarMarkShownRead', shownThreadIds.length)")
+    expect(flat(client)).not.toContain("plural(props.tSidebar, 'threadSidebarMarkShownRead', shownThreadIds.length)")
     expect(optionsMenuSource).toContain('{props.markActions.length === 0 ? null : <DropdownMenuSeparator />}')
-    expect(client).toContain('markActions={markViewActions}')
+    expect(flat(client)).toContain('markActions={markViewActions}')
   })
 
   it('names each preset row with its count', () => {

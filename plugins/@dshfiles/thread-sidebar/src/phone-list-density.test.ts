@@ -6,6 +6,14 @@ const header = readFileSync(new URL('thread-group-header.tsx', import.meta.url),
 const rows = readFileSync(new URL('virtual-thread-rows.tsx', import.meta.url), 'utf8')
 const shell = readFileSync(new URL('destination-shell.tsx', import.meta.url), 'utf8')
 
+/** Source text with formatting removed (one space, none inside brackets, no trailing comma), so an assertion never depends on line wrapping. */
+const flat = (text: string): string =>
+  text
+    .replace(/\s+/gu, ' ')
+    .replace(/([([]) /gu, '$1')
+    .replace(/ ([)\]])/gu, '$1')
+    .replace(/,([)\]])/gu, '$1')
+
 describe('phone thread list density (round five B1)', () => {
   it('stands groups 4px apart on touch (the last row gap alone, council round 6 B8), none above the first, 12px with a mouse', () => {
     // 12px on a desktop (council round 13 B3): the last row's 6px gap and 6px; 20px read as loose islands.
@@ -15,7 +23,7 @@ describe('phone thread list density (round five B1)', () => {
   })
 
   it('draws a group header 28px tall on touch, its 44px hit area from the kit', () => {
-    expect(header).toContain(
+    expect(flat(header)).toContain(
       "'dshx:flex dshx:h-8 dshx:min-w-0 dshx:items-center dshx:gap-1 dshx:rounded-md dshx:px-2.5 dshx:pointer-coarse:h-7 dshx:phone:px-3')",
     )
   })

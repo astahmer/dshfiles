@@ -32,7 +32,7 @@ describe('the turn summary line as a tail row', () => {
   })
 
   it("marks its root as chat's one-line tail row", () => {
-    const line = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'turn-summary-line.tsx'), 'utf8')
+    const line = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'turn-summary-line.tsx'), 'utf8').replace(/\s+/gu, ' ')
     expect(line).toMatch(/data-dshfiles-turn-summary="" data-chat-tail-line=""/u)
   })
 })

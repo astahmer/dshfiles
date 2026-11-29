@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const line = readFileSync(new URL('./turn-summary-line.tsx', import.meta.url), 'utf8')
+// Whitespace-insensitive: the source is formatted, so an assertion never depends on where a line wraps.
+const line = readFileSync(new URL('./turn-summary-line.tsx', import.meta.url), 'utf8').replace(/\s+/gu, ' ')
 /** The class string of the line's root, the element that carries `data-dshfiles-turn-summary`. */
 const rootClasses = /<div className="([^"]*)" data-dshfiles-turn-summary=""/.exec(line)?.[1] ?? ''
 

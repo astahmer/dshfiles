@@ -105,7 +105,7 @@ describe('ThreadGroupHeader', () => {
     expect(drafts).not.toMatch(/Chevron(?:Up|Down)Icon strokeWidth=\{1\.5\} size=\{12\}/u)
     // The Custom sections draw it through the standard head since council round 34, B10.
     expect(client).not.toContain('<GroupChevron open={!collapsed} last />')
-    expect(readFileSync('src/thread-group-header.tsx', 'utf8')).toContain('<GroupChevron\n            open={collapsed !== true}')
+    expect(readFileSync('src/thread-group-header.tsx', 'utf8').replace(/\s+/gu, ' ')).toContain('<GroupChevron open={collapsed !== true}')
     expect(drafts).toContain('<GroupChevron open={props.open} last={!props.cleanable} />')
   })
 

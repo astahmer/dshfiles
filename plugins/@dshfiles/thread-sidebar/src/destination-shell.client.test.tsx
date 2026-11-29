@@ -950,10 +950,11 @@ describe('DestinationShell', () => {
     const search = within(list ?? document.body).getByRole('button', { name: 'Search threads' })
     expect(search.parentElement?.className).toContain('dshx:px-3')
     expect(search.className).toContain('dshx:px-3')
-    const source = readFileSync('src/client.tsx', 'utf8')
+    // Whitespace-insensitive: the source is formatted, so a snippet never depends on where a line wraps.
+    const source = readFileSync('src/client.tsx', 'utf8').replace(/\s+/gu, ' ')
     // The project and Filter fields are 44px on a phone like the search, 32px beside it on a desktop.
     expect(source).toContain('triggerClassName="dshx:min-w-0 dshx:flex-1 dshx:px-2.5 dshx:phone:px-3"')
-    expect(source).toContain('size="field"\n          data-thread-list-filter=""')
+    expect(source).toContain('size="field" data-thread-list-filter=""')
     expect(source).toContain("'dshx:max-w-[50%] dshx:min-w-0 dshx:shrink dshx:gap-1 dshx:px-2 dshx:phone:px-3'")
     expect(source).not.toContain('dshx:px-2.5 dshx:pointer-coarse:h-7"')
     // Rows and the scroll area sit on the same gutter, the group heads' labels on the 24px text edge.

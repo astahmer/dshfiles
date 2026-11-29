@@ -15,7 +15,8 @@ describe('Secrets when the CLI does not answer', () => {
 
   it('offers one Retry and hides the filters and the header Refresh while the list failed', () => {
     const panel = read('secret-catalog-panel.tsx')
-    expect(panel).toContain('actions={listFailed ? [] : [')
+    // Whitespace-insensitive: the panel is formatted, so the check never depends on where a line wraps.
+    expect(panel.replace(/\s+/gu, ' ')).toMatch(/actions=\{ ?listFailed \? \[\] : \[/u)
     expect(panel).toMatch(/\{listFailed \? null : \(\s*<section aria-label=\{t\('catalogFilters'\)\}/u)
   })
 

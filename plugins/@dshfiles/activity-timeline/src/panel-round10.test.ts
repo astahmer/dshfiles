@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
+// Whitespace-insensitive: the source is formatted, so an assertion never depends on where a line wraps.
+const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8').replace(/\s+/gu, ' ')
 const english = (): string => {
   const source = read('locales.ts')
   return source.slice(source.indexOf('const en = {'), source.indexOf('const zh = {'))

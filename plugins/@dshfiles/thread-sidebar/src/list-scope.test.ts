@@ -4,6 +4,14 @@ import { ThreadListScope } from './list-scope.js'
 
 const scope = (filterCount: number, project: string | null) => ({ filterCount, project, filters: 'Filters' })
 
+/** Source text with formatting removed (one space, none inside brackets, no trailing comma), so an assertion never depends on line wrapping. */
+const flat = (text: string): string =>
+  text
+    .replace(/\s+/gu, ' ')
+    .replace(/([([]) /gu, '$1')
+    .replace(/ ([)\]])/gu, '$1')
+    .replace(/,([)\]])/gu, '$1')
+
 describe('phone thread list scope button (council round 10 B1, round 11 B2)', () => {
   it('reads "Filters" at the default scope and names the project when one is picked', () => {
     expect(ThreadListScope.label(scope(0, null))).toBe('Filters')
@@ -34,7 +42,7 @@ describe('phone thread list scope button (council round 10 B1, round 11 B2)', ()
     const client = readFileSync(new URL('client.tsx', import.meta.url), 'utf8')
     // One menu, two seats: inline beside the project picker on a desktop, portalled into the shell's seat on a phone.
     expect(client).toContain('const scopeSlot = headerExtras.scopeSlot')
-    expect(client).toContain('{scopeSlot !== null ? createPortal(filterMenu, scopeSlot) : (')
+    expect(flat(client)).toContain('{scopeSlot !== null ? (createPortal(filterMenu, scopeSlot)) : (')
     // The phone header keeps nothing but the optional preset chips; empty, it takes no room.
     expect(client).toContain("'dshx:px-3 dshx:pb-1.5 dshx:empty:hidden'")
     // The project leads the Filter panel's phone sheet as its first section: the searchable project picker, no submenu
