@@ -642,6 +642,30 @@
       ]
     },
     {
+      "id": "draft-annotations",
+      "title": "Keep pending annotations after refresh",
+      "summary": "The Host owns pending thread annotations in versioned plugin storage. Hydration preserves IDs, quotes and source locators; queued ID-level edits do not erase unrelated browser additions. The existing annotation chip opens restrained bordered quote rows and offers retry when saving fails.",
+      "surfaces": ["client", "host", "api"],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "composer: annotation chip",
+      "configuration": [],
+      "states": ["loading", "saved", "unsaved", "removed"],
+      "failureModes": ["An unavailable or old Host leaves a visible unsaved notice with retry.", "Storage limits reject writes rather than dropping old pending work."],
+      "externalDependencies": [],
+      "verification": [{
+        "kind": "unit-test",
+        "id": "rich-composer.draft-annotations-refresh",
+        "file": "plugins/@dshfiles/rich-composer/src/draft-annotations-persistence.test.ts",
+        "testName": "restores pending annotations after browser recreation, and removes only accepted items"
+      }, {
+        "kind": "not-applicable",
+        "id": "rich-composer.draft-annotations-browser",
+        "reason": "Real scratch-browser coverage lives in plugins/@dshfiles/rich-composer/docs/capture-pending-annotations.mjs rather than Gherkin: a synthetic tool-call thread is annotated through the selection toolbar and comment form, reloaded, and checked for restored chip plus desktop and 390px sheet screenshots. Requires rich-composer, chat, session-controller, workbench and ai-accounts in the scratch profile."
+      }],
+      "telemetry": [{ "kind": "automatic", "source": "api-dispatch" }]
+    },
+    {
       "id": "sent-annotations",
       "title": "Keep sent annotations across browsers",
       "summary": "An accepted message's annotations move into a Host-stored per-session review history, so markers and comments stay on the passage after sending and come back in any browser. Edits and removals follow the same record, and the Composer contract exposes draft and sent annotations together to Chat's inline markers.",
