@@ -266,7 +266,9 @@ export class RemoteSessions extends Context.Service<
           for (const { row } of collected) if (row.cwd !== undefined) next.set(String(row.sessionId), row.cwd)
           return next
         })
-        const rows: readonly SessionSummary[] = collected.map(({ row }) => ({
+        const rows: readonly SessionSummary[] = collected.map(({ runtime, row }) => ({
+          // Provenance comes from the runtime we just listed, never from remote payload fields.
+          mirroredRuntimeId: runtime.id,
           agentAvailable: row.agentAvailable,
           blank: row.blank,
           ...(row.cwd !== undefined && { cwd: row.cwd }),

@@ -65,7 +65,7 @@ const fixture = (transport: 'up' | 'unreachable' | 'hanging' = 'up'): Fixture =>
     stream: request => (request.endpoint === 'session/control' ? Stream.never : (followed ?? Stream.fromIterable(streamed))),
     run: request => {
       calls.push({ method: request.method, args: request.args })
-      if (request.method === 'list') return Effect.succeed({ items: [row('session-remote', { transportSecret: 'discard me' })] })
+      if (request.method === 'list') return Effect.succeed({ items: [row('session-remote', { transportSecret: 'discard me', mirroredRuntimeId: 'untrusted-runtime' })] })
       if (request.method === 'page') return Effect.succeed({ records: [], hasMore: false })
       if (request.method === 'projections')
         return Effect.succeed({
@@ -194,6 +194,7 @@ describe('RemoteSessions', () => {
       const rows = yield* sessions.source.list({ projections: ['title'] })
       expect(rows.map(item => String(item.sessionId))).toEqual(['session-remote'])
       expect(rows[0]).not.toHaveProperty('transportSecret')
+      expect(rows[0]).toHaveProperty('mirroredRuntimeId', runtimeId)
       const owner = yield* sessions.source.runtimeIdForSession?.('session-remote') ?? Effect.succeed({ _tag: 'None' })
       expect(owner).toMatchObject({ _tag: 'Some', value: runtimeId })
       expect(test.calls).toEqual([{ method: 'list', args: { _request: { projections: ['title'] } } }])

@@ -54,7 +54,11 @@ const fixture = async () => {
 describe('mirrored sessions', () => {
   it('merges source rows after the local ones, claims them, and announces each new row once', async () => {
     const { mirrored, added, source } = await fixture()
-    const remote = source({ rows: [summary('session-remote', 200)], runtimeIdForSession: async () => 'runtime-a' })
+    let ownershipLookups = 0
+    const remote = source({
+      rows: [{ ...summary('session-remote', 200), mirroredRuntimeId: 'runtime-a' }],
+      runtimeIdForSession: async () => { ownershipLookups += 1; return 'runtime-a' },
+    })
     mirrored.registry.register(remote)
     const signal = new AbortController().signal
 
@@ -68,11 +72,12 @@ describe('mirrored sessions', () => {
 
     await mirrored.merge([summary('session-local', 100)], {}, signal)
     expect(added).toHaveLength(1)
+    expect(ownershipLookups).toBe(0)
   })
 
   it('keeps the local row when a source reports the same id', async () => {
     const { mirrored, source } = await fixture()
-    mirrored.registry.register(source({ rows: [summary('session-shared', 200)], runtimeIdForSession: async () => 'runtime-a' }))
+    mirrored.registry.register(source({ rows: [{ ...summary('session-shared', 200), mirroredRuntimeId: 'runtime-a' }] }))
     const merged = await mirrored.merge([summary('session-shared', 100)], {}, new AbortController().signal)
     expect(merged).toHaveLength(1)
     expect(merged[0]?.updatedAt).toBe(100)

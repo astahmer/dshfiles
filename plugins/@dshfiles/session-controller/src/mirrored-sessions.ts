@@ -144,10 +144,9 @@ export class MirroredSessions {
         const key = String(row.sessionId)
         if (known.has(key)) continue
         known.add(key)
-        const runtimeId = await source.runtimeIdForSession?.(key).catch(() => undefined)
-        const mirrored = runtimeId === undefined ? row : { ...row, mirroredRuntimeId: runtimeId }
-        merged.push(mirrored)
-        this.publish(mirrored)
+        // Registered sources supply provenance in their list snapshot; never look up ownership per row.
+        merged.push(row)
+        this.publish(row)
       }
     }
     return merged.sort((left, right) => right.updatedAt - left.updatedAt)
