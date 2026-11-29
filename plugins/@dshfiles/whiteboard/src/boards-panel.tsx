@@ -246,6 +246,8 @@ export function BoardsPanel(props: {
     <main className="dshx-root dshx:h-full dshx:min-h-0">
       {/* The kit Page: one h1 the phone top bar replaces, its button on the h1's line, the project as a header select. */}
       <Page
+        mark={<PresentationIcon />}
+        markTone="knowledge"
         scroll
         heading="Whiteboard"
         description={`Boards saved for ${projectTitle}. Agents can list, read and draw on them.`}
