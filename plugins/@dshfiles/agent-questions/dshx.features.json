@@ -8,7 +8,7 @@
       "details": "A child asks its direct parent with bounded context and a recommendation policy; only the parent can deliver the answer.",
       "reach": [
         "click tab \"Agents\"",
-        "click button \"Capabilities\"",
+        "click button \"Agent toolkit\"",
         "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "expect text \"ask_parent_question\""
@@ -16,7 +16,7 @@
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Agents Configured agents and their messages.\"",
-        "click button \"Capabilities\"",
+        "click button \"Agent toolkit\"",
         "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "expect text \"ask_parent_question\""
@@ -79,7 +79,7 @@
       "details": "Expiry either returns the recommended choice or writes a private deferred Markdown record without treating it as an answer.",
       "reach": [
         "click tab \"Agents\"",
-        "click button \"Capabilities\"",
+        "click button \"Agent toolkit\"",
         "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "expect text \"ask_parent_question\""
@@ -137,7 +137,7 @@
       "details": "Submit line-anchored feedback against the current document revision and deliver accepted, rejected, or deferred resolution receipts to the child.",
       "reach": [
         "click tab \"Agents\"",
-        "click button \"Capabilities\"",
+        "click button \"Agent toolkit\"",
         "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "expect text \"submit_markdown_feedback\""
@@ -209,7 +209,7 @@
       "details": "Accept at most twenty feedback resolutions atomically and reject oversized batches before writing any receipt.",
       "reach": [
         "click tab \"Agents\"",
-        "click button \"Capabilities\"",
+        "click button \"Agent toolkit\"",
         "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "expect text \"resolve_parent_feedback\""
@@ -331,7 +331,7 @@
       "details": "Root Agents can list timed native questions across Sessions or by id, plus direct-child durable questions, with recommendation, timeout, and answerability metadata. answer_thread_question answers a form on a live root Session whether its wait returned pending or it is still open on that thread's screen: the Host joins the answerer waterfall the call waits on and wins that race with the card's own validation, so the thread continues and the card closes. A native form reports canAnswer when one of those paths reaches it, and parent-scoped child questions use answer_parent_question.",
       "reach": [
         "click tab \"Agents\"",
-        "click button \"Capabilities\"",
+        "click button \"Agent toolkit\"",
         "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "expect text \"list_thread_questions\""
@@ -339,7 +339,7 @@
       "reachNarrow": [
         "click button \"More\"",
         "click button \"Agents Configured agents and their messages.\"",
-        "click button \"Capabilities\"",
+        "click button \"Agent toolkit\"",
         "expect heading \"Agent toolkit\"",
         "expect region \"Tools (*\"",
         "expect text \"list_thread_questions\""
