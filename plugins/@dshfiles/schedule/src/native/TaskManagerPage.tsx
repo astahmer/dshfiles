@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   Button, IconClockOutlineRegular, IconCloseOutlineRegular, IconEllipsisOutlineRegular, IconPlusOutlineRegular,
-  IconSearchOutlineRegular, IconTrashOutlineRegular, IconChevronDownOutlineRegular, IconEditOutlineRegular,
-  Input, Menu, MenuItemButton, Modal, ReferenceIconRegular, Tooltip,
+  IconSearchOutlineRegular, IconTrashOutlineRegular,
+  Input, Menu, Modal, ReferenceIconRegular, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
@@ -18,7 +18,6 @@ import { TaskDetail, useTaskDetail, type TaskDetailInjected } from './TaskDetail
 import { useRelativeClock } from './relative-clock.ts'
 import { formatScheduleFrequency, nextRunParts, taskName, zoneLabel } from './schedule-format.ts'
 import type { FrequencyZone } from './schedule-format.ts'
-import { ScheduleEmptyIllustration } from './ScheduleEmptyIllustration.tsx'
 import css from './TaskManagerPage.module.css'
 
 /** Injected catalog and task actions for the management page. */
@@ -65,7 +64,6 @@ type StatusFilter = 'all' | ScheduleCatalogEntry['status']
 export function TaskManagerPage(props: TaskManagerPageProps) {
   const { useCatalog, onNewTask, onClearEnded, onRetry, onCreateTask, openAutomations, t } = props
   const showAutomations = openAutomations()
-  const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const catalog = useCatalog(snapshot => snapshot)
   const { records, status } = catalog
@@ -215,24 +213,14 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
                   {t('description.otherAfter')}
                 </p>
               </div>
-              <div className={css.creationActions}>
-                <span className={css.createGroup} role="group" aria-label={t('host.create')}>
-                  <Button variant="primary" size="sm" className={clsx(css.headerAction, css.createPrimary)} icon={<IconPlusOutlineRegular size={13} />}
-                    onClick={onNewTask}>{t('new.action')}</Button>
-                  <Menu open={createMenuOpen} onClose={() => { setCreateMenuOpen(false) }} align="end" portal autoFocus
-                    listClassName={css.createMenu}
-                    anchor={<Button ref={createTriggerRef} variant="primary" size="sm" className={css.createMore} aria-label={t('host.createMethod')}
-                      aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={() => { setCreateMenuOpen(value => !value) }}>
-                      <IconChevronDownOutlineRegular size={12} />
-                    </Button>}>
-                    <MenuItemButton icon={<ReferenceIconRegular kind="session" size={14} />}
-                      onSelect={() => { setCreateMenuOpen(false); onNewTask() }}>{t('host.chatCreate')}</MenuItemButton>
-                    <MenuItemButton icon={<IconEditOutlineRegular size={14} />}
-                      onSelect={() => { setCreateMenuOpen(false); createManually(createTriggerRef.current) }}>
-                      {t('host.manualCreate')}
-                    </MenuItemButton>
-                  </Menu>
-                </span>
+              {/* dshfiles (round ten): the Automations page's pattern, one header primary and the kit empty state.
+                  New schedule opens the editor (the split pill's "Create manually"); asking an agent is the outline
+                  secondary beside it, so neither hides in a chevron menu and the empty state draws no second New. */}
+              <div className={css.creationActions} role="group" aria-label={t('host.create')}>
+                <Button variant="outline" size="sm" className={css.headerAction} icon={<ReferenceIconRegular kind="session" size={14} />}
+                  onClick={onNewTask}>{t('host.chatCreate')}</Button>
+                <Button ref={createTriggerRef} variant="primary" size="sm" className={css.headerAction} icon={<IconPlusOutlineRegular size={13} />}
+                  onClick={() => { createManually(createTriggerRef.current) }}>{t('empty.action')}</Button>
               </div>
             </div>
             <div className={css.filters}>
@@ -297,12 +285,8 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
             </div>
             <div className={css.list}>
               {selected === undefined && <CatalogFeedback status={status} populated={rows.length > 0} onRetry={onRetry} t={t} />}
-              {status === 'ready' && rows.length === 0 && <div className={css.empty} role="status">
-                <ScheduleEmptyIllustration className={css.emptyIllustration} />
-                <h2>{t(emptyTitle)}</h2>
-                <Button variant="outline" className={css.emptyAction} onClick={(event) => { createManually(event.currentTarget) }}>
-                  {t('empty.action')}
-                </Button>
+              {status === 'ready' && rows.length === 0 && <div className={css.empty} role="status" data-schedule-empty="">
+                <p>{t(emptyTitle)}</p>
               </div>}
               <ul className={css.listRows} aria-label={t('list.label')} aria-busy={status === 'loading'}>
                 {rows.map((record) => {
