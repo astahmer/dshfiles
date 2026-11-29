@@ -1,16 +1,11 @@
 import { Alert, AlertDescription } from '@dshfiles/plugin-ui/components/ui/alert'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
-import { Checkbox } from '@dshfiles/plugin-ui/components/ui/checkbox'
 import { FieldDescription, FieldLegend, FieldSet } from '@dshfiles/plugin-ui/components/ui/field'
 import { Input } from '@dshfiles/plugin-ui/components/ui/input'
 import { Label } from '@dshfiles/plugin-ui/components/ui/label'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@dshfiles/plugin-ui/components/ui/dropdown-menu'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dshfiles/plugin-ui/components/ui/select'
+import { Switch } from '@dshfiles/plugin-ui/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
 import { usePlugin, type NotificationPermissionState } from '@dshfiles/dshx/client'
 import { useId, useState } from 'react'
 import type { ThreadSidebarTranslate } from './thread-view-manager.js'
@@ -71,6 +66,44 @@ const placementLabelKeys = {
   'bottom-right': 'threadSidebarNotificationBottomRight',
 } as const
 
+/**
+ * One labelled choice on the kit Select (round ten: these were outline buttons opening a menu, with no chevron, so they
+ * read as text fields). Its trigger draws the chevron and is 44px on a touch screen.
+ */
+const ChoiceSelect = <T extends string>(props: {
+  readonly id: string
+  readonly label: string
+  readonly name?: string | undefined
+  readonly value: T
+  readonly options: readonly T[]
+  readonly labelOf: (value: T) => string
+  readonly onChange: (value: T) => void
+}): JSX.Element => (
+  <div className="dshx:grid dshx:min-w-0 dshx:gap-1">
+    <Label htmlFor={props.id} className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
+      {props.label}
+    </Label>
+    <Select
+      value={props.value}
+      onValueChange={value => {
+        const next = props.options.find(option => option === value)
+        if (next !== undefined) props.onChange(next)
+      }}
+    >
+      <SelectTrigger id={props.id} className="dshx:w-full dshx:min-w-0" {...(props.name === undefined ? {} : { 'aria-label': props.name })}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {props.options.map(option => (
+          <SelectItem key={option} value={option}>
+            {props.labelOf(option)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+)
+
 interface ThreadNotificationSettingsProps {
   readonly categories: ThreadNotificationCategories
   readonly notificationPlacement: ThreadNotificationPlacement
@@ -111,93 +144,44 @@ export const ThreadNotificationSettings = (props: ThreadNotificationSettingsProp
       <FieldLegend>{props.t('threadSidebarNotifications')}</FieldLegend>
       <FieldDescription>{props.t('threadSidebarNotificationPrivacy')}</FieldDescription>
       <FieldDescription>{props.t('threadSidebarSoundScopeHint')}</FieldDescription>
-      <div className="dshx:flex dshx:flex-wrap dshx:gap-2">
-        <Button size="sm" type="button" variant="outline" aria-pressed={notificationsMuted} onClick={() => storedNotificationsMuted.set(!notificationsMuted)}>
-          {props.t(notificationsMuted ? 'threadSidebarResumeNotifications' : 'threadSidebarSnoozeNotifications')}
-        </Button>
-        <Button
-          size="sm"
-          type="button"
-          variant="outline"
-          aria-pressed={notificationSoundsMuted}
-          onClick={() => storedNotificationSoundsMuted.set(!notificationSoundsMuted)}
-        >
-          {props.t(notificationSoundsMuted ? 'threadSidebarUnmuteNotificationSounds' : 'threadSidebarMuteNotificationSounds')}
-        </Button>
-      </div>
+      {/* Two switches that stay put, shown on when on (round ten): the buttons said the opposite action and drew no state. */}
+      <ToggleGroup
+        type="multiple"
+        variant="outline"
+        aria-label={props.t('threadSidebarNotifications')}
+        className="dshx:flex-wrap"
+        value={[...(notificationsMuted ? ['snooze'] : []), ...(notificationSoundsMuted ? ['mute-sounds'] : [])]}
+        onValueChange={values => {
+          if (values.includes('snooze') !== notificationsMuted) storedNotificationsMuted.set(values.includes('snooze'))
+          if (values.includes('mute-sounds') !== notificationSoundsMuted) storedNotificationSoundsMuted.set(values.includes('mute-sounds'))
+        }}
+      >
+        <ToggleGroupItem value="snooze" data-notification-toggle="snooze">
+          {props.t('threadSidebarSnoozeNotifications')}
+        </ToggleGroupItem>
+        <ToggleGroupItem value="mute-sounds" data-notification-toggle="mute-sounds">
+          {props.t('threadSidebarMuteNotificationSounds')}
+        </ToggleGroupItem>
+      </ToggleGroup>
       <div className="dshx:grid dshx:grid-cols-2 dshx:gap-2 dshx:@max-pane-narrow:grid-cols-1">
-        <div className="dshx:grid dshx:min-w-0 dshx:gap-1">
-          <Label htmlFor={placementId} className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
-            {props.t('threadSidebarNotificationPlacement')}
-          </Label>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                id={placementId}
-                aria-label={props.t('threadSidebarNotificationPlacement')}
-                size="sm"
-                type="button"
-                variant="outline"
-                className="dshx:min-w-0 dshx:justify-start"
-              >
-                {props.t(placementLabelKeys[props.notificationPlacement])}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup
-                value={props.notificationPlacement}
-                onValueChange={value => {
-                  const notificationPlacement = THREAD_NOTIFICATION_PLACEMENTS.find(placement => placement === value)
-                  if (notificationPlacement !== undefined) props.onPresentationChange({ notificationPlacement })
-                }}
-              >
-                {THREAD_NOTIFICATION_PLACEMENTS.map(placement => (
-                  <DropdownMenuRadioItem key={placement} value={placement}>
-                    {props.t(placementLabelKeys[placement])}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <div className="dshx:grid dshx:min-w-0 dshx:gap-1">
-          <Label htmlFor={timeoutId} className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
-            {props.t('threadSidebarNotificationTimeout')}
-          </Label>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                id={timeoutId}
-                aria-label={props.t('threadSidebarNotificationTimeout')}
-                size="sm"
-                type="button"
-                variant="outline"
-                className="dshx:min-w-0 dshx:justify-start"
-              >
-                {props.notificationDurationSeconds === 0
-                  ? props.t('threadSidebarNotificationUntilDismissed')
-                  : props.t('threadSidebarNotificationDurationSeconds', { count: props.notificationDurationSeconds })}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup
-                value={String(props.notificationDurationSeconds)}
-                onValueChange={value => {
-                  const duration = notificationDurations.find(option => String(option) === value)
-                  if (duration !== undefined) props.onPresentationChange({ notificationDurationSeconds: duration })
-                }}
-              >
-                {notificationDurations.map(seconds => (
-                  <DropdownMenuRadioItem key={seconds} value={String(seconds)}>
-                    {seconds === 0
-                      ? props.t('threadSidebarNotificationUntilDismissed')
-                      : props.t('threadSidebarNotificationDurationSeconds', { count: seconds })}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <ChoiceSelect
+          id={placementId}
+          label={props.t('threadSidebarNotificationPlacement')}
+          value={props.notificationPlacement}
+          options={THREAD_NOTIFICATION_PLACEMENTS}
+          labelOf={placement => props.t(placementLabelKeys[placement])}
+          onChange={notificationPlacement => props.onPresentationChange({ notificationPlacement })}
+        />
+        <ChoiceSelect
+          id={timeoutId}
+          label={props.t('threadSidebarNotificationTimeout')}
+          value={String(props.notificationDurationSeconds)}
+          options={notificationDurations.map(String)}
+          labelOf={value =>
+            value === '0' ? props.t('threadSidebarNotificationUntilDismissed') : props.t('threadSidebarNotificationDurationSeconds', { count: Number(value) })
+          }
+          onChange={value => props.onPresentationChange({ notificationDurationSeconds: Number(value) })}
+        />
       </div>
       {audioUnavailable ? (
         <Alert variant="warning">
@@ -215,86 +199,39 @@ export const ThreadNotificationSettings = (props: ThreadNotificationSettingsProp
           <div key={category} className="dshx:grid dshx:min-w-0 dshx:gap-2 dshx:border-t dshx:pt-2">
             <span className="dshx:text-xs dshx:font-medium">{label}</span>
             <div className="dshx:grid dshx:grid-cols-2 dshx:items-end dshx:@max-pane-narrow:grid-cols-1 dshx:gap-2">
-              <div className="dshx:grid dshx:min-w-0 dshx:gap-1">
-                <Label htmlFor={deliveryId} className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
-                  {props.t('threadSidebarDelivery')}
-                </Label>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      id={deliveryId}
-                      size="sm"
-                      type="button"
-                      variant="outline"
-                      className="dshx:min-w-0 dshx:justify-start"
-                      aria-label={`${label}: ${props.t(deliveryLabelKeys[preference.delivery])}`}
-                    >
-                      {props.t(deliveryLabelKeys[preference.delivery])}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuRadioGroup
-                      value={preference.delivery}
-                      onValueChange={value => {
-                        const delivery = deliveryOptions.find(option => option === value)
-                        if (delivery !== undefined) updateCategory(category, { delivery })
-                      }}
-                    >
-                      {deliveryOptions.map(delivery => (
-                        <DropdownMenuRadioItem key={delivery} value={delivery}>
-                          {props.t(deliveryLabelKeys[delivery])}
-                        </DropdownMenuRadioItem>
-                      ))}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-              <Label htmlFor={soundId} className="dshx:justify-self-start dshx:font-normal">
-                <Checkbox
+              <ChoiceSelect
+                id={deliveryId}
+                label={props.t('threadSidebarDelivery')}
+                name={`${label}: ${props.t('threadSidebarDelivery')}`}
+                value={preference.delivery}
+                options={deliveryOptions}
+                labelOf={delivery => props.t(deliveryLabelKeys[delivery])}
+                onChange={delivery => updateCategory(category, { delivery })}
+              />
+              {/* The kit Switch, 44px on touch (round ten: a 16px checkbox). */}
+              <div className="dshx:flex dshx:min-h-(--dshx-control-h) dshx:items-center dshx:gap-2 dshx:justify-self-start">
+                <Switch
                   id={soundId}
                   aria-label={`${label}: ${props.t('threadSidebarNotificationSound')}`}
                   checked={preference.sound}
-                  onCheckedChange={checked => updateCategory(category, { sound: checked === true })}
+                  onCheckedChange={checked => updateCategory(category, { sound: checked })}
                 />
-                {props.t('threadSidebarNotificationSound')}
-              </Label>
+                <Label htmlFor={soundId} className="dshx:font-normal">
+                  {props.t('threadSidebarNotificationSound')}
+                </Label>
+              </div>
             </div>
             {preference.sound ? (
               <div className="dshx:grid dshx:grid-cols-2 dshx:items-end dshx:@max-pane-narrow:grid-cols-1 dshx:gap-2">
-                <div className="dshx:grid dshx:min-w-0 dshx:gap-1">
-                  <Label htmlFor={presetId} className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
-                    {props.t('threadSidebarSoundPreset')}
-                  </Label>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        id={presetId}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                        className="dshx:min-w-0 dshx:justify-start"
-                        aria-label={`${label} ${props.t('threadSidebarSoundPreset')}: ${props.t(soundLabelKeys[preference.soundPreset])}`}
-                      >
-                        {props.t(soundLabelKeys[preference.soundPreset])}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      <DropdownMenuRadioGroup
-                        value={preference.soundPreset}
-                        onValueChange={value => {
-                          const soundPreset = soundOptions.find(option => option === value)
-                          if (soundPreset !== undefined) updateCategory(category, { soundPreset })
-                        }}
-                      >
-                        {soundOptions.map(soundPreset => (
-                          <DropdownMenuRadioItem key={soundPreset} value={soundPreset}>
-                            {props.t(soundLabelKeys[soundPreset])}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                <ChoiceSelect
+                  id={presetId}
+                  label={props.t('threadSidebarSoundPreset')}
+                  name={`${label}: ${props.t('threadSidebarSoundPreset')}`}
+                  value={preference.soundPreset}
+                  options={soundOptions}
+                  labelOf={soundPreset => props.t(soundLabelKeys[soundPreset])}
+                  onChange={soundPreset => updateCategory(category, { soundPreset })}
+                />
                 <div className="dshx:grid dshx:gap-1">
                   <Label htmlFor={volumeId} className="dshx:text-xs dshx:font-normal dshx:text-muted-foreground">
                     {props.t('threadSidebarNotificationVolume')}: {Math.round(preference.volume * 100)}%
