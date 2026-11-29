@@ -42,7 +42,7 @@ describe('the thread menu layout', () => {
     const headerMenu = ThreadMenuModel.layout({ offered: header, archived: false, phone: false })
     const rowMenu = ThreadMenuModel.layout({ offered: ROW, archived: false, phone: false })
     const shared = (ids: readonly ThreadMenuEntryId[]): ThreadMenuEntryId[] => ids.filter(id => header.has(id) && ROW.has(id))
-    // Round ten: the header offers the row's whole top level, Rename and Open in thread panel included.
+    // Round ten: the header offers the row's whole top level, Rename and Show in thread panel included.
     expect(headerMenu.top).toEqual(rowMenu.top)
     // Find in thread and Turns read the thread on screen: their own group heads the header's menu; the row has neither.
     expect(headerMenu.reading).toEqual(['find', 'turns'])

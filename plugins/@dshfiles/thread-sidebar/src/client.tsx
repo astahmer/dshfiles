@@ -2270,7 +2270,7 @@ export const ThreadRow = memo((props: ThreadRowProps): JSX.Element => {
                     <span
                       key={action}
                       data-strip-seat=""
-                      // Every verb but Open in side panel changes the thread: it keeps a seat's distance from the title.
+                      // Every verb but Show in thread panel changes the thread: it keeps a seat's distance from the title.
                       data-strip-changes={action === 'aside' ? undefined : ''}
                       className="dshx:hidden dshx:data-[strip-on]:contents"
                     >

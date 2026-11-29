@@ -884,7 +884,7 @@ describe('a hovered attention row (round 29, item 10)', () => {
 
 // Council round 28, item 1, second half: no state-changing verb (Done, Snooze…) sits first next to the title. Measured
 // on the scratch: "Cart badge count" drew [Done, ⋯] 39px after its title. A first seat that changes the thread's state
-// needs one more seat of clearance; Open in side panel, which changes nothing, keeps the 8px.
+// needs one more seat of clearance; Show in thread panel, which changes nothing, keeps the 8px.
 describe('a state-changing verb beside the title (round 29, item 1)', () => {
   it('needs a full seat more clearance when the first action changes the thread', () => {
     expect(HoverStripFit.seatsThatFit({ stripRight: 294, glyphRight: 200, actions: 5, firstChangesState: false })).toBe(2)
@@ -893,7 +893,7 @@ describe('a state-changing verb beside the title (round 29, item 1)', () => {
     expect(HoverStripFit.seatsThatFit({ stripRight: 294, glyphRight: 215, actions: 5, firstChangesState: true })).toBe(0)
   })
 
-  it('marks every seat but Open in side panel as changing the thread, and reads the first one', async () => {
+  it('marks every seat but Show in thread panel as changing the thread, and reads the first one', async () => {
     const container = await renderRow({ rowActions: DEFAULT_PREFERENCES.rowActionOrder })
     const seats = Array.from(container.querySelectorAll<HTMLElement>('[data-row-strip] > [data-strip-seat]'))
     expect(seats.length).toBeGreaterThan(1)

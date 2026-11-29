@@ -59,7 +59,7 @@ const labels = {
   threadSidebarRenameThreadTitle: 'Rename thread',
   threadSidebarThreadName: 'Thread name',
   threadSidebarCancel: 'Cancel',
-  threadSidebarOpenInSidePanel: 'Open in thread panel',
+  threadSidebarOpenInSidePanel: 'Show in thread panel',
   threadSidebarContinueIn: 'Continue in project',
   threadSidebarCopyAsMarkdown: 'Copy thread as Markdown',
   threadSidebarDownloadLog: 'Download thread log',
@@ -181,7 +181,7 @@ describe('HeaderThreadActions', () => {
     mount()
     openMoreMenu()
     const rows = screen.getAllByRole('menuitem')
-    // Reading the thread, then the row menu's own top level (round ten: Rename and Open in thread panel, with the list's
+    // Reading the thread, then the row menu's own top level (round ten: Rename and Show in thread panel, with the list's
     // key hints), then one row per submenu.
     expect(rows.map(row => row.textContent)).toEqual([
       'Find in threadCtrlF',
@@ -190,7 +190,7 @@ describe('HeaderThreadActions', () => {
       'DoneE',
       'SnoozeH',
       'Rename',
-      'Open in thread panel',
+      'Show in thread panel',
       'Copy thread link',
       'Open in',
       'Copy',
@@ -272,7 +272,7 @@ describe('HeaderThreadActions', () => {
   it('renames the thread in a dialog and opens it in the thread panel, as the row menu does (round ten)', async () => {
     const header = mount()
     openMoreMenu()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Open in thread panel' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show in thread panel' }))
     expect(header.openAside).toHaveBeenCalledWith('s1')
     openMoreMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }))

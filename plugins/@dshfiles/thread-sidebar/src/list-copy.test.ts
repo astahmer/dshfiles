@@ -25,7 +25,7 @@ test('row menu labels: a submenu has a chevron, not an ellipsis too, and no labe
   expect(english).toContain("threadSidebarNotifyOnFinish: 'Notify when finished',")
   expect(english).toContain("threadSidebarOpenPluginInSidePanel: 'Show a view in thread panel',")
   // The right-hand region is the thread panel (docs/ade-ux glossary), never the side panel or the right pane.
-  expect(english).toContain("threadSidebarOpenInSidePanel: 'Open in thread panel',")
+  expect(english).toContain("threadSidebarOpenInSidePanel: 'Show in thread panel',")
   expect(values(english).filter(value => /side panel|right pane|right sidebar/iu.test(value))).toEqual([])
 })
 

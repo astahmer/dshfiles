@@ -278,7 +278,7 @@ const HeaderMenuBody = ({ sessionId, t, openThread, state, run }: HeaderMenuBody
       onSelect: run.updateParked,
     },
     restore: { kind: 'item', label: t('threadSidebarRestore'), onSelect: run.restore },
-    // The row menu's Rename and Open in thread panel (round ten: the header dropped both).
+    // The row menu's Rename and Show in thread panel (round ten: the header dropped both).
     ...(run.rename === undefined ? undefined : { rename: { kind: 'item', label: t('threadSidebarRenameThread'), onSelect: run.rename } }),
     ...(run.openAside === undefined ? undefined : { 'side-panel': { kind: 'item', label: t('threadSidebarOpenInSidePanel'), onSelect: run.openAside } }),
     'copy-link': { kind: 'item', label: t('threadSidebarCopyLink'), onSelect: run.copyLink },

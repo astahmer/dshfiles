@@ -692,8 +692,8 @@ on the first nine rows, and Enter to open. Restart asks for confirmation, then
 requests a graceful Host exit; the Nix supervisor relaunches only its own DSH
 child.
 
-**Open in side panel.** A thread row's context menu, its hover action, the
-`Open in side panel` command palette action and a `@dshfiles/main-tabs` thread
+**Show in thread panel.** A thread row's context menu, its hover action, the
+`Show in thread panel` command palette action and a `@dshfiles/main-tabs` thread
 tab's own context menu open that thread in the right sidebar
 instead of the main column, so a second thread can be read and driven beside the
 one on screen. The row action routes through a React context the entry fills
@@ -720,7 +720,7 @@ unscrollable.
 ships **unbound**, so Settings › Shortcuts lists it without it owning a chord
 until the user picks one. Which buttons a row draws on hover, and in which order,
 is a preference: Customize sidebar › Hover actions lists every one (Resume,
-Dismiss, Open in side panel, Pin, Snooze, Done, Mute, Archive, Restore), each row
+Dismiss, Show in thread panel, Pin, Snooze, Done, Mute, Archive, Restore), each row
 carrying the button's own icon, a grip, Move up/Move down buttons and a visibility
 checkbox. Drag a row, or move it, to set the left-to-right order the buttons draw
 in; `rowActionOrder` stores that order and `hiddenRowActions` the ones a row hides
@@ -738,7 +738,7 @@ Needs-you or Failed row deepens its wash instead of greying it.
 
 By default a row shows **one** verb on hover, Done, and a `⋯` that opens the
 row menu (a row that needs a resume adds Resume and Dismiss; an archived row shows
-Restore instead): Open in side panel, Pin, Snooze, Mute and Archive ship hidden and
+Restore instead): Show in thread panel, Pin, Snooze, Mute and Archive ship hidden and
 stay in that menu and on their keys. The buttons sit in the first line's time slot
 and the line gives them their width while they show, so the title truncates before
 them instead of being covered. A row's inline verb (Answer, Approve, Retry, Resume,
