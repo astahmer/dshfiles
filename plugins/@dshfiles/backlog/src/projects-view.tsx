@@ -230,8 +230,9 @@ const Overview = (props: {
   const revisions = [...new Set(projectItems.flatMap(item => item.links.filter(link => link.type === 'revision').map(link => link.target)))]
   const agents = project.actors.filter(actor => actor.startsWith('agent:'))
   const total = progressStatuses.reduce((sum, status) => sum + project.counts[status], 0)
+  // Inside the Backlog page's lane frame: no second centred frame or 24px inset of its own (round ten).
   return (
-    <div className="dshx:mx-auto dshx:flex dshx:w-full dshx:max-w-6xl dshx:flex-col dshx:gap-5 dshx:px-6 dshx:py-5">
+    <div className="dshx:flex dshx:w-full dshx:flex-col dshx:gap-5" data-backlog-project-detail="">
       <header className="dshx:flex dshx:items-center dshx:gap-3">
         <button
           type="button"
@@ -453,7 +454,7 @@ export const ProjectsView = (props: {
           projectPaths={props.projectPaths}
         />
       ) : (
-        <div className="dshx:mx-auto dshx:flex dshx:max-w-6xl dshx:flex-col dshx:gap-4 dshx:px-6 dshx:py-5">
+        <div className="dshx:flex dshx:w-full dshx:flex-col dshx:gap-4" data-backlog-projects="">
           <div>
             <h2 className="dshx:text-sm dshx:font-semibold">Projects</h2>
             <p className="dshx:text-xs dshx:text-muted-foreground">
