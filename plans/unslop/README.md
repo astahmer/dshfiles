@@ -6,7 +6,8 @@ from it. The fixes were built on upstream `astahmer/dshfiles` `main` at `b9ef35a
 are the draft PR astahmer/dshfiles#271 (branch `contribute/unslop-ui` on the tbrowang fork); nothing is landed. Authority for every rule cited: [DESIGN.md](../../DESIGN.md) and the
 [UX plan](../../docs/ade-ux/README.md).
 
-**Resume here:** round one's 14 steps and round two's five lanes are done; round three's five lanes are done; round four's five lanes are done (see [Round four](#round-four)). Round two started 2026-11-24 after feedback that the monochrome changes
+**Resume here (2026-11-29):** round ten, a sweep of every menu, page and Settings section, left the open list in
+[Round ten](#round-ten-every-menu-page-and-settings-section-2026-11-29); start with its P1s. Earlier: round one's 14 steps and round two's five lanes are done; round three's five lanes are done; round four's five lanes are done (see [Round four](#round-four)). Round two started 2026-11-24 after feedback that the monochrome changes
 were dull: bring purposeful colour back and make daily use smoother, without undoing upstream's coloured project
 chips (#287). See [Round two](#round-two). Round one's leftovers are under [Follow-ups](#follow-ups).
 
@@ -581,6 +582,96 @@ nothing got worse since round 35 except upstream's merged Ctrl+F (a square brows
 outline on the located event, an indigo selected chip). Those, the Ctrl+K phone message rows, the doubled Filters
 hairline and the phone project Browse breadcrumb are fixed last (`round-36-fixes.md`, Z1–Z5 and Z7; Z6, "62% left" in
 the phone picker list, does not fit its 32 px quota column and was not taken). Evidence: `.cache/unslop-audit/after/r12/`.
+
+### Round ten: every menu, page and Settings section (2026-11-29)
+
+Owner: "check every menu of DSH and find what we missed". A scratch DSH with the whole web profile was walked by
+script: every `aria-haspopup` control in the shell and in an open thread, the row menus, Ctrl+K, `/` and `@`, all 42
+New tab views, all 50 Settings sections (desktop, dark and light, 1440×900), and on an iPhone 13 in WebKit (dark and
+light) the tabs, all 25 More pages, the group landings and all 47 Settings sections; plus the catalog reaches for
+surfaces no earlier round saw. About 400 shots, read by four reviewers against DESIGN.md and this file. Evidence:
+`.cache/unslop-audit/r10-menus/` of the thread workspace that ran it (untracked). Items already listed above were
+left out. Confirmed in a fresh page: R1, R2, R3, R4.
+
+**P1**
+
+- **R1 + menu never loads on a new thread.** "Add files or run commands" on an unsent draft shows "Commands" over two
+  skeleton bars indefinitely (still at 5 s); `/` on the same draft and + in a sent thread both work. A source that
+  needs a Host Session never settles for a local draft. Owner: `rich-composer` / `input-trigger`.
+- **R2 Access chip is a dead end before the first message.** Its menu opens with all three choices disabled and a
+  note that reads backwards ("change it once you have sent the first message"). Either stage the choice on the draft,
+  as the model picker does, or do not open a menu. Owner: `rich-composer/src/mode-chip.tsx`.
+- **R3 The tab strip hides the active tab.** With more tabs than fit, a newly opened or chooser-converted tab is not
+  scrolled into view, and the first visible tab is cut mid-word. `TabReveal.reveal` runs only on resize and layout
+  load. Owner: `workbench/src/tab-reveal.ts`, `workbench-view.tsx`.
+- **R4 Settings rows that leave Settings.** Agent definitions opens Agents › Directory and Hosts opens Observe › Hosts
+  with nothing marking them; on the phone, several sections are a stub ("Opens as a page" and one button) and Back no
+  longer returns to Settings. A ↗ mark is drafted (see below); the page names still differ.
+- **R5 The New tab chooser offers fragments as pages.** Navigation (a row of unlabelled icons), Sidebar, Sidebar
+  controls (blank), Quota (the footer chip, ~10 px text), Threads (opens the palette, not a page), and Files, Artifacts
+  and Terminal, which dead-end on "Open a thread…" or an empty pane with no picker. Owner: `thread-sidebar/src/workbench-panels.tsx`,
+  `editor`, `sidebar-terminal`.
+- **R6 One thing, several names.** The right pane: "Open right pane", "Open in side panel", "Toggle right sidebar".
+  Adding a project: "Add folder…", "Add a project › Add folder…", "Add workspace" (the glossary bans both). Threads
+  without a project: "Unassigned" and "No folder". Fork: "Branch into a new thread" and "Fork thread". Download the
+  log: "Export" in `/`. Permissions: Read only / Can edit / Full access vs "Workspace Write" vs "(Full access, Ask, …)".
+- **R7 Keyboard shortcuts sheet draws alternatives and sequences as one chord.** "? ⌘ /" means `?` or `⌘/`; "G T" looks
+  like "⌥ ⌘ K". Owner: `shortcuts/src/cheat-sheet.tsx`, `plugin-ui` `KeyHint`.
+- **R8 Ctrl+K thread actions.** No icons, so each row gets the ⌘ placeholder and "⌘ Done … E" reads as ⌘E; the order
+  differs from the row menu; 56 px rows show five actions. Owner: `command-palette/src/thread-palette.tsx:748`.
+- **R9 Phone: desktop layouts squeezed, not adapted.** Settings › Thread list (an 80 px label column, a cut segmented
+  control), Agents › Messages (stacked two-pane, "Direct messages" twice), Agents › Capabilities (a two-column table,
+  tool ids broken mid-word), Usage (x-axis dates run together, the range control scrolls sideways), the Backlog board
+  (five ~57 px columns, "Dro", no + buttons, no scroll hint).
+- **R10 Phone top bar.** A long title runs into the Back label ("KnowledgeAgent CLI threads"); the Threads tab opens
+  New thread with "‹ Threads" and is never shown as active; active-tab colours differ (Land teal, others ink).
+- **R11 Phone touch targets.** Every switch is 32×18; segmented buttons, Advanced, Copy and Add are 28 px; the Models
+  Disable switches 24×14; radios and checkboxes 16×16; landing-row Options and AI accounts ⋯ 24×24.
+- **R12 Settings › Update DSH** says "DSH is up to date" above a body saying main and origin diverged; the status line
+  breaks mid-word, shows the real checkout path and prints backticks. Owner: `jj-integration/src/dsh-update-model.ts`.
+- **R13 Settings › Policies** is one JSON text box (`[]`) for the rules that block actions; Network access and MCP
+  endpoint both have a "LAN access" switch, and Network access alone has a Save button, a native ▶ disclosure and a
+  narrower column.
+- **R14 Plugins, Plugins by category, Capabilities hub** show the same data with counts that disagree (105 of 105,
+  All 128, 309 loaded / 251 enabled); Plugins by category ignores the page template and shows raw package ids and
+  engineering summaries. Browser (browse) prints raw process output and has the tool name in its title.
+
+**P2**
+
+- Menus built by several plugins: groups of one (composer ⋯: "Send later…", "Agent mode…"), icons on some items only
+  (pane options, composer ⋯ has none), verbs mixed with nouns (turn ⋯: "Good response", "Trace"), destructive items
+  not separated ("Reset layout" under "Split down"; Undo and Rewind), four shortcut-hint forms, four selected-item
+  marks (check right, check left, pill plus check, dot), the `@` menu's raw syntax heading, `/` showing "(sandbox mode
+  + approval policy)", the Compact glyph that looks like a spinner.
+- Thread header ⋯ drops Rename and Open in side panel that the row menu has; right-click also selects the row and
+  raises an unlabelled "1 selected" bar; the thread statistics popover covers the model chip and Send.
+- Pages: four content widths (~880, ~1030, full, centred), title glyphs on about half the pages, five tab and
+  segment styles, dead-end empty states (Workspaces, Waiting threads, Processes, MCP servers, Review), duplicate
+  controls (two refreshes on Agent CLI threads and Browser, two "New agent", "New" and "New schedule"), Inbox vs
+  Waiting threads vs Notifications, Agents › Capabilities vs Capabilities hub, Hosts' raw chips ("none", "Linking
+  off"), Usage's daily calendar drawn as an empty strip, Activity's identical "AG" monograms and unmarked filter
+  chips, raw jj text in History and Source control, Threads › Board's three names and fixed-height columns.
+- Getting started › What's new still lists commit subjects ("Show all 50 changes"), though this file records it fixed.
+- Settings: labels derived from field keys ("Whats new", "Redact gen ai content"; dshx has no per-field label), the
+  same generic subtitle on every section, Keyboard shortcuts holds no shortcuts, free-text provider and model ids in
+  Memory, Backlog and web search, all-caps headings and internal ids on Agent presets (native), raw backticks in
+  error and help text, selects without a chevron in Thread notifications.
+- Phone: two chevrons on every More row; two Back headers on every Settings section; Schedules and Automations use
+  different patterns; the MCP endpoint copy command breaks mid-token; Memory's empty card runs under the tab bar.
+- Board columns popover: checks 3 px above the label line, ~14 px unlabelled reorder arrows, no reset.
+
+**Drafted, not landed:** a reviewer committed five revisions in the round-ten workspace on top of `xpsptsvt` (not on
+`unslop-ui`): Settings segmented controls draw their selected item and number fields show English decimals
+(`ovxussru`); Browse moves to Tools & MCP (`xvtuknot`); its poll interval stops saying milliseconds (`zwuyszmw`);
+Settings rows that open another destination end with ↗ (`wuvsswpp`); three copy fixes (`tsrkrukx`). Their tests pass;
+nothing is built or live.
+
+**Not findings:** the Undo button needs a turn that edited files (the seeded turn ran `echo`); the clipped sidebar
+seen once was Playwright scrolling an obscured hover-only button. A WebKit tab died after about seven full reloads in
+both phone passes (a fresh tab loads every page): watch for it on the device, unconfirmed. A composer painting over
+the phone More page was seen once and not in four later captures: unconfirmed. Catalog reaches that drifted:
+`frame-layout/zen-mode` and the attachment reaches on the phone (no palette button, no "Back to Threads"),
+`session-undo/turn-undo-redo`, `backlog/board-column-preferences`, `thread-sidebar/thread-classification`.
 
 ## Round four
 
