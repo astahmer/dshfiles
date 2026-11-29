@@ -2,7 +2,7 @@
 
 # Agents & orchestration
 
-Persistent agents that message each other, questions that wait for you, background jobs, threads on other hosts, the tools, skills and MCP servers agents use, and the browser they drive.
+Persistent agents that message each other and wake on events, questions that wait for you, background jobs, threads on other hosts, the tools, skills and MCP servers agents use, and the browser they drive.
 
 Pack id `agents`. Back to [all packs](README.md).
 
@@ -18,6 +18,8 @@ Pack id `agents`. Back to [all packs](README.md).
 8. [`@dshfiles/mcp-servers`](../../plugins/@dshfiles/mcp-servers/README.md) — Manage profile-wide MCP server configurations and native DSH MCP clients.
 9. [`@dshfiles/mcp-endpoint`](../../plugins/@dshfiles/mcp-endpoint/README.md) — An MCP server (streamable HTTP, bearer token) on the DSH Web server, so Claude Code or Codex in a terminal can list, start, message, wait on and stop DSH threads.
 10. [`@dshfiles/browse`](../../plugins/@dshfiles/browse/README.md) — Companion panel for the browse CLI: relay and extension status, browser pairing, paired browsers and agent tabs that wait on you.
+11. [`@dshfiles/mcp-events`](../../plugins/@dshfiles/mcp-events/README.md) — Event inbox for long-running DSH threads: MCP Events webhook subscriptions and generic webhooks (Grok routines, CI, anything that POSTs) wake a bound thread with the events.
+12. [`@dshfiles/public-access`](../../plugins/@dshfiles/public-access/README.md) — Publish the routes plugins register (MCP events webhooks…) through a Cloudflare tunnel, Tailscale Funnel/Serve or a manual URL, with a supervised tunnel process and a reachability probe.
 
 ## Prerequisites
 
@@ -29,7 +31,7 @@ Pack id `agents`. Back to [all packs](README.md).
 
 ## Features
 
-From the onboarding feature catalog: 60 features, the 45 curated ones first.
+From the onboarding feature catalog: 63 features, the 45 curated ones first.
 
 ### Curated
 
@@ -96,6 +98,9 @@ From the onboarding feature catalog: 60 features, the 45 curated ones first.
 13. **See the browser agents drive** (`browse`, agents) — Agents › Browser (browse), also in the command palette and the New tab view chooser, reads `browse status --json` on the Host: CLI version, whether the relay runs, the extension and connected browsers, and the agent tabs. It never starts the relay, refreshes every pollIntervalMs…
 14. **Pair a browser with a one-time code** (`browse`, agents) — Pair a browser runs `browse pair --wait-seconds 600` on the Host and shows its one-time code large with a copy button and where to enter it (Extensions → browse → Options). The process keeps waiting Host-side; the panel then shows paired, expired, failed or cancelled. One pairin…
 15. **Tabs waiting on you reach the Inbox** (`browse`, inbox) — When an agent's browse call waits on a person (sign-in, captcha, 2FA), each waiting tab becomes a blocking Inbox item with the agent's message, resolved once the call continues, and the panel header shows how many tabs wait. The Host reads `browse status --json` every pollInterv…
+16. **Wake a long-running thread with MCP Events** (`mcp-events`) — A thread subscribes to an event of a configured MCP Events server (SEP-3415, Final). Push delivery (events/stream) is used when the server offers it: one held stream per subscription, heartbeat liveness, cursor resume with jittered reconnect, no public URL. Otherwise webhook del…
+17. **See and remove event subscriptions** (`mcp-events`, settings) — Settings › MCP events shows how events arrive (push streams need nothing; webhook mode shows the receiver and the public URL it uses), lists every subscription with its thread, delivery mode, count and last error, and removes one (closing its stream or unsubscribing). Generic we…
+18. **Publish plugin routes through Cloudflare, Tailscale or a manual URL** (`public-access`, settings) — One loopback router serves only the path prefixes Host plugins expose with a renewed lease (MCP events publishes /hooks) and a probe path; every other path is 404, so the DSH UI is never published. The provider the user picks in Settings › Public access publishes that router: a…
 
 ## Enable it
 
