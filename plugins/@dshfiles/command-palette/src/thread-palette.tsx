@@ -12,7 +12,6 @@ import {
   ArrowLeftIcon,
   BotIcon,
   CheckIcon,
-  CommandIcon,
   FileIcon,
   FileSearchIcon,
   HashIcon,
@@ -723,6 +722,8 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
   // Two-line rows at 56px (council round 4 A5/B7): the title, then its meta line, with room above and below. The active
   // row is the wash and ↵ only (council round 17 B2.1): no outline; the palette's own wash is a step deeper (below).
   const itemClass = 'dshx:group/item dshx:min-h-14 dshx:gap-3 dshx:rounded-md dshx:px-2.5 dshx:py-2'
+  // A thread's own verbs are one line each (unslop R8): at 56px only five showed, so they take the 36px menu row.
+  const actionItemClass = 'dshx:group/item dshx:min-h-9 dshx:gap-3 dshx:rounded-md dshx:px-2.5 dshx:py-1'
   const viewCopy = {
     all: { chip: props.copy.viewAll, placeholder: props.copy.allPlaceholder },
     threads: { chip: props.copy.threads, placeholder: props.copy.threadsPlaceholder },
@@ -740,12 +741,25 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
   const showAskEntry = !ask && !subview && query.length === 0
   const askStatus = ask ? (askPending ? props.copy.askPending : props.copy.askHint) : null
 
+  // A row without its own icon keeps an empty seat, so titles stay on one edge (unslop R8): a ⌘ placeholder beside a
+  // letter hint ("⌘ Done … E") read as the chord ⌘E.
   const destinationItem = (destination: PaletteActionOption): JSX.Element => {
     const row: PaletteRow = { kind: 'destination', destination }
     return (
-      <CommandItem key={destination.id} value={rowValue(row)} className={itemClass} disabled={runningAction} onSelect={() => void activate(row)}>
-        <span className="dshx:inline-flex dshx:size-7 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:text-muted-foreground" aria-hidden="true" {...LEADING_GLYPH_ATTRIBUTE}>
-          {destination.icon ?? <CommandIcon className="dshx:size-4" />}
+      <CommandItem
+        key={destination.id}
+        value={rowValue(row)}
+        className={destination.group === 'thread' ? actionItemClass : itemClass}
+        disabled={runningAction}
+        onSelect={() => void activate(row)}
+      >
+        <span
+          className="dshx:inline-flex dshx:size-7 dshx:shrink-0 dshx:items-center dshx:justify-center dshx:text-muted-foreground"
+          aria-hidden="true"
+          data-palette-icon-seat={destination.icon === undefined || destination.icon === null ? 'empty' : undefined}
+          {...LEADING_GLYPH_ATTRIBUTE}
+        >
+          {destination.icon}
         </span>
         <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-sm">{destination.label}</span>
         {destination.isSelected?.(props.context) === true ? <CheckIcon className="dshx:ml-auto dshx:size-4 dshx:text-primary" aria-hidden="true" /> : null}

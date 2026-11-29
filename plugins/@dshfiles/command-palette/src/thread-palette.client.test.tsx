@@ -702,6 +702,57 @@ describe('ThreadPalette thread actions and keycaps', () => {
     expect(newThread?.textContent).toContain('⌘⇧O')
     for (const dispose of disposers) dispose()
   })
+
+  it('draws a thread verb as a compact row, with its own icon or an empty seat, never a ⌘ placeholder (unslop R8)', async () => {
+    const disposers = [
+      PaletteApi.registerAction({
+        id: '@journey/test/thread-pin',
+        label: 'Pin',
+        group: 'thread',
+        heading: () => 'Actions for “Fix auth callback”',
+        icon: <svg data-testid="pin-glyph" />,
+        keys: ['P'],
+        run: () => undefined,
+      }),
+      PaletteApi.registerAction({
+        id: '@journey/test/thread-done-bare',
+        label: 'Done',
+        group: 'thread',
+        heading: () => 'Actions for “Fix auth callback”',
+        keys: ['E'],
+        run: () => undefined,
+      }),
+    ]
+    render(
+      <ThreadPalette
+        mode="all"
+        threads={[]}
+        context={context}
+        additionalActions={[]}
+        recentLimit={6}
+        mac
+        copy={copy}
+        searchContent={null}
+        onAsk={vi.fn(async () => {})}
+        onBacklogCapture={vi.fn(() => true)}
+        onOpenThread={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    await screen.findByText('Actions for “Fix auth callback”')
+    const options = screen.getAllByRole('option')
+    const pin = options.find(option => option.textContent?.includes('Pin'))
+    const done = options.find(option => option.textContent?.includes('Done'))
+    for (const row of [pin, done]) {
+      expect(row?.className).toContain('dshx:min-h-9')
+      expect(row?.className).not.toContain('dshx:min-h-14')
+    }
+    expect(pin?.querySelector('[data-testid="pin-glyph"]')).not.toBeNull()
+    const seat = done?.querySelector('[data-palette-icon-seat="empty"]')
+    expect(seat).not.toBeNull()
+    expect(seat?.querySelector('svg')).toBeNull()
+    for (const dispose of disposers) dispose()
+  })
 })
 
 describe('ThreadPalette goes to threads', () => {
