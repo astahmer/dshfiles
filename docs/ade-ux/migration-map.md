@@ -444,7 +444,7 @@ facets of the active thread; 32 features.
 | agent-toolkit/agent-toolkit-page: Agent toolkit page | threadFacet | left-nav: Agents › Agent toolkit |
 | agent-toolkit/thread-context-facet: See what a thread loads into its context | threadFacet | thread panel: Context tab |
 | annotations/preview-file: Annotate an HTML preview | threadFacet | dialog: annotate an HTML preview |
-| background-jobs/thread-jobs-facet: Jobs tab in the thread panel | threadFacet | workbench: Choose a view › Thread panels › Jobs |
+| background-jobs/thread-jobs-facet: Jobs tab in the thread panel | threadFacet | workbench: Choose a view › This thread › Jobs |
 | btw/btw-side-chat: Side chat with /btw | threadFacet | right-pane: btw tab |
 | diff-viewed/review-file-markers: Mark review files as viewed | threadFacet | right-pane: native review tab › Viewed |
 | diffs-review/ai-scope-summaries: Summarize review scopes with the thread's own model | threadFacet | left-nav: Review › Summarize |
@@ -469,10 +469,10 @@ facets of the active thread; 32 features.
 | project-checks/native-hook-receipts: Show hook runs | threadFacet | composer: Project checks › hook events |
 | traces/span-cost: List-price cost on traces | threadFacet | conversation-view: Traces tab › cost |
 | traces/thread-traces-tab: Traces tab in the thread panel | threadFacet | thread-panel: Traces / Requests facets |
-| usage/thread-cost-facet: Cost tab in the thread panel | threadFacet | workbench: Choose a view › Thread panels › Cost |
+| usage/thread-cost-facet: Cost tab in the thread panel | threadFacet | workbench: Choose a view › This thread › Cost |
 | workbench/phone-thread-panel-sheet: Open the thread panel as a bottom sheet on a phone | threadFacet | workbench: right pane as a narrow column; phone reached facets only through the main pane's New tab |
 | workbench/terminal-pages: Open native terminals from any pane's view chooser | threadFacet | main-tabs: New tab › Terminal |
-| workbench/thread-facets: Open thread facets from any pane's view chooser | threadFacet | workbench: Choose a view › Thread panels |
+| workbench/thread-facets: Open thread facets from any pane's view chooser | threadFacet | workbench: Choose a view › This thread |
 
 ### Composer
 

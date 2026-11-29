@@ -4952,7 +4952,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Jobs tab in the thread panel",
       "summary": "The thread panel's Jobs tab shows this thread's jobs, dev servers and RAM, with Stop.",
       "destination": "thread-panel",
-      "currentSurface": "workbench: Choose a view › Thread panels › Jobs",
+      "currentSurface": "workbench: Choose a view › This thread › Jobs",
       "reach": [
         {
           "text": "seed tool-call-thread",
@@ -20785,7 +20785,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "onboarding",
       "id": "whats-new",
       "title": "See what changed in your plugins since your last visit",
-      "summary": "What's new lists the latest features of your plugins, newest first, and counts the fixes.",
+      "summary": "What's new lists the features your plugins added lately, in plain words, and counts the fixes.",
       "destination": "knowledge",
       "currentSurface": "rail: Knowledge › Getting started › What's new",
       "reach": [
@@ -30335,7 +30335,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Cost tab in the thread panel",
       "summary": "The thread panel's Cost tab shows what each turn of this thread cost.",
       "destination": "thread-panel",
-      "currentSurface": "workbench: Choose a view › Thread panels › Cost",
+      "currentSurface": "workbench: Choose a view › This thread › Cost",
       "reach": [
         {
           "text": "seed tool-call-thread",
@@ -31122,7 +31122,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "title": "Open thread facets from any pane's view chooser",
       "summary": "Open a thread panel such as Changes, Cost or Jobs in any pane from its view chooser.",
       "destination": "thread-panel",
-      "currentSurface": "workbench: Choose a view › Thread panels",
+      "currentSurface": "workbench: Choose a view › This thread",
       "reach": [
         {
           "text": "seed tool-call-thread",
@@ -31139,10 +31139,10 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": "ControlOrMeta+Alt+KeyT"
         },
         {
-          "text": "expect group \"Thread panels\"",
+          "text": "expect group \"This thread\"",
           "action": "expect",
           "by": "group",
-          "name": "Thread panels",
+          "name": "This thread",
           "value": null
         },
         {
@@ -31162,7 +31162,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       ],
       "reachNarrow": null,
       "onboarding": {
-        "firstAction": "In a pane, open Choose a view and pick a page under Thread panels.",
+        "firstAction": "In a pane, open Choose a view and pick a page under This thread.",
         "doneWhen": "That thread page opens in the pane and follows the thread on screen."
       }
     },
