@@ -610,14 +610,14 @@ export const HostsPage = () => {
         scroll
         className="dshx:bg-background dshx:text-foreground"
         heading="Hosts"
-        description="Machines threads can run on. Hidden hosts keep their records but leave the destination picker."
+        description="Machines your threads can run on. A hidden host keeps its record but leaves the destination picker."
         meta={
           <>
-            <Badge variant="secondary" className="dshx:text-2xs dshx:font-normal">
-              {hosts.length === 0 ? 'none' : `${hosts.length} registered`}
-              {hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}
-            </Badge>
-            {[HostsHeader.autoChip(resourcePool.data?.selected), HostsHeader.linkChip(linkChipStatus)].map(chip =>
+            {[
+              HostsHeader.countChip({ total: hosts.length, hidden: hiddenCount }),
+              HostsHeader.autoChip(resourcePool.data?.selected, hosts.length),
+              HostsHeader.linkChip(linkChipStatus),
+            ].map(chip =>
               chip === null ? null : (
                 <Badge key={chip} role="status" variant="secondary" className="dshx:text-2xs dshx:font-normal">
                   {chip}
@@ -628,13 +628,10 @@ export const HostsPage = () => {
         }
         primaryAction={{ id: 'add-host', label: 'Add host', icon: <PlusIcon className="dshx:size-4" />, onSelect: () => setForm(blankDraft) }}
         actions={[
-          {
-            id: 'update-hosts',
-            label: 'Update hosts',
-            icon: <RefreshCwIcon className="dshx:size-4" />,
-            disabled: hosts.length === 0,
-            onSelect: () => setFleetOpen(true),
-          },
+          // With no host there is nothing to update: the action is not offered rather than shown disabled with no reason.
+          ...(HostsHeader.offersUpdate(hosts.length)
+            ? [{ id: 'update-hosts', label: 'Update hosts', icon: <RefreshCwIcon className="dshx:size-4" />, onSelect: () => setFleetOpen(true) }]
+            : []),
           { id: 'link-this-machine', label: 'Link this machine', icon: <LinkIcon className="dshx:size-4" />, onSelect: () => setLinkOpen(true) },
         ]}
       >

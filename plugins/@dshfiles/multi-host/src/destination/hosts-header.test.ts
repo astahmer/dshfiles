@@ -5,16 +5,28 @@ import { HostsHeader } from './hosts-header.js'
 const source = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8')
 
 describe('Hosts page header', () => {
-  it('says how linking stands in one chip, and nothing while the status is unknown', () => {
+  it('says how linking stands in plain words, and nothing while it is unknown or off (the default)', () => {
     expect(HostsHeader.linkChip(undefined)).toBeNull()
-    expect(HostsHeader.linkChip({ enabled: false, listening: false })).toBe('Linking off')
-    expect(HostsHeader.linkChip({ enabled: true, listening: true })).toBe('Linking on')
-    expect(HostsHeader.linkChip({ enabled: true, listening: false })).toBe('Linking on, not listening')
+    expect(HostsHeader.linkChip({ enabled: false, listening: false })).toBeNull()
+    expect(HostsHeader.linkChip({ enabled: true, listening: true })).toBe('Open to linking')
+    expect(HostsHeader.linkChip({ enabled: true, listening: false })).toBe('Linking on, not reachable')
   })
-  it('names the auto destination as header meta', () => {
-    expect(HostsHeader.autoChip(undefined)).toBeNull()
-    expect(HostsHeader.autoChip(null)).toBe('Auto destination unavailable')
-    expect(HostsHeader.autoChip({ hostName: 'Build box' })).toBe('Auto destination: Build box')
+  it('names where Auto sends a thread, and nothing on an empty page', () => {
+    expect(HostsHeader.autoChip(undefined, 2)).toBeNull()
+    expect(HostsHeader.autoChip(null, 0)).toBeNull()
+    expect(HostsHeader.autoChip(null, 2)).toBe('Auto has no free host')
+    expect(HostsHeader.autoChip({ hostName: 'Build box' }, 2)).toBe('Auto sends threads to Build box')
+  })
+  it('counts hosts in words and draws no "none" chip', () => {
+    expect(HostsHeader.countChip({ total: 0, hidden: 0 })).toBeNull()
+    expect(HostsHeader.countChip({ total: 1, hidden: 0 })).toBe('1 host')
+    expect(HostsHeader.countChip({ total: 3, hidden: 1 })).toBe('3 hosts · 1 hidden')
+    expect(source('hosts-page.tsx')).not.toContain("'none'")
+  })
+  it('offers Update hosts only when there is a host to update, never disabled with no reason', () => {
+    expect(HostsHeader.offersUpdate(0)).toBe(false)
+    expect(HostsHeader.offersUpdate(1)).toBe(true)
+    expect(source('hosts-page.tsx')).not.toContain('disabled: hosts.length === 0')
   })
   it('opens linking from a header action instead of a form above the list', () => {
     const page = source('hosts-page.tsx')
