@@ -21,9 +21,10 @@ export const backlogSettings = defineSettings({
       .hidden()
       .description('Earlier Backlog-only TypeSafe key reference. Set the key once in Settings › Tools & MCP › Jev instead.'),
     triageProvider: Schema.string()
+      .role('model-provider')
       .default('')
       .description('Provider id for the triage model (as the model picker names it). Empty skips the model; Jev alone still triages.'),
-    triageModel: Schema.string().default('').description('A cheap model on that provider, e.g. a flash or haiku model.'),
+    triageModel: Schema.string().role('model', { provider: 'triageProvider' }).default('').description('A cheap model on that provider, e.g. a flash or haiku model.'),
     imageTitle: Schema.boolean()
       .default(false)
       .description(

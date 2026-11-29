@@ -31,10 +31,10 @@ export const memorySettings = defineSettings({
       .max(3_600_000)
       .default(60_000)
       .description('How long a thread stays without a turn before its digest is built. A new turn cancels the wait.'),
-    summarizerProvider: Schema.string()
+    summarizerProvider: Schema.string().role('model-provider')
       .default('')
       .description("Override provider for the few digests that need a model. Empty uses the thread's provider with its cheap model."),
-    summarizerModel: Schema.string().default('').description('Override model for those digests (with summarizerProvider).'),
+    summarizerModel: Schema.string().role('model', { provider: 'summarizerProvider' }).default('').description('Override model for those digests (with summarizerProvider).'),
     summarizerEffort: effort.default('off').description('Reasoning effort of digest calls; off by default.'),
     cheapModels: Schema.array(
       Schema.object({
