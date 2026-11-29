@@ -139,11 +139,11 @@ test('offline request-shape preflight: fresh/forked threads and subagents', asyn
       for (let repeat = 0; repeat < 2; repeat++) {
         const before = adapter.requests.length
         if (arm.endsWith('thread')) {
-          const handle = await ctx.agents.create({
+          const input: Parameters<typeof ctx.agents.create>[0] = {
             sessionId: SessionId(`preflight-${arm}-${repeat}`),
             agentOptions: options,
-            ...(arm === 'fork-thread' ? { seed } : {}),
-          })
+          }
+          const handle = await ctx.agents.create(arm === 'fork-thread' ? { ...input, seed } : input)
           track(handle)
           handle.agent.followup(message(arm === 'fresh-thread' ? `${DATA}\n\n${TASK}` : TASK))
           await handle.agent.whenIdle()
