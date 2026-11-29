@@ -4,6 +4,8 @@ import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { RemoteInteraction, RemoteQuestionAnswer } from '@dshfiles/multi-host/api'
+import type { QuestionWaitAddress } from '@dshfiles/multi-host/question-wait-remote'
+import type { ClaimHandle } from './foreground-request.ts'
 import type { QuestionAnswer, QuestionWaterfallChannel } from './native/contract/slots.ts'
 
 type QuestionRow = RemoteInteraction & { readonly request: Extract<RemoteInteraction['request'], { readonly kind: 'question' }> }
@@ -36,6 +38,7 @@ const toItem = (question: QuestionRow['request']['questions'][number]): AskUserQ
 export interface RemoteQuestionCard {
   readonly attachWaterfall: (channel: QuestionWaterfallChannel) => void
   readonly detachWaterfall: (channel: QuestionWaterfallChannel) => void
+  readonly onPresentation: (listener: (visible: boolean) => void) => () => void
   readonly trackRequest: (completion: Promise<void>) => () => void
   /** End a card nothing else can close: a blocking request has no tool call for the projection to settle. */
   readonly remove: () => void
@@ -48,6 +51,7 @@ export interface RemoteQuestionPorts {
     readonly questions: readonly AskUserQuestionItem[]
     readonly callId: ToolCallId | undefined
   }) => RemoteQuestionCard
+  readonly claim: (address: QuestionWaitAddress, signal: AbortSignal) => Promise<ClaimHandle | undefined>
   readonly answer: (input: { readonly sessionId: string; readonly interactionId: string; readonly answer: RemoteQuestionAnswer }) => Promise<void>
   readonly decline: (input: { readonly sessionId: string; readonly interactionId: string; readonly reason: 'cancelled' | 'timed-out' }) => Promise<void>
   /** A held request ended: the projection may now close its card. */
@@ -57,7 +61,6 @@ export interface RemoteQuestionPorts {
 interface Presented {
   readonly card: RemoteQuestionCard
   readonly callId: string | undefined
-  readonly channel: QuestionWaterfallChannel
   readonly finish: () => void
 }
 
@@ -70,9 +73,8 @@ export class RemoteQuestions {
     this.#ports = ports
   }
 
-  #channel(row: QuestionRow): QuestionWaterfallChannel {
+  #channel(row: QuestionRow, remainingMs?: number): QuestionWaterfallChannel {
     const { id: interactionId, sessionId } = row
-    const remainingMs = row.request.remainingMs
     const decline = (reason: 'cancelled' | 'timed-out'): void => {
       // A refused decline leaves the request held, so the next sync keeps its card; the owner's own timer still runs.
       this.#ports.decline({ sessionId, interactionId, reason }).catch((error: unknown) => {
@@ -97,24 +99,74 @@ export class RemoteQuestions {
       questions: row.request.questions.map(toItem),
       callId: callId === undefined ? undefined : brandString<ToolCallId>(callId),
     })
-    const channel = this.#channel(row)
+    const { timedDelivery } = row.request
     const completion = Promise.withResolvers<void>()
     const stopTracking = card.trackRequest(completion.promise)
-    card.attachWaterfall(channel)
-    this.#presented.set(row.id, {
+    let channel: QuestionWaterfallChannel | undefined
+    const setChannel = (next?: QuestionWaterfallChannel): void => {
+      if (channel !== undefined) card.detachWaterfall(channel)
+      channel = next
+      if (channel !== undefined) card.attachWaterfall(channel)
+    }
+    let stopPresentation: (() => void) | undefined
+    if (timedDelivery === undefined || callId === undefined) {
+      setChannel(this.#channel(row, row.request.remainingMs))
+    } else {
+      const address = { runtimeId: row.runtimeId, sessionId: row.sessionId, interactionId: row.id, callId, deliveryId: timedDelivery }
+      let current: AbortController | undefined
+      stopPresentation = card.onPresentation(visible => {
+        if (!visible) {
+          current?.abort()
+          current = undefined
+          setChannel()
+          return
+        }
+        const lifetime = new AbortController()
+        current = lifetime
+        void this.#presentClaim(address, lifetime.signal, remainingMs => setChannel(this.#channel(row, remainingMs)))
+          .finally(() => {
+            if (current !== lifetime) return
+            current = undefined
+            setChannel()
+          })
+      })
+    }
+    this.#presented.set(this.#key(row), {
       card,
       callId,
-      channel,
       finish: () => {
+        stopPresentation?.()
+        setChannel()
         stopTracking()
         completion.resolve()
       },
     })
   }
 
+  async #presentClaim(address: QuestionWaitAddress, signal: AbortSignal, present: (remainingMs: number) => void): Promise<void> {
+    let stream: ClaimHandle | undefined
+    try {
+      stream = await this.#ports.claim(address, signal)
+      if (signal.aborted || stream === undefined) return
+      const frames = stream[Symbol.asyncIterator]()
+      const opening = await frames.next()
+      if (signal.aborted || opening.done) return
+      present(opening.value.remainingMs)
+      await frames.next()
+    } catch {
+      // The owner keeps the question; its native deadline and late-answer projection remain authoritative.
+    } finally {
+      stream?.dispose()
+    }
+  }
+
+  #key(row: QuestionRow): string {
+    return JSON.stringify([row.runtimeId, row.sessionId, row.id, row.request.timedDelivery])
+  }
+
   sync(rows: readonly RemoteInteraction[]): void {
     const held = rows.filter(isQuestion)
-    const current = new Set(held.map(row => row.id))
+    const current = new Set(held.map(row => this.#key(row)))
     let ended = false
     for (const [id, presented] of this.#presented) {
       if (current.has(id)) continue
@@ -122,12 +174,11 @@ export class RemoteQuestions {
       this.#end(presented)
       ended = true
     }
-    for (const row of held) if (!this.#presented.has(row.id)) this.#present(row)
+    for (const row of held) if (!this.#presented.has(this.#key(row))) this.#present(row)
     if (ended) this.#ports.ended()
   }
 
   #end(presented: Presented): void {
-    presented.card.detachWaterfall(presented.channel)
     presented.finish()
     if (presented.callId === undefined) presented.card.remove()
   }

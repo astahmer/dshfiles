@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { ProjectionPatches, type PatchJson } from '@dshfiles/session-source-port/projection-patch'
 import { Clock, Context, Deferred, Duration, Effect, Layer, Option, PubSub, RcMap, Ref, Schedule, Schema, type Scope, Stream } from 'effect'
 import { remoteApprovalWireSchema, remoteQuestionWireSchema, type RemoteInteraction } from './api.js'
 import type { Gateway, RemoteEventOutcome } from './connectors/gateway.js'
-import type { GatewayRequestError } from './errors.js'
+import type { GatewayRequestError, GatewayStreamError } from './errors.js'
+import type { QuestionWaitAddress, QuestionWaitFrame } from './question-wait-remote.js'
 import { RuntimePool } from './runtime-pool.js'
 import { SchemaFields } from './schema.js'
 
@@ -50,17 +52,10 @@ class ProjectionPatchMisfit extends Schema.TaggedError<ProjectionPatchMisfit>()(
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-const decodeClaimFrame = Schema.decodeUnknownOption(Schema.Struct({ remainingMs: Schema.Number }).pipe(SchemaFields.passthrough))
-
-/** A held request: what clients read, its timed-wait deadline, and the end that releases the claim on the owner. */
+/** One passive delivery. Claims listening to `released` are each owned by their browser stream. */
 interface Held {
   readonly interaction: RemoteInteraction
-  readonly deadlineAt: number | undefined
-  /**
-   * Whether clients may present it. A timed question waits for its claim to report: a card that mounts without a
-   * deadline takes focus, and focus freezes the countdown the owner is about to report.
-   */
-  readonly revealed: boolean
+  readonly gateway: Gateway
   readonly released: Deferred.Deferred<void>
 }
 
@@ -108,15 +103,13 @@ const toRequest = (frame: { readonly event: string; readonly request: unknown })
   const decoded = decodeQuestionRequest(frame.request)
   if (Option.isNone(decoded)) return undefined
   const callId = decoded.value.wait?.callId
-  return { kind: 'question', questions: decoded.value.questions, ...(callId !== undefined && { callId }) }
+  return {
+    kind: 'question',
+    questions: decoded.value.questions,
+    ...(callId !== undefined && { callId }),
+    ...(callId !== undefined && decoded.value.wait?.timed === true && { timedDelivery: randomUUID() }),
+  }
 }
-
-/** The stream that keeps a timed wait on the owner from expiring while a question is on show here. */
-const timedCall = (frame: { readonly request: unknown }): string | undefined =>
-  Option.match(decodeQuestionRequest(frame.request), {
-    onNone: () => undefined,
-    onSome: request => (request.wait?.timed === true ? request.wait.callId : undefined),
-  })
 
 /**
  * Questions and approvals of the runtimes whose Sessions this Host mirrors.
@@ -135,8 +128,10 @@ export class RemoteInteractions extends Context.Service<
     readonly hold: (runtimeId: string) => Effect.Effect<void, never, Scope.Scope>
     /** Keep these runtimes' streams open while someone keeps asking, so a thread that is not open still reports what it waits on. */
     readonly watch: (runtimeIds: readonly string[]) => Effect.Effect<void>
-    /** Every held request, oldest first; a timed question carries what its wait has left right now. */
+    /** Every outstanding delivery, oldest first. Observing does not claim a native wait. */
     readonly list: Effect.Effect<readonly RemoteInteraction[]>
+    /** Hold just this browser's native timed claim; cancellation closes only its own stream. */
+    readonly attachQuestionWait: (address: QuestionWaitAddress) => Stream.Stream<QuestionWaitFrame, GatewayStreamError>
     /** One held request of one Session, when the owner still waits on it. */
     readonly find: (input: { readonly sessionId: string; readonly id: string }) => Effect.Effect<RemoteInteraction | undefined>
     /** Send one outcome to the owner and stop holding the request. */
@@ -194,44 +189,27 @@ export class RemoteInteractions extends Context.Service<
           yield* announce
         })
 
-      const reveal = (runtimeId: string, eventId: string) =>
-        Effect.gen(function* () {
-          const held = (yield* Ref.get(connections)).get(runtimeId)?.held.get(eventId)
-          if (held === undefined || held.revealed) return
-          yield* update(runtimeId, connection => ({ ...connection, held: new Map(connection.held).set(eventId, { ...held, revealed: true }) }))
-          yield* announce
-        })
-
-      /** Hold the owner's foreground wait while the question is on show, and learn how long it has left. */
-      const claim = (input: {
-        readonly runtimeId: string
-        readonly gateway: Gateway
-        readonly eventId: string
-        readonly agentId: string
-        readonly callId: string
-        readonly released: Deferred.Deferred<void>
-      }) =>
-        input.gateway.stream({ endpoint: 'userQuestions/attachWait', args: { agentId: input.agentId, callId: input.callId } }).pipe(
-          Stream.interruptWhen(Deferred.await(input.released)),
-          Stream.runForEach(frame =>
-            Effect.gen(function* () {
-              const remaining = decodeClaimFrame(frame)
-              if (Option.isNone(remaining)) return
-              const now = yield* Clock.currentTimeMillis
-              yield* update(input.runtimeId, connection => {
-                const held = connection.held.get(input.eventId)
-                if (held === undefined) return connection
-                return {
-                  ...connection,
-                  held: new Map(connection.held).set(input.eventId, { ...held, deadlineAt: now + remaining.value.remainingMs, revealed: true }),
-                }
-              })
-              yield* announce
-            }),
-          ),
-          // A runtime that refuses the claim keeps its own timer, and its cancel frame ends the request here.
-          Effect.ignore,
-          Effect.andThen(reveal(input.runtimeId, input.eventId)),
+      const attachQuestionWait = (address: QuestionWaitAddress) =>
+        Stream.unwrap(
+          Effect.gen(function* () {
+            const held = (yield* Ref.get(connections)).get(address.runtimeId)?.held.get(address.interactionId)
+            const request = held?.interaction.request
+            if (
+              held === undefined ||
+              held.interaction.sessionId !== address.sessionId ||
+              request?.kind !== 'question' ||
+              request.callId !== address.callId ||
+              request.timedDelivery !== address.deliveryId
+            )
+              return Stream.empty
+            return held.gateway
+              .stream({ endpoint: 'userQuestions/attachWait', args: { agentId: address.sessionId, callId: address.callId } })
+              .pipe(
+                Stream.interruptWhen(Deferred.await(held.released)),
+                Stream.filter(Schema.is(Schema.Struct({ remainingMs: Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)) }))),
+                Stream.withSpan('multi-host remote question wait', { attributes: { 'dshx.multi-host.runtime_id': address.runtimeId } }),
+              )
+          }),
         )
 
       const handle = (runtimeId: string, gateway: Gateway, frame: EventFrame): Effect.Effect<void, never, Scope.Scope> =>
@@ -246,15 +224,14 @@ export class RemoteInteractions extends Context.Service<
           const request = toRequest(frame)
           const connection = (yield* Ref.get(connections)).get(runtimeId)
           if (request === undefined || connection === undefined || connection.held.size >= maxInteractions) return
+          if (connection.held.has(eventId)) yield* drop(runtimeId, eventId)
           const released = yield* Deferred.make<void>()
           const interaction: RemoteInteraction = { id: eventId, runtimeId, sessionId: agentId, request }
-          const callId = timedCall(frame)
           yield* update(runtimeId, current => ({
             ...current,
-            held: new Map(current.held).set(eventId, { interaction, deadlineAt: undefined, revealed: callId === undefined, released }),
+            held: new Map(current.held).set(eventId, { interaction, gateway, released }),
           }))
-          if (callId === undefined) yield* announce
-          else yield* Effect.forkScoped(claim({ runtimeId, gateway, eventId, agentId, callId, released }))
+          yield* announce
         })
 
       /** A dropped control stream only pauses live values: the next `follow` snapshot carries them, so it is simply reopened. */
@@ -328,14 +305,9 @@ export class RemoteInteractions extends Context.Service<
         idleTimeToLive,
       })
 
-      const list = Effect.gen(function* () {
-        const now = yield* Clock.currentTimeMillis
-        const rows = [...(yield* Ref.get(connections)).values()].flatMap(connection => [...connection.held.values()]).filter(held => held.revealed)
-        return rows.map(({ deadlineAt, interaction }): RemoteInteraction => {
-          if (deadlineAt === undefined || interaction.request.kind !== 'question') return interaction
-          return { ...interaction, request: { ...interaction.request, remainingMs: Math.max(0, deadlineAt - now) } }
-        })
-      })
+      const list = Effect.map(Ref.get(connections), current =>
+        [...current.values()].flatMap(connection => [...connection.held.values()].map(held => held.interaction)),
+      )
 
       const find = (input: { readonly sessionId: string; readonly id: string }) =>
         Effect.map(list, rows => rows.find(row => row.id === input.id && row.sessionId === input.sessionId))
@@ -393,6 +365,7 @@ export class RemoteInteractions extends Context.Service<
         hold: runtimeId => RcMap.get(bridges, runtimeId),
         watch,
         list,
+        attachQuestionWait,
         find,
         settle,
         changes: Stream.fromPubSub(changed),

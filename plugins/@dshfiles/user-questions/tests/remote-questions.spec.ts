@@ -17,9 +17,14 @@ const fixture = () => {
   const detached: QuestionWaterfallChannel[] = []
   const tracked: Promise<void>[] = []
   const removed = vi.fn()
+  let present: ((visible: boolean) => void) | undefined
   const card: RemoteQuestionCard = {
     attachWaterfall: channel => void channels.push(channel),
     detachWaterfall: channel => void detached.push(channel),
+    onPresentation: listener => {
+      present = listener
+      return () => { listener(false); present = undefined }
+    },
     trackRequest: completion => {
       tracked.push(completion)
       return () => undefined
@@ -28,11 +33,12 @@ const fixture = () => {
   }
   const ports = {
     cardFor: vi.fn<RemoteQuestionPorts['cardFor']>(() => card),
+    claim: vi.fn<RemoteQuestionPorts['claim']>(async () => undefined),
     answer: vi.fn<RemoteQuestionPorts['answer']>(async () => undefined),
     decline: vi.fn<RemoteQuestionPorts['decline']>(async () => undefined),
     ended: vi.fn(),
   }
-  return { channels, detached, tracked, removed, ports, questions: new RemoteQuestions(ports) }
+  return { channels, detached, tracked, removed, ports, show: (visible: boolean) => present?.(visible), questions: new RemoteQuestions(ports) }
 }
 
 describe('questions another machine holds', () => {
@@ -88,6 +94,25 @@ describe('questions another machine holds', () => {
     expect(channels[0]?.deadline).toBeGreaterThan(Date.now())
     questions.sync([row('event-1', { remainingMs: 29_000 })])
     expect(channels).toHaveLength(1)
+  })
+
+  it('opens only a presented timed claim and disposes it without answering on hide', async () => {
+    const { channels, detached, ports, questions, show } = fixture()
+    const timedDelivery = '10000000-0000-4000-8000-000000000003'
+    ports.claim.mockImplementation(async (_address, signal) => {
+      const end = new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true }))
+      return { dispose: vi.fn(), async *[Symbol.asyncIterator]() { yield { remainingMs: 30_000 }; await end } }
+    })
+    questions.sync([row('event-1', { timedDelivery })])
+    expect(ports.claim).not.toHaveBeenCalled()
+    show(true)
+    await vi.waitFor(() => expect(channels[0]?.deadline).toBeGreaterThan(Date.now()))
+    expect(ports.claim.mock.calls[0]?.[0]).toEqual({ runtimeId: 'runtime-a', sessionId: 'session-remote', interactionId: 'event-1', callId: 'call-1', deliveryId: timedDelivery })
+    show(false)
+    expect(ports.claim.mock.calls[0]?.[1].aborted).toBe(true)
+    expect(detached).toEqual([channels[0]])
+    expect(ports.answer).not.toHaveBeenCalled()
+    expect(ports.decline).not.toHaveBeenCalled()
   })
 
   it('ends a tool-call card through the projection, not by itself', async () => {

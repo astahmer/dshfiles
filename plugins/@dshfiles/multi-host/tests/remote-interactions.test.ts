@@ -1,16 +1,32 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Context as CordisContext } from '@deepseek-ai/cordis'
+import AgentRegistry from '@deepseek-ai/dsh-agent'
+import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import TypertGateway from '@deepseek-ai/dsh-api-gateway'
+import RemoteAccess from '@deepseek-ai/dsh-api-remote-access'
+import { LlmRuntime, MessageId, ToolCallId } from '@deepseek-ai/dsh-llm'
+import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
+import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
+import UserQuestionService from '@deepseek-ai/dsh-user-questions'
 import { describe, expect, it } from '@effect/vitest'
-import { tracerLayer } from '@dshfiles/dshx/effect'
+import { HostContext, tracerLayer } from '@dshfiles/dshx/effect'
+import { createTestHost } from '@dshfiles/dshx/testing'
+import { registerTimedAskUser } from '../../tool-ask-user/src/native/timed.ts'
 import { recordSpans } from '@dshfiles/dshx/tracing'
-import { type Cause, Effect, Layer, Queue, Ref, Schedule, type Scope, Stream } from 'effect'
+import { type Cause, Effect, Fiber, Layer, Queue, Ref, Schedule, type Scope, Stream } from 'effect'
 import type { JsonValue } from '../src/api.js'
 import { Connectors } from '../src/connectors/connectors.js'
 import type { Gateway, RemoteEventOutcome } from '../src/connectors/gateway.js'
 import { RemoteRequestFailed } from '../src/errors.js'
 import { HostDirectory } from '../src/host-directory.js'
 import { interactionGone, nextReconnectMillis, RemoteInteractions } from '../src/remote-interactions.js'
+import { RemoteQuestionWaitHost } from '../src/remote-question-wait-host.js'
+import { SessionOwners } from '../src/session-owners.js'
+import { RemoteThreads } from '../src/remote-threads.js'
 import { RuntimePool } from '../src/runtime-pool.js'
 import { dataLayer } from './fixtures/data-runtime.js'
 
@@ -28,79 +44,82 @@ interface FakeRuntime {
   readonly dropStream: Effect.Effect<void>
   readonly results: Ref.Ref<readonly { readonly clientId: string; readonly eventId: string; readonly outcome: RemoteEventOutcome }[]>
   readonly claims: Ref.Ref<readonly unknown[]>
-  readonly claimFrames: Queue.Queue<unknown, Cause.Done>
+  readonly claimClosed: Ref.Ref<number>
   readonly controlFrames: Queue.Queue<unknown, Cause.Done>
   readonly streams: Ref.Ref<number>
   readonly failAnswer: Ref.Ref<boolean>
   readonly layer: Layer.Layer<Connectors>
 }
 
-const fakeRuntime = Effect.gen(function* () {
-  const current = yield* Ref.make<Queue.Queue<unknown, Cause.Done> | undefined>(undefined)
-  const streams = yield* Ref.make(0)
-  const results = yield* Ref.make<FakeRuntime['results'] extends Ref.Ref<infer A> ? A : never>([])
-  const claims = yield* Ref.make<readonly unknown[]>([])
-  const claimFrames = yield* Queue.unbounded<unknown, Cause.Done>()
-  const controlFrames = yield* Queue.unbounded<unknown, Cause.Done>()
-  const failAnswer = yield* Ref.make(false)
+const fakeRuntime = (nativeClaim?: Gateway['stream']) =>
+  Effect.gen(function* () {
+    const current = yield* Ref.make<Queue.Queue<unknown, Cause.Done> | undefined>(undefined)
+    const streams = yield* Ref.make(0)
+    const results = yield* Ref.make<FakeRuntime['results'] extends Ref.Ref<infer A> ? A : never>([])
+    const claims = yield* Ref.make<readonly unknown[]>([])
+    const claimClosed = yield* Ref.make(0)
+    const controlFrames = yield* Queue.unbounded<unknown, Cause.Done>()
+    const failAnswer = yield* Ref.make(false)
 
-  const events = Stream.unwrap(
-    Effect.gen(function* () {
-      const queue = yield* Queue.unbounded<unknown, Cause.Done>()
-      yield* Ref.set(current, queue)
-      const generation = yield* Ref.updateAndGet(streams, count => count + 1)
-      yield* Queue.offer(queue, { type: 'ready', clientId: `client-${String(generation)}`, host: { home: '/home/remote' } })
-      return Stream.fromQueue(queue)
-    }),
-  )
-
-  const gateway: Gateway = {
-    origin: 'http://127.0.0.1:1',
-    launchUrl: 'http://127.0.0.1:1/?token=test-token-12345678',
-    closed: Effect.never,
-    run: () => Effect.void,
-    api: method =>
-      method === 'identity'
-        ? Effect.succeed({
-            protocolVersion: 1,
-            runtimeId,
-            profile: 'interactions-test',
-            homeLeaf: 'dsh-home',
-            dshVersion: '0.2.1-rc.2',
-            capabilities: ['workspace', 'session', 'agent'],
-          })
-        : Effect.void,
-    pluginApi: () => () => Effect.void,
-    follow: () => Effect.succeed([]),
-    stream: request =>
-      request.endpoint === 'session/control'
-        ? Stream.fromQueue(controlFrames)
-        : Stream.unwrap(
-            Effect.as(
-              Ref.update(claims, seen => [...seen, request]),
-              Stream.fromQueue(claimFrames),
-            ),
-          ),
-    events,
-    answerEvent: input =>
+    const events = Stream.unwrap(
       Effect.gen(function* () {
-        if (yield* Ref.get(failAnswer)) return yield* new RemoteRequestFailed({ code: 'gateway/interactions-forbidden', detail: 'refused by the owner' })
-        yield* Ref.update(results, seen => [...seen, input])
+        const queue = yield* Queue.unbounded<unknown, Cause.Done>()
+        yield* Ref.set(current, queue)
+        const generation = yield* Ref.updateAndGet(streams, count => count + 1)
+        yield* Queue.offer(queue, { type: 'ready', clientId: `client-${String(generation)}`, host: { home: '/home/remote' } })
+        return Stream.fromQueue(queue)
       }),
-  }
+    )
 
-  return {
-    send: frame => Effect.flatMap(Ref.get(current), queue => (queue === undefined ? Effect.die('no open stream') : Effect.asVoid(Queue.offer(queue, frame)))),
-    dropStream: Effect.flatMap(Ref.get(current), queue => (queue === undefined ? Effect.void : Effect.asVoid(Queue.end(queue)))),
-    results,
-    claims,
-    claimFrames,
-    controlFrames,
-    streams,
-    failAnswer,
-    layer: Layer.succeed(Connectors, Connectors.of({ connect: () => Effect.succeed(gateway) })),
-  } satisfies FakeRuntime
-})
+    const gateway: Gateway = {
+      origin: 'http://127.0.0.1:1',
+      launchUrl: 'http://127.0.0.1:1/?token=test-token-12345678',
+      closed: Effect.never,
+      run: () => Effect.void,
+      api: method =>
+        method === 'identity'
+          ? Effect.succeed({
+              protocolVersion: 1,
+              runtimeId,
+              profile: 'interactions-test',
+              homeLeaf: 'dsh-home',
+              dshVersion: '0.2.1-rc.2',
+              capabilities: ['workspace', 'session', 'agent'],
+            })
+          : Effect.void,
+      pluginApi: () => () => Effect.void,
+      follow: () => Effect.succeed([]),
+      stream: request =>
+        request.endpoint === 'session/control'
+          ? Stream.fromQueue(controlFrames)
+          : Stream.unwrap(
+              Effect.as(
+                Ref.update(claims, seen => [...seen, request]),
+                (nativeClaim?.(request) ?? Stream.concat(Stream.make({ remainingMs: 60_000 }), Stream.never)).pipe(
+                  Stream.ensuring(Ref.update(claimClosed, closed => closed + 1)),
+                ),
+              ),
+            ),
+      events,
+      answerEvent: input =>
+        Effect.gen(function* () {
+          if (yield* Ref.get(failAnswer)) return yield* new RemoteRequestFailed({ code: 'gateway/interactions-forbidden', detail: 'refused by the owner' })
+          yield* Ref.update(results, seen => [...seen, input])
+        }),
+    }
+
+    return {
+      send: frame => Effect.flatMap(Ref.get(current), queue => (queue === undefined ? Effect.die('no open stream') : Effect.asVoid(Queue.offer(queue, frame)))),
+      dropStream: Effect.flatMap(Ref.get(current), queue => (queue === undefined ? Effect.void : Effect.asVoid(Queue.end(queue)))),
+      results,
+      claims,
+      claimClosed,
+      controlFrames,
+      streams,
+      failAnswer,
+      layer: Layer.succeed(Connectors, Connectors.of({ connect: () => Effect.succeed(gateway) })),
+    } satisfies FakeRuntime
+  })
 
 const registered = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -166,7 +185,7 @@ const eventually = <A>(read: Effect.Effect<A>, done: (value: A) => boolean, time
 
 const settled = (test: (runtime: FakeRuntime) => Effect.Effect<void, unknown, RemoteInteractions | Scope.Scope>) =>
   Effect.gen(function* () {
-    const runtime = yield* fakeRuntime
+    const runtime = yield* fakeRuntime()
     yield* test(runtime).pipe(Effect.provide(servicesFor(runtime)), Effect.scoped)
   })
 
@@ -246,21 +265,204 @@ describe('RemoteInteractions', () => {
     ),
   )
 
-  it.live('claims a timed wait and reports what it has left', () =>
+  it.live('never claims a native timed wait just to observe the outstanding delivery', () =>
     settled(runtime =>
       Effect.gen(function* () {
+        const interactions = yield* RemoteInteractions
+        yield* interactions.watch([runtimeId])
+        yield* eventually(Ref.get(runtime.streams), count => count === 1)
+        yield* runtime.send(question('event-1', { callId: 'call-1', timed: true }))
+        yield* runtime.send(approval('event-2'))
+        const rows = yield* eventually(interactions.list, held => held.some(row => row.id === 'event-2'))
+        expect(yield* Ref.get(runtime.claims)).toEqual([])
+        expect(rows.map(row => row.id)).toEqual(['event-1', 'event-2'])
+      }),
+    ),
+  )
+
+  it.live('passes an actual registered timed tool through the passive bridge and the public browser claim gateway', () =>
+    Effect.gen(function* () {
+      const owner = yield* Effect.acquireRelease(Effect.promise(createTestHost), host => Effect.promise(() => host.dispose()))
+      const manager = yield* Effect.acquireRelease(
+        Effect.sync(() => new CordisContext()),
+        ctx => Effect.promise(() => ctx.fiber.dispose()),
+      )
+      const agent = yield* Effect.promise(async () => {
+        await owner.ctx.plugin(SessionStore)
+        await owner.ctx.plugin(SessionProjectionRegistry)
+        await owner.ctx.plugin(LlmRuntime)
+        await owner.ctx.plugin(AgentRegistry)
+        await owner.ctx.plugin(AgentLoop)
+        await owner.ctx.plugin(UserQuestionService)
+        registerTimedAskUser(owner.ctx, 1)
+        const handle = await owner.ctx.agents.create({ sessionId: SessionId('session-remote') })
+        await manager.plugin(TypertRegistry)
+        await manager.plugin(RemoteAccess)
+        await manager.plugin(TypertGateway, {})
+        return handle.agent
+      }).pipe(Effect.timeoutOrElse({ duration: '1 second', orElse: () => Effect.die('inert Host setup did not finish') }))
+      const layer = Layer.succeed(HostContext, HostContext.of({ ctx: manager, packageId: '@dshfiles/multi-host' }))
+      const runtime = yield* fakeRuntime(request =>
+        Stream.callback(queue =>
+          Effect.promise(async signal => {
+            const callId = request.args !== null && typeof request.args === 'object' && 'callId' in request.args ? request.args.callId : undefined
+            if (typeof callId !== 'string') throw new Error('Expected native call identity')
+            for await (const frame of owner.ctx.userQuestions.attachWait(agent, ToolCallId(callId), signal)) Queue.offerUnsafe(queue, frame)
+            await Effect.runPromise(Queue.end(queue))
+          }),
+        ),
+      )
+      const services = RemoteQuestionWaitHost.pipe(Layer.provideMerge(servicesFor(runtime)), Layer.provideMerge(SessionOwners.layer), Layer.provide(layer))
+      yield* Effect.gen(function* () {
+        const interactions = yield* RemoteInteractions
+        yield* (yield* RemoteThreads).record({ sessionId: 'session-remote', runtimeId, cwd: '/fixture', title: '', createdAt: '2026-10-05T00:00:00.000Z' })
+        yield* interactions.hold(runtimeId)
+        yield* eventually(Ref.get(runtime.streams), count => count === 1)
+        let sequence = 0
+        owner.ctx.on('user-questions/request', request => {
+          const wait = request.wait
+          if (wait === undefined || wait.timed !== true) throw new Error('Expected real timed wait')
+          const eventId = `native-${String(++sequence)}`
+          return Effect.runPromise(runtime.send(question(eventId, { callId: wait.callId, timed: true }))).then(
+            () =>
+              new Promise((_resolve, reject) => {
+                request.signal?.addEventListener(
+                  'abort',
+                  () => {
+                    void Effect.runPromise(runtime.send({ type: 'cancel', eventId }))
+                    reject(request.signal?.reason)
+                  },
+                  { once: true },
+                )
+              }),
+          )
+        })
+        const runTool = () =>
+          Effect.promise(signal =>
+            owner.runTool({ name: 'ask_user_question', arguments: { questions: [{ id: 'q1', question: 'Fixture?' }], timeout: 1 }, agent, signal }),
+          )
+        agent.session.append('request/header', {
+          reason: 'initial',
+          header: {
+            config: { provider: 'fixture', model: 'fixture' },
+            tools: [{ name: 'ask_user_question', description: 'Fixture tool', parameters: { type: 'object', properties: { timeout: { type: 'integer' } } } }],
+          },
+        })
+        const unattended = yield* Effect.forkScoped(runTool())
+        const unattendedRows = yield* eventually(interactions.list, rows => rows.some(row => row.id === 'native-1'), 150)
+        const first = unattendedRows.find(row => row.id === 'native-1')
+        if (first?.request.kind !== 'question' || first.request.callId === undefined) throw new Error('Expected native call ID')
+        const firstCallId = ToolCallId(first.request.callId)
+        agent.session.append('tool/call', {
+          turn: 1,
+          step: 1,
+          callId: firstCallId,
+          name: 'ask_user_question',
+          arguments: JSON.stringify({ questions: [{ id: 'q1', question: 'Fixture?' }], timeout: 1 }),
+        })
+        expect(yield* Ref.get(runtime.claims)).toEqual([])
+        const result = yield* Fiber.join(unattended).pipe(
+          Effect.timeoutOrElse({ duration: '2 seconds', orElse: () => Effect.die('unattended native wait stuck') }),
+        )
+        expect(JSON.stringify(result)).toContain('pending')
+        agent.session.append(
+          'tool/result',
+          {
+            turn: 1,
+            step: 1,
+            message: {
+              id: MessageId('fixture-result'),
+              role: 'tool',
+              source: { kind: 'tool', callId: firstCallId },
+              toolCallId: firstCallId,
+              content: [{ type: 'text', text: JSON.stringify({ pending: true, callId: firstCallId }) }],
+            },
+          },
+          { surfaceOp: 'append' },
+        )
+        // Exercise the real native continued-answer API without a provider: the late human reply is queued exactly once.
+        const answer = { answers: [{ id: 'q1', selected: [], custom: 'Fixture reply' }] }
+        expect(owner.ctx.userQuestions.answer(agent, firstCallId, answer)).toBe(true)
+        expect(() => owner.ctx.userQuestions.answer(agent, firstCallId, answer)).toThrow(/already queued/u)
+
+        const presented = yield* Effect.forkScoped(runTool())
+        const rows = yield* eventually(interactions.list, rows => rows.some(row => row.id === 'native-2'))
+        const row = rows.find(row => row.id === 'native-2')
+        if (row?.request.kind !== 'question' || row.request.timedDelivery === undefined || row.request.callId === undefined)
+          throw new Error('Expected timed delivery')
+        const lifetime = new AbortController()
+        const idle = { async *[Symbol.asyncIterator]() {} }
+        const peer: PeerScope = {
+          // SAFETY: the in-process fixture is the issuer of this unique, nonempty peer identity.
+          id: 'fixture-browser' as PeerScope['id'],
+          ctx: manager,
+          principal: { kind: 'owner' },
+          signal: lifetime.signal,
+          interactions: 'answer',
+          dispose: async () => lifetime.abort(),
+        }
+        const address = { runtimeId, sessionId: row.sessionId, interactionId: row.id, callId: row.request.callId, deliveryId: row.request.timedDelivery }
+        const payload = { args: { address } }
+        const open = (target: PeerScope) => manager.typertGateway.wireStream.open('dshfilesQuestionWait/attach', payload, idle, target, target.signal)
+        const passive = yield* Effect.promise(() => open({ ...peer, interactions: 'none' }))
+        expect(yield* Effect.promise(() => passive[Symbol.asyncIterator]().next())).toMatchObject({ done: true })
+        const stream = yield* Effect.promise(() => open(peer))
+        const iterator = stream[Symbol.asyncIterator]()
+        expect(
+          yield* Effect.promise(() => iterator.next()).pipe(
+            Effect.timeoutOrElse({ duration: '2 seconds', orElse: () => Effect.die('public claim did not open') }),
+          ),
+        ).toMatchObject({ done: false, value: { remainingMs: expect.any(Number) } })
+        const terminal = iterator.next()
+        lifetime.abort()
+        yield* Effect.promise(() => terminal.catch(() => ({ done: true })))
+        expect(
+          JSON.stringify(
+            yield* Fiber.join(presented).pipe(Effect.timeoutOrElse({ duration: '2 seconds', orElse: () => Effect.die('released native wait stuck') })),
+          ),
+        ).toContain('pending')
+      }).pipe(Effect.provide(services))
+    }),
+  )
+
+  it.live('claims only the exact timed delivery for each browser and releases each independently', () =>
+    settled(runtime =>
+      Effect.gen(function* () {
+        using recorder = recordSpans()
         const interactions = yield* RemoteInteractions
         yield* interactions.hold(runtimeId)
         yield* eventually(Ref.get(runtime.streams), count => count === 1)
         yield* runtime.send(question('event-1', { callId: 'call-1', timed: true }))
-        yield* eventually(Ref.get(runtime.claims), seen => seen.length === 1)
-        expect(yield* Ref.get(runtime.claims)).toEqual([{ endpoint: 'userQuestions/attachWait', args: { agentId: 'session-remote', callId: 'call-1' } }])
-        // A card that mounted now would take focus, and focus freezes the countdown the owner is about to report.
-        expect(yield* interactions.list).toEqual([])
-        yield* Queue.offer(runtime.claimFrames, { remainingMs: 60_000 })
-        const [row] = yield* eventually(interactions.list, rows => rows[0]?.request.kind === 'question' && rows[0].request.remainingMs !== undefined)
-        expect(row?.request).toMatchObject({ kind: 'question', callId: 'call-1' })
-      }),
+        const [row] = yield* eventually(interactions.list, rows => rows.length === 1)
+        if (row?.request.kind !== 'question' || row.request.timedDelivery === undefined) throw new Error('Expected timed delivery')
+        const address = { runtimeId, sessionId: row.sessionId, interactionId: row.id, callId: 'call-1', deliveryId: row.request.timedDelivery }
+        for (const invalid of [
+          { ...address, callId: 'replaced' },
+          { ...address, runtimeId: 'wrong-owner' },
+          { ...address, sessionId: 'wrong-session' },
+        ]) {
+          expect(yield* Stream.runCollect(interactions.attachQuestionWait(invalid))).toEqual([])
+        }
+        const frames = yield* Queue.unbounded<unknown>()
+        const open = Stream.runForEach(interactions.attachQuestionWait(address), frame => Queue.offer(frames, frame))
+        const first = yield* Effect.forkScoped(open)
+        const second = yield* Effect.forkScoped(open)
+        expect(yield* Queue.take(frames)).toEqual({ remainingMs: 60_000 })
+        expect(yield* Queue.take(frames)).toEqual({ remainingMs: 60_000 })
+        expect(yield* Ref.get(runtime.claims)).toEqual(
+          Array(2).fill({ endpoint: 'userQuestions/attachWait', args: { agentId: 'session-remote', callId: 'call-1' } }),
+        )
+        yield* Fiber.interrupt(first)
+        expect(yield* Ref.get(runtime.claimClosed)).toBe(1)
+        yield* runtime.send({ type: 'cancel', eventId: row.id })
+        yield* Fiber.join(second)
+        expect(yield* Ref.get(runtime.claimClosed)).toBe(2)
+        yield* runtime.send(question(row.id, { callId: 'call-1', timed: true }))
+        yield* eventually(interactions.list, rows => rows.some(next => next.id === row.id))
+        expect(yield* Stream.runCollect(interactions.attachQuestionWait(address))).toEqual([])
+        expect(yield* Ref.get(runtime.claims)).toHaveLength(2)
+        expect(JSON.stringify(recorder.span('multi-host remote question wait').attributes)).not.toContain('Ship it?')
+      }).pipe(Effect.provide(tracerLayer)),
     ),
   )
 
@@ -317,21 +519,6 @@ describe('RemoteInteractions', () => {
         })
         expect(yield* Queue.take(received)).toEqual({ sessionId: 'session-remote', key: 'userQuestions', value: { active: [{ id: 'q-1' }] }, seq: 8 })
         expect(yield* Queue.take(received)).toEqual({ sessionId: 'session-remote', key: 'title', value: 'renamed thread', seq: 8 })
-      }),
-    ),
-  )
-
-  it.live('still presents a timed question when the owner refuses the claim', () =>
-    settled(runtime =>
-      Effect.gen(function* () {
-        const interactions = yield* RemoteInteractions
-        yield* interactions.hold(runtimeId)
-        yield* eventually(Ref.get(runtime.streams), count => count === 1)
-        yield* runtime.send(question('event-1', { callId: 'call-1', timed: true }))
-        yield* eventually(Ref.get(runtime.claims), seen => seen.length === 1)
-        yield* Queue.end(runtime.claimFrames)
-        const [row] = yield* eventually(interactions.list, rows => rows.length === 1)
-        expect(row?.request).not.toHaveProperty('remainingMs')
       }),
     ),
   )

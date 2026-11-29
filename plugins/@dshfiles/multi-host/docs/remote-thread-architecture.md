@@ -266,16 +266,14 @@ transcript, and nothing answers `next`: delegation would tell the owner no clien
 the request, while holding it leaves it for the owner's own UI. A dropped stream forgets
 what it held and the owner delivers it again on the next one.
 
-A timed question claims the owner's wait through `userQuestions/attachWait`, as the
-native client does, and only then reaches a card: a card that mounts without a deadline
-takes focus, and focus freezes a countdown that has not started. A runtime that refuses
-the claim keeps its own timer, and its `cancel` frame ends the card.
-
-Being an owner client has two effects on the owner worth knowing. A client that holds a
-timed question counts down as a second browser would, so its timeout continues the agent
-even while someone takes their time at the host; the question stays answerable. And
-`hasLiveClient` is true while the bridge is open, which only changes how the owner reports
-a `dsh inspect` query with no page attached.
+Observing `$events` does not claim the question's timed foreground wait. A mounted
+question card opens the manager's cancellable `dshfilesQuestionWait/attach` stream for
+that delivery, which binds it to the exact runtime, Session, tool call and event
+generation. The manager relays the owner's native `userQuestions/attachWait` stream;
+its first frame gives the countdown. Unmounting one card releases just its claim, and
+an owner cancellation or dropped event stream releases every claim on that delivery.
+The owner timer resumes if nobody holds it; a timeout is not a dismissal or an answer.
+The bridge leaves the answer and ordinary queued messages on their existing paths.
 
 `sessionInteractions` is what keeps these streams open for threads that are not open
 here: a browser's feed reads it at least every 15 seconds, and each read marks every

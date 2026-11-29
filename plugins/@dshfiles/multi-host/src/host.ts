@@ -70,6 +70,7 @@ import { RemoteExec } from './remote-exec.js'
 import { RemoteIdentity } from './remote-identity.js'
 import { interactionGone, RemoteInteractions } from './remote-interactions.js'
 import { RemoteJjScope } from './remote-jj-scope.js'
+import { RemoteQuestionWaitHost } from './remote-question-wait-host.js'
 import { RemotePromptGuard } from './remote-prompt-guard.js'
 import { RemoteProvision } from './remote-provision.js'
 import { RemoteReferenceContext } from './remote-reference-context.js'
@@ -1930,7 +1931,7 @@ const runtimeLayer = Layer.mergeAll(RuntimeStatus.layer, ResourcePool.layer, Vie
 )
 
 const pluginLayer = (config: Schema.Schema.Type<typeof configSchema>) =>
-  Layer.mergeAll(RemoteSessionsLive, LaunchFilePublisher, InteractionEvents, InventoryEvents, LinkGatewayRefresh, referenceMiddlewareLayer).pipe(
+  Layer.mergeAll(RemoteSessionsLive, LaunchFilePublisher, InteractionEvents, InventoryEvents, LinkGatewayRefresh, referenceMiddlewareLayer, RemoteQuestionWaitHost).pipe(
     Layer.provideMerge(runtimeLayer),
     Layer.provideMerge(LinkGateway.layer({ nativeLaunchUrl: launchUrlOf }).pipe(Layer.provide(FetchHttpClient.layer))),
     Layer.provideMerge(SessionOwners.layer),

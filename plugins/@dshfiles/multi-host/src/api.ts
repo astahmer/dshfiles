@@ -734,7 +734,9 @@ const remoteInteractionSchema = Schema.Struct({
       kind: Schema.Literal('question'),
       questions: Schema.Array(remoteQuestionItemSchema),
       callId: Schema.optional(Schema.String),
-      /** How long the owner's foreground wait still has; absent for a blocking question or a runtime that refused the claim. */
+      /** Identifies this timed delivery generation for the browser-only claim stream. */
+      timedDelivery: Schema.optional(Schema.String.check(Schema.isUUID())),
+      /** Older manager Hosts may still supply their bridged countdown. */
       remainingMs: Schema.optional(Schema.Number),
     }),
     Schema.Struct({ kind: Schema.Literal('approval'), ...remoteApprovalFields }),

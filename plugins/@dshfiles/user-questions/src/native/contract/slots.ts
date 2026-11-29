@@ -297,6 +297,8 @@ export class PendingQuestion {
   #phase: QuestionWaitPhase = { kind: 'counting', deadline: undefined }
   #submission: QuestionSubmission = { kind: 'idle' }
   #waterfall: QuestionWaterfallChannel | undefined
+  #presentations = 0
+  #onPresentation: ((visible: boolean) => void) | undefined
   #rpc: QuestionRpcChannel | undefined
   #seat: QuestionSeat | undefined
   #timer: ReturnType<typeof setInterval> | undefined
@@ -450,6 +452,28 @@ export class PendingQuestion {
     this.publish()
   }
 
+  /** Tie a remote claim to mounted card presentations, not to the sidebar's passive question inventory. */
+  present(): () => void {
+    if (++this.#presentations === 1) this.#onPresentation?.(true)
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      if (--this.#presentations === 0) this.#onPresentation?.(false)
+    }
+  }
+
+  onPresentation(listener: (visible: boolean) => void): () => void {
+    this.#onPresentation?.(false)
+    this.#onPresentation = listener
+    if (this.#presentations > 0) listener(true)
+    return () => {
+      if (this.#onPresentation !== listener) return
+      this.#onPresentation = undefined
+      listener(false)
+    }
+  }
+
   /**
    * Attach the live waterfall of a forwarded request.
    * @param channel - request channel created by {@link createWaterfallRequest}.
@@ -594,6 +618,8 @@ export class PendingQuestion {
   /** Mark the card removed from the registry; the mounted composer clears its draft. */
   close(): void {
     if (this.#phase.kind === 'closed') return
+    this.#onPresentation?.(false)
+    this.#onPresentation = undefined
     this.#phase = { kind: 'closed' }
     this.#submission = { kind: 'idle' }
     this.publish()

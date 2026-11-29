@@ -173,6 +173,7 @@ function AnswerField(props: AnswerFieldProps) {
  */
 export function QuestionComposer(props: QuestionComposerProps) {
   const question = props.matched
+  useEffect(() => question.present(), [question])
   const review = useMemo(() => planReviewOf(question.questions), [question])
   return review === undefined
     ? (
