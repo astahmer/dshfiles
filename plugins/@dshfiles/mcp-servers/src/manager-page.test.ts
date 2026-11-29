@@ -20,10 +20,25 @@ describe('MCP servers page', () => {
     expect(view).toMatch(/primaryAction=\{\{\s*id: 'add-server'/u)
     expect(view).not.toMatch(/<ServerEditor\s/u)
   })
-  it('keeps the page to one primary button: saving preferences is secondary', () => {
+  it('saves preferences as they change, with fields as wide as what they hold (round ten)', () => {
     const form = source('preferences-form.tsx')
-    expect(form).not.toContain('<form.SubmitButton>')
-    expect(form).toMatch(/type="submit" variant="outline"/u)
+    expect(form).not.toMatch(/type="submit"|savePreferences/u)
+    expect(english()).not.toContain('savePreferences')
+    expect(form).toContain('onCheckedChange={connectOnStartup => write({ connectOnStartup })}')
+    expect(form).toMatch(/<InputGroup className="dshx:w-28 dshx:shrink-0">/u)
+    expect(form).toContain('dshx:w-64 dshx:max-w-full')
+  })
+  it('reads a typed timeout and client name before saving them', async () => {
+    const { PreferencesFormModel } = await import('./preferences-form.js')
+    expect(PreferencesFormModel.timeoutSeconds(' 30 ')).toBe(30)
+    expect(PreferencesFormModel.timeoutSeconds('4')).toBeUndefined()
+    expect(PreferencesFormModel.timeoutSeconds('601')).toBeUndefined()
+    expect(PreferencesFormModel.timeoutSeconds('3.5')).toBeUndefined()
+    expect(PreferencesFormModel.clientName('  DSH  ')).toBe('DSH')
+    expect(PreferencesFormModel.clientName('   ')).toBeUndefined()
+  })
+  it('offers Add server from the empty list instead of a dead end (round ten)', () => {
+    expect(source('manager-view.tsx')).toMatch(/<EmptyState\s+action=\{\{ label: t\('addServer'\)/u)
   })
   it('uses the kit inputs as they are and a plain OAuth label', () => {
     expect(source('server-editor.tsx')).not.toMatch(/bg-muted|filledControls/u)

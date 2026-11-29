@@ -198,7 +198,12 @@ export const ManagerView = ({ t }: { readonly t: McpServersTranslate }): JSX.Ele
                 <Spinner />
               </div>
             ) : (
-              <EmptyState>{t('empty')}</EmptyState>
+              // The empty list's next step is the page's own verb (round ten: it dead-ended).
+              <EmptyState
+                action={{ label: t('addServer'), icon: <PlusIcon aria-hidden />, onSelect: () => openEditor(McpServerFormModel.blankServerForm()) }}
+              >
+                {t('empty')}
+              </EmptyState>
             )}
           </div>
         )}
