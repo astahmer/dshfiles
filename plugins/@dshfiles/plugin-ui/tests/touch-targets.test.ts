@@ -37,6 +37,17 @@ describe('touch targets', () => {
     expect(selectors.split(',').map(part => part.trim())).not.toContain('kbd')
   })
 
+  it('widens switches, checkboxes, radios and slider thumbs to the 44px hit area too (unslop R11)', () => {
+    const list = /\[data-slot='toggle-group-item'\],([^{]*)\)::after \{/u.exec(coarse)?.[1] ?? ''
+    for (const slot of ['switch', 'checkbox', 'radio-group-item', 'slider-thumb']) expect(list).toContain(`[data-slot='${slot}']`)
+  })
+
+  it('keeps a segment or toggle-group item 44px wide on a coarse pointer, where a neighbour stops its hit area (unslop R11)', () => {
+    const source = (file: string): string => readFileSync(join(process.cwd(), 'src/components/ui', file), 'utf8')
+    expect(source('toggle-group.tsx')).toContain('dshx:pointer-coarse:min-w-11')
+    expect(source('tabs.tsx')).toContain('dshx:pointer-coarse:min-w-11')
+  })
+
   it('gives menu, select and command rows a 44px row on a coarse pointer', () => {
     for (const slot of ['dropdown-menu-item', 'context-menu-item', 'select-item', 'command-item']) expect(coarse).toContain(`[data-slot='${slot}']`)
     expect(coarse).toContain('min-height: 44px;')

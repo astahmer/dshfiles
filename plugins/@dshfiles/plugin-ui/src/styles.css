@@ -670,6 +670,7 @@
       [data-slot='switch'],
       [data-slot='checkbox'],
       [data-slot='radio-group-item'],
+      [data-slot='slider-thumb'],
       button[data-slot='dialog-close'],
       button[data-slot='sheet-close'],
       .dshx-root button:not([data-slot]):not([class*='after:']):not([data-slot^='conversation.'] *)
@@ -685,6 +686,7 @@
       [data-slot='switch'],
       [data-slot='checkbox'],
       [data-slot='radio-group-item'],
+      [data-slot='slider-thumb'],
       button[data-slot='dialog-close'],
       button[data-slot='sheet-close'],
       .dshx-root button:not([data-slot]):not([class*='after:']):not([data-slot^='conversation.'] *)

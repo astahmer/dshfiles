@@ -65,7 +65,8 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
-        'dshx:w-auto dshx:min-w-0 dshx:shrink-0 dshx:px-3 dshx:focus:z-10 dshx:focus-visible:z-10',
+        // On a coarse pointer an item is at least 44px wide (unslop R11): its hit area cannot reach past a neighbour.
+        'dshx:w-auto dshx:min-w-0 dshx:shrink-0 dshx:px-3 dshx:pointer-coarse:min-w-11 dshx:focus:z-10 dshx:focus-visible:z-10',
         'dshx:data-[spacing=0]:rounded-none dshx:data-[spacing=0]:shadow-none dshx:data-[spacing=0]:first:rounded-l-md dshx:data-[spacing=0]:last:rounded-r-md dshx:data-[spacing=0]:data-[variant=outline]:border-l-0 dshx:data-[spacing=0]:data-[variant=outline]:first:border-l',
         className,
       )}
