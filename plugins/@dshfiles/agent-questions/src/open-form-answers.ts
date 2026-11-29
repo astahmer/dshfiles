@@ -82,6 +82,12 @@ export class OpenFormAnswers extends Context.Service<
           const key = waitingKey(input)
           const form = waiting.get(key)
           if (form === undefined) return { kind: 'not-open' } satisfies OpenFormOutcome
+          if (form.questions.some(question => question.intent?.kind === 'plan-review')) {
+            return {
+              kind: 'refused',
+              reason: 'Plan review needs a human decision. Open the thread and answer its plan review there.',
+            } satisfies OpenFormOutcome
+          }
           const reason = openFormRefusal({ questions: form.questions, answer: input.answer })
           if (reason !== undefined) return { kind: 'refused', reason } satisfies OpenFormOutcome
           // The form takes one answer: keep it out of reach of a second Agent before handing it over.

@@ -116,6 +116,30 @@ describe('an open question form takes an Agent answer', () => {
     expect(outcome.late).toEqual({ kind: 'not-open' })
   })
 
+  it('leaves plan review to the human foreground waterfall', async () => {
+    const result = await Effect.gen(function* () {
+      const card = yield* Deferred.make<AskUserQuestionAnswer>()
+      const service = yield* OpenFormAnswers
+      const review = request('call-plan')
+      const joined = yield* Effect.forkChild(
+        service.join({
+          request: {
+            ...review,
+            questions: [{ id: 'plan', question: 'Review?', intent: { kind: 'plan-review', approve: 'Confirm' }, options: [{ label: 'Confirm' }] }],
+          },
+          forwarded: Deferred.await(card),
+        }),
+      )
+      yield* Effect.yieldNow
+      const human = batch([{ id: 'plan', selected: ['Confirm'] }])
+      const outcome = yield* service.answer({ sessionId: 'session-child', callId: 'call-plan', answer: human })
+      yield* Deferred.succeed(card, human)
+      return { outcome, settled: yield* Fiber.join(joined), human }
+    }).pipe(Effect.provide(OpenFormAnswers.layer), Effect.runPromise)
+    expect(result.outcome).toMatchObject({ kind: 'refused', reason: expect.stringContaining('human') })
+    expect(result.settled).toEqual(result.human)
+  })
+
   it('reports a form that is not waiting on this Host', async () => {
     const outcome = await Effect.gen(function* () {
       const answers = yield* OpenFormAnswers

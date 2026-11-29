@@ -43,6 +43,7 @@ const mountedQuestions = Effect.gen(function* () {
   ])
   const parentOf = new Map([[child.id, root.id]])
   const parentNotices: string[] = []
+  const nativeAnswers: unknown[] = []
   const host = yield* Effect.acquireRelease(
     Effect.promise(() => createTestHost()),
     created => Effect.promise(() => created.dispose()),
@@ -64,7 +65,12 @@ const mountedQuestions = Effect.gen(function* () {
         return `message-${String(parentNotices.length)}`
       },
     },
-    userQuestions: { answer: () => false },
+    userQuestions: {
+      answer: (...args: unknown[]) => {
+        nativeAnswers.push(args)
+        return true
+      },
+    },
   }
   for (const [name, service] of Object.entries(services)) {
     // SAFETY: each stand-in implements only the members the agent-questions edge calls on that Host service.
@@ -77,7 +83,7 @@ const mountedQuestions = Effect.gen(function* () {
     await host.ctx.plugin(StorageDomainPlugin, { backend: 'json' })
   })
   yield* Effect.promise(() => host.mount(plugin, { packageId: '@dshfiles/agent-questions' }))
-  return { root, child, parentNotices }
+  return { host, root, child, parentNotices, nativeAnswers }
 })
 
 const resultText = (result: unknown): string => (typeof result === 'string' ? result : JSON.stringify(result))
@@ -104,6 +110,22 @@ describe('agent-questions Host tools', () => {
       'timeoutMs',
     ])
   })
+
+  it.live('a registered root-Agent tool never calls the native continued-answer service', () =>
+    Effect.gen(function* () {
+      const { host, root, nativeAnswers } = yield* mountedQuestions
+      const result = yield* Effect.promise(() =>
+        host.runTool({
+          name: 'answer_thread_question',
+          // SAFETY: this is the exact same simulated root in the mounted Agent registry; the tested path reads its id and header.
+          agent: root as NonNullable<Parameters<typeof host.runTool>[0]['agent']>,
+          arguments: { sessionId: root.id, callId: 'continued-fixture', answers: [{ id: 'q', selected: ['Choice'] }] },
+        }),
+      )
+      expect(resultText(result)).toContain('answer it in its question card')
+      expect(nativeAnswers).toEqual([])
+    }),
+  )
 
   it.live('lets a child ask, the parent list and answer, and the child read the answer', () =>
     Effect.gen(function* () {

@@ -983,6 +983,12 @@
           "id": "multi-host.interaction-hold-and-answer",
           "file": "plugins/@dshfiles/multi-host/tests/remote-interactions.test.ts",
           "testName": "holds a question and an approval the owner delivered, and answers each on that client"
+        },
+        {
+          "kind": "unit-test",
+          "id": "multi-host.continued-question-agent-denial",
+          "file": "plugins/@dshfiles/multi-host/tests/host-wire-errors.characterization.test.ts",
+          "testName": "the registered answer tool cannot submit a continued reply; a browser still reaches owner lookup"
         }
       ],
       "telemetry": [
