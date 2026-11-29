@@ -36,11 +36,11 @@ export default defineClient({
     const openPanel = (panelId: string): void => {
       if (isMainPanelId(panelId)) ctx.layout.selectPanel(panelId)
     }
-    const countPlugins = async () => {
+    const countParts = async () => {
       const result = await ctx.remote.pluginInventory.list()
       if (!result.ok) throw new Error(result.error.message)
-      // Loader rows, not packages: called parts until settings-shell publishes its package count (see PluginCount).
-      return { total: result.value.entries.length, enabled: result.value.entries.filter(entry => entry.enabled).length, unit: 'parts' as const }
+      // Loader rows, not packages: the panel calls them parts beside Settings › Plugins' package count.
+      return { total: result.value.entries.length, enabled: result.value.entries.filter(entry => entry.enabled).length }
     }
 
     ctx.slots.inject('sidebar.panellist', () =>
@@ -70,7 +70,7 @@ export default defineClient({
         { name: 'main', key: PANEL_ID },
         decorate(() => (
           <PluginQueryProvider>
-            <CapabilitiesHubPanel countPlugins={countPlugins} hasPanel={isMainPanelId} openPanel={openPanel} />
+            <CapabilitiesHubPanel countParts={countParts} hasPanel={isMainPanelId} openPanel={openPanel} />
           </PluginQueryProvider>
         )),
       ),

@@ -33,12 +33,20 @@ const mocks = vi.hoisted(() => ({
     ],
   })),
   writeClipboard: vi.fn(async () => true),
+  // Settings › Plugins' rule: 40 packages, 38 on, however many Loader rows they register.
+  bundles: vi.fn(async () => ({ bundles: Array.from({ length: 40 }, (_, index) => ({ enabled: index >= 2 })) })),
 }))
 
 vi.mock('@dshfiles/dshx/client', () => ({
-  useApi: (contract: { readonly id: string }) => (contract.id === 'registry' ? { list: mocks.registryList } : { list: mocks.mcpList }),
+  useApi: (contract: { readonly id: string }) =>
+    contract.id === 'registry' ? { list: mocks.registryList } : contract.id === 'settings-shell' ? { bundles: mocks.bundles } : { list: mocks.mcpList },
 }))
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({ writeClipboard: mocks.writeClipboard }))
+// settings-shell's published count, by its own rule (its dist is built at integration, not in this lane).
+vi.mock('@dshfiles/settings-shell/plugin-counts', () => ({
+  settingsShellApi: { id: 'settings-shell' },
+  pluginCounts: (bundles: readonly { readonly enabled: boolean }[]) => ({ enabled: bundles.filter(bundle => bundle.enabled).length, total: bundles.length }),
+}))
 
 const { CapabilitiesHubPanel } = await import('./hub-panel.js')
 
@@ -48,7 +56,7 @@ const renderPanel = (hasPanel: (panelId: string) => boolean = () => true) => {
   const openPanel = vi.fn()
   render(
     <PluginQueryProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CapabilitiesHubPanel countPlugins={async () => ({ total: 40, enabled: 38, unit: 'plugins' as const })} hasPanel={hasPanel} openPanel={openPanel} />
+      <CapabilitiesHubPanel countParts={async () => ({ total: 120, enabled: 110 })} hasPanel={hasPanel} openPanel={openPanel} />
     </PluginQueryProvider>,
   )
   return { openPanel }

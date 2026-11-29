@@ -9,6 +9,7 @@ import { CopyIcon, ExternalLinkIcon, PuzzleIcon, ServerIcon, SparklesIcon } from
 import { useQuery } from '@dshfiles/plugin-ui/query'
 import { useState, type ReactNode } from 'react'
 import { CapabilitiesHub, pluginCountLabel, type HubSection, type HubSectionId, type PluginCount, type SkillGroup } from './hub-model.js'
+import { pluginCounts, settingsShellApi } from '@dshfiles/settings-shell/plugin-counts'
 
 export type { PluginCount } from './hub-model.js'
 
@@ -18,7 +19,8 @@ export interface CapabilitiesHubPanelProps {
   /** Whether a manager page is registered in this composition; an absent owner keeps its card but names the fix. */
   readonly hasPanel: (panelId: string) => boolean
   readonly openPanel: (panelId: string) => void
-  readonly countPlugins: () => Promise<PluginCount>
+  /** The Loader rows the installed packages register: shown as parts, after the plugin count, never as plugins. */
+  readonly countParts: () => Promise<Omit<PluginCount, 'unit'>>
 }
 
 const ICONS = { skills: SparklesIcon, mcp: ServerIcon, plugins: PuzzleIcon } as const satisfies Record<HubSectionId, typeof SparklesIcon>
@@ -128,7 +130,14 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
     queryFn: async ({ signal }) => decodeSnapshot(await mcp.list(undefined, { signal })).servers,
     retry: false,
   })
-  const plugins = useQuery({ queryKey: [...QUERY_ROOT, 'plugins'], queryFn: props.countPlugins, retry: false })
+  const shell = useApi(settingsShellApi)
+  // Settings › Plugins' count: installed packages, each once, on when its switch is (settings-shell/plugin-counts).
+  const plugins = useQuery({
+    queryKey: [...QUERY_ROOT, 'plugins'],
+    queryFn: async ({ signal }): Promise<PluginCount> => ({ ...pluginCounts((await shell.bundles({}, { signal })).bundles), unit: 'plugins' }),
+    retry: false,
+  })
+  const parts = useQuery({ queryKey: [...QUERY_ROOT, 'parts'], queryFn: props.countParts, retry: false })
 
   const skillCounts = CapabilitiesHub.skillCounts(skills.data ?? [])
   const skillTotal = skills.data?.length ?? 0
@@ -187,6 +196,11 @@ export const CapabilitiesHubPanel = (props: CapabilitiesHubPanelProps): ReactNod
                 status={
                   <Status error={plugins.error} loading={plugins.isPending} ownerName="the plugin inventory">
                     {plugins.data === undefined ? null : pluginCountLabel(plugins.data)}
+                    {parts.data === undefined ? null : (
+                      <span className="dshx:text-muted-foreground" data-hub-parts="">
+                        {` · ${pluginCountLabel({ ...parts.data, unit: 'parts' })}`}
+                      </span>
+                    )}
                   </Status>
                 }
               />
