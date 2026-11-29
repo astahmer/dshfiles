@@ -282,6 +282,7 @@ other Mistral subscription path (t3code and Zed run Vibe over ACP instead).
   ones Mistral Vibe's footer uses and are not in Mistral's public API reference: a key without a plan allowance, or a
   member without the usage permission, shows **Quota unavailable**, never a guessed percentage. The tightest bucket
   decides the card's status, so a spent API credit reads rate-limited even while the Vibe allowance is untouched.
+- **Read failures.** Body decoding is traced separately for `models`, `subscription` and `budget`; the request span only covers response headers. A decode failure names its stage and bounded category, keeps the last good quota with its original time, and offers the existing Retry action. A consumed/unreadable or malformed response does not prove exhaustion. See [Mistral quota diagnostics](docs/mistral-quota-diagnostics.md) for the evidence still needed to identify the reported body-consumption owner.
 - **Sign out.** Not offered: the key belongs to Mistral Vibe or your credential store. Revoke it in console.mistral.ai.
 
 ## Mistral Vibe through the Vibe CLI
