@@ -1,7 +1,7 @@
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { Context } from '@deepseek-ai/cordis'
 import { createApiClient } from '@dshfiles/dshx/client'
-import { draftAnnotationsApi, annotationSaveReason, type AnnotationSaveReason } from '../../draft-annotations-api.ts'
+import { draftAnnotationsApi, annotationSaveReason, type AnnotationSaveReason } from '../../draft-annotations-api.js'
 
 export interface DraftAnnotationPersistence {
   load(): Promise<readonly DraftAnnotation[]>
