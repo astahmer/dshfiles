@@ -8,6 +8,7 @@ import { defineClient } from '@dshfiles/dshx/client'
 import { EntityLabels } from '@dshfiles/plugin-ui/hooks/entity-labels'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { DestinationSections } from '@dshfiles/thread-sidebar/destinations'
+import { PanelGlyph } from './panel-glyph.js'
 
 /** The Automations page loads when it first opens, not at page boot. */
 const AutomationsPanel = lazyView(() => import('./automations-panel.js').then(module => module.AutomationsPanel), { label: 'Automations' })
@@ -16,12 +17,6 @@ const PANEL_ID = 'project-automations'
 /** The Schedules page (the schedule fork): a prompt sent into an existing thread at a set time. */
 const SCHEDULES_PANEL_ID = 'schedules'
 
-const PanelGlyph = (props: { readonly size?: number }): JSX.Element => (
-  <svg aria-hidden width={props.size ?? 18} height={props.size ?? 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-    <circle cx="12" cy="13" r="7.5" />
-    <path d="M12 9v4l2.5 2.5M9 3h6" />
-  </svg>
-)
 
 export default defineClient({
   name: '@dshfiles/project-automations',

@@ -22,6 +22,7 @@ import { useState } from 'react'
 import { AutomationDialog, type ProjectChoice } from './automation-dialog.js'
 import { AutomationFormModel, browserTimeZone, type AutomationForm } from './automation-form.js'
 import { automationsApi, automationViewSchema, runRecordSchema, type AutomationView, type RunRecord } from './automations-api.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 const keys = { all: ['project-automations'] as const, list: ['project-automations', 'list'] as const, runs: ['project-automations', 'runs'] as const }
 const decodeViews = Schema.decodeUnknownSync(Schema.Struct({ automations: Schema.Array(automationViewSchema) }))
@@ -203,6 +204,8 @@ export const AutomationsPanel = (props: {
     <TooltipProvider>
       <main aria-label="Automations" className="dshx-root dshx:h-full dshx:min-w-0">
         <Page
+          mark={<PanelGlyph />}
+          markTone="work"
           scroll
           heading="Automations"
           description={
