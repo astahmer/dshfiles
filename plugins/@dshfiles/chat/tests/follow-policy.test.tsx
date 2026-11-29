@@ -1,30 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LocalAnswers, ownInputOf, ReadingFollowIntent, type OwnInputFacts } from '../src/native/chat/follow-policy.ts'
 import { LocalFollowIntent, ScrollFollow } from '../src/native/chat/use-scroll-follow.ts'
+import { ApprovalCard } from './support/native-approval-card.js'
 
 // The package index pulls icon sets this plugin does not install; the approval card needs only these two.
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => ({
   Button: (await import('@deepseek-ai/dsh-client-ui-primitives/src/Button.tsx')).Button,
   StateDot: (await import('@deepseek-ai/dsh-client-ui-primitives/src/StateDot.tsx')).StateDot,
 }))
-
-interface ApprovalCardProps {
-  readonly requestKey: string
-  readonly title: string
-  readonly canAnswer: () => boolean
-  readonly onAllow: () => Promise<void>
-  readonly onReject: () => Promise<void>
-  readonly t: (key: string) => string
-  readonly renderSlot: () => null
-}
-// The native approval card, loaded from its source untyped: that source repeats the slot augmentation the package's
-// lib types already declare, so a typed import fails tsc (TS2717). The props it reads are stated above.
-const APPROVAL_CARD: string = '@deepseek-ai/dsh-client-ui-approval/src/client/ApprovalCard.tsx'
-// SAFETY: the module is the native ApprovalCard source, whose component takes the props in ApprovalCardProps.
-const { ApprovalCard } = (await import(APPROVAL_CARD)) as { readonly ApprovalCard: (props: ApprovalCardProps) => ReactNode }
 
 /** One waiting approval as the native `PendingApproval` answers it: once, then no longer answerable. */
 const pendingApproval = (key: string) => {
