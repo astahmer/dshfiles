@@ -28,6 +28,7 @@ import { narrowPaneClasses, type NarrowPane } from './narrow-panes.js'
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import type { AgentCommunicationTranslate } from './locales.js'
 import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
+import { PanelGlyph } from './panel-glyph.js'
 
 const diagnosticsKey = ['agent-communication', 'diagnostics'] as const
 const browseKey = ['agent-communication', 'browse'] as const
@@ -388,6 +389,8 @@ export const AgentCommunicationPanel = (props: AgentCommunicationPanelProps): JS
   return (
     <TooltipProvider>
       <Page
+        mark={<PanelGlyph />}
+        markTone="agents"
         heading={t('messages')}
         description={t('noTurnGuarantee')}
         // A healthy page draws no connection chip (the failure has its own alert below); Diagnostics is a tool, so it
