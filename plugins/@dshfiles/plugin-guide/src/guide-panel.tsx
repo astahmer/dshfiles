@@ -13,6 +13,7 @@ import { useQuery } from '@dshfiles/plugin-ui/query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { pluginGuideApi } from './api.js'
 import { GUIDE_KINDS, KIND_LABEL, PluginGuide, RISK_LABEL, type GuideCatalog, type GuideEntry, type GuideKind } from './catalog-model.js'
+import { InlineCode } from './inline-code.js'
 
 const RISK_VARIANT = { additive: 'success', 'id-reuse-replaces': 'warning', replaces: 'warning', 'shell-owned': 'destructive' } as const
 
@@ -157,7 +158,9 @@ export const PluginGuidePanel = (props: PluginGuidePanelProps): ReactNode => {
             <AlertDescription>
               <ul className="dshx:flex dshx:flex-col dshx:gap-1">
                 {freshness.reasons.map(reason => (
-                  <li key={reason}>{reason}</li>
+                  <li key={reason}>
+                    <InlineCode text={reason} />
+                  </li>
                 ))}
               </ul>
             </AlertDescription>
