@@ -418,6 +418,8 @@ export function BackgroundJobsPanel(props: BackgroundJobsPanelProps): JSX.Elemen
             <ToggleGroup
               aria-label={t('scopeAll')}
               size="sm"
+              variant="quiet"
+              spacing={1}
               type="single"
               value={scope}
               onValueChange={next => {

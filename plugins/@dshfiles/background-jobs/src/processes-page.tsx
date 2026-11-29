@@ -72,6 +72,9 @@ const ProcessesPage = (props: { readonly sessions: ISessions; readonly uiWorkspa
         : {
             tabs: {
               label: t('processesViews'),
+              // Jobs, Dev servers and RAM are sections of the page: underline tabs, so the Working / Done / All
+              // filter below is the page's only segmented-looking control (round ten 10b: two stacked segmented rows).
+              variant: 'underline',
               value: active === undefined ? PROCESSES_JOBS_TAB : active.id,
               onValueChange: select,
               items: [{ value: PROCESSES_JOBS_TAB, label: t('tabJobs') }, ...views.map(view => ({ value: view.id, label: view.label }))],
