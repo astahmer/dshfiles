@@ -28,6 +28,8 @@ const withWiring = <A, E>(
     readonly resumeAfterRestartMaxThreads?: number
     /** Serve the stored settings only once the plugin is active, as DSH does, and the schema defaults before. */
     readonly storedAfterActivation?: boolean
+    /** Hold report completion after the outcome is visible, to exercise span ordering. */
+    readonly pauseAfterReport?: Effect.Effect<void>
   },
   body: (input: {
     readonly publish: (event: SessionEvent['event'], sessionId?: string) => Effect.Effect<void>
@@ -56,9 +58,13 @@ const withWiring = <A, E>(
           ).pipe(Layer.provide(Settings.layerTest<SidebarSettingsValue>('thread-sidebar', threadSidebarSettings.schema({}))))
         : Settings.layerTest<SidebarSettingsValue>('thread-sidebar', stored)
     const reported = yield* Ref.make<ReadonlyArray<AutoResumeOutcome>>([])
+    const pauseAfterReport = options.pauseAfterReport ?? Effect.void
+    const reportLayer = Layer.succeed(AutoResumeReport, AutoResumeReport.of({
+      publish: outcome => Ref.update(reported, all => [...all, outcome]).pipe(Effect.andThen(pauseAfterReport)),
+    }))
     const consumers =
       options.boot === true
-        ? Layer.mergeAll(attentionRecorder, inflightTracker, bootRecovery.pipe(Layer.provide(AutoResumeReport.layerTest(reported))))
+        ? Layer.mergeAll(attentionRecorder, inflightTracker, bootRecovery.pipe(Layer.provide(reportLayer)))
         : Layer.mergeAll(attentionRecorder, inflightTracker)
     const layer = consumers.pipe(
       Layer.provideMerge(Layer.mergeAll(ThreadAttention.layer.pipe(Layer.provide(jsonStorageDomain(root))), InflightTurns.layer, Recoveries.layer)),
@@ -215,10 +221,13 @@ describe('thread-sidebar Host event wiring', () => {
 
   it.effect('records one automatic resume span with its counts', () => {
     const recorder = recordSpans()
-    return withWiring({ boot: true, resumeAfterRestart: true, seed: seedRestartRows }, ({ reported }) =>
+    const resumePublish = Promise.withResolvers<void>()
+    return withWiring({ boot: true, resumeAfterRestart: true, seed: seedRestartRows, pauseAfterReport: Effect.promise(() => resumePublish.promise) }, ({ reported }) =>
       Effect.gen(function* () {
         yield* eventually(Effect.andThen(TestClock.adjust('10 seconds'), Ref.get(reported)), sent => sent.length > 0)
-        const spans = recorder.spans.filter(span => span.name === 'recoveries auto resume')
+        // A visible outcome is not the end of the report effect or of its enclosing span.
+        resumePublish.resolve()
+        const spans = yield* eventually(Effect.sync(() => recorder.named('recoveries auto resume')), ended => ended.length > 0)
         expect(spans).toHaveLength(1)
         expect(spans[0]?.attributes).toMatchObject({ 'recoveries.auto.resumed': 4, 'recoveries.auto.skipped': 0 })
       }),
