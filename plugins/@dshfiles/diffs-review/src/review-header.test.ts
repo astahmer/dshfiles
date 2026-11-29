@@ -10,7 +10,11 @@ describe('the Review page header in plain words', () => {
   })
 
   it('says which project has no changes', () => {
-    expect(ReviewHeader.emptyText({ target: 'sample', base: 'main' })).toBe('No changes since main in sample.')
+    // An empty review says what to try next, and the panel offers the picker beside it.
+    expect(ReviewHeader.emptyText({ target: 'sample', base: 'main' })).toBe(
+      'No changes since main in sample: choose another project or workspace, or compare against another bookmark.',
+    )
+    expect(ReviewHeader.emptyAction).toBe('Choose project or workspace')
   })
 
   it('draws no line stats and no progress bar while nothing changed', () => {

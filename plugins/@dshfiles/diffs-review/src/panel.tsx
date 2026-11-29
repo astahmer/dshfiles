@@ -451,7 +451,9 @@ const WorkspaceReview = (props: DiffsReviewPanelProps): ReactNode => {
         ) : null}
         {result?.status === 'ok' && result.fileCount === 0 ? (
           <div className={SURFACE}>
-            <EmptyState>{ReviewHeader.emptyText({ target: reviewTarget, base: result.base })}</EmptyState>
+            <EmptyState action={{ label: ReviewHeader.emptyAction, onSelect: () => setPickerOpen(true) }}>
+              {ReviewHeader.emptyText({ target: reviewTarget, base: result.base })}
+            </EmptyState>
           </div>
         ) : null}
       </Page>

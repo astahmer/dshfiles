@@ -9,7 +9,11 @@ export class ReviewHeader {
     return base === undefined ? range : `since ${base}`
   }
 
-  static readonly emptyText = (input: { readonly target: string; readonly base: string }): string => `No changes since ${input.base} in ${input.target}.`
+  /** Nothing to review names what to try next: another project or workspace, or another base to compare against. */
+  static readonly emptyText = (input: { readonly target: string; readonly base: string }): string =>
+    `No changes since ${input.base} in ${input.target}: choose another project or workspace, or compare against another bookmark.`
+
+  static readonly emptyAction = 'Choose project or workspace'
 
   /** "+0 −0" and an empty bar say nothing: the stats line shows once a file changed. */
   static readonly showStats = (fileCount: number): boolean => fileCount > 0
