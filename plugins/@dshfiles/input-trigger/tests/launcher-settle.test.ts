@@ -54,7 +54,7 @@ it('lets a late answer for the same menu replace the unavailable line', async ()
   expect(controller.menu.getSnapshot().groups[0]?.status).toBe('unavailable')
   answer([{ name: 'model' }])
   await vi.advanceTimersByTimeAsync(0)
-  expect(controller.menu.getSnapshot().groups).toEqual([{ source: 'command', status: 'ready', items: [{ name: 'model' }] }])
+  expect(controller.menu.getSnapshot().groups).toEqual([{ source: 'command', status: 'ready', items: [{ name: 'model', label: 'Model' }] }])
 })
 
 it('opens every source of the trigger from the + button, the rows typing / shows', async () => {

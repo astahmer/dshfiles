@@ -8,12 +8,12 @@
  * of keeping its skeleton forever; pointer picks route back through
  * the service (combobox pattern — focus never leaves the textarea, so rows
  * are mousedown-handled and the highlight is exposed via
- * aria-activedescendant on the listbox). A row reads title, then the
- * command-name alias when the title is not the name in another letter case
- * (a localized title), then the description right-aligned. A source publishing crumbs gets a breadcrumb
+ * aria-activedescendant on the listbox). A row reads its glyph (a neutral one
+ * when it has none but other rows do), title, then its id as a muted hint (in a
+ * `/` menu the slash command to type), then the description. A source publishing crumbs gets a breadcrumb
  * header pinned above the scrolling list.
  */
-import { ChevronRightIcon } from '@dshfiles/plugin-ui/icons'
+import { AtSignIcon, ChevronRightIcon, HashIcon, SquareSlashIcon } from '@dshfiles/plugin-ui/icons'
 import { useCloseWatcher } from '@dshfiles/plugin-ui/hooks/close-watcher'
 import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -39,6 +39,19 @@ const MAX_HEIGHT = 400
  */
 const TOP_MARGIN = 84
 
+/**
+ * The neutral glyph a row without its own draws while other rows of the menu have one (round 10b: icons on every row
+ * of a menu or on none), by the menu's trigger.
+ */
+const FALLBACK_GLYPHS = { '/': SquareSlashIcon, '@': AtSignIcon, '#': HashIcon } as const
+
+/** The muted id beside a row's title: the slash command to type in a `/` menu, the bare alias elsewhere. */
+export const rowAlias = (trigger: string | undefined, item: Pick<InputTriggerCandidate, 'name' | 'label'>): string | undefined => {
+  if (item.label === undefined) return undefined
+  if (trigger === '/') return `/${item.name}`
+  return item.label.toLowerCase() === item.name.toLowerCase() ? undefined : item.name
+}
+
 /** DOM id of one option row (the aria-activedescendant target). */
 function optionId(source: string, index: number): string {
   return `dsh-slash-option-${source}-${index}`
@@ -50,6 +63,10 @@ interface MenuRowProps {
   readonly item: InputTriggerCandidate
   readonly active: boolean
   readonly previousSection: string | undefined
+  /** The menu's trigger character, which shapes the alias hint and the fallback glyph. */
+  readonly trigger: string | undefined
+  /** Draw the fallback glyph when the row has none (another row of the menu has an icon). */
+  readonly iconSeat: boolean
   readonly t: MenuViewProps['t']
   readonly onPick: MenuViewInjected['onPick']
   readonly onHover: MenuViewInjected['onHover']
@@ -60,7 +77,10 @@ interface MenuRowProps {
  * refinement keeps every row (stale-while-revalidate), a highlight move changes two, and a
  * multi-source menu settles one group at a time. Without the memo each of those reconciled all 40 rows.
  */
-const MenuRow = memo(({ source, index, item, active, previousSection, t, onPick, onHover }: MenuRowProps) => (
+const MenuRow = memo(({ source, index, item, active, previousSection, trigger, iconSeat, t, onPick, onHover }: MenuRowProps) => {
+  const alias = rowAlias(trigger, item)
+  const Fallback = trigger === '@' || trigger === '#' ? FALLBACK_GLYPHS[trigger] : FALLBACK_GLYPHS['/']
+  return (
   <Fragment>
     {item.section !== undefined && item.section !== previousSection ? (
       <div className={css.sectionTitle} role="presentation">
@@ -96,13 +116,17 @@ const MenuRow = memo(({ source, index, item, active, previousSection, t, onPick,
             }
       }
     >
-      {item.icon !== undefined && (
+      {item.icon !== undefined ? (
         <span className={css.itemIcon} aria-hidden>
           {typeof item.icon === 'string' ? <ReferenceIconRegular kind={item.icon} size={14} /> : <item.icon size={14} />}
         </span>
-      )}
+      ) : iconSeat ? (
+        <span className={css.itemIcon} aria-hidden data-trigger-fallback-icon="">
+          <Fallback size={14} strokeWidth={1.5} />
+        </span>
+      ) : null}
       <span className={css.itemName}>{item.label ?? item.name}</span>
-      {item.label !== undefined && item.label.toLowerCase() !== item.name.toLowerCase() && <span className={css.itemAlias}>{item.name}</span>}
+      {alias === undefined ? null : <span className={css.itemAlias}>{alias}</span>}
       {item.description !== undefined && <span className={css.itemDescription}>{item.description}</span>}
       {item.drill === true && (
         <span className={css.trailing}>
@@ -132,7 +156,8 @@ const MenuRow = memo(({ source, index, item, active, previousSection, t, onPick,
       )}
     </button>
   </Fragment>
-))
+  )
+})
 
 /**
  * Render the candidate menu overlay entry.
@@ -140,12 +165,15 @@ const MenuRow = memo(({ source, index, item, active, previousSection, t, onPick,
  * @returns the dropdown while open; null while closed.
  */
 export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t }: MenuViewProps) {
+  // The server getters let the menu render to static markup (its row tests); the browser never uses them.
   const state = useSyncExternalStore(
     fn => menu.subscribe(fn),
+    () => menu.getSnapshot(),
     () => menu.getSnapshot(),
   )
   const crumbs = useSyncExternalStore(
     fn => headers.subscribe(fn),
+    () => headers.getSnapshot(),
     () => headers.getSnapshot(),
   )
   const listRef = useRef<HTMLDivElement>(null)
@@ -201,6 +229,8 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
     }
   }, [state.open, onDismiss])
   if (!state.open) return null
+  const trigger = state.hit?.trigger
+  const iconSeat = state.groups.some(group => group.items.some(item => item.icon !== undefined))
   const surface = (
     // The listbox role sits on the scrolling viewport, not this shell: a
     // breadcrumb header is not an option, and a listbox may not carry one.
@@ -273,6 +303,8 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                     item={item}
                     active={highlight !== null && highlight.source === group.source && highlight.index === index}
                     previousSection={group.items[index - 1]?.section}
+                    trigger={trigger}
+                    iconSeat={iconSeat}
                     t={t}
                     onPick={onPick}
                     onHover={onHover}
