@@ -6,7 +6,13 @@ import type { PluginBundle } from './shell-api.js'
  * Published as `@dshfiles/settings-shell/plugin-counts`: a client reads the bundles with
  * `useApi(settingsShellApi).bundles({})` and counts them here, so Plugins by category and the Capabilities hub agree.
  */
-export const pluginCounts = (bundles: readonly Pick<PluginBundle, 'enabled'>[]): { readonly enabled: number; readonly total: number } => ({
+/** How many installed plugins are on, out of all of them. */
+export interface PluginCounts {
+  readonly enabled: number
+  readonly total: number
+}
+
+export const pluginCounts = (bundles: readonly Pick<PluginBundle, 'enabled'>[]): PluginCounts => ({
   enabled: bundles.filter(bundle => bundle.enabled).length,
   total: bundles.length,
 })

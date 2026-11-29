@@ -17,7 +17,7 @@ import { DownloadIcon, RefreshCwIcon, RotateCcwIcon } from '@dshfiles/plugin-ui/
 import { runHostRequest } from '@dshfiles/plugin-ui/lib/host-request'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage, PluginQueryProvider, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { RestartBridge } from './restart-bridge.js'
 
 /** The Settings section id (settings-shell places it under About). */
@@ -50,6 +50,19 @@ const WithCode = (props: { readonly text: string }): JSX.Element => (
     )}
   </>
 )
+
+/**
+ * The time the checkout facts read against ("fetched 3 min ago"): a minute tick keeps a long-open page from freezing
+ * them, and a fresh answer moves it forward at once so a fact is never newer than the clock.
+ */
+const useFactsClock = (answeredAt: number): number => {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return Math.max(now, answeredAt)
+}
 
 const useUpdateCheck = (poll: number) => {
   const jj = useApi(jjIntegrationApi)
@@ -168,6 +181,7 @@ const UpdateDshPanel = (): JSX.Element => {
     onSuccess: data => queryClient.setQueryData(checkKey, data.check),
   })
   const data = check.data
+  const now = useFactsClock(check.dataUpdatedAt)
   const running = data?.job?.state === 'running'
   return (
     <div className="dshx-root dshx:@container dshx:flex dshx:max-w-3xl dshx:flex-col dshx:gap-4 dshx:p-1" data-testid="update-dsh">
@@ -205,7 +219,7 @@ const UpdateDshPanel = (): JSX.Element => {
         </div>
         {data?.checkout === undefined || data.checkout === null ? null : (
           <ul aria-label="Checkout" className={cn(HINT, 'dshx:flex dshx:flex-wrap dshx:gap-x-1.5 dshx:break-words')} data-testid="update-dsh-facts">
-            {DshUpdateModel.statusFacts(data, Date.now()).map((fact, index) => (
+            {DshUpdateModel.statusFacts(data, now).map((fact, index) => (
               <li className="dshx:min-w-0" key={fact}>
                 {index === 0 ? null : <span aria-hidden>· </span>}
                 {fact}

@@ -19,14 +19,21 @@ export const LOCKED_HINT = 'Already on main or pushed: jj will not rewrite it.'
  * The description's first line, or "No description". Round ten 10b: an undescribed working copy read "No changes"
  * beside "Working copy clean.", which says the same thing about files; whether a revision is empty is its own note.
  */
-export const revisionTitle = (revision: { readonly description: string; readonly empty?: boolean }): RevisionTitle => {
+const title = (revision: { readonly description: string; readonly empty?: boolean }): RevisionTitle => {
   const line = revision.description.split('\n')[0]?.trim() ?? ''
   if (line.length > 0) return { text: line, placeholder: false }
   return { text: NO_DESCRIPTION, placeholder: true }
 }
 
 /** One line for a dialog or a label: the title, never jj's parenthesised placeholders. */
-export const revisionTitleText = (revision: { readonly description: string; readonly empty?: boolean }): string => revisionTitle(revision).text
+const titleText = (revision: { readonly description: string; readonly empty?: boolean }): string => title(revision).text
 
 /** An empty revision (it changes no file) says so after its title, where nothing else on the row does. */
-export const showsNoChangesNote = (revision: { readonly description: string; readonly empty: boolean }): boolean => revision.empty
+const showsNoChangesNote = (revision: { readonly description: string; readonly empty: boolean }): boolean => revision.empty
+
+/** The plain words every revision view shares. */
+export class RevisionWords {
+  static readonly title = title
+  static readonly titleText = titleText
+  static readonly showsNoChangesNote = showsNoChangesNote
+}

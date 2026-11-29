@@ -122,7 +122,7 @@ import { ReviewSelectionModel } from './review-selection.js'
 import { useGraphNavigation } from './use-graph-navigation.js'
 import { WorkspaceLabels } from './workspace-labels.js'
 import { LandLabels } from './land-labels.js'
-import { LOCKED_HINT, LOCKED_LABEL, NO_CHANGES, NO_DESCRIPTION, revisionTitle, showsNoChangesNote } from './revision-words.js'
+import { LOCKED_HINT, LOCKED_LABEL, NO_CHANGES, NO_DESCRIPTION, RevisionWords } from './revision-words.js'
 import { useJujutsuApi } from './use-jujutsu-api.js'
 import { TOUCH_HIT_AREA } from './touch-hit-area.js'
 import { PanelGlyph, SourceControlGlyph } from './panel-glyph.js'
@@ -2645,7 +2645,7 @@ const RevisionRow = (props: RevisionRowProps): JSX.Element => {
   const revision = props.revision
   const draggable = !revision.immutable
   const described = revision.description.trim().length > 0
-  const title = revisionTitle(revision)
+  const title = RevisionWords.title(revision)
   const changeId = reverseHexChangeId(revision.changeId, Math.max(3, revision.shortestChangeId.length))
   const rowWorkspaces = WorkspaceLabels.forRow(revision, props.defaultWorkspaceCommitId)
   const workspaceLabel = (workspace: string): JSX.Element => (
@@ -2866,7 +2866,9 @@ const RevisionRow = (props: RevisionRowProps): JSX.Element => {
                     >
                       {title.text}
                     </span>
-                    {showsNoChangesNote(revision) && <span className="dshx:flex-none dshx:text-xs dshx:text-muted-foreground">· {NO_CHANGES}</span>}
+                    {RevisionWords.showsNoChangesNote(revision) && (
+                      <span className="dshx:flex-none dshx:text-xs dshx:text-muted-foreground">· {NO_CHANGES}</span>
+                    )}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">

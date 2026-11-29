@@ -290,7 +290,7 @@ const dialogs: DialogsService = {
   decide: input => {
     const provider = activeOr(BrowserBroker.live(Dialogs), browserDialogs)
     // A provider bundle built before `decide` existed lacks the method; it keeps the plain browser fallback.
-    return typeof Reflect.get(provider, 'decide') === 'function' ? provider.decide(input) : browserDialogs.decide(input)
+    return typeof provider.decide === 'function' ? provider.decide(input) : browserDialogs.decide(input)
   },
   alert: input => activeOr(BrowserBroker.live(Dialogs), browserDialogs).alert(input),
   prompt: input => activeOr(BrowserBroker.live(Dialogs), browserDialogs).prompt(input),

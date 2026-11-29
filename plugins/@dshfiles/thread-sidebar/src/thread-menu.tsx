@@ -113,7 +113,12 @@ const ICONS = {
  * The list key that runs each verb, shown on every surface the menu opens from (round ten: the header's ⋯ dropped them).
  * A surface may still pass its own; a touch device shows none.
  */
-const KEYS: Partial<Record<ThreadMenuEntryId, string>> = { pin: 'P', done: 'E', snooze: 'H', 'mark-unread': 'U' }
+const KEYS = new Map<ThreadMenuEntryId, string>([
+  ['pin', 'P'],
+  ['done', 'E'],
+  ['snooze', 'H'],
+  ['mark-unread', 'U'],
+])
 
 export interface ThreadMenuProps {
   readonly kit: ThreadMenuKit
@@ -160,7 +165,7 @@ export const ThreadMenu = (props: ThreadMenuProps): JSX.Element => {
         </kit.Sub>
       )
     }
-    const keys = ThreadMenuModel.keyHint(spec.keys ?? KEYS[id], props.coarsePointer)
+    const keys = ThreadMenuModel.keyHint(spec.keys ?? KEYS.get(id), props.coarsePointer)
     return (
       <kit.Item
         key={id}

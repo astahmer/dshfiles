@@ -102,19 +102,12 @@ export class ThreadViewFacets {
           if (registered.has(view.id) || !wanted.has(view.id)) return
           const kind = ThreadViewsModel.facetKind(view.id)
           const detail = detailOf(view.id)
+          const guideEntry = { id: `thread-view-${view.id}`, order: FACET_ORDER + index, title: () => view.label, icon: detail?.icon ?? ViewGlyph }
           const disposeType = tabs.register({
             id: kind,
             kind,
             title: () => view.label,
-            guide: [
-              {
-                id: `thread-view-${view.id}`,
-                order: FACET_ORDER + index,
-                title: () => view.label,
-                icon: detail?.icon ?? ViewGlyph,
-                ...(detail === undefined ? {} : { description: detail.description }),
-              },
-            ],
+            guide: [detail === undefined ? guideEntry : { ...guideEntry, description: detail.description }],
           })
           const Body = (props: PropsRuntime<'sidebar.right.pane.tab'>): ReactNode => <FacetBody sessionId={props.sessionId} viewId={view.id} />
           const disposeBody = ctx.slots.register({ name: 'sidebar.right.pane.tab', key: kind }, Body)

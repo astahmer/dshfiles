@@ -32,6 +32,7 @@ interface ConnectionStripContext {
  * it) every 20 s. Before the first answer a socket that is still opening is the page starting, not DSH going away.
  */
 export const connectionStripMachine = setup({
+  // SAFETY: xstate's `types` entries are empty type carriers; nothing reads their values.
   types: {
     context: {} as ConnectionStripContext,
     events: {} as ConnectionStripEvent,

@@ -1352,6 +1352,9 @@ export default defineClient({
         BoardPanelGlyph,
       ),
     )
+    // The slot ledger erases the brand; an id is a MainPanelId exactly when `main` registers it.
+    const isMainPanelId = (panelId: string): panelId is MainPanelId => ctx.slots.entriesOfSlot('main').some(entry => entry.options.key === panelId)
+    const inboxPanel = 'attention-inbox'
     // The inbox lists items; this page answers the thread-shaped question next to it, in the Inbox destination.
     ctx.slots.inject('main', () =>
       ctx.slots.register(
@@ -1363,9 +1366,7 @@ export default defineClient({
               sessions={ctx.sessions}
               openThread={sessionId => openThread(SessionId(sessionId))}
               confirmLand={confirmLand}
-              {...(ctx.slots.entriesOfSlot('main').some(entry => entry.options.key === 'attention-inbox')
-                ? { openInbox: () => ctx.layout.selectPanel('attention-inbox' as MainPanelId) }
-                : {})}
+              {...(isMainPanelId(inboxPanel) ? { openInbox: () => ctx.layout.selectPanel(inboxPanel) } : {})}
             />
           </PluginQueryProvider>
         )),

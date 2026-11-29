@@ -44,7 +44,7 @@ export class SharedRuntime {
     /** Modules served by key from a file rather than by specifier, such as stored DSHX Client runtime snapshots. */
     readonly keyedModules?: () => Promise<readonly { readonly key: string; readonly file: string; readonly names: readonly string[] }[]>
   }): Plugin {
-    let modules: Readonly<Record<string, readonly string[]>> = {}
+    let modules = new Map<string, readonly string[]>()
     let sources: readonly { readonly key: string; readonly request: string }[] = []
     /** Provided specifiers Node cannot import (TypeScript sources of a workspace kit): named from this build instead. */
     let unprobed: readonly string[] = []
@@ -55,10 +55,8 @@ export class SharedRuntime {
         const keyed = (await options.keyedModules?.()) ?? []
         const probed = await SharedRuntime.exportNames(options.root, options.provide)
         unprobed = probed.failed
-        modules = {
-          ...probed.names,
-          ...Object.fromEntries(keyed.map(module => [module.key, module.names])),
-        }
+        modules = new Map(Object.entries(probed.names))
+        for (const module of keyed) modules.set(module.key, module.names)
         sources = [
           ...options.provide.map(specifier => ({ key: specifier, request: specifier })),
           ...keyed.map(module => ({ key: module.key, request: module.file })),
@@ -66,7 +64,6 @@ export class SharedRuntime {
       },
       async generateBundle() {
         if (unprobed.length === 0) return
-        const built: Record<string, readonly string[]> = {}
         for (const specifier of unprobed) {
           const resolved = await this.resolve(specifier, resolve(options.root, 'package.json'))
           const names = resolved === null || resolved.external !== false ? undefined : await exportNames(this, resolved.id)
@@ -74,9 +71,8 @@ export class SharedRuntime {
             throw new DshxError('DSHX1208', `Cannot read the export names of client.sharedRuntime.provide module ${JSON.stringify(specifier)}.`, {
               hint: 'Each provided module must be installed in the supplier and importable from Node, or be a source module this build compiles.',
             })
-          built[specifier] = [...names].filter(name => name !== '__esModule').sort()
+          modules.set(specifier, [...names].filter(name => name !== '__esModule').sort())
         }
-        modules = { ...modules, ...built }
       },
       resolveId: source => (source === SharedRuntime.supplierModule ? source : null),
       load(id) {
@@ -86,7 +82,7 @@ export class SharedRuntime {
         return [...imports, `export const ${SharedRuntime.exportName} = Object.freeze({`, ...entries, '})', ''].join('\n')
       },
       async writeBundle() {
-        const manifest = { supplier: options.packageId, modules, cssHash: options.cssHash() ?? null }
+        const manifest = { supplier: options.packageId, modules: Object.fromEntries(modules), cssHash: options.cssHash() ?? null }
         await writeFile(resolve(options.outDir, SharedRuntime.manifestFile), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
       },
     }

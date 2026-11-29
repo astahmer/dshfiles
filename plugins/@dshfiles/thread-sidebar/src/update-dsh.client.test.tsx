@@ -4,7 +4,11 @@ import type { UpdateCheckView } from '@dshfiles/jj-integration/api'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const NOW = Date.UTC(2026, 10, 29, 12)
-const state: { check: UpdateCheckView | undefined } = { check: undefined }
+/** What the mocked Host answers to the update check. */
+interface MockedHost {
+  check: UpdateCheckView | undefined
+}
+const state: MockedHost = { check: undefined }
 
 vi.mock('@dshfiles/dshx/client', async importOriginal => ({
   ...(await importOriginal<typeof import('@dshfiles/dshx/client')>()),

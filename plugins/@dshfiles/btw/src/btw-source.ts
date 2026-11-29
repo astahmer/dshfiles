@@ -24,15 +24,8 @@ export const createBtwSource = (input: {
     if (input.available?.(session.sessionId) === false) return []
     const query = request.query.toLowerCase()
     if (request.position !== 'leading' || !('btw'.startsWith(query) || input.label.toLowerCase().startsWith(query))) return []
-    return [
-      {
-        name: 'btw',
-        label: input.label,
-        description: input.description,
-        section: input.section,
-        ...(input.icon === undefined ? {} : { icon: input.icon }),
-      },
-    ]
+    const row: InputTriggerCandidate = { name: 'btw', label: input.label, description: input.description, section: input.section }
+    return [input.icon === undefined ? row : { ...row, icon: input.icon }]
   },
   onPick: pick => ({ claim: input.claimFor(pick.session.sessionId) }),
   async matchEnter(session, line) {

@@ -52,7 +52,7 @@ class InternalApiError extends Error {
     readonly remoteCode?: string,
     options?: {
       readonly cause?: unknown
-      readonly remoteDetails?: Readonly<Record<string, unknown>>
+      readonly remoteDetails?: ApiError['remoteDetails']
       readonly status?: number | undefined
       readonly endpoint?: string | undefined
     },
@@ -63,7 +63,7 @@ class InternalApiError extends Error {
     this.endpoint = options?.endpoint
   }
 
-  readonly remoteDetails: Readonly<Record<string, unknown>> | undefined
+  readonly remoteDetails: ApiError['remoteDetails']
   readonly status: number | undefined
   readonly endpoint: string | undefined
 }

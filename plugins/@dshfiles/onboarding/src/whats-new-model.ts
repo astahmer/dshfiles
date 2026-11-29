@@ -246,20 +246,25 @@ const features = <Entry extends WhatsNewEntry>(entries: readonly Entry[], plugin
 const featured = <Entry extends WhatsNewEntry>(entries: readonly Entry[], plugins: readonly WhatsNewPlugin[] = []): readonly Entry[] =>
   features(entries, plugins).slice(0, FEATURED)
 
+/** An older `dshx.features.json`, as far as What's new reads it; each feature is decoded on its own. */
+const baselineCatalogSchema = Schema.fromJsonString(Schema.Struct({ features: Schema.Array(Schema.Unknown) }))
+const baselineFeatureSchema = Schema.Struct({ id: Schema.String, title: Schema.optional(Schema.Unknown) })
+
 /** A plugin's `dshx.features.json` at an older revision: feature id → title, or null when it does not parse. */
 const baselineTitles = (json: string): ReadonlyMap<string, string> | null => {
-  try {
-    const parsed: unknown = JSON.parse(json)
-    if (typeof parsed !== 'object' || parsed === null || !('features' in parsed) || !Array.isArray(parsed.features)) return null
-    const titles = new Map<string, string>()
-    for (const feature of parsed.features as readonly unknown[]) {
-      if (typeof feature !== 'object' || feature === null || !('id' in feature) || typeof feature.id !== 'string') continue
-      titles.set(feature.id, 'title' in feature && typeof feature.title === 'string' ? feature.title : '')
-    }
-    return titles
-  } catch {
-    return null
+  const catalog = Schema.decodeUnknownOption(baselineCatalogSchema)(json)
+  if (Option.isNone(catalog)) return null
+  const titles = new Map<string, string>()
+  for (const item of catalog.value.features) {
+    const feature = Schema.decodeUnknownOption(baselineFeatureSchema)(item)
+    if (Option.isNone(feature)) continue
+    // A feature without a string title still counts as existing then.
+    titles.set(
+      feature.value.id,
+      Option.getOrElse(Schema.decodeUnknownOption(Schema.String)(feature.value.title), () => ''),
+    )
   }
+  return titles
 }
 
 interface CatalogFeatureFacts {

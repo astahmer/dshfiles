@@ -367,13 +367,10 @@ export const catalogOptions = (input: {
       : input.providers
           .filter(provider => input.provider === undefined || input.provider === '' || provider.id === input.provider)
           .flatMap(provider =>
-            provider.models.map(model => ({
-              value: model.id,
-              label: model.name,
-              keywords: [model.id, provider.id, provider.name],
-              ...(model.name === model.id ? {} : { description: model.id }),
-              group: provider.name,
-            })),
+            provider.models.map(model => {
+              const option: ComboboxOption = { value: model.id, label: model.name, keywords: [model.id, provider.id, provider.name], group: provider.name }
+              return model.name === model.id ? option : { ...option, description: model.id }
+            }),
           )
   const kept: ComboboxOption[] =
     input.value === '' || listed.some(option => option.value === input.value)

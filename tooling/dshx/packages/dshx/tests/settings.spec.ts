@@ -1,9 +1,25 @@
 import Schema from '@deepseek-ai/schemastery'
+import * as EffectSchema from 'effect/Schema'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { useSettings } from '../src/client/index.js'
 import { createHostPlugin } from '../src/host/runtime.js'
+import { decodeJson } from '../src/json.js'
 import { defineSettings, type SettingFieldTitle, type SettingsState, type SettingsValue } from '../src/settings/index.js'
 import { SettingsDefinitionModel } from '../src/settings/define.js'
+
+/** The serialized schema graph, as far as the title test reads it: each node's own title. */
+const SerializedTitles = EffectSchema.Struct({
+  refs: EffectSchema.Record(
+    EffectSchema.String,
+    EffectSchema.Struct({
+      meta: EffectSchema.optional(
+        EffectSchema.Struct({
+          title: EffectSchema.optional(EffectSchema.Union([EffectSchema.String, EffectSchema.Record(EffectSchema.String, EffectSchema.String)])),
+        }),
+      ),
+    }),
+  ),
+})
 
 describe('defineSettings', () => {
   it('preserves namespace, schema identity, defaults, and Host value inference', () => {
@@ -49,7 +65,7 @@ describe('defineSettings', () => {
     const contract = defineSettings({ namespace: 'titled', schema: Schema.object({ whatsNew, redactGenAiContent: localized }) })
     expectTypeOf<Schemastery.Meta['title']>().toEqualTypeOf<SettingFieldTitle | undefined>()
     expect(whatsNew.meta.title).toBe('What’s new')
-    const serialized = JSON.parse(JSON.stringify(contract.schema.toJSON())) as { refs: Record<string, { meta?: { title?: unknown } }> }
+    const serialized = decodeJson(SerializedTitles, JSON.stringify(contract.schema.toJSON()))
     const titles = Object.values(serialized.refs).flatMap(node => (node.meta?.title === undefined ? [] : [node.meta.title]))
     expect(titles).toEqual(['What’s new', { en: 'Redact GenAI content', zh: '脱敏 GenAI 内容' }])
     expect(contract.schema({})).toEqual({ whatsNew: true, redactGenAiContent: false })

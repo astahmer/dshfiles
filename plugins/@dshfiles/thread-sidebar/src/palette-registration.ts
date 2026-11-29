@@ -57,11 +57,14 @@ const signatureOf = (action: PaletteAction): string =>
 /** The rows' combined content; equal content keeps the registered rows. */
 export const paletteSignature = (actions: readonly PaletteAction[]): string => actions.map(signatureOf).join('\n')
 
+/** A palette row under construction: its optional callbacks are added after the spread. */
+type PaletteActionDraft = { -readonly [Key in keyof PaletteAction]: PaletteAction[Key] }
+
 /** A registered row that reads its callbacks (and a computed label or heading) from the latest render's row. */
 const proxyOf = (action: PaletteAction, latest: () => ReadonlyMap<string, PaletteAction>): PaletteAction => {
   const current = (): PaletteAction => latest().get(action.id) ?? action
   const label = action.label
-  const proxy: { -readonly [Key in keyof PaletteAction]: PaletteAction[Key] } = {
+  const proxy: PaletteActionDraft = {
     ...action,
     label:
       typeof label === 'string'

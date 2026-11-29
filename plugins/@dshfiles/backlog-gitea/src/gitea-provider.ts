@@ -230,23 +230,22 @@ export const makeGiteaProvider = Effect.fn('backlog gitea provider')(function* (
       if (wanted.length === 0) return []
       const existing = yield* labelsOf(scope.connection, repository)
       const create = !GiteaMapping.isOff(scope.options?.['createLabels'])
-      const ids: number[] = []
-      for (const name of wanted) {
-        const found = existing.get(name.toLowerCase())
-        if (found !== undefined) {
-          ids.push(found.id)
-          continue
-        }
-        if (!create) continue
-        const created = yield* call(
-          scope.connection,
-          { method: 'POST', path: `${repoPath(repository)}/labels`, body: { name, color: GiteaMapping.labelColor(name) }, operation: 'create-label' },
-          labelSchema,
-        )
-        existing.set(name.toLowerCase(), created)
-        ids.push(created.id)
-      }
-      return ids
+      // One at a time (Effect.forEach's default): a label created for `Bug` is the one `bug` then finds.
+      const ids = yield* Effect.forEach(wanted, name =>
+        Effect.gen(function* () {
+          const found = existing.get(name.toLowerCase())
+          if (found !== undefined) return [found.id]
+          if (!create) return []
+          const created = yield* call(
+            scope.connection,
+            { method: 'POST', path: `${repoPath(repository)}/labels`, body: { name, color: GiteaMapping.labelColor(name) }, operation: 'create-label' },
+            labelSchema,
+          )
+          existing.set(name.toLowerCase(), created)
+          return [created.id]
+        }),
+      )
+      return ids.flat()
     })
 
   /** Adds and removes dependencies until the issue holds exactly the wanted `depends-on`/`blocks` set. */

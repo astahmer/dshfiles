@@ -55,6 +55,8 @@ const astGrepBoundaries = [
   'plugins/@dshfiles/input-trigger/src/client/index.ts',
   'plugins/@dshfiles/main-tabs/src/workbench-tabs.ts',
   'plugins/@dshfiles/rich-composer/src/conversation-contract.ts',
+  // The `plugin-counts` dshx module of settings-shell: the count rule and the bundles API it counts.
+  'plugins/@dshfiles/settings-shell/src/plugin-counts.ts',
   // The `rich-text-editor` dshx module and `./rich-text-editor` export of rich-composer: the editor other plugins embed.
   'plugins/@dshfiles/rich-composer/src/editor/index.ts',
   'tooling/dshx/packages/create-dshx/src/capabilities.ts',

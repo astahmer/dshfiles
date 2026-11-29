@@ -218,6 +218,11 @@ interface RegistryEntryHandle<T> {
   remove(): void
 }
 
+/** A batch added with {@link addEntries}: removed together, with one notification. */
+interface RegistryBatchHandle {
+  remove(): void
+}
+
 const addEntry = <T>(token: RegistryToken<T>, item: T, owner: string): RegistryEntryHandle<T> => {
   const broker = brokerState()
   const state = registryState(token.id)
@@ -243,7 +248,7 @@ const addEntry = <T>(token: RegistryToken<T>, item: T, owner: string): RegistryE
  * A consumer that rebuilds on each notification then rebuilds once per batch, not once per item (thread-sidebar's
  * command palette rows: 60 adds and 60 removes rebuilt the palette's whole list 120 times per thread switch).
  */
-const addEntries = <T>(token: RegistryToken<T>, items: readonly T[], owner: string): { remove(): void } => {
+const addEntries = <T>(token: RegistryToken<T>, items: readonly T[], owner: string): RegistryBatchHandle => {
   const broker = brokerState()
   const state = registryState(token.id)
   const entryIds = items.map(item => {

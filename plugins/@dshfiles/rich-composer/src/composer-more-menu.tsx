@@ -13,17 +13,21 @@ import { Fragment, useRef, useState, useSyncExternalStore, type ComponentType } 
 import { ComposerMoreItems, type ComposerBarPlacement, type ComposerMoreGroup, type ComposerMoreItem } from './composer-more.ts'
 
 /** Group names rows used before the three groups (composer-more.ts), read as one of them. */
-const LEGACY_GROUPS: Readonly<Record<string, ComposerMoreGroup>> = {
-  add: 'compose',
-  side: 'compose',
-  mode: 'compose',
-  send: 'compose',
-  prompts: 'history',
-  destructive: 'turns',
-}
+const LEGACY_GROUPS = new Map<string, ComposerMoreGroup>([
+  ['add', 'compose'],
+  ['side', 'compose'],
+  ['mode', 'compose'],
+  ['send', 'compose'],
+  ['prompts', 'history'],
+  ['destructive', 'turns'],
+])
 
 /** Draw order: compose, history, any group this menu does not know, turns last. */
-const GROUP_RANK: Readonly<Record<string, number>> = { compose: 0, history: 1, turns: 3 }
+const GROUP_RANK = new Map<string, number>([
+  ['compose', 0],
+  ['history', 1],
+  ['turns', 3],
+])
 const UNKNOWN_RANK = 2
 
 /** The verb throws work away; the legacy `destructive` group still says so. */
@@ -31,18 +35,18 @@ const isDestructive = (item: ComposerMoreItem): boolean => item.destructive === 
 
 const groupOf = (item: ComposerMoreItem): string => {
   const group = item.group ?? 'compose'
-  return LEGACY_GROUPS[group] ?? group
+  return LEGACY_GROUPS.get(group) ?? group
 }
 
 /**
  * Glyphs for rows whose plugins do not pass one yet, by row id, so every row has an icon (one menu grammar: icons on
  * every item or none). A plugin's own `icon` wins.
  */
-const KNOWN_ICONS: Readonly<Record<string, ComponentType<{ readonly className?: string | undefined }>>> = {
-  '@dshfiles/annotations.point': MousePointerClickIcon,
-  '@dshfiles/queue-reorder.send-later': ClockIcon,
-  '@dshfiles/agent-preset.choose': BotIcon,
-}
+const KNOWN_ICONS = new Map<string, ComponentType<{ readonly className?: string | undefined }>>([
+  ['@dshfiles/annotations.point', MousePointerClickIcon],
+  ['@dshfiles/queue-reorder.send-later', ClockIcon],
+  ['@dshfiles/agent-preset.choose', BotIcon],
+])
 
 /** The menu's groups in draw order, each sorted by `order`: compose, history, others, turns. */
 export const groupRows = (items: readonly ComposerMoreItem[]): readonly (readonly ComposerMoreItem[])[] => {
@@ -51,7 +55,7 @@ export const groupRows = (items: readonly ComposerMoreItem[]): readonly (readonl
     const group = groupOf(item)
     byGroup.set(group, [...(byGroup.get(group) ?? []), item])
   }
-  const rank = (group: string): number => GROUP_RANK[group] ?? UNKNOWN_RANK
+  const rank = (group: string): number => GROUP_RANK.get(group) ?? UNKNOWN_RANK
   return [...byGroup.entries()]
     .sort(([left], [right]) => rank(left) - rank(right))
     .map(([, rows]) => rows.sort((left, right) => (left.order ?? 100) - (right.order ?? 100)))
@@ -115,7 +119,7 @@ export const ComposerMoreMenu = (props: { readonly sessionId: string; readonly p
             <Fragment key={group[0]?.id ?? String(index)}>
               {index === 0 ? null : <DropdownMenuSeparator />}
               {group.map(item => {
-                const Icon = item.icon ?? KNOWN_ICONS[item.id]
+                const Icon = item.icon ?? KNOWN_ICONS.get(item.id)
                 const keys = hintKeys(item.keys)
                 const disabled = item.available?.(props.sessionId) === false
                 return (

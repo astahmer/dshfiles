@@ -13,8 +13,10 @@ import { createElement, type ReactElement } from 'react'
 import type { InputTriggerCandidate } from '../types.js'
 
 /** Compact: older history folded into a summary. */
-const CompactIcon = (props: IconProps): ReactElement =>
-  createElement(FoldVerticalIcon, { size: props.size ?? 14, strokeWidth: 1.5, ...(props.className === undefined ? {} : { className: props.className }) })
+const CompactIcon = (props: IconProps): ReactElement => {
+  const glyph = { size: props.size ?? 14, strokeWidth: 1.5 }
+  return createElement(FoldVerticalIcon, props.className === undefined ? glyph : { ...glyph, className: props.className })
+}
 
 /** The native Host command source's name. */
 const HOST_COMMANDS = 'command'

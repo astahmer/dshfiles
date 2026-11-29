@@ -1,3 +1,4 @@
+import type { TerminalViewState } from '@deepseek-ai/dsh-api-terminal-controller/client'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -28,7 +29,7 @@ afterEach(() => {
 })
 
 /** A terminal tab whose terminal never reports state: the thread has no workspace to run it in yet. */
-const renderWaiting = (openTab: () => void, state?: object): void => {
+const renderWaiting = (openTab: () => void, state?: TerminalViewState): void => {
   const props = {
     useTabInfo: () => ({ tab: { id: 'terminal-1', visible: true, actions: { openTab } } }),
     useTerminal: () => state,
@@ -63,8 +64,8 @@ it('says what a terminal is for and offers New terminal instead of a blank pane 
 })
 
 it.each([
-  ['connected', { phase: 'connected', writable: false }],
-  ['closing', { phase: 'closing', writable: false }],
+  ['connected', { phase: 'connected', writable: false } satisfies TerminalViewState],
+  ['closing', { phase: 'closing', writable: false } satisfies TerminalViewState],
 ])('shows the same empty state for a %s terminal with no screen to draw (chooser path, round ten follow-up)', (_phase, state) => {
   const openTab = vi.fn()
   renderWaiting(openTab, state)

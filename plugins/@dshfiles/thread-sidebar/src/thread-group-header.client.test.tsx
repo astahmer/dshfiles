@@ -242,7 +242,7 @@ describe('ThreadGroupHeader', () => {
 // with a rule and a native tooltip, "Approval needed (1)" as a coloured word) and its rows a second status vocabulary.
 describe('the Custom grouping uses the standard heads and rows (council round 34, B10)', () => {
   const client = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'client.tsx'), 'utf8')
-  const t = ((key: string) => key) as Parameters<typeof ThreadGroupHeader>[0]['t']
+  const t: Parameters<typeof ThreadGroupHeader>[0]['t'] = key => key
 
   it('draws a group that stands for no status with a neutral pill count, its total spoken', () => {
     render(<ThreadGroupHeader label="Active" count={6} pill collapsed={false} className="" onToggle={vi.fn()} t={t} />)

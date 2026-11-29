@@ -19,18 +19,31 @@ const rowSchema = Schema.Struct({
   blank: Schema.optional(Schema.Boolean),
 })
 
-/**
- * The threads a page offers, most recently updated first, as agent-toolkit's Capabilities page does: no blank drafts
- * and no side chats. Rows are decoded one at a time, so one odd row never hides the others.
- */
-export const recentThreadOptions = (snapshot: unknown, current?: string, limit = RECENT_THREAD_LIMIT): readonly ThreadOption[] => {
+/** One sessions-list row, as much of it as the picker reads. */
+export type ThreadRow = typeof rowSchema.Type
+
+/** The sessions list's rows in list order. Rows are decoded one at a time, so one odd row never hides the others. */
+const decodeRows = (snapshot: unknown): readonly ThreadRow[] => {
   const list = Schema.decodeUnknownOption(listSchema)(snapshot)
   if (Option.isNone(list)) return []
-  const rows = list.value.ids.flatMap(id => Option.toArray(Schema.decodeUnknownOption(rowSchema)(list.value.byId[id])))
+  return list.value.ids.flatMap(id => Option.toArray(Schema.decodeUnknownOption(rowSchema)(list.value.byId[id])))
+}
+
+/**
+ * The threads a page offers, most recently updated first, as agent-toolkit's Capabilities page does: no blank drafts
+ * and no side chats.
+ */
+const options = (rows: readonly ThreadRow[], current?: string, limit = RECENT_THREAD_LIMIT): readonly ThreadOption[] => {
   const visible = rows.filter(row => row.blank !== true && !(row.title ?? '').startsWith('btw · ')).toSorted((left, right) => right.updatedAt - left.updatedAt)
   const chosen = visible.slice(0, limit)
   const shown = current === undefined || chosen.some(row => row.id === current) ? [] : rows.filter(row => row.id === current)
   return [...chosen, ...shown].map(row => ({ id: row.id, title: row.displayTitle || row.title || 'New thread' }))
+}
+
+/** The picker's rules over the Client sessions list: read its rows, then choose the threads it offers. */
+export class RecentThreads {
+  static readonly decodeRows = decodeRows
+  static readonly options = options
 }
 
 /** The Client sessions list, as much of it as the picker reads. */
@@ -46,17 +59,17 @@ export interface SessionListSource {
  */
 export const createRecentThreads = (list: SessionListSource, current: () => string | undefined) => {
   let cache: { readonly snapshot: object; readonly current: string | undefined; readonly options: readonly ThreadOption[] } | undefined
-  const options = (): readonly ThreadOption[] => {
+  const listed = (): readonly ThreadOption[] => {
     const snapshot = list.getSnapshot()
     const shown = current()
     if (cache?.snapshot === snapshot && cache.current === shown) return cache.options
-    const next = recentThreadOptions(snapshot, shown)
+    const next = options(decodeRows(snapshot), shown)
     cache = { snapshot, current: shown, options: next }
     return next
   }
   return {
-    options,
-    mostRecent: (): string | undefined => options()[0]?.id,
+    options: listed,
+    mostRecent: (): string | undefined => listed()[0]?.id,
     subscribe: list.subscribe,
   }
 }

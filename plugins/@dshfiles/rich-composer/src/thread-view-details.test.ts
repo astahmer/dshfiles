@@ -35,8 +35,8 @@ const fixture = async () => {
   ctx.provide('sidebarRight', { openTab: () => undefined, mounted: createSnapshotStore<string | undefined>(undefined) })
   ctx.provide('slots', { register: () => () => undefined })
   const views = createSnapshotStore<readonly ThreadView[]>([
-    { id: 'trajectory', label: 'Trajectory' } as ThreadView,
-    { id: 'traces', label: 'Traces' } as ThreadView,
+    { id: 'trajectory', label: 'Trajectory' },
+    { id: 'traces', label: 'Traces' },
   ])
   ThreadViewFacets.register({ ctx, views, panel: createSnapshotStore(undefined), openThread: () => undefined })
   const details = createSnapshotStore<readonly ThreadViewDetail[]>([])

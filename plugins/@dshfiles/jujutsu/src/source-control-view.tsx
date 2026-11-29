@@ -34,7 +34,7 @@ import { useOpenInEditor } from './open-in-editor.js'
 import { JUJUTSU_QUERY_GC_TIME, JUJUTSU_QUERY_STALE_TIME, jujutsuQueryKeys } from './repository-query-cache.js'
 import { useJujutsuApi } from './use-jujutsu-api.js'
 import { LandLabels } from './land-labels.js'
-import { LOCKED_HINT, LOCKED_LABEL, NO_DESCRIPTION, revisionTitle } from './revision-words.js'
+import { LOCKED_HINT, LOCKED_LABEL, RevisionWords } from './revision-words.js'
 
 interface SourceControlViewProps {
   readonly repoId: string
@@ -50,8 +50,6 @@ interface SourceControlViewProps {
   readonly onRefresh: () => void
   readonly refreshOptions: ReturnType<typeof refreshQueryOptions>
 }
-
-const firstLine = (description: string): string => description.split('\n')[0] || NO_DESCRIPTION
 
 const IconAction = (props: {
   readonly label: string
@@ -234,7 +232,7 @@ export const SourceControlView = (props: SourceControlViewProps): JSX.Element =>
                       />
                       <span className="dshx:flex-none dshx:font-semibold">{label}</span>
                       {/* Plain, upright words; the change id trails, faint, as a reference rather than content. */}
-                      <span className="dshx:min-w-0 dshx:truncate dshx:text-muted-foreground">{revisionTitle(revision).text}</span>
+                      <span className="dshx:min-w-0 dshx:truncate dshx:text-muted-foreground">{RevisionWords.title(revision).text}</span>
                       {revision.immutable && (
                         <Badge
                           className="dshx:h-4 dshx:rounded-sm dshx:px-1 dshx:py-0 dshx:text-2xs"
@@ -247,7 +245,7 @@ export const SourceControlView = (props: SourceControlViewProps): JSX.Element =>
                     </button>
                   </TooltipTrigger>
                   <TooltipContent className="dshx-root" side="bottom">
-                    {revision.description || revisionTitle(revision).text}
+                    {revision.description || RevisionWords.title(revision).text}
                     {` · change ${revision.shortestChangeId}`}
                     {revision.immutable ? ` · ${LOCKED_HINT}` : ''}
                   </TooltipContent>

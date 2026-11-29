@@ -4,8 +4,6 @@ import { Schema } from 'effect'
 import { BacklogReference } from './backlog-reference.js'
 import type { StartThreadCheckout } from './start-thread-workspace.js'
 
-export type { StartThreadCheckout } from './start-thread-workspace.js'
-
 const effortSchema = Schema.Struct({ id: Schema.String, name: Schema.String, description: Schema.optionalKey(Schema.String) })
 const modelSchema = Schema.Struct({
   id: Schema.String,

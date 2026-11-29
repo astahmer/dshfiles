@@ -1,17 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { NO_CHANGES, NO_DESCRIPTION, revisionTitle, showsNoChangesNote } from './revision-words.js'
+import { NO_CHANGES, NO_DESCRIPTION, RevisionWords } from './revision-words.js'
 
 const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
 
 describe('revision words', () => {
   it('says "No description" for an undescribed revision and keeps "No changes" for an empty one (10b)', () => {
-    expect(revisionTitle({ description: '', empty: true })).toEqual({ text: NO_DESCRIPTION, placeholder: true })
-    expect(revisionTitle({ description: '\n', empty: false })).toEqual({ text: NO_DESCRIPTION, placeholder: true })
-    expect(revisionTitle({ description: 'Sample project\nbody', empty: false })).toEqual({ text: 'Sample project', placeholder: false })
-    expect(showsNoChangesNote({ description: 'Bump', empty: true })).toBe(true)
-    expect(showsNoChangesNote({ description: '', empty: true })).toBe(true)
-    expect(showsNoChangesNote({ description: 'Bump', empty: false })).toBe(false)
+    expect(RevisionWords.title({ description: '', empty: true })).toEqual({ text: NO_DESCRIPTION, placeholder: true })
+    expect(RevisionWords.title({ description: '\n', empty: false })).toEqual({ text: NO_DESCRIPTION, placeholder: true })
+    expect(RevisionWords.title({ description: 'Sample project\nbody', empty: false })).toEqual({ text: 'Sample project', placeholder: false })
+    expect(RevisionWords.showsNoChangesNote({ description: 'Bump', empty: true })).toBe(true)
+    expect(RevisionWords.showsNoChangesNote({ description: '', empty: true })).toBe(true)
+    expect(RevisionWords.showsNoChangesNote({ description: 'Bump', empty: false })).toBe(false)
     expect(NO_CHANGES).toBe('No changes')
   })
 

@@ -1,6 +1,6 @@
 import { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ShortcutCommand, Shortcuts } from '@deepseek-ai/dsh-client-shortcuts/client'
+import type { ShortcutBinding, ShortcutCommand, Shortcuts } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { DockPaneActions } from '@dshfiles/frame-layout/regions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -81,7 +81,8 @@ function toggleCommand(controller: ReturnType<typeof sidebar>['controller']): Sh
 const keyContext = { target: null, region: 'page', modal: null } as const
 
 /** The English copy a user reads; other namespaces echo their key. */
-const english = (key: string): string => (Object.hasOwn(en, key) ? en[key as keyof typeof en] : key)
+const englishMessages = new Map<string, string>(Object.entries(en))
+const english = (key: string): string => englishMessages.get(key) ?? key
 
 function modeSource(initial: boolean): WorkbenchModeSource & { set(next: boolean): void } {
   const state = createSnapshotStore(initial)
@@ -141,7 +142,7 @@ it('registers its own toggle again when Workbench stops owning the panel, and dr
 
 describe('carrying a stored binding over to the thread panel toggle', () => {
   const custom = { code: 'KeyP', modifiers: ['primary', 'shift'] } as const
-  const config = (overrides: Record<string, unknown> | undefined, status: 'loading' | 'ready' = 'ready') => {
+  const config = (overrides: Readonly<Record<string, ShortcutBinding | null>> | undefined, status: 'loading' | 'ready' = 'ready') => {
     const state = createSnapshotStore({
       revision: 'r1',
       sequence: 1,
@@ -155,6 +156,7 @@ describe('carrying a stored binding over to the thread panel toggle', () => {
   // SAFETY: test doubles for the native configuration snapshot; only the fields the migration reads are meaningful.
   const shortcutsWith = (state: ReturnType<typeof config>, edit = vi.fn(async () => ({ status: 'saved' }))) =>
     ({ runtime: 'web', platform: 'macos', config: state, edit }) as unknown as Parameters<typeof migrateLegacyToggleBinding>[0]
+  // SAFETY: the brand marks a registered command id, and this is the literal Workbench registers its toggle under.
   const id = WORKBENCH_TOGGLE_ID as ShortcutCommand['id']
 
   it('copies the binding a user stored for the old toggle, once', async () => {

@@ -5,8 +5,6 @@ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-sess
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { HeaderThreadActions } from './header-actions.js'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { MenuActionView } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { storedPreferences, PREFERENCES_STORAGE_KEY } from './preferences.js'
 import { SidebarStateProvider } from './sidebar-state.js'
 import { DEFAULT_PREFERENCES } from './organization.js'

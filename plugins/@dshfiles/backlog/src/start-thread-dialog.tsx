@@ -9,12 +9,12 @@ import {
   StartThreadForm,
   type StartThreadAgentChoice,
   type StartThreadCatalog,
-  type StartThreadCheckout,
   type StartThreadDestination,
   type StartThreadItem,
   type StartThreadProject,
   type StartThreadRequest,
 } from './start-thread.js'
+import type { StartThreadCheckout } from './start-thread-workspace.js'
 import { continueMarkdownList } from './list-continuation.js'
 import { StatusDot } from '@dshfiles/plugin-ui/components/ui/status-dot'
 import { BacklogReference } from './backlog-reference.js'

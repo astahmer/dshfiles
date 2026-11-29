@@ -57,13 +57,7 @@ describe('the redesign tokens over every gallery theme', () => {
   it.each(cases)('$name: generated edges, chips, segments and fills hold their contrast on the pinned colours', ({ theme, scheme }) => {
     const colours = theme[scheme]!.colours
     const g = PaletteMath.palette({ ...ThemeDefinitionModel.baseInput(theme, scheme), scheme })
-    const [bg, panel, raised, muted, text] = [colours.bg, colours.panel, colours.raised, colours.muted, colours.text].map(hex) as [
-      Oklch,
-      Oklch,
-      Oklch,
-      Oklch,
-      Oklch,
-    ]
+    const [bg, panel, raised, muted, text] = [hex(colours.bg), hex(colours.panel), hex(colours.raised), hex(colours.muted), hex(colours.text)]
     const selected = hex(colours.selected)
     const wash = { l: g.selectedWash.l, c: Math.min(selected.c, 0.03), h: selected.h }
     for (const surface of [bg, panel, raised]) expect(cr(g.fieldBorder, surface), 'field edge').toBeGreaterThanOrEqual(3)

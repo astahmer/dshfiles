@@ -1,6 +1,12 @@
 import { jobCategoryValues, type JobCategory } from './classify.js'
 import type { JobBoard } from './types.js'
 
+/** The empty list's sentence and its one action, both as message keys. */
+export interface BoardEmptyState {
+  readonly text: 'noJobsAtAll' | 'noRunningJobs' | 'noJobs'
+  readonly action: 'showFinished' | 'clearFilters' | null
+}
+
 /** What the Jobs board shows when there is little or nothing to show. */
 export class BoardView {
   /** A category filter is offered only for a category that has jobs, plus any selected one so its filter can be cleared. */
@@ -30,7 +36,7 @@ export class BoardView {
     readonly scope: 'running' | 'finished' | 'all'
     readonly search: string
     readonly categories: readonly JobCategory[]
-  }): { readonly text: 'noJobsAtAll' | 'noRunningJobs' | 'noJobs'; readonly action: 'showFinished' | 'clearFilters' | null } => {
+  }): BoardEmptyState => {
     if (input.nothingExists) return { text: 'noJobsAtAll', action: null }
     if (input.scope === 'running' && input.search.trim() === '' && input.categories.length === 0) return { text: 'noRunningJobs', action: 'showFinished' }
     return { text: 'noJobs', action: 'clearFilters' }

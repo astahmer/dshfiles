@@ -84,7 +84,6 @@ const RIGHT_PANE_ID = '@dshfiles/workbench/side-panel'
 const RIGHT_PANE_KIND = 'dshfiles-workbench-side-panel'
 const PANEL_ASIDE_EVENT = 'dshfiles:move-panel-aside'
 const panelAsideRequestSchema = Schema.Struct({ panelId: Schema.String.check(Schema.isMinLength(1)) })
-const TOGGLE_COMMAND_ID = THREAD_PANEL_TOGGLE_ID
 const SHEET_SELECTOR = 'style[data-dshfiles-workbench-sheet]'
 
 /**
@@ -1674,15 +1673,16 @@ export default defineClient({
       )
     }
     commands?.add(Command, bottomPanelCommand({ title: translate('toggleBottomPanel'), toggle: toggleBottomPanel, mac: navigator.platform.startsWith('Mac') }))
-    if (isShortcutCommandId(TOGGLE_COMMAND_ID)) {
+    const threadPanelToggleId = isShortcutCommandId(THREAD_PANEL_TOGGLE_ID) ? THREAD_PANEL_TOGGLE_ID : undefined
+    if (threadPanelToggleId !== undefined) {
       // The one "Toggle thread panel": sidebar-right registers no toggle of its own while Workbench owns the panel, so
       // this command takes the original chord and the binding a user stored for it (thread-panel-command.ts).
       ctx.effect(() => {
         try {
           const release = ctx.shortcuts.register(
-            threadPanelCommand({ id: TOGGLE_COMMAND_ID, label: () => translate('toggleRightPanel'), toggle: toggleRightPanel }),
+            threadPanelCommand({ id: threadPanelToggleId, label: () => translate('toggleRightPanel'), toggle: toggleRightPanel }),
           )
-          const releaseMigration = migrateLegacyToggleBinding(ctx.shortcuts, TOGGLE_COMMAND_ID)
+          const releaseMigration = migrateLegacyToggleBinding(ctx.shortcuts, threadPanelToggleId)
           return () => {
             releaseMigration()
             release()

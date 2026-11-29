@@ -112,12 +112,15 @@ export const fanOutFamilies = (routes: readonly FanOutChosenRoute[]): readonly F
     .slice(0, 3)
 }
 
-/** N7: what Send says and, when it cannot run, why: two models and a prompt are needed. */
-export const fanOutSendState = (input: {
+/** What the fan-out dialog's Send button says and whether it can run. */
+export interface FanOutSendState {
   readonly count: number
-  readonly prompt: string
-  readonly pending: boolean
-}): { readonly count: number; readonly disabled: boolean; readonly reason: 'needs-two' | 'needs-prompt' | null } => {
+  readonly disabled: boolean
+  readonly reason: 'needs-two' | 'needs-prompt' | null
+}
+
+/** N7: what Send says and, when it cannot run, why: two models and a prompt are needed. */
+export const fanOutSendState = (input: { readonly count: number; readonly prompt: string; readonly pending: boolean }): FanOutSendState => {
   const reason = input.count < 2 ? 'needs-two' : input.prompt.trim() === '' ? 'needs-prompt' : null
   return { count: input.count, disabled: input.pending || reason !== null, reason }
 }
