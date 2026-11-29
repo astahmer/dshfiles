@@ -146,7 +146,7 @@ Then('an existing Git checkout chosen there is registered as a project', async (
   }
 })
 
-Then('a Git checkout without an origin offers to publish it',async ({ page }: { page: Page }) => {
+Then('a Git checkout without an origin offers to publish it', async ({ page }: { page: Page }) => {
   const scratchRoot = await mkdtemp(join(tmpdir(), 'dsh-folder-publish-e2e-'))
   const repositoryName = 'local-only'
   const repositoryPath = join(scratchRoot, repositoryName)
