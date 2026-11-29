@@ -29,10 +29,14 @@ export default defineClient({
     plugin.add(Command, {
       id: '@dshfiles/frame-layout.zen-mode',
       title: 'Zen mode',
-      description: 'Show only the thread and its composer',
+      description: 'Show only the thread and its composer (desktop)',
       keywords: ['zen', 'focus', 'distraction free', 'hide sidebar', 'hide panels', 'leave zen'],
       keys: ZenMode.keys,
-      run: () => zen.set(!zen.on()),
+      run: () => {
+        // Leaving always works; entering is a desktop layout (ZenMode.available).
+        if (!zen.on() && !ZenMode.available(window.innerWidth)) return false
+        zen.set(!zen.on())
+      },
     })
     // Escape leaves zen only when nothing else wants it: a text field (the composer's stop), a menu or a dialog keeps it.
     plugin.add(Command, {

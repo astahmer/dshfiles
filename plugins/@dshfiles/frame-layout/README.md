@@ -12,7 +12,6 @@
 
 ![Zen mode: only the thread and its composer, with Leave zen mode in the top-left corner](docs/screenshots/zen-mode.png)
 
-![Zen mode on a phone keeps Back and the tab bar and hides only the status pill](docs/screenshots/zen-mode-phone.png)
 
 DSH's three-column AppFrame, forked so the frame's dragged panel widths and collapsed sidebar survive a reload.
 
@@ -237,9 +236,10 @@ button where the sidebar's reopen controls sit, or by asking for the sidebar (Mo
   the layout exactly as it was, including a sidebar that was already collapsed.
 - **Per browser.** The choice is stored in this browser under `dshfiles.frame-layout.zen.v1` (`{ "on": true }`) and
   survives a reload; other tabs of the same browser follow it. Missing or malformed storage reads as off.
-- **Phone and small tablet.** Below 768 px the frame is in its drawer layout: navigation (the phone top bar with Back,
-  the bottom tab bar, the drawer) and the on-demand right sheet stay reachable, and zen only hides the status pill.
-  Leave it from the palette.
+- **Desktop only.** Below 768 px the frame is in its drawer layout (the phone top bar with Back, the bottom tab bar,
+  the drawer and the on-demand right sheet), already one thread at a time, so the Zen mode command does nothing there
+  and the phone shell, which has no command palette, does not offer it. A zen that was on before the window narrowed
+  hides only the status pill and still leaves by the command or Escape.
 - **No agent tool.** Zen is presentation-only window state (AGENTS.md: presentation state is not a tool).
 
 ### Updating to a new DSH release

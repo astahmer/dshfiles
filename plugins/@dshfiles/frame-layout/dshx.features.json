@@ -453,7 +453,7 @@
       "id": "zen-mode",
       "title": "Zen mode: only the thread and its composer",
       "summary": "Zen mode hides everything but the thread and its composer, and Escape brings it all back.",
-      "details": "The Zen mode command (⌘K, or Mod+Shift+. from anywhere) hides the sidebar, the right panel, the status strip and the main tabs, so only the thread and its composer stay; the same command, the chord, Escape outside a text field, menu or dialog, the Leave zen mode button in the top-left corner, or asking for the sidebar (Mod+B) leaves it. The frame drops the sidebar and right tracks in its own column math and sets <html data-dshfiles-zen=\"on\"> so Workbench hides its main tab rows. It never writes another owner's setting (showMainTabs, hiddenStatusItems, the sidebar width), so leaving restores the exact layout. The choice is browser-local (dshfiles.frame-layout.zen.v1) and survives a reload. Below 768 px the frame keeps its drawer, phone tab bar and right sheet, and zen hides only the status pill. Questions and approvals render in the thread, so they stay on screen. Presentation-only state, so there is no agent tool.",
+      "details": "The Zen mode command (⌘K, or Mod+Shift+. from anywhere) hides the sidebar, the right panel, the status strip and the main tabs, so only the thread and its composer stay; the same command, the chord, Escape outside a text field, menu or dialog, the Leave zen mode button in the top-left corner, or asking for the sidebar (Mod+B) leaves it. The frame drops the sidebar and right tracks in its own column math and sets <html data-dshfiles-zen=\"on\"> so Workbench hides its main tab rows. It never writes another owner's setting (showMainTabs, hiddenStatusItems, the sidebar width), so leaving restores the exact layout. The choice is browser-local (dshfiles.frame-layout.zen.v1) and survives a reload. Zen is a desktop layout: below 768 px the frame keeps its drawer, phone tab bar and right sheet (already one thread at a time), so the command does nothing there and the phone shell, which has no command palette, offers no way to it; a zen that was on before the window narrowed hides only the status pill and still leaves by the command or Escape. Questions and approvals render in the thread, so they stay on screen. Presentation-only state, so there is no agent tool.",
       "reach": [
         "click button \"Open command palette\"",
         "fill combobox \"Search the command palette\" \"Zen mode\"",
@@ -464,13 +464,6 @@
         "press ControlOrMeta+Shift+Period",
         "click button \"Leave zen mode\"",
         "expect region \"Threads\""
-      ],
-      "reachNarrow": [
-        "click button \"Threads\"",
-        "click button \"Open command palette\"",
-        "fill combobox \"Search the command palette\" \"Zen mode\"",
-        "click option \"Zen mode*\"",
-        "expect button \"More\""
       ],
       "surfaces": ["client", "storage"],
       "surface": "command",
@@ -484,6 +477,12 @@
       ],
       "externalDependencies": [],
       "verification": [
+        {
+          "kind": "unit-test",
+          "id": "frame-layout.zen-mode-desktop-only",
+          "file": "plugins/@dshfiles/frame-layout/src/zen-mode.test.ts",
+          "testName": "is a desktop layout: a phone-width window, which keeps its drawer and tab bar, does not offer it"
+        },
         {
           "kind": "unit-test",
           "id": "frame-layout.zen-mode-decode",

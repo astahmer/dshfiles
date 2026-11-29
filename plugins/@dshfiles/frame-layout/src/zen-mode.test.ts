@@ -77,6 +77,13 @@ describe('zen mode seat', () => {
     layout.toggleSidebar()
     expect(instance.getSnapshot().layoutInfo.sidebar).toBe(0)
   })
+
+  it('is a desktop layout: a phone-width window, which keeps its drawer and tab bar, does not offer it', () => {
+    expect(ZenMode.available(390)).toBe(false)
+    expect(ZenMode.available(767)).toBe(false)
+    expect(ZenMode.available(768)).toBe(true)
+    expect(ZenMode.available(1440)).toBe(true)
+  })
 })
 
 /** Real stylesheet rules; the scratch DSH screenshots prove the pixels. */
