@@ -4,7 +4,7 @@ import type { Klass, LexicalEditor, LexicalNode, NodeKey } from 'lexical'
 import type { QuoteSummary } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   $addUpdateTag, $createParagraphNode, $createTextNode, $getAdjacentNode, $isTextNode,
-  $getRoot, $getSelection, $getNodeByKey, $isRangeSelection,
+  $getRoot, $getSelection, $getNodeByKey, $isRangeSelection, $nodesOfType,
   BLUR_COMMAND, CLEAR_HISTORY_COMMAND, COMMAND_PRIORITY_BEFORE_CRITICAL, COMMAND_PRIORITY_CRITICAL, createEditor,
   HISTORY_MERGE_TAG, PASTE_TAG,
   RootNode, SELECTION_CHANGE_COMMAND, SKIP_DOM_SELECTION_TAG, KEY_BACKSPACE_COMMAND, KEY_DELETE_COMMAND, HISTORY_PUSH_TAG,
@@ -367,6 +367,15 @@ export class DraftEditorRuntime {
       applied = $replaceDetectSpanWithNodes({ start: at, end: at }, nodes)
     }, PASTE_TAG)
     return applied
+  }
+
+  /** Remove mentions of a deleted attachment by identity, leaving other reference sources untouched. */
+  removeImageReferences(id: string): void {
+    this.applyEdit(() => {
+      for (const node of $nodesOfType(ReferenceChipNode)) {
+        if (node.getSource() === 'image-attachment' && node.getReference() === id) node.remove()
+      }
+    }, HISTORY_PUSH_TAG)
   }
 
   /**
