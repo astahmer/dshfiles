@@ -8,10 +8,10 @@ import { Kbd, KbdGroup, KeyHint } from '@dshfiles/plugin-ui/components/ui/kbd'
 import { AttentionMeta } from '@dshfiles/plugin-ui/components/ui/attention-meta'
 import type { ProjectMarkProps } from '@dshfiles/plugin-ui/components/ui/project-mark'
 import { LEADING_GLYPH_ATTRIBUTE } from '@dshfiles/plugin-ui/components/selection'
+import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 import {
   ArrowLeftIcon,
   BotIcon,
-  CheckIcon,
   FileIcon,
   FileSearchIcon,
   HashIcon,
@@ -762,7 +762,8 @@ export const ThreadPalette = (props: ThreadPaletteProps): JSX.Element => {
           {destination.icon}
         </span>
         <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-sm">{destination.label}</span>
-        {destination.isSelected?.(props.context) === true ? <CheckIcon className="dshx:ml-auto dshx:size-4 dshx:text-primary" aria-hidden="true" /> : null}
+        {/* The kit's one selected-item mark (menu-check): the control-on check, never an indigo one. */}
+        {destination.isSelected?.(props.context) === true ? <MenuCheckGlyph /> : null}
         {shortcut(row)}
       </CommandItem>
     )

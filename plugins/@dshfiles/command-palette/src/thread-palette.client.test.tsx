@@ -753,6 +753,38 @@ describe('ThreadPalette thread actions and keycaps', () => {
     expect(seat?.querySelector('svg')).toBeNull()
     for (const dispose of disposers) dispose()
   })
+
+  it('marks the chosen row with the kit\'s one selected-item check, not an indigo one (round ten)', async () => {
+    const dispose = PaletteApi.registerAction({
+      id: '@journey/test/preset-active',
+      label: 'Filter: Needs you',
+      group: 'command',
+      suggested: true,
+      isSelected: () => true,
+      run: () => undefined,
+    })
+    render(
+      <ThreadPalette
+        mode="all"
+        threads={[]}
+        context={context}
+        additionalActions={[]}
+        recentLimit={6}
+        mac
+        copy={copy}
+        searchContent={null}
+        onAsk={vi.fn(async () => {})}
+        onBacklogCapture={vi.fn(() => true)}
+        onOpenThread={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    const row = await screen.findByRole('option', { name: /Filter: Needs you/ })
+    const check = row.querySelector('[data-slot="menu-check"]')
+    expect(check?.getAttribute('class')).toContain('dshx:text-control-on')
+    expect(row.querySelector('.dshx\\:text-primary')).toBeNull()
+    dispose()
+  })
 })
 
 describe('ThreadPalette goes to threads', () => {
