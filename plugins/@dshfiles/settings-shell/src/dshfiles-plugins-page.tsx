@@ -214,9 +214,12 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
     }
   }
 
+  // Until the bundles have loaded the counts are unknown, not zero (round ten: "0 of 0 plugins are on" over the
+  // skeleton rows): the line says it is reading them, and the filters carry no numbers.
+  const known = !props.loading && props.error === undefined
   const countLine = (
-    <span className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-plugins-count="">
-      {t('pluginsPage.countLine', { enabled: counts.enabled, total: counts.total })}
+    <span className="dshx:flex dshx:flex-wrap dshx:items-center dshx:gap-2" data-plugins-count={known ? '' : 'loading'}>
+      {known ? t('pluginsPage.countLine', { enabled: counts.enabled, total: counts.total }) : t(props.loading ? 'pluginsPage.counting' : 'pluginsPage.countUnknown')}
       {pendingRestartCount > 0 && (
         <Badge data-plugins-pending-restart="" variant="warning">
           {t('pluginsPage.pendingRestart', { count: pendingRestartCount })}
@@ -278,9 +281,9 @@ export const DshfilesPluginsView = (props: DshfilesPluginsViewProps): JSX.Elemen
           onChange={setScope}
           optionAttribute="data-plugins-scope"
           options={[
-            { id: 'dshfiles', label: t('pluginsPage.scopeDshfiles'), count: scopeCounts.dshfiles },
-            ...(scopeCounts.community > 0 ? [{ id: 'community' as const, label: t('pluginsPage.scopeCommunity'), count: scopeCounts.community }] : []),
-            { id: 'all', label: t('pluginsPage.scopeAll'), count: scopeCounts.all },
+            { id: 'dshfiles', label: t('pluginsPage.scopeDshfiles'), count: known ? scopeCounts.dshfiles : undefined },
+            ...(scopeCounts.community > 0 ? [{ id: 'community' as const, label: t('pluginsPage.scopeCommunity'), count: known ? scopeCounts.community : undefined }] : []),
+            { id: 'all', label: t('pluginsPage.scopeAll'), count: known ? scopeCounts.all : undefined },
           ]}
           value={effectiveScope}
         />

@@ -331,4 +331,31 @@ describe('one plugin count, plain names (round ten R14)', () => {
       expect(details?.nextElementSibling?.getAttribute('role')).toBe('switch')
     }
   })
+
+  it('shows no count while the bundles load or fail to, never false zeros (round ten)', async () => {
+    const render = (loading: boolean, error: string | undefined) => (
+      <DshfilesPluginsView
+        bundles={[]}
+        error={error}
+        groups={groups}
+        loading={loading}
+        onOpenSettings={() => {}}
+        onRefresh={() => {}}
+        onToggle={async name => ({ name, changed: false, enabled: true, application: 'applied', restartReason: null, error: null, warnings: [] })}
+        refreshing={loading}
+        resolveLocaleText={resolveText}
+        t={t}
+      />
+    )
+    await act(async () => root.render(render(true, undefined)))
+    expect(container.querySelector('[data-plugins-count]')?.textContent).toBe('pluginsPage.counting')
+    expect(container.querySelector('[data-plugins-count]')?.getAttribute('data-plugins-count')).toBe('loading')
+    expect(container.querySelector('[data-plugins-scope="all"]')?.textContent).toBe('pluginsPage.scopeAll')
+    expect(container.textContent).not.toMatch(/"total":0/u)
+    await act(async () => root.render(render(false, 'Host unreachable')))
+    expect(container.querySelector('[data-plugins-count]')?.textContent).toBe('pluginsPage.countUnknown')
+    await act(async () => root.render(render(false, undefined)))
+    expect(container.querySelector('[data-plugins-count]')?.textContent).toBe('pluginsPage.countLine {"enabled":0,"total":0}')
+  })
 })
+
