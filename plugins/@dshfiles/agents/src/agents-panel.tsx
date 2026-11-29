@@ -456,7 +456,7 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
           )}
 
           {!showDetail ? (
-            <Welcome custom={custom} onCreate={() => newAgent()} onTemplate={fromTemplate} />
+            <Welcome custom={custom} onTemplate={fromTemplate} />
           ) : selection.kind === 'agent' && current === null ? (
             <EntityList>
               <EmptyState action={{ label: 'Back to the list', onSelect: () => apply(NONE) }}>
@@ -699,13 +699,14 @@ export const AgentsPanel = (props: AgentsPanelProps): JSX.Element => {
   )
 }
 
-const Welcome = (props: { readonly custom: number; readonly onCreate: () => void; readonly onTemplate: (template: AgentTemplate) => void }): JSX.Element => (
+/** The page header's New agent is the one New agent; the welcome names it instead of drawing a second button. */
+const Welcome = (props: { readonly custom: number; readonly onTemplate: (template: AgentTemplate) => void }): JSX.Element => (
   <div className="dshx:flex dshx:min-h-0 dshx:flex-col dshx:gap-4 dshx:overflow-y-auto">
     <EntityList>
-      <EmptyState action={{ label: 'New agent', icon: <PlusIcon />, onSelect: props.onCreate }}>
+      <EmptyState>
         {props.custom === 0
-          ? 'Only the built-in @dsh so far. An agent is a name, a brief and a model: make one for work you repeat, then mention its @handle where a thread starts.'
-          : 'Pick an agent to edit it, or start a new one.'}
+          ? 'Only the built-in @dsh so far. An agent is a name, a brief and a model: use New agent for work you repeat, then mention its @handle where a thread starts.'
+          : 'Pick an agent to edit it, or use New agent to start one.'}
       </EmptyState>
     </EntityList>
     <PageSection heading="Start from a template" description="Each opens as an unsaved draft you can change before creating it.">
