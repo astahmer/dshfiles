@@ -324,7 +324,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "mcp-events",
       "description": "Event inbox for long-running DSH threads: MCP Events webhook subscriptions and generic webhooks (Grok routines, CI, anything that POSTs) wake a bound thread with the events.",
       "ui": true,
-      "features": 2
+      "features": 3
     },
     {
       "name": "mcp-servers",
@@ -688,9 +688,9 @@ export const FEATURE_CATALOG: FeatureCatalog = {
     },
     {
       "name": "tweet-context",
-      "description": "Agent tool for public X posts, photos, quotes, same-author threads, and content-aware video frames.",
+      "description": "Agent tools for public X posts (photos, quotes, same-author threads, content-aware video frames) and for the timing and key frames of a local video or GIF animation.",
       "ui": false,
-      "features": 1
+      "features": 2
     },
     {
       "name": "ui-styles",
@@ -17610,11 +17610,23 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
+      "key": "mcp-events#mcp-events-agents",
+      "plugin": "mcp-events",
+      "id": "mcp-events-agents",
+      "title": "Agents with standing event subscriptions",
+      "summary": "A subscription can belong to an agent instead of a thread. Its events reach the agent's inbox thread, or one agent thread per value of a JSON Pointer in the event data (e.g. one per chat channel), created as the agent (preset, model route, title), recorded in Agents, and introdu…",
+      "destination": "none",
+      "currentSurface": "host: agent inboxes; tools mcp_events_subscribe (agent, routing, keyPath, expiresInMs, maxEvents), mcp_events_inbox_rollover",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
       "key": "mcp-events#mcp-events-settings",
       "plugin": "mcp-events",
       "id": "mcp-events-settings",
-      "title": "See and remove event subscriptions",
-      "summary": "Settings › MCP events shows how events arrive (push streams need nothing; webhook mode shows the receiver and the public URL it uses), lists every subscription with its thread, delivery mode, count and last error, and removes one (closing its stream or unsubscribing). Generic we…",
+      "title": "Subscribe agents and threads from Settings",
+      "summary": "Settings › MCP events subscribes an agent (its inbox, or one thread per key) or a thread to a server's event, with an optional event limit, using the same contract as mcp_events_subscribe; the event list says whether each arrives by push or webhook. It lists every subscription w…",
       "destination": "settings",
       "currentSurface": "settings: MCP events",
       "reach": [
@@ -21426,13 +21438,13 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "onboarding": null
     },
     {
-      "key": "rich-composer#rename-thread-title",
+      "key": "rich-composer#conversation-header",
       "plugin": "rich-composer",
-      "id": "rename-thread-title",
-      "title": "Rename a thread from its header title",
-      "summary": "Clicking the current Session title in the main view header opens an in-place editor focused on the whole title. Enter or leaving the field commits the trimmed title through the Session rename API, Escape cancels, and a blank or unchanged draft closes without a Host call. The hea…",
-      "destination": "threads",
-      "currentSurface": "thread-header: click title to rename",
+      "id": "conversation-header",
+      "title": "Keep the conversation header compact",
+      "summary": "The workspace tab owns the active thread title and its rename menu. The conversation header does not repeat that title or offer an inline editor; header actions, views and subagent lineage navigation remain available.",
+      "destination": "none",
+      "currentSurface": "conversation header",
       "reach": [
         {
           "text": "seed tool-call-thread",
@@ -21442,35 +21454,29 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "value": "tool-call-thread"
         },
         {
-          "text": "click title \"Click to rename\"",
-          "action": "click",
-          "by": "title",
-          "name": "Click to rename",
-          "value": null
-        },
-        {
-          "text": "fill textbox \"Rename thread\" \"Header rename\"",
-          "action": "fill",
-          "by": "textbox",
-          "name": "Rename thread",
-          "value": "Header rename"
-        },
-        {
-          "text": "press Enter",
-          "action": "press",
-          "by": null,
-          "name": null,
-          "value": "Enter"
-        },
-        {
-          "text": "expect button \"Header rename\"",
+          "text": "expect button \"More thread actions\"",
           "action": "expect",
           "by": "button",
-          "name": "Header rename",
+          "name": "More thread actions",
           "value": null
         }
       ],
-      "reachNarrow": null,
+      "reachNarrow": [
+        {
+          "text": "seed tool-call-thread",
+          "action": "seed",
+          "by": null,
+          "name": null,
+          "value": "tool-call-thread"
+        },
+        {
+          "text": "expect button \"Thread menu\"",
+          "action": "expect",
+          "by": "button",
+          "name": "Thread menu",
+          "value": null
+        }
+      ],
       "onboarding": null
     },
     {
@@ -24738,9 +24744,9 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "thread-sidebar",
       "id": "live-working-activity",
       "title": "See what a working thread is doing right now",
-      "summary": "A working thread's row trades its static meta line for a live one: its current step (\"Running pnpm test\", \"Editing 3 files\", \"Thinking\", or the subagent rollup) in the working shimmer, then the elapsed time (\"· 1m 12s\"); without a known step it reads \"Working · 1m 12s\". The thre…",
+      "summary": "A working thread's row trades its static meta line for a live one: its current step (\"Running pnpm test\", \"Editing 3 files\", \"Thinking\", or the subagent rollup) in the working shimmer, then the elapsed time (\"· 1m 12s\"); without a known step it reads \"Working · 1m 12s\". The conv…",
       "destination": "threads",
-      "currentSurface": "thread-list: working row second line; session header utilities; document title",
+      "currentSurface": "thread-list: working row second line; document title",
       "reach": [
         {
           "text": "expect region \"Threads\"",
@@ -26165,58 +26171,16 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "thread-sidebar",
       "id": "session-header-actions",
       "title": "Manage threads from the session header",
-      "summary": "Keep Pin as an icon button in the conversation header and put park, settle or unsettle, mute or snooze, archive, and restore in a More menu; Pin folds into the menu when the header is too narrow. Child-thread action preferences apply.",
+      "summary": "Keep Pin as an icon button in the conversation header and combine native header contributions with park, settle or unsettle, mute or snooze, archive, and restore in one More menu; Pin folds into it when the header is too narrow. Native contributions resolve only while open, reta…",
       "destination": "threads",
       "currentSurface": "thread-header: Pin / More menu",
       "reach": [
         {
-          "text": "click button \"New thread\"",
-          "action": "click",
-          "by": "button",
-          "name": "New thread",
-          "value": null
-        },
-        {
-          "text": "click button \"Choose project\"",
-          "action": "click",
-          "by": "button",
-          "name": "Choose project",
-          "value": null
-        },
-        {
-          "text": "fill textbox \"Search projects or enter a folder path\" \"sample\"",
-          "action": "fill",
-          "by": "textbox",
-          "name": "Search projects or enter a folder path",
-          "value": "sample"
-        },
-        {
-          "text": "expect option \"sample*\"",
-          "action": "expect",
-          "by": "option",
-          "name": "sample*",
-          "value": null
-        },
-        {
-          "text": "press Enter",
-          "action": "press",
+          "text": "seed tool-call-thread",
+          "action": "seed",
           "by": null,
           "name": null,
-          "value": "Enter"
-        },
-        {
-          "text": "fill textbox \"Describe what you want to build, / commands, @ files or threads\" \"Header actions target\"",
-          "action": "fill",
-          "by": "textbox",
-          "name": "Describe what you want to build, / commands, @ files or threads",
-          "value": "Header actions target"
-        },
-        {
-          "text": "press Enter",
-          "action": "press",
-          "by": null,
-          "name": null,
-          "value": "Enter"
+          "value": "tool-call-thread"
         },
         {
           "text": "expect group \"Thread actions\"",
@@ -27844,6 +27808,20 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "by": "complementary",
           "name": "Span detail",
           "value": null
+        },
+        {
+          "text": "click button \"Zoom to selected span\"",
+          "action": "click",
+          "by": "button",
+          "name": "Zoom to selected span",
+          "value": null
+        },
+        {
+          "text": "expect button \"Show full trace\"",
+          "action": "expect",
+          "by": "button",
+          "name": "Show full trace",
+          "value": null
         }
       ],
       "reachNarrow": null,
@@ -28678,6 +28656,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "summary": "Fetch a public post, quote, multiple photos, same-author thread follow-ups, and content-aware video samples with bounded frame and media budgets.",
       "destination": "none",
       "currentSurface": "agent tool: tweet_context",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "tweet-context#local-animation-reference",
+      "plugin": "tweet-context",
+      "id": "local-animation-reference",
+      "title": "Read the timing and key frames of a local video or GIF animation",
+      "summary": "Analyse a local screen recording, video or animated GIF: a still/motion timeline, each motion's start, duration, moving region, progress samples with the nearest CSS timing function or loop period, and key frames as images, so an Agent can rebuild the animation in code.",
+      "destination": "none",
+      "currentSurface": "agent tool: animation_frames",
       "reach": [],
       "reachNarrow": null,
       "onboarding": null
