@@ -985,6 +985,12 @@
           "testName": "observes and traces owner input metadata without an answering Client"
         },
         {
+          "kind": "host-test",
+          "id": "multi-host.remote-input-manager-inbox",
+          "file": "plugins/@dshfiles/multi-host/tests/remote-input-manager.test.ts",
+          "testName": "reconciles unopened owner waits through the manager Inbox across hide and reconnect"
+        },
+        {
           "kind": "unit-test",
           "id": "multi-host.interaction-hold-and-answer",
           "file": "plugins/@dshfiles/multi-host/tests/remote-interactions.test.ts",
