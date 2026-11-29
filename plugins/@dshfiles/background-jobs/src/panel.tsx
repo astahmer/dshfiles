@@ -351,6 +351,7 @@ export function BackgroundJobsPanel(props: BackgroundJobsPanelProps): JSX.Elemen
   )
   const shownCategories = BoardView.shownCategories({ counts: value?.categoryCounts, selected: categories })
   const nothingExists = BoardView.nothingExists({ board: value, search: debouncedSearch, categories })
+  const empty = BoardView.emptyState({ nothingExists, scope, search: debouncedSearch, categories })
   const toggleCategory = (category: JobCategory): void =>
     setCategories(current => (current.includes(category) ? current.filter(entry => entry !== category) : [...current, category]))
 
@@ -484,7 +485,25 @@ export function BackgroundJobsPanel(props: BackgroundJobsPanelProps): JSX.Elemen
             </Alert>
           ) : null}
           {board.isSuccess && rows.length === 0 ? (
-            <EmptyState className="dshx:rounded-lg dshx:border dshx:border-border">{t(nothingExists ? 'noJobsAtAll' : 'noJobs')}</EmptyState>
+            <EmptyState
+              className="dshx:rounded-lg dshx:border dshx:border-border"
+              {...(empty.action === 'showFinished'
+                ? { action: { label: t('showFinishedJobs'), onSelect: () => setScope('finished') } }
+                : empty.action === 'clearFilters'
+                  ? {
+                      action: {
+                        label: t('clearJobFilters'),
+                        onSelect: () => {
+                          setSearch('')
+                          setCategories([])
+                          setScope('all')
+                        },
+                      },
+                    }
+                  : {})}
+            >
+              {t(empty.text)}
+            </EmptyState>
           ) : null}
           {value !== undefined && value.hasMore ? (
             <p className="dshx:text-xs dshx:text-muted-foreground">

@@ -19,4 +19,20 @@ export class BoardView {
     readonly categories: readonly JobCategory[]
   }): boolean =>
     input.board !== undefined && input.search.trim() === '' && input.categories.length === 0 && input.board.runningCount + input.board.finishedCount === 0
+
+  /**
+   * An empty list always says what to do next (DESIGN.md empty state: one sentence, at most one action). With no job
+   * at all it says where jobs come from; with none working it offers the finished ones; otherwise it clears the
+   * search and filters that hid the rest.
+   */
+  static readonly emptyState = (input: {
+    readonly nothingExists: boolean
+    readonly scope: 'running' | 'finished' | 'all'
+    readonly search: string
+    readonly categories: readonly JobCategory[]
+  }): { readonly text: 'noJobsAtAll' | 'noRunningJobs' | 'noJobs'; readonly action: 'showFinished' | 'clearFilters' | null } => {
+    if (input.nothingExists) return { text: 'noJobsAtAll', action: null }
+    if (input.scope === 'running' && input.search.trim() === '' && input.categories.length === 0) return { text: 'noRunningJobs', action: 'showFinished' }
+    return { text: 'noJobs', action: 'clearFilters' }
+  }
 }
