@@ -37,6 +37,11 @@ export interface SettingsNavigationState {
   /** The category the page shows; undefined while searching, while closed, or before the list loads. */
   readonly activeId: string | undefined
   readonly searching: boolean
+  /**
+   * The category a person picked and the page shows alone on a phone (its name for a phone top bar); undefined on the
+   * category list, while searching or while closed. Absent on a shell older than the phone bar.
+   */
+  readonly drilled?: { readonly id: string; readonly label: string } | undefined
 }
 
 /** Provided while `@dshfiles/settings-shell` runs. */
@@ -47,6 +52,13 @@ export interface SettingsNavigationService {
   select(id: string): void
   /** A column that draws this list says so while it shows; the page drops its own list until the release runs. */
   attach(): () => void
+  /** Back from a picked category to the category list, as the page's own phone Back row does. Absent on older shells. */
+  readonly back?: (() => void) | undefined
+  /**
+   * A phone top bar that names `drilled` and carries Back says so while it shows; the page then hides its own Back row
+   * until the release runs, so a phone shows one header. Absent on older shells, which keep their row.
+   */
+  readonly attachPhoneBar?: (() => () => void) | undefined
   /**
    * The All / DSH / Plugins source filter (upstream #290), for the column to draw at the head of the list it narrows;
    * the page then draws none. Absent on a shell older than the filter.

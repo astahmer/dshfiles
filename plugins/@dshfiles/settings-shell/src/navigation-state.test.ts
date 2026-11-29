@@ -50,4 +50,32 @@ describe('settings navigation state (council round 4 B1)', () => {
     expect(searching.searching).toBe(true)
     expect(searching.groups.flatMap(group => group.items).map(item => item.count)).toEqual([2, 0, 0])
   })
+
+  it('names the drilled category for a phone top bar, and none on the list, while searching or closed', () => {
+    expect(SettingsNavigationModel.state({ groups, open: true, sectionId: 'ai-accounts', counts: undefined }).drilled).toEqual({ id: 'ai-accounts', label: 'AI accounts' })
+    expect(SettingsNavigationModel.state({ groups, open: true, sectionId: undefined, counts: undefined }).drilled).toBeUndefined()
+    expect(SettingsNavigationModel.state({ groups, open: false, sectionId: 'ai-accounts', counts: undefined }).drilled).toBeUndefined()
+    expect(SettingsNavigationModel.state({ groups, open: true, sectionId: 'ai-accounts', counts: new Map() }).drilled).toBeUndefined()
+  })
+
+  it('gives a link-only category the page a phone opens directly, and a category with settings none', () => {
+    const entries = groups.flatMap(group => group.entries)
+    const mcp = entries.find(entry => entry.page === 'mcp-servers')
+    expect(mcp === undefined ? undefined : SettingsNavigationModel.linkedPage(mcp)).toBe('mcp-servers')
+    const general = entries.find(entry => entry.id === 'general')
+    expect(general === undefined ? 'missing' : SettingsNavigationModel.linkedPage(general)).toBeUndefined()
+  })
+
+  it('counts attached phone bars until each release runs, once', () => {
+    let count = 0
+    const attach = SettingsNavigationModel.attacher({ getSnapshot: () => count, set: next => (count = next) })
+    const first = attach()
+    const second = attach()
+    expect(count).toBe(2)
+    first()
+    first()
+    expect(count).toBe(1)
+    second()
+    expect(count).toBe(0)
+  })
 })

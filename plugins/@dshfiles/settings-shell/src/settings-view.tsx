@@ -98,6 +98,11 @@ export interface SettingsViewProps {
    */
   readonly onBack?: (() => void) | undefined
   /**
+   * A phone top bar names the picked category and carries Back (`attachPhoneBar` on the navigation contract): the page
+   * then draws no Back row of its own, so a phone shows one header.
+   */
+  readonly phoneBar?: boolean | undefined
+  /**
    * The All / DSH / Plugins source filter, when the page shares it with the side column (the column lists the same
    * filtered categories). Absent, the page keeps its own.
    */
@@ -166,6 +171,7 @@ const SettingsRootList = (props: { readonly groups: readonly GroupedEntries[]; r
                 // The separator above every row but the first, from the label column: 11px, the 28px tile and 12px.
                 "dshx:not-first:before:pointer-events-none dshx:not-first:before:absolute dshx:not-first:before:top-0 dshx:not-first:before:right-0 dshx:not-first:before:left-[51px] dshx:not-first:before:h-px dshx:not-first:before:bg-border dshx:not-first:before:content-['']",
               )}
+              data-opens-page={entry.opens !== undefined || SettingsNavigationModel.linkedPage(entry) !== undefined ? '' : undefined}
               data-settings-root-row={entry.id}
               key={entry.id}
               onClick={() => props.onOpen(entry.id)}
@@ -173,7 +179,8 @@ const SettingsRootList = (props: { readonly groups: readonly GroupedEntries[]; r
             >
               <SettingsEntryTile group={group.id} label={entry.label} />
               <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{entry.label}</span>
-              {entry.opens === undefined ? (
+              {/* A row that opens a page elsewhere (a Pages row, or a category that only links one) ends with ↗. */}
+              {entry.opens === undefined && SettingsNavigationModel.linkedPage(entry) === undefined ? (
                 <ChevronRightIcon aria-hidden="true" className="dshx:size-4 dshx:shrink-0 dshx:text-muted-foreground" />
               ) : (
                 <ArrowUpRightIcon aria-hidden="true" className="dshx:size-4 dshx:shrink-0 dshx:text-muted-foreground" />
@@ -519,6 +526,14 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
     if (opens === undefined) props.onSelect(id)
     else props.openPanel(opens)
   }
+  // The phone's list opens a category that only links a page (Agent definitions, Hosts, Secrets) on that page, not on a
+  // stub holding one button to it.
+  const openRootEntry = (id: string): void => {
+    const entry = SettingsGroups.entryFor(props.groups, id)
+    const linked = entry === undefined ? undefined : SettingsNavigationModel.linkedPage(entry)
+    if (linked === undefined) openEntry(id)
+    else props.openPanel(linked)
+  }
   // While searching, a tree entry with matches scrolls to its results (VS Code filters the same way); others open.
   const select = (id: string): void => {
     const entry = SettingsGroups.entryFor(props.groups, id)
@@ -659,7 +674,7 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
           </div>
           </div>
         </div>
-        {drilled && picked !== undefined && (
+        {drilled && picked !== undefined && props.phoneBar !== true && (
           // The phone category page's one row of chrome (round five B6): Back to the list, and the category's name.
           <div
             className="dshx:hidden dshx:min-w-0 dshx:shrink-0 dshx:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] dshx:items-center dshx:border-b-[0.5px] dshx:border-[var(--dsw-alias-border-l2)] dshx:px-1 dshx:@max-pane-compact:grid"
@@ -700,7 +715,7 @@ const SettingsView = (props: SettingsViewProps & { readonly titleId: string }): 
             {atRoot && (
               <OriginFilterBar className="dshx:hidden dshx:pb-3 dshx:@max-pane-compact:flex" counts={counts} onChange={changeOrigin} t={t} value={originFilter} />
             )}
-            {atRoot && <SettingsRootList groups={groups} onOpen={openEntry} />}
+            {atRoot && <SettingsRootList groups={groups} onOpen={openRootEntry} />}
             {/* One reading width for every entry: sections, plugin pages and search results share this 680px column, so a
                 value sits near its label (council round 4 B5). */}
             <div className={cn(SETTINGS_COLUMN_WIDTH, atRoot && 'dshx:@max-pane-compact:hidden')} data-settings-column="">

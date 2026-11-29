@@ -568,6 +568,27 @@ describe('settings view: phone drill-down (round five B6)', () => {
     expect(onBack).toHaveBeenCalledOnce()
     view.unmount()
   })
+
+  it('draws no Back row of its own while a phone top bar names the category and carries Back', () => {
+    const view = mount({ activeId: 'appearance', onBack: () => {}, phoneBar: true })
+    expect(view.host.querySelector('[data-settings-back-row]')).toBeNull()
+    expect(view.host.querySelector('[data-settings-entry="appearance"]')).not.toBeNull()
+    view.unmount()
+  })
+
+  it('opens a category that only links a page on that page, never on an "Opens as a page" stub', () => {
+    const onSelect = vi.fn()
+    const view = mount({ activeId: undefined, onBack: () => {}, onSelect })
+    const rows = [...view.host.querySelectorAll<HTMLElement>('[data-settings-root-row]')]
+    const mcp = rows.find(row => row.textContent?.includes('MCP'))
+    expect(mcp).toBeDefined()
+    expect(mcp?.hasAttribute('data-opens-page')).toBe(true)
+    expect(rows.find(row => row.textContent === 'Appearance')?.hasAttribute('data-opens-page')).toBe(false)
+    act(() => mcp?.click())
+    expect(view.openPanel).toHaveBeenCalledWith('mcp-servers')
+    expect(onSelect).not.toHaveBeenCalled()
+    view.unmount()
+  })
 })
 
 describe('settings view: one Settings navigation (council round 4 B1)', () => {

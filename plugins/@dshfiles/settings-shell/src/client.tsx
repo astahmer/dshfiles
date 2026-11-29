@@ -521,6 +521,8 @@ export default defineClient({
     // One Settings navigation (council round 4 B1): the side column draws the category list while it shows, and the
     // stage page drops its own. `columns` counts the columns attached now.
     const columns = createSnapshotStore(0)
+    // Phone top bars that name the picked category and carry Back: while one shows, the page drops its own Back row.
+    const phoneBars = createSnapshotStore(0)
     // With the Workbench, Settings opens as its pane (the hub), which keeps its own category and search.
     const hubShown = createSnapshotStore<SettingsHubShown | undefined>(undefined)
     // The All / DSH / Plugins filter the stage page, a docked pane and the side column share: one list, one filter.
@@ -592,15 +594,10 @@ export default defineClient({
         if (navigationSnapshot().searching && scrollToResults(ids)) return
         openSettings(id)
       },
-      attach: () => {
-        columns.set(columns.getSnapshot() + 1)
-        let attached = true
-        return () => {
-          if (!attached) return
-          attached = false
-          columns.set(columns.getSnapshot() - 1)
-        }
-      },
+      attach: SettingsNavigationModel.attacher(columns),
+      // The phone Back row's verb: the page forgets its category and shows the list again.
+      back: () => actor.send({ type: 'back' }),
+      attachPhoneBar: SettingsNavigationModel.attacher(phoneBars),
     }
     metadata?.plugin?.provide(SettingsNavigation, navigation)
 
@@ -665,6 +662,7 @@ export default defineClient({
       }, [])
       const tabsLoaded = useObservable(mainTabsLoaded)
       const columnNavigation = useObservable(columns) > 0
+      const phoneBar = useObservable(phoneBars) > 0
       const filter = useObservable(originFilter)
       if (!open || host === null) return null
       const view = settingsViewProps({
@@ -687,6 +685,7 @@ export default defineClient({
           onClose={tabsLoaded ? undefined : deps.closeSettings}
           onOriginFilter={next => originFilter.set(next)}
           originFilter={filter}
+          phoneBar={phoneBar}
         />
       )
     }
