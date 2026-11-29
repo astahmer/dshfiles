@@ -38,20 +38,23 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t, addEx
   const model = view(tab.id)
   const state = useTerminal(tab.id)
   useEffect(() => model.mount(), [model])
-  const waiting = state === undefined
+  const derived = state === undefined ? undefined : describeTerminalState(state, t)
+  // dshfiles: a tab with nothing to draw, either no state yet or a state with no screen, status, error or retry (a
+  // terminal the New tab chooser opened for a thread that has no shell to run, observed as a blank pane).
+  const blank = state === undefined || (state.issue !== 'missingTerminal' && derived !== undefined && derived.blank)
   const [stalled, setStalled] = useState(false)
   useEffect(() => {
     setStalled(false)
-    if (!waiting) return
+    if (!blank) return
     const timer = setTimeout(() => { setStalled(true) }, TERMINAL_EMPTY_AFTER_MS)
     return () => { clearTimeout(timer) }
-  }, [waiting])
+  }, [blank])
   const newTerminalButton = (size: 'md' | 'sm') => <Button variant="primary" size={size}
     icon={<span className={css.actionIcon} aria-hidden="true"><PlusIcon size={16} strokeWidth={1.5} /></span>}
     onClick={() => { tab.actions.openTab('terminal', { replaceTab: true }) }}>
     {t('new')}
   </Button>
-  if (state === undefined) {
+  if (state === undefined || derived === undefined || blank) {
     if (!stalled) return null
     // dshfiles: say what the tab is for and offer a way forward instead of a blank pane.
     return <section className={css.root} data-sidebar-terminal data-sidebar-terminal-empty>
@@ -72,16 +75,7 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t, addEx
       {newTerminal}
     </div>
   </section>
-  const error = state.phase === 'disconnected' ? undefined : state.issue === undefined ? state.error ?? state.info?.error : t(state.issue)
-  let status: string | undefined
-  if (state.phase === 'idle' || state.phase === 'loading') status = t('loading')
-  else if (state.phase === 'creating' || state.phase === 'connecting' || state.phase === 'disconnected') status = t(state.phase)
-  else if (state.info?.state === 'exited') status = t('exited', { code: String(state.info.exitCode ?? '—') })
-  else if (state.info?.state === 'failed') status = t('unavailable')
-  else if (state.phase === 'closed') status = t('closed')
-  const ended = state.info?.state === 'exited' || state.phase === 'closed'
-  const retry = !ended && (state.phase === 'failed' || state.phase === 'disconnected')
-  const readOnly = state.phase === 'connected' && state.info?.state === 'running' && !state.writable
+  const { error, status, ended, retry, readOnly } = derived
   return (
     <section className={css.root} data-sidebar-terminal>
       {(status !== undefined || retry || readOnly) && <div className={css.status} role="status">
@@ -96,6 +90,28 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t, addEx
       {error !== undefined && <p className={css.error} role="alert">{t('failed', { message: error })}</p>}
     </section>
   )
+}
+
+/**
+ * What the body shows for one terminal state: its status line, error, controls, and whether all of that is nothing.
+ * @param state - the terminal view's state.
+ * @param t - localized copy.
+ * @returns the derived pieces of the body.
+ */
+export function describeTerminalState(state: TerminalViewState, t: TerminalBodyProps['t']) {
+  const error = state.phase === 'disconnected' ? undefined : state.issue === undefined ? state.error ?? state.info?.error : t(state.issue)
+  let status: string | undefined
+  if (state.phase === 'idle' || state.phase === 'loading') status = t('loading')
+  else if (state.phase === 'creating' || state.phase === 'connecting' || state.phase === 'disconnected') status = t(state.phase)
+  else if (state.info?.state === 'exited') status = t('exited', { code: String(state.info.exitCode ?? '—') })
+  else if (state.info?.state === 'failed') status = t('unavailable')
+  else if (state.phase === 'closed') status = t('closed')
+  const ended = state.info?.state === 'exited' || state.phase === 'closed'
+  const retry = !ended && (state.phase === 'failed' || state.phase === 'disconnected')
+  const readOnly = state.phase === 'connected' && state.info?.state === 'running' && !state.writable
+  // No screen (no process info) and no line to read: the body would draw an empty section.
+  const blank = state.info === undefined && status === undefined && error === undefined && !retry && !readOnly
+  return { error, status, ended, retry, readOnly, blank }
 }
 
 /**

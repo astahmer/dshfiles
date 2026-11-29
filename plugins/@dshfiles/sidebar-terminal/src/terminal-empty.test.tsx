@@ -28,10 +28,10 @@ afterEach(() => {
 })
 
 /** A terminal tab whose terminal never reports state: the thread has no workspace to run it in yet. */
-const renderWaiting = (openTab: () => void): void => {
+const renderWaiting = (openTab: () => void, state?: object): void => {
   const props = {
     useTabInfo: () => ({ tab: { id: 'terminal-1', visible: true, actions: { openTab } } }),
-    useTerminal: () => undefined,
+    useTerminal: () => state,
     useTheme: () => ({}),
     view: () => ({ mount: () => () => undefined }),
     t: (key: keyof typeof en) => en[key],
@@ -60,4 +60,27 @@ it('says what a terminal is for and offers New terminal instead of a blank pane 
     button?.click()
   })
   expect(openTab).toHaveBeenCalledExactlyOnceWith('terminal', { replaceTab: true })
+})
+
+it.each([
+  ['connected', { phase: 'connected', writable: false }],
+  ['closing', { phase: 'closing', writable: false }],
+])('shows the same empty state for a %s terminal with no screen to draw (chooser path, round ten follow-up)', (_phase, state) => {
+  const openTab = vi.fn()
+  renderWaiting(openTab, state)
+  expect(container.textContent).toBe('')
+  act(() => {
+    vi.advanceTimersByTime(TERMINAL_EMPTY_AFTER_MS)
+  })
+  expect(container.querySelector('[data-sidebar-terminal-empty]')).not.toBeNull()
+  expect(container.textContent).toContain(en.notStarted)
+})
+
+it('keeps the loading line, not the empty state, while the terminal environment loads', () => {
+  renderWaiting(vi.fn(), { phase: 'loading', writable: false })
+  act(() => {
+    vi.advanceTimersByTime(TERMINAL_EMPTY_AFTER_MS * 2)
+  })
+  expect(container.querySelector('[data-sidebar-terminal-empty]')).toBeNull()
+  expect(container.textContent).toContain(en.loading)
 })
