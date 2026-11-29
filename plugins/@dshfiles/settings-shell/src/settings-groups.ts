@@ -237,7 +237,8 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   'web-deepseek-api': { group: 'tools', label: 'DeepSeek web API', order: 3, entry: 'web-access' },
   'dshfiles-web-fetch-readable': { group: 'tools', label: 'Page fetch', order: 4, entry: 'web-access' },
   // Agents driving your own browser through the browse CLI; named as its panel is. Unplaced, it showed under "Other".
-  'dshfiles-browse': { group: 'tools', label: 'Browser (browse)', order: 35 },
+  // Named as its page is titled (round ten 10b).
+  'dshfiles-browse': { group: 'tools', label: 'Browser', order: 35 },
   // Projects & workspaces
   // Upstream #287: each project's chip name and colour, edited on the Projects entry it belongs to.
   'dshfiles-workspace-folder-picker': { group: 'projects', label: 'Names and colours', order: 1, entry: 'dshfiles-workspace-folder-picker-projects' },
@@ -346,9 +347,10 @@ export const PAGE_LINKS: readonly PageLink[] = [
     order: 0,
     entry: ['plugin:dshfiles-multi-host'],
   },
-  // Each link is named exactly as the page it opens is titled (round ten R4): Plugins, and Agents (its Directory tab).
-  { panelId: 'plugins', group: 'plugins', label: 'Plugins', description: 'Every loaded plugin, its version and its own page.', order: 1 },
-  { panelId: 'dshfiles-agents', group: 'agents', label: 'Agents', description: 'Configured agents, their instructions and routes.', order: 0 },
+  // Each link says which page it opens without repeating its group's heading (round ten R4 and 10b): the Plugins page's
+  // installed list under Plugins, the Agents page's Directory under Agents.
+  { panelId: 'plugins', group: 'plugins', label: 'Installed plugins', description: 'Every loaded plugin, its version and its own page.', order: 1 },
+  { panelId: 'dshfiles-agents', group: 'agents', label: 'Agent directory', description: 'Configured agents, their instructions and routes.', order: 0 },
 ]
 
 /**

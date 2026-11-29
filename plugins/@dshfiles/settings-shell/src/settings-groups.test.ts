@@ -308,6 +308,13 @@ const entriesOf = (groupId: string): readonly string[] => profile.find(group => 
 const profileEntry = (id: string) => profile.flatMap(group => group.entries).find(entry => entry.id === id)
 
 describe('settings groups: the default profile', () => {
+  it('names Browse as its page (Browser) and never repeats a group heading as a row (round ten 10b)', () => {
+    expect(SettingsGroups.pageTitle(page('dshfiles-browse', 'Browse', ['pollIntervalMs']))).toBe('Browser')
+    // General draws no heading over its first row (General), so only the other groups can repeat theirs.
+    for (const { group, entries } of profile.filter(({ group }) => group.id !== 'general')) expect(entries.map(entry => entry.label.toLowerCase())).not.toContain(group.label.toLowerCase())
+    expect(profileEntry('link:dshfiles-agents')?.label).toBe('Agent directory')
+  })
+
   it('leaves nothing under Other', () => {
     expect(entriesOf('other')).toEqual([])
   })
@@ -315,7 +322,7 @@ describe('settings groups: the default profile', () => {
   it('keeps every group short enough to read at a glance', () => {
     expect(entriesOf('general')).toEqual(['General', 'Appearance', 'Keyboard shortcuts', 'Thread list', 'Layout', 'Composer', 'Transcript', 'Editor'])
     expect(entriesOf('models')).toEqual(['AI accounts', 'Models', 'Model picker', 'DeepSeek account'])
-    expect(entriesOf('agents')).toEqual(['Agents', 'Agent presets', 'Subagents', 'Background jobs', 'Memory'])
+    expect(entriesOf('agents')).toEqual(['Agent directory', 'Agent presets', 'Subagents', 'Background jobs', 'Memory'])
     expect(entriesOf('tools')).toEqual(['MCP servers', 'MCP endpoint', 'Web search and fetch'])
     expect(entriesOf('projects')).toEqual([
       'Projects',

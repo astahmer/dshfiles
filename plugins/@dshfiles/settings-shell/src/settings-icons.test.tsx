@@ -12,13 +12,13 @@ const roles = readFileSync(new URL('../../plugin-ui/src/color-roles.css', import
 const COLUMN = {
   general: ['General', 'Appearance', 'Keyboard shortcuts', 'Thread list', 'Layout', 'Composer', 'Transcript', 'Editor', 'Archived threads'],
   models: ['AI accounts', 'Models', 'Model picker', 'DeepSeek account'],
-  agents: ['Agents', 'Agent presets', 'Subagents', 'Background jobs', 'Memory', 'Agent loop'],
+  agents: ['Agent directory', 'Agent presets', 'Subagents', 'Background jobs', 'Memory', 'Agent loop'],
   tools: ['MCP servers', 'MCP endpoint', 'Web search and fetch', 'Jev'],
   projects: ['Projects', 'New thread', 'Thread workspaces', 'Repository history', 'Checks and tests', 'Preview and dev servers', 'Backlog', 'Pull requests', 'Automations'],
   hosts: ['Hosts', 'Network access', 'Thread sharing'],
   security: ['Secrets', 'Policies', 'Shell sandbox', 'Thread cleanup', 'Thread log sharing'],
   notifications: ['Thread notifications'],
-  plugins: ['Built-in plugins', 'Plugins', 'Plugin Market', 'Plugin updates', 'OpenCode plugins'],
+  plugins: ['Built-in plugins', 'Installed plugins', 'Plugin Market', 'Plugin updates', 'OpenCode plugins'],
   about: ['Update DSH', 'Getting started', 'Diagnostics'],
   // Plugins is listed here only when no Installed plugins link stands for it (settings-groups.ts › DESTINATION_PAGES).
   pages: ['Capabilities hub'],
