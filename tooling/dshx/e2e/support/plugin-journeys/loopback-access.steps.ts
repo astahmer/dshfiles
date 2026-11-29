@@ -215,6 +215,7 @@ Then('network choices are staged safely and loaded at the next isolated startup'
   expect(before.integration).toBe('managed')
   expect(before.writable).toBe(true)
   expect(before.active.host).toBe('127.0.0.1')
+  expect(before.saved).toMatchObject({ lanEnabled: false, bindAddress: null })
   expect(before.cliOverrides).toEqual({ host: null, port: profile.port })
   const address = before.addresses[0]
   if (address === undefined) throw new Error('This journey requires a non-loopback interface address.')
@@ -224,8 +225,6 @@ Then('network choices are staged safely and loaded at the next isolated startup'
     await expect(page.getByRole('switch', { name: 'Localhost access', exact: true })).toHaveCount(0)
     await page.getByRole('switch', { name: 'LAN access', exact: true }).click()
     await expect(page.getByRole('switch', { name: 'Localhost access', exact: true })).toHaveCount(0)
-    await page.getByRole('combobox', { name: 'LAN address', exact: true }).click()
-    await page.getByRole('option').filter({ hasText: address.address }).click()
     const agent = new Agent({ keepAlive: true, maxSockets: 1 })
     const requestIndex = () =>
       new Promise<Socket>((resolve, reject) => {
@@ -244,7 +243,10 @@ Then('network choices are staged safely and loaded at the next isolated startup'
       })
     try {
       const connection = await requestIndex()
-      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      // Enabling LAN without an address does not submit. Selecting it autosaves, so open the socket first.
+      expect((await read()).revision).toBe(before.revision)
+      await page.getByRole('combobox', { name: 'LAN address', exact: true }).click()
+      await page.getByRole('option').filter({ hasText: address.address }).click()
       await expect(page.getByText('Preferences saved. The current connection has not changed.', { exact: true })).toBeVisible()
       await expect(page.getByText('Restart DSH to load the saved preferences.', { exact: true })).toBeVisible()
       const after = await read()
