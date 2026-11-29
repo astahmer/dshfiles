@@ -124,6 +124,13 @@ const terminate = (command: ChildProcess.StandardCommand, handle: SubprocessHand
     catch: failure(command, 'kill'),
   }).pipe(Effect.asVoid)
 
+/** Optional process capability: activation succeeds without subprocess; starting a process fails explicitly. */
+export const optionalLayer = (): Layer.Layer<ChildProcessSpawner.ChildProcessSpawner, never, HostContext> =>
+  layer.pipe(Layer.catch(() => Layer.succeed(
+    ChildProcessSpawner.ChildProcessSpawner,
+    ChildProcessSpawner.make(() => Effect.fail(unsupported('This Host offers no subprocess service to run the CLI. Enable the Host subprocess provider before using a CLI account.'))),
+  )))
+
 export const layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner, HostServiceMissing, HostContext> = Layer.effect(
   ChildProcessSpawner.ChildProcessSpawner,
   Effect.gen(function* () {

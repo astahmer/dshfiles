@@ -12,8 +12,8 @@ import { ScriptJson } from '../../scripts/json.ts'
  * the same strictness. Every workspace manifest also names exact versions
  * outside peerDependencies, so an install never re-resolves a range, and the
  * package graph stays acyclic because pnpm and Turbo refuse a cyclic task graph.
- * A Host bundle that spawns through DSH's `subprocess` service injects it, or
- * Cordis may activate the bundle before that service exists.
+ * A Host bundle declares required subprocess injection or uses the SDK-owned
+ * optional layer whose missing-service branch refuses process starts explicitly.
  */
 
 const workspaceRoot = join(import.meta.dirname, '..')
@@ -154,11 +154,30 @@ const sourceFiles = (directory: string): readonly string[] =>
     .filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name))
     .map(entry => join(entry.parentPath, entry.name))
 
-const subprocessInjectProblems = (directory: string): string[] => {
+const astMatches = (text: string, pattern: string): number => {
+  let output: string
+  try {
+    output = execFileSync(join(repositoryRoot, 'node_modules/.bin/ast-grep'), ['run', '--lang', 'ts', '--pattern', pattern, '--json=compact', '--stdin'], { input: text, encoding: 'utf8' })
+  } catch (cause) {
+    if (cause instanceof Error && 'status' in cause && cause.status === 1) return 0
+    throw cause
+  }
+  const decoded = ScriptJson.decodeJsonSafe(Schema.Array(Schema.Unknown), output)
+  if (!decoded.success) throw new Error('Cannot decode subprocess contract AST matches.')
+  return decoded.data.length
+}
+
+/** Explicit SDK optionalLayer calls own their failed-start fallback; comments/strings and mixed direct use do not qualify. */
+export const subprocessInjectProblems = (directory: string): string[] => {
   const source = join(directory, 'src')
   if (!existsSync(source)) return []
   const texts = sourceFiles(source).map(file => readFileSync(file, 'utf8'))
-  const spawns = texts.some(text => text.includes("'@dshfiles/dshx/effect/child-process-spawner'"))
+  const consumers = texts.filter(text => text.includes("'@dshfiles/dshx/effect/child-process-spawner'"))
+  const spawns = consumers.some(text => {
+    const optionalCalls = astMatches(text, 'DshChildProcessSpawner.optionalLayer()')
+    // One identifier belongs to the explicit import. Every remaining use must be this SDK call.
+    return optionalCalls === 0 || astMatches(text, 'DshChildProcessSpawner') !== optionalCalls + 1
+  })
   // `DshxPlugin.make({ inject: [...] })` or a raw Cordis plugin's `export const inject = [...]`.
   const injects = texts.some(text => /inject\s*[:=]\s*\[[^\]]*'subprocess'/.test(text))
   return spawns && !injects ? ["uses DshChildProcessSpawner without inject: ['subprocess'] — add it to DshxPlugin.make so Cordis waits for the service."] : []
@@ -179,22 +198,25 @@ const problemsFor = (name: string): string[] => {
   ].map(problem => `@dshfiles/${name} ${problem}`)
 }
 
-const baseTsconfig = ScriptJson.decodeJsonSafe(baseTsconfigSchema, readFileSync(join(workspaceRoot, '..', 'tsconfig.base.client.json'), 'utf8'))
-const projects = workspaceProjects()
+const main = (): void => {
+  const baseTsconfig = ScriptJson.decodeJsonSafe(baseTsconfigSchema, readFileSync(join(workspaceRoot, '..', 'tsconfig.base.client.json'), 'utf8'))
+  const projects = workspaceProjects()
 
-const problems = [
-  ...(baseTsconfig.success ? [] : describeFailure(baseTsconfig.error).map(problem => `tsconfig.base.client.json ${problem}`)),
-  ...readdirSync(packagesRoot, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && existsSync(join(packagesRoot, entry.name, 'package.json')))
-    .flatMap(entry => problemsFor(entry.name)),
-  ...rangeProblems(projects),
-  ...cycleProblems(projects),
-]
+  const problems = [
+    ...(baseTsconfig.success ? [] : describeFailure(baseTsconfig.error).map(problem => `tsconfig.base.client.json ${problem}`)),
+    ...readdirSync(packagesRoot, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && existsSync(join(packagesRoot, entry.name, 'package.json')))
+      .flatMap(entry => problemsFor(entry.name)),
+    ...rangeProblems(projects),
+    ...cycleProblems(projects),
+  ]
 
-if (problems.length > 0) {
-  console.error(problems.join('\n'))
-  process.exit(1)
+  if (problems.length > 0) {
+    console.error(problems.join('\n'))
+    process.exit(1)
+  }
+  console.log(
+    'Workspace contract: every package has its scripts, uses its declared strict tsconfig base, pins exact versions outside peers, declares required or SDK-owned optional subprocess capability, and forms an acyclic package graph.',
+  )
 }
-console.log(
-  'Workspace contract: every package has its scripts, uses its declared strict tsconfig base, pins exact versions outside peers, injects the services it spawns through, and forms an acyclic package graph.',
-)
+if (import.meta.main) main()
