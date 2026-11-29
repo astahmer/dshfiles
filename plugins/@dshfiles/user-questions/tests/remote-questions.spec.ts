@@ -18,9 +18,10 @@ const fixture = () => {
   const tracked: Promise<void>[] = []
   const removed = vi.fn()
   let present: ((visible: boolean) => void) | undefined
+  let active: QuestionWaterfallChannel | undefined
   const card: RemoteQuestionCard = {
-    attachWaterfall: channel => void channels.push(channel),
-    detachWaterfall: channel => void detached.push(channel),
+    attachWaterfall: channel => { active = channel; channels.push(channel) },
+    detachWaterfall: channel => { if (active === channel) active = undefined; detached.push(channel) },
     onPresentation: listener => {
       present = listener
       return () => { listener(false); present = undefined }
@@ -38,7 +39,8 @@ const fixture = () => {
     decline: vi.fn<RemoteQuestionPorts['decline']>(async () => undefined),
     ended: vi.fn(),
   }
-  return { channels, detached, tracked, removed, ports, show: (visible: boolean) => present?.(visible), questions: new RemoteQuestions(ports) }
+  const current = () => active
+  return { channels, current, detached, tracked, removed, ports, show: (visible: boolean) => present?.(visible), questions: new RemoteQuestions(ports) }
 }
 
 describe('questions another machine holds', () => {
@@ -97,7 +99,7 @@ describe('questions another machine holds', () => {
   })
 
   it('opens only a presented timed claim and disposes it without answering on hide', async () => {
-    const { channels, detached, ports, questions, show } = fixture()
+    const { current, ports, questions, show } = fixture()
     const timedDelivery = '10000000-0000-4000-8000-000000000003'
     ports.claim.mockImplementation(async (_address, signal) => {
       const end = new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true }))
@@ -105,14 +107,79 @@ describe('questions another machine holds', () => {
     })
     questions.sync([row('event-1', { timedDelivery })])
     expect(ports.claim).not.toHaveBeenCalled()
+    const manual = current()
+    expect(manual).toMatchObject({ deadline: undefined })
     show(true)
-    await vi.waitFor(() => expect(channels[0]?.deadline).toBeGreaterThan(Date.now()))
+    await vi.waitFor(() => expect(current()?.deadline).toBeGreaterThan(Date.now()))
     expect(ports.claim.mock.calls[0]?.[0]).toEqual({ runtimeId: 'runtime-a', sessionId: 'session-remote', interactionId: 'event-1', callId: 'call-1', deliveryId: timedDelivery })
     show(false)
     expect(ports.claim.mock.calls[0]?.[1].aborted).toBe(true)
-    expect(detached).toEqual([channels[0]])
+    expect(current()).toBe(manual)
     expect(ports.answer).not.toHaveBeenCalled()
     expect(ports.decline).not.toHaveBeenCalled()
+  })
+
+  it.each(['unavailable', 'empty', 'stream dropped'] as const)('keeps the still-held question manually answerable with an %s claim', async failure => {
+    const { current, ports, questions, show } = fixture()
+    const timedDelivery = '10000000-0000-4000-8000-000000000003'
+    const delivery = row('event-1', { timedDelivery })
+    const dropped = Promise.withResolvers<void>()
+    const dispose = vi.fn()
+    ports.claim.mockImplementation(async () => failure === 'unavailable' ? undefined : ({
+      dispose,
+      async *[Symbol.asyncIterator]() {
+        if (failure === 'empty') return
+        yield { remainingMs: 30_000 }
+        await dropped.promise
+        throw new Error('lost claim transport')
+      },
+    }))
+    questions.sync([delivery])
+    show(true)
+    if (failure === 'stream dropped') {
+      await vi.waitFor(() => expect(current()?.deadline).toBeGreaterThan(Date.now()))
+      dropped.resolve()
+    }
+    await vi.waitFor(() => expect(current()).toMatchObject({ deadline: undefined }))
+    questions.sync([delivery])
+    const answer = { answers: [{ id: 'q1', selected: ['Yes'] }] }
+    await current()?.resolve(answer)
+    expect(ports.answer).toHaveBeenCalledExactlyOnceWith({ sessionId: 'session-remote', interactionId: 'event-1', answer })
+    expect(ports.decline).not.toHaveBeenCalled()
+    expect(ports.claim).toHaveBeenCalledOnce()
+    if (failure !== 'unavailable') expect(dispose).toHaveBeenCalledOnce()
+    questions.dispose()
+  })
+
+  it('releases its timed claim before sending a countdown timeout even if the send fails', async () => {
+    const { current, ports, questions, show } = fixture()
+    const dispose = vi.fn()
+    ports.claim.mockImplementation(async (_address, signal) => {
+      const end = new Promise<void>(resolve => signal.addEventListener('abort', () => resolve(), { once: true }))
+      return { dispose, async *[Symbol.asyncIterator]() { yield { remainingMs: 30_000 }; await end } }
+    })
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      ports.decline.mockImplementationOnce(async () => {
+        expect(ports.claim.mock.calls[0]?.[1].aborted).toBe(true)
+        throw new Error('transient decline failure')
+      })
+      questions.sync([row('event-1', { timedDelivery: '10000000-0000-4000-8000-000000000003' })])
+      show(true)
+      await vi.waitFor(() => expect(current()?.deadline).toBeGreaterThan(Date.now()))
+      current()?.reject('ASK_TIMED_OUT')
+      expect(current()).toMatchObject({ deadline: undefined })
+      await vi.waitFor(() => expect(dispose).toHaveBeenCalledOnce())
+      expect(consoleError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ message: 'transient decline failure' }))
+      expect(ports.decline).toHaveBeenCalledExactlyOnceWith({ sessionId: 'session-remote', interactionId: 'event-1', reason: 'timed-out' })
+      expect(ports.answer).not.toHaveBeenCalled()
+      show(false)
+      show(true)
+      expect(ports.claim).toHaveBeenCalledOnce()
+    } finally {
+      questions.dispose()
+      consoleError.mockRestore()
+    }
   })
 
   it('ends a tool-call card through the projection, not by itself', async () => {

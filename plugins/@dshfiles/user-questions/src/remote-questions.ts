@@ -73,7 +73,7 @@ export class RemoteQuestions {
     this.#ports = ports
   }
 
-  #channel(row: QuestionRow, remainingMs?: number): QuestionWaterfallChannel {
+  #channel(row: QuestionRow, remainingMs?: number, releaseClaim?: () => void): QuestionWaterfallChannel {
     const { id: interactionId, sessionId } = row
     const decline = (reason: 'cancelled' | 'timed-out'): void => {
       // A refused decline leaves the request held, so the next sync keeps its card; the owner's own timer still runs.
@@ -85,6 +85,8 @@ export class RemoteQuestions {
       deadline: remainingMs === undefined ? undefined : Date.now() + remainingMs,
       resolve: (answer: QuestionAnswer) => this.#ports.answer({ sessionId, interactionId, answer }),
       reject: code => {
+        // The owner must be able to time out even if this cancellation RPC never reaches it.
+        releaseClaim?.()
         decline(code === 'ASK_CANCELLED' ? 'cancelled' : 'timed-out')
       },
       // Leaving the seat here hands nothing on: the owner keeps the request for its own UI.
@@ -104,6 +106,7 @@ export class RemoteQuestions {
     const stopTracking = card.trackRequest(completion.promise)
     let channel: QuestionWaterfallChannel | undefined
     const setChannel = (next?: QuestionWaterfallChannel): void => {
+      if (channel === next) return
       if (channel !== undefined) card.detachWaterfall(channel)
       channel = next
       if (channel !== undefined) card.attachWaterfall(channel)
@@ -113,22 +116,34 @@ export class RemoteQuestions {
       setChannel(this.#channel(row, row.request.remainingMs))
     } else {
       const address = { runtimeId: row.runtimeId, sessionId: row.sessionId, interactionId: row.id, callId, deliveryId: timedDelivery }
+      // Delivery and countdown are independent: the exact waterfall accepts a human
+      // answer even when this browser has no usable native timer claim.
+      const manual = this.#channel(row)
+      setChannel(manual)
       let current: AbortController | undefined
+      let countdownEnded = false
+      const release = (lifetime: AbortController): void => {
+        if (current !== lifetime) return
+        current = undefined
+        lifetime.abort()
+        setChannel(manual)
+      }
       stopPresentation = card.onPresentation(visible => {
         if (!visible) {
-          current?.abort()
-          current = undefined
-          setChannel()
+          if (current !== undefined) release(current)
           return
         }
+        if (current !== undefined || countdownEnded) return
         const lifetime = new AbortController()
         current = lifetime
-        void this.#presentClaim(address, lifetime.signal, remainingMs => setChannel(this.#channel(row, remainingMs)))
-          .finally(() => {
+        void this.#presentClaim(address, lifetime.signal, remainingMs => {
+          setChannel(this.#channel(row, remainingMs, () => {
             if (current !== lifetime) return
-            current = undefined
-            setChannel()
-          })
+            countdownEnded = true
+            release(lifetime)
+          }))
+        })
+          .finally(() => release(lifetime))
       })
     }
     this.#presented.set(this.#key(row), {
