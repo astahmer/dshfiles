@@ -61,7 +61,7 @@ const bytes = (text: string) => Buffer.byteLength(text, 'utf8')
 
 // Explicit invocation keeps this research fixture out of plugin src/ and ordinary typechecking.
 test('offline request-shape preflight: fresh/forked threads and subagents', async () => {
-  // Freeze Date only; real scheduling remains enabled. Published synthetic hashes are reproducible.
+  // Freeze Date only; real scheduling remains enabled. Hash assertions compare repeats within this run.
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
   const network = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
