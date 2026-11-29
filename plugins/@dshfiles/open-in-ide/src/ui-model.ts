@@ -20,6 +20,7 @@ const folderName = (path: string): string =>
 export class OpenInIdeUi {
   static readonly applicationName = applicationName
   static readonly label = (application: string): string => `Open in ${applicationName(application)}`
+  static readonly paletteLabel = 'Open thread in IDE'
   static readonly opened = (target: OpenTarget): string =>
     `Opened ${folderName(target.path)}${target.source === 'thread-workspace' ? ' (thread workspace)' : ''} in ${applicationName(target.application)}`
 }

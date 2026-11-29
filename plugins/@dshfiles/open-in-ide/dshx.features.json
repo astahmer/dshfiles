@@ -21,11 +21,11 @@
         }
       ],
       "title": "Open a thread's folder in the IDE",
-      "summary": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory) in the configured macOS IDE, Rider by default, with `open -a`. An IDE that already shows the folder brings that window to the front.",
+      "summary": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory, both resolved by the Host for that thread) in the configured macOS IDE, Rider by default, with `/usr/bin/open -a`. An IDE that already shows the folder brings that window to the front. A thread another host runs is refused.",
       "surfaces": ["client", "host", "tool", "api", "settings"],
       "surface": "command",
       "destination": "none",
-      "currentSurface": "thread header utilities: Open in Rider; palette: Open in Rider",
+      "currentSurface": "thread header utilities: Open in Rider; palette: Open thread in IDE",
       "configuration": [
         {
           "key": "application",
@@ -41,17 +41,21 @@
           "coveredBy": ["open-in-ide.open-working-directory"]
         }
       ],
-      "states": ["working-directory", "thread-workspace", "opening"],
+      "states": ["working-directory", "thread-workspace", "folder", "opening"],
       "failureModes": [
         "A folder that no longer exists is refused before anything launches, with the reason.",
+        "A thread workspace that vanished, or a thread lookup that failed, is refused instead of opening the thread's old project folder.",
+        "A thread multi-host mirrors from another runtime is refused, pointing to that host, even when its path also exists on this one.",
+        "A thread an agent names is resolved for that thread; the calling agent's folder is used only for its own thread.",
+        "A Host that is not macOS is refused with the folder to open by hand.",
         "An application name `open -a` cannot find is reported with the setting to fix.",
-        "A Host on another machine than the browser opens the IDE on the Host's machine."
+        "A browser on another device than the Host (a phone) opens the IDE on the Host's machine."
       ],
       "externalDependencies": [
         {
           "id": "macos-open",
-          "boundary": "`open -a <application> <folder>` spawned through the Launcher service on the Host.",
-          "deterministicFake": "tests/host.spec.ts replaces the Launcher layer with one that records each launch; the browser journey never presses the button."
+          "boundary": "`/usr/bin/open -a <application> <folder>` spawned through the Launcher service on a macOS Host.",
+          "deterministicFake": "tests/host.spec.ts replaces the Launcher layer with one that records each launch and the thread lookups with a fake; the browser journey presses the button and redirects its open request to the read-only target method."
         }
       ],
       "onboarding": {
@@ -76,6 +80,36 @@
           "id": "open-in-ide.missing-folder",
           "file": "tests/host.spec.ts",
           "testName": "refuses a folder that does not exist, and a call with no folder at all, without launching anything"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.remote-thread",
+          "file": "tests/host.spec.ts",
+          "testName": "refuses a thread another host runs, without launching anything on this one"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.unsupported-host",
+          "file": "tests/host.spec.ts",
+          "testName": "refuses to launch on a Host that is not macOS, naming the folder to open by hand"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.named-thread",
+          "file": "tests/host.spec.ts",
+          "testName": "resolves a thread an agent names to that thread’s folder, never the calling agent’s"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.thread-workspace",
+          "file": "tests/host.spec.ts",
+          "testName": "prefers a thread workspace that exists over the working directory"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.failed-lookup",
+          "file": "tests/host.spec.ts",
+          "testName": "refuses a failed lookup or a vanished thread workspace instead of opening the old project folder"
         },
         {
           "kind": "host-test",

@@ -6,12 +6,16 @@ import { Settings } from '@dshfiles/dshx/effect/settings'
 import { NodeFileSystem } from '@effect/platform-node'
 import { Layer } from 'effect'
 import { openInIdeApi } from './api.js'
-import { Launcher, OpenInIde } from './open-in-ide.js'
+import { Launcher, OpenInIde, ThreadFolder, Threads } from './open-in-ide.js'
 import { openInIdeSettings } from './settings.js'
 
 export interface OpenInIdePluginOptions {
-  /** Replaces `open -a`, so a test never launches an application. */
+  /** Replaces `/usr/bin/open -a`, so a test never launches an application. */
   readonly launcher?: Layer.Layer<Launcher>
+  /** The Host platform the default launcher checks; a test sets it to see the refusal on another platform. */
+  readonly platform?: string
+  /** Replaces the Host's thread lookups (multi-host, Session controller, jj-integration). */
+  readonly threads?: Layer.Layer<Threads>
 }
 
 export const createOpenInIdePlugin = (options: OpenInIdePluginOptions = {}) =>
@@ -20,7 +24,9 @@ export const createOpenInIdePlugin = (options: OpenInIdePluginOptions = {}) =>
     settings: [openInIdeSettings],
     inject: ['subprocess'],
     layer: OpenInIde.layer.pipe(
-      Layer.provideMerge(options.launcher ?? Launcher.macOs.pipe(Layer.provide(DshChildProcessSpawner.layer))),
+      Layer.provideMerge(options.launcher ?? Launcher.system(options.platform).pipe(Layer.provide(DshChildProcessSpawner.layer))),
+      Layer.provideMerge(ThreadFolder.layer),
+      Layer.provideMerge(options.threads ?? Threads.host),
       Layer.provideMerge(Layer.mergeAll(NodeFileSystem.layer, HostApis.layer, Settings.layer(openInIdeSettings))),
     ),
     apis: [

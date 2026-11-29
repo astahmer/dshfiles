@@ -28,6 +28,7 @@
     "@dshfiles/command-palette": "workspace:*",
     "@dshfiles/dshx": "workspace:*",
     "@dshfiles/jj-integration": "workspace:*",
+    "@dshfiles/multi-host": "workspace:*",
     "@dshfiles/plugin-ui": "workspace:*",
     "@dshfiles/shared-runtime": "workspace:*",
     "@effect/platform-node": "catalog:",
@@ -67,10 +68,12 @@
     "@deepseek-ai/dsh-client-connection": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-client-ui-slots": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/dsh-session": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-tools": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/schemastery": "~3.19.0",
     "@dshfiles/command-palette": ">=0.1.0",
-    "@dshfiles/jj-integration": ">=0.1.0"
+    "@dshfiles/jj-integration": ">=0.1.0",
+    "@dshfiles/multi-host": ">=0.1.0"
   },
   "dsh": {
     "bundle": {

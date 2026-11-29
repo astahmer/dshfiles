@@ -21324,9 +21324,9 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "plugin": "open-in-ide",
       "id": "open-thread-in-ide",
       "title": "Open a thread's folder in the IDE",
-      "summary": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory) in the configured macOS IDE, Rider by default, with `open -a`. An IDE that already shows th…",
+      "summary": "A header button, a palette action and an agent tool open the folder a thread works in, in your IDE on the Mac that runs DSH.",
       "destination": "none",
-      "currentSurface": "thread header utilities: Open in Rider; palette: Open in Rider",
+      "currentSurface": "thread header utilities: Open in Rider; palette: Open thread in IDE",
       "reach": [],
       "reachNarrow": null,
       "onboarding": {
