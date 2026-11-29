@@ -27,6 +27,7 @@ import { useSecretReveal } from './use-secret-reveal.js'
 import { CatalogNavigation } from './catalog-navigation.js'
 import { referenceStatusKey } from './secret-reference-repair.js'
 import { InlineCode } from './inline-code.js'
+import { PanelGlyph } from './panel-glyph.js'
 
 interface SecretCatalogPanelProps {
   readonly directoryPicker: DirectoryPickerPort
@@ -347,6 +348,8 @@ export const SecretCatalogPanel = (props: SecretCatalogPanelProps): JSX.Element 
     <TooltipProvider>
       <main className="dshx-root dshx:flex dshx:h-full dshx:min-h-0 dshx:flex-col dshx:overflow-hidden dshx:bg-background">
         <Page
+          mark={<PanelGlyph />}
+          markTone="settings"
           heading={t('title')}
           description={t('subtitle')}
           {...(showCatalog ? { count: rows.length } : {})}
