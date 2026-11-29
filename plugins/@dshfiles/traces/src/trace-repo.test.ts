@@ -1,9 +1,10 @@
 import { describe, expect, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
 import type { NormalizedLog, NormalizedMetricPoint, NormalizedSpan } from './otlp/normalize.js'
 import { TraceDbTest, TraceRepoTest } from './test-layers.test-support.js'
 import { TraceDb, TraceRepo, type LogSearchQuery, type TraceListQuery } from './trace-repo.js'
+import { ATTENTION_ERROR_LIMIT, ATTENTION_WINDOW_MS } from './types.js'
 
 const NOW = 1_700_000_000_000
 const retention = { maxAgeHours: 24, maxSpans: 10_000, maxLogs: 10_000, maxMetricPoints: 10_000 }
@@ -69,6 +70,80 @@ const logOf = (overrides: Partial<NormalizedLog> & Pick<NormalizedLog, 'timeUs' 
   attributes: {},
   resource: {},
   ...overrides,
+})
+
+describe('trace repo attention', () => {
+  const window = { windowStartMs: NOW - ATTENTION_WINDOW_MS, observedAtMs: NOW }
+  const at = (index: number, startedAtMs: number, error: boolean) =>
+    makeSpan({
+      traceId: traceId(index),
+      spanId: spanId(index),
+      startUs: startedAtMs * 1000,
+      endUs: startedAtMs * 1000 + 100,
+      statusCode: error ? 2 : 0,
+      statusMessage: error ? 'private failure text' : null,
+    })
+
+  it.effect('distinguishes a quiet window from zero observed errors', () =>
+    withRepo(
+      Effect.fn(function* (repo) {
+        expect(yield* repo.attentionStorage(window)).toEqual({
+          state: 'available',
+          latestSpanStartedAtMs: null,
+          failures: { state: 'no-spans-in-window' },
+        })
+        yield* repo.ingestSpans([at(1, window.windowStartMs - 1, true), at(2, NOW + 1, true)], retention)
+        expect(yield* repo.attentionStorage(window)).toEqual({
+          state: 'available',
+          latestSpanStartedAtMs: window.windowStartMs - 1,
+          failures: { state: 'no-spans-in-window' },
+        })
+        yield* repo.ingestSpans([at(3, window.windowStartMs, false)], retention)
+        expect(yield* repo.attentionStorage(window)).toEqual({
+          state: 'available',
+          latestSpanStartedAtMs: window.windowStartMs,
+          failures: { state: 'none-observed', errorSpans: 0 },
+        })
+      }),
+    ),
+  )
+
+  it.effect('caps recent failures and returns only a trace id and timestamps as evidence', () =>
+    withRepo(
+      Effect.fn(function* (repo) {
+        yield* repo.ingestSpans(
+          Array.from({ length: ATTENTION_ERROR_LIMIT }, (_, index) => at(index + 1, NOW - index, true)),
+          retention,
+        )
+        const exact = {
+          state: 'available',
+          latestSpanStartedAtMs: NOW,
+          failures: {
+            state: 'observed',
+            errorSpans: ATTENTION_ERROR_LIMIT,
+            countIsLowerBound: false,
+            latestErrorStartedAtMs: NOW,
+            sampleTraceId: traceId(1),
+          },
+        }
+        expect(yield* repo.attentionStorage(window)).toEqual(exact)
+        yield* repo.ingestSpans([at(ATTENTION_ERROR_LIMIT + 1, window.windowStartMs, true)], retention)
+        expect(yield* repo.attentionStorage(window)).toEqual({ ...exact, failures: { ...exact.failures, countIsLowerBound: true } })
+      }),
+    ),
+  )
+
+  it.effect('reports a read failure without claiming zero errors', () =>
+    Effect.gen(function* () {
+      const db = yield* TraceDb
+      const repo = yield* TraceRepo
+      yield* db`DROP INDEX spans_errors`
+      expect(yield* repo.attentionStorage(window)).toEqual({
+        state: 'unavailable',
+        nextStep: expect.stringContaining('retry traces_attention'),
+      })
+    }).pipe(Effect.provide(TraceRepo.layer.pipe(Layer.provideMerge(TraceDbTest)))),
+  )
 })
 
 describe('trace repo', () => {

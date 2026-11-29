@@ -1232,6 +1232,63 @@
       ]
     },
     {
+      "id": "attention",
+      "title": "Trace attention snapshot",
+      "summary": "traces_attention reads the existing local span store and receiver state once on request. It reports the newest retained span start, the capped count and latest sample of error spans that started in the last hour, and the receiver's last processed OTLP request.",
+      "surfaces": ["host", "storage", "tool"],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "agent tool traces_attention",
+      "configuration": [],
+      "states": ["observed", "none-observed", "no-spans-in-window", "unavailable"],
+      "failureModes": [
+        "Zero observed errors applies only to locally retained spans. No spans in the window leaves failures unknown.",
+        "Beyond 100 error spans the count is a lower bound. A failed storage read leaves receiver state visible but does not report a count. If the plugin cannot activate, its tool is not registered."
+      ],
+      "externalDependencies": [],
+      "verification": [
+        {
+          "kind": "not-applicable",
+          "id": "traces.attention-browser-journey",
+          "reason": "The snapshot is an API and agent tool only; this change adds no browser surface."
+        },
+        {
+          "kind": "unit-test",
+          "id": "traces.attention-tool",
+          "file": "plugins/@dshfiles/traces/src/api-tools.test.ts",
+          "testName": "every traces capability is a named tool and only clear and reclaim write"
+        },
+        {
+          "kind": "unit-test",
+          "id": "traces.attention-quiet",
+          "file": "plugins/@dshfiles/traces/src/trace-repo.test.ts",
+          "testName": "distinguishes a quiet window from zero observed errors"
+        },
+        {
+          "kind": "unit-test",
+          "id": "traces.attention-bounds",
+          "file": "plugins/@dshfiles/traces/src/trace-repo.test.ts",
+          "testName": "caps recent failures and returns only a trace id and timestamps as evidence"
+        },
+        {
+          "kind": "unit-test",
+          "id": "traces.attention-storage",
+          "file": "plugins/@dshfiles/traces/src/trace-repo.test.ts",
+          "testName": "reports a read failure without claiming zero errors"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        }
+      ]
+    },
+    {
       "id": "store-space",
       "title": "Span store space and Reclaim",
       "summary": "traces_store_space reports the span store's pages, free pages and auto_vacuum mode; traces_reclaim_space (confirm: true, only on a user's request) gives the free pages back and reports the bytes freed. A store created before incremental auto_vacuum is converted by that one VACUUM; it is never converted on its own.",
