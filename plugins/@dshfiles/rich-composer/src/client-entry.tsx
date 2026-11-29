@@ -22,7 +22,7 @@ import { ComposerSendPreparers } from './composer-send.ts'
 import { ComposerSendPipeline } from './composer-send-pipeline.ts'
 import { ComposerMoreMenu } from './composer-more-menu.tsx'
 import { ModeChip } from './mode-chip.tsx'
-import { ModeChipCatalog, type ModeChipHost } from './mode-chip-model.ts'
+import { ModeChipCatalog, ModeChipModel, type ModeChipHost } from './mode-chip-model.ts'
 import { RpcFailure } from './rpc-failure.ts'
 import { StagedAccess } from './staged-access.ts'
 import { threadHeaderMenuOf } from './thread-header-menu.ts'
@@ -143,7 +143,7 @@ export default defineClient({
         run: async (sessionId, line) => {
           const result = await remote.commands.execute(SessionId(sessionId), line, [])
           if (!result.ok) return RpcFailure.sentence({ subject: 'Plan mode and file access', error: result.error })
-          return result.value === undefined ? `this DSH has no ${line.split(' ')[0] ?? line} command` : null
+          return ModeChipModel.commandFailure(line, result.value)
         },
       }
       const catalog = new ModeChipCatalog(host)

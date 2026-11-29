@@ -107,15 +107,21 @@ export const ModeChip = (
     setError(null)
     if (!stagedStore.stage(props.sessionId, value === draftDefault ? undefined : value)) setError('this browser did not keep the choice')
   }
+  // A choice staged before the Session existed whose command failed is still what the next send applies first, so a new
+  // choice replaces that stage (applied by the effect above and again by the send) instead of running beside it.
+  const staging = beforeStart || (started && staged !== undefined)
+  const commit = (value: string): void => {
+    if (staging) stage(value)
+    else run(`/permission ${value}`, value)
+  }
   const chooseAccess = (value: string): void => {
-    if (value === (beforeStart ? current : selection?.currentValue)) return
+    if (value === (staging ? current : selection?.currentValue)) return
     if (ModeChipModel.isRisky(value)) {
       setAcknowledged(false)
       setConfirm(value)
       return
     }
-    if (beforeStart) stage(value)
-    else run(`/permission ${value}`, value)
+    commit(value)
   }
   const confirmation = confirm === 'auto' ? 'Auto review' : 'Full access'
 
@@ -215,8 +221,7 @@ export const ModeChip = (
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             setConfirm(null)
-            if (beforeStart) stage(confirm)
-            else run(`/permission ${confirm}`, confirm)
+            commit(confirm)
           }}
         />
       )}

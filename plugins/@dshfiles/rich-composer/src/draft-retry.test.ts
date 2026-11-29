@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { Context } from '@deepseek-ai/cordis'
+import { CommandId } from '@deepseek-ai/dsh-commands/brand'
+import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { act, createElement, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionFace } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionDrafts } from '@dshfiles/session-controller/draft-client'
@@ -11,10 +15,34 @@ import type { DraftAttachmentId, InputTriggerController, SubmitOutcome } from '.
 import { observeSessionDraft } from './session-draft-tracking.ts'
 import { ComposerSendPipeline } from './composer-send-pipeline.ts'
 import { StagedAccess } from './staged-access.ts'
+import { ModeChip } from './mode-chip.tsx'
+import { ModeChipCatalog, ModeChipModel } from './mode-chip-model.ts'
 
 // Rendering is outside this routing test; keep the real Lexical nodes, facade and submit machine.
 vi.mock('./native/input/editor/ReferenceChip.tsx', () => ({ ReferenceChip: () => null }))
 vi.mock('./native/input/editor/CommandChip.tsx', () => ({ CommandChip: () => null }))
+// The access chip's menu is drawn inline: each radio row is a button that picks its value, so the test drives the
+// chip's own choice logic, not the menu kit.
+vi.mock('@dshfiles/plugin-ui/components/ui/dropdown-menu', async () => {
+  const React = await import('react')
+  const Choose = React.createContext<(value: string) => void>(() => undefined)
+  const Pass = (props: { readonly children?: ReactNode }) => React.createElement(React.Fragment, null, props.children)
+  return {
+    DropdownMenu: Pass,
+    DropdownMenuTrigger: Pass,
+    DropdownMenuContent: Pass,
+    DropdownMenuLabel: Pass,
+    DropdownMenuSeparator: () => null,
+    DropdownMenuRadioGroup: (props: { readonly onValueChange: (value: string) => void; readonly children?: ReactNode }) =>
+      React.createElement(Choose.Provider, { value: props.onValueChange }, props.children),
+    DropdownMenuRadioItem: (props: { readonly value: string; readonly children?: ReactNode }) => {
+      const choose = React.useContext(Choose)
+      return React.createElement('button', { type: 'button', 'data-option': props.value, onClick: () => choose(props.value) }, props.children)
+    },
+  }
+})
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const cleanups: (() => void | Promise<void>)[] = []
 afterEach(async () => {
@@ -141,6 +169,88 @@ describe('file access staged before the first message (round ten R2)', () => {
     expect(send).not.toHaveBeenCalled()
     await vi.waitFor(() => expect(shell.snapshot.phase).toBe('plain'))
     expect(shell.snapshot.draft).toBe('Look around')
+  })
+
+  it('refuses the send when the command ran but reported its own error (PR #271 review)', async () => {
+    // Stock rc.2 settles a removed preset as a successful RPC whose CommandExecution carries `result.kind: 'error'`.
+    const execution = { commandId: CommandId('command-1'), result: { kind: 'error' as const, text: 'Unknown permission preset: team-review.' } }
+    cleanups.push(StagedAccess.bind(async (_session, line) => ModeChipModel.commandFailure(line, execution)))
+    StagedAccess.stage('session-retry', 'team-review')
+    cleanups.push(() => void StagedAccess.stage('session-retry', undefined))
+    const { send, shell, outcome } = fixture()
+    shell.setDraft({ text: 'Look around', references: [] })
+    shell.submit()
+    await expect(outcome.promise).resolves.toMatchObject({ kind: 'error', text: expect.stringContaining('Unknown permission preset: team-review') })
+    expect(send).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(shell.snapshot.phase).toBe('plain'))
+    expect(shell.snapshot.draft).toBe('Look around')
+    expect(StagedAccess.get('session-retry')).toBe('team-review')
+  })
+
+  it('sends once with the newer choice after an RPC failure, not the stale staged one (PR #271 review)', async () => {
+    let down = true
+    const lines: string[] = []
+    cleanups.push(
+      StagedAccess.bind(async (_session, line) => {
+        if (down) return 'the Host did not answer'
+        lines.push(line)
+        return null
+      }),
+    )
+    StagedAccess.stage('session-retry', 'read-only')
+    cleanups.push(() => void StagedAccess.stage('session-retry', undefined))
+    const catalog = new ModeChipCatalog({
+      catalog: async () => ({
+        ok: true as const,
+        value: {
+          options: [
+            { value: 'read-only', name: 'read-only' },
+            { value: 'workspace-write', name: 'workspace-write' },
+            { value: 'team-review', name: 'team-review' },
+          ],
+          defaultOptions: [],
+          defaultPreset: 'workspace-write',
+        },
+      }),
+      onCatalogChanged: () => () => undefined,
+      run: async () => null,
+    })
+    cleanups.push(() => catalog.dispose())
+    const host = {
+      catalog: async () => ({ ok: false as const, error: { message: 'unused' } }),
+      onCatalogChanged: () => () => undefined,
+      run: vi.fn(async () => null),
+    }
+    const permissions = { currentValue: 'workspace-write' }
+    // SAFETY: the chip reads two projections; the Session exists, so `permissions` holds the Host's current access and
+    // plan mode is not composed.
+    const useProjection = ((key: 'permissions' | 'plan', select?: (value: typeof permissions | undefined) => boolean | undefined) => {
+      const value = key === 'permissions' ? permissions : undefined
+      return select === undefined ? value : select(value)
+    }) as unknown as UseProjection
+    const container = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(container)
+    cleanups.push(() => act(() => root.unmount()))
+    await act(async () => {
+      root.render(createElement(ModeChip, { sessionId: 'session-retry', locked: false, useProjection, host, catalog }))
+      await catalog.refresh()
+    })
+    const { send, shell, outcome } = fixture()
+    shell.setDraft({ text: 'Look around', references: [] })
+    shell.submit()
+    await expect(outcome.promise).resolves.toMatchObject({ kind: 'error' })
+    await vi.waitFor(() => expect(shell.snapshot.phase).toBe('plain'))
+    expect(send).not.toHaveBeenCalled()
+
+    down = false
+    const option = container.querySelector<HTMLButtonElement>('[data-option="team-review"]')
+    expect(option).not.toBeNull()
+    await act(async () => option?.click())
+    await vi.waitFor(() => expect(StagedAccess.get('session-retry')).toBeUndefined())
+    shell.submit()
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce())
+    expect(lines).toEqual(['/permission team-review'])
+    expect(host.run).not.toHaveBeenCalled()
   })
 })
 
