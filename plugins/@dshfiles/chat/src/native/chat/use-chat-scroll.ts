@@ -7,7 +7,7 @@ import { useChatNavigation, type ChatNavigation, type ChatNavigationInput } from
 import { useChatReading, type ChatReadingState } from './use-chat-reading.ts'
 import { useChatViewport } from './use-chat-viewport.ts'
 import type { FlowMotionRows } from './flow-motion.ts'
-import { AnswerGestures, ownInputOf } from './follow-policy.ts'
+import { LocalAnswers, ownInputOf } from './follow-policy.ts'
 
 /** Committed content and Session operations used to reconcile scroll ownership. */
 export interface ChatScrollInput extends ChatNavigationInput {
@@ -72,9 +72,9 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const content = useRef<{ input: ChatScrollInput; applied: ChatScrollInput | null; opened: boolean; layoutChanged: boolean }>({
     input, applied: null, opened: false, layoutChanged: false,
   })
-  // dshfiles (PR #271 review): the waiting question is shared Session status, so only the occurrence whose reader
-  // answered it follows its reply; another window or pane answering leaves this reader in place.
-  const [answers] = useState(() => new AnswerGestures(() => content.current.input.pendingInteraction))
+  // dshfiles (PR #271 review): the waiting question is shared Session status, so only the occurrence whose own answer
+  // card sent the answer follows its reply; another window or pane answering leaves this reader in place.
+  const [answers] = useState(() => new LocalAnswers())
   useEffect(() => {
     const root = listRef.current?.closest('[data-conversation-scroll]') ?? null
     return root === null ? undefined : answers.watch(root)
