@@ -178,14 +178,14 @@ const NotePreview = (props: {
   const versions = history.data ?? []
   return (
     <Tabs value={tab} onValueChange={setTab} className="dshx:flex dshx:flex-col dshx:gap-3">
-      <TabsList aria-label="Memory preview views" className="dshx:h-7 dshx:w-fit dshx:bg-muted/60">
-        <TabsTrigger value="details" className="dshx:text-2xs">
+      <TabsList aria-label="Memory preview views" className="dshx:w-fit">
+        <TabsTrigger value="details">
           Details
         </TabsTrigger>
-        <TabsTrigger value="related" className="dshx:text-2xs">
+        <TabsTrigger value="related">
           Related{relatedNotes.length === 0 ? '' : ` (${String(relatedNotes.length)})`}
         </TabsTrigger>
-        <TabsTrigger value="history" className="dshx:text-2xs">
+        <TabsTrigger value="history">
           History{versions.length <= 1 ? '' : ` (${String(versions.length)})`}
         </TabsTrigger>
       </TabsList>

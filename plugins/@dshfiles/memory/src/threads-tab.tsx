@@ -182,20 +182,20 @@ const DigestedThreadDetail = (props: {
   }, [props.citations, props.createdAt, props.notes, thread])
   return (
     <Tabs value={tab} onValueChange={setTab} className="dshx:flex dshx:flex-col dshx:gap-3">
-      <TabsList aria-label="Thread detail views" className="dshx:h-8 dshx:w-fit dshx:bg-muted/60">
-        <TabsTrigger value="digest" className="dshx:text-xs">
+      <TabsList variant="line" aria-label="Thread detail views" className="dshx:w-fit">
+        <TabsTrigger value="digest">
           Digest
         </TabsTrigger>
-        <TabsTrigger value="memories" className="dshx:text-xs">
+        <TabsTrigger value="memories">
           Memories ({props.notes.length})
         </TabsTrigger>
-        <TabsTrigger value="citations" className="dshx:text-xs">
+        <TabsTrigger value="citations">
           Citations ({props.citations.length})
         </TabsTrigger>
-        <TabsTrigger value="timeline" className="dshx:text-xs">
+        <TabsTrigger value="timeline">
           Timeline
         </TabsTrigger>
-        <TabsTrigger value="raw" className="dshx:text-xs">
+        <TabsTrigger value="raw">
           Raw content
         </TabsTrigger>
       </TabsList>
