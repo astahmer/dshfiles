@@ -275,6 +275,12 @@ export const jjIntegrationApi = defineApi({
       // A Host from before the destination field omits it; the client then reads the destination itself.
       output: provisionOutputSchema,
     }),
+    sessionWorkspace: method({
+      input: Schema.Struct({ sessionId: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)) }),
+      output: Schema.Struct({ path: Schema.NullOr(Schema.String) }),
+      description:
+        'The thread workspace a Session moved into with jj_thread_isolate since this Host started, or null when it works in its own working directory. Read-only.',
+    }),
     destination: method({
       input: destinationInputSchema,
       output: destinationSchema,

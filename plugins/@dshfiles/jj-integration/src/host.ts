@@ -74,6 +74,7 @@ const handlers = Api.handlers(jjIntegrationApi, {
   ownWorkspaceFor: input => ThreadLifecycle.use(lifecycle => lifecycle.ownWorkspaceFor(input)),
   provision: input => ThreadLifecycle.use(lifecycle => lifecycle.provision(input)),
   isolate: (_input, call) => ThreadLifecycle.use(lifecycle => lifecycle.isolate(call.caller)),
+  sessionWorkspace: input => IsolatedSessions.use(isolated => Effect.map(isolated.get(input.sessionId), found => ({ path: found?.path ?? null }))),
   destination: input => ThreadLifecycle.use(lifecycle => lifecycle.destination(input)),
   classifyWorkspaces: input => ThreadLifecycle.use(lifecycle => lifecycle.classifyWorkspaces(input)),
   projects: () => ThreadLifecycle.use(lifecycle => lifecycle.projects),
