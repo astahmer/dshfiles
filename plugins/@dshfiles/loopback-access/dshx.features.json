@@ -119,13 +119,13 @@
           "kind": "unit-test",
           "id": "loopback-access.localhost-required",
           "file": "plugins/@dshfiles/loopback-access/src/network-section.client.test.tsx",
-          "testName": "offers only a LAN switch and keeps localhost enabled across LAN changes"
+          "testName": "saves each change at once, as the rest of Settings does: no Save button"
         },
         {
           "kind": "unit-test",
           "id": "loopback-access.network-form",
           "file": "plugins/@dshfiles/loopback-access/src/network-section.client.test.tsx",
-          "testName": "requires an explicit interface choice instead of exposing the first available network"
+          "testName": "waits for an explicit interface choice instead of exposing the first available network"
         },
         {
           "kind": "unit-test",
