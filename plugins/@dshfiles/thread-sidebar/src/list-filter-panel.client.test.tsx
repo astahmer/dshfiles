@@ -933,6 +933,8 @@ describe('preset end columns (round 30, item 6)', () => {
       const line1 = Array.from(row.children).filter(child => !child.className.includes('dshx:pointer-coarse:basis-full'))
       expect(line1.at(-1)?.hasAttribute('data-preset-seat')).toBe(true)
       expect(line1.at(-2)).toBe(count)
+      // The check has its own seat 8px past the count's, beyond the row gap (round ten 10b: "2 ✓" read as one token).
+      expect(line1.at(-1)?.className).toContain('dshx:ml-2')
     }
     expect(screen.getByRole('radio', { name: 'Empty' }).querySelector('[data-preset-count]')?.textContent).toBe('')
   })

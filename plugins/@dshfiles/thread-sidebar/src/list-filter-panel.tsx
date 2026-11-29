@@ -470,7 +470,8 @@ export const ListFilterPanel = (props: ListFilterPanelProps): JSX.Element => {
                   </span>
                   {/* The kit's one selected mark (round ten): a 16px control-on check in a trailing seat every row keeps, so
                       checking one never moves its label; "· edited" says it changed (no dot: council round 29, item 1). */}
-                  <span className="dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true" data-preset-seat="">
+                  {/* Its own seat 8px past the count's (round ten: "2 ✓" read as one token), on top of the row's gap. */}
+                  <span className="dshx:ml-2 dshx:inline-flex dshx:size-4 dshx:shrink-0 dshx:items-center dshx:justify-center" aria-hidden="true" data-preset-seat="">
                     {active ? <MenuCheckGlyph /> : null}
                   </span>
                   {editing ? (
