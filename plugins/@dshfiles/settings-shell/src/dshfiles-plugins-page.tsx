@@ -17,7 +17,10 @@ import type { PluginBundleOrigin } from './origin.js'
 import { PLUGINS_QUERY_KEY } from './plugin-entry-card.js'
 import { SegmentedFilter } from './segmented-filter.js'
 import { DSHFILES_PLUGINS_SECTION_ID, SettingsGroups, type GroupedEntries } from './settings-groups.js'
+import { pluginCounts } from './plugin-counts.js'
 import { settingsShellApi, type PluginBundle, type PluginBundleChange } from './shell-api.js'
+
+export { pluginCounts } from './plugin-counts.js'
 
 const BUNDLES_QUERY_KEY = ['settings-shell', 'bundles'] as const
 
@@ -88,15 +91,6 @@ export interface DshfilesPluginsViewProps {
    */
   readonly layout?: 'page' | 'section'
 }
-
-/**
- * The one plugin count every plugin view uses: a plugin is one installed package (a bundle), whatever source it comes
- * from, and it is on when its switch is. A package that adds several parts still counts once.
- */
-export const pluginCounts = (bundles: readonly Pick<PluginBundle, 'enabled'>[]): { readonly enabled: number; readonly total: number } => ({
-  enabled: bundles.filter(bundle => bundle.enabled).length,
-  total: bundles.length,
-})
 
 /** Who ships it, its package id and version, and the package's own summary: for a person who needs the details. */
 const BundleDetails = (props: { readonly bundle: PluginBundle; readonly title: string; readonly description: string; readonly t: ShellTranslate }): JSX.Element => (
