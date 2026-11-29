@@ -111,7 +111,8 @@ describe('WhatsNewSection', () => {
   it('marks what landed since the last visit as New until the user marks it seen, never on its own', async () => {
     mount(ready, '2026-11-09T12:00:00.000Z')
     const section = await screen.findByRole('region', { name: /What's new/u })
-    expect(within(section).getByText('2 new')).toBeTruthy()
+    // The meta counts new features, the lines it lists; the new fix is in the fix count.
+    expect(within(section).getByText('1 new')).toBeTruthy()
     // The new feature shows at once; the new fix is in the count, not a line.
     expect(within(section).getAllByText('New')).toHaveLength(1)
     fireEvent.click(within(section).getByRole('button', { name: 'Mark as seen' }))
@@ -142,5 +143,20 @@ describe('WhatsNewSection', () => {
     mount({ state: 'off' })
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(screen.queryByRole('region', { name: /What's new/u })).toBeNull()
+  })
+
+  it('lists the catalog summaries of features the window added, never commit subjects, and no remote subjects (10b)', async () => {
+    mount({
+      ...ready,
+      features: [
+        { key: 'backlog#snap', plugin: 'backlog', title: 'Snap columns', summary: 'On a phone the board snaps one column at a time.', change: 'added', date: '2026-11-11T10:00:00.000Z' },
+      ],
+    })
+    const section = await screen.findByRole('region', { name: /What's new/u })
+    const changes = within(section).getByRole('list', { name: 'Changes' })
+    expect([...changes.querySelectorAll('[data-whats-new-summary]')].map(line => line.textContent)).toEqual(['On a phone the board snaps one column at a time.'])
+    expect(section.textContent).not.toContain('Show what is new')
+    expect(section.textContent).not.toContain('Only upstream has this')
+    expect(within(section).getByText('Also 1 fix.')).toBeTruthy()
   })
 })

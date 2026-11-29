@@ -37,6 +37,23 @@ export const whatsNewEntrySchema = Schema.Struct({
 
 export type WhatsNewEntry = typeof whatsNewEntrySchema.Type
 
+/**
+ * One feature a user can find that is new since the window's oldest feature commit of its plugin, in the catalog's
+ * words (round ten 10b: commit subjects such as "Publish the plugin count as a dshx module" are not news to a user).
+ */
+export const whatsNewFeatureSchema = Schema.Struct({
+  key: Schema.String,
+  plugin: Schema.String,
+  title: Schema.String,
+  summary: Schema.String,
+  /** `added`: the catalog had no such feature before; `renamed`: its title changed, so what it does changed. */
+  change: Schema.Literals(['added', 'renamed']),
+  /** The newest feature commit of its plugin: when it landed, as far as history says. */
+  date: Schema.String,
+})
+
+export type WhatsNewFeature = typeof whatsNewFeatureSchema.Type
+
 export const upstreamSchema = Schema.Struct({
   remote: Schema.String,
   bookmark: Schema.String,
@@ -70,6 +87,8 @@ export const whatsNewSchema = Schema.Union([
     more: Schema.Boolean,
     upstream: Schema.Array(upstreamSchema),
     plugins: Schema.Array(whatsNewPluginSchema),
+    /** Catalog features new in the window; absent from a Host that predates it, which the page reads as commits. */
+    features: Schema.optional(Schema.Array(whatsNewFeatureSchema)),
     commitsUrl: Schema.String,
   }),
 ])
@@ -227,6 +246,71 @@ const features = <Entry extends WhatsNewEntry>(entries: readonly Entry[], plugin
 const featured = <Entry extends WhatsNewEntry>(entries: readonly Entry[], plugins: readonly WhatsNewPlugin[] = []): readonly Entry[] =>
   features(entries, plugins).slice(0, FEATURED)
 
+/** A plugin's `dshx.features.json` at an older revision: feature id → title, or null when it does not parse. */
+const baselineTitles = (json: string): ReadonlyMap<string, string> | null => {
+  try {
+    const parsed: unknown = JSON.parse(json)
+    if (typeof parsed !== 'object' || parsed === null || !('features' in parsed) || !Array.isArray(parsed.features)) return null
+    const titles = new Map<string, string>()
+    for (const feature of parsed.features as readonly unknown[]) {
+      if (typeof feature !== 'object' || feature === null || !('id' in feature) || typeof feature.id !== 'string') continue
+      titles.set(feature.id, 'title' in feature && typeof feature.title === 'string' ? feature.title : '')
+    }
+    return titles
+  } catch {
+    return null
+  }
+}
+
+interface CatalogFeatureFacts {
+  readonly key: string
+  readonly plugin: string
+  readonly id: string
+  readonly title: string
+  readonly summary: string
+  readonly currentSurface: string | null
+  readonly reach: readonly unknown[]
+}
+
+/** A feature a user can find: the catalog names where it is, or how to walk to it. */
+const userFacing = (feature: CatalogFeatureFacts): boolean => feature.currentSurface !== null || feature.reach.length > 0
+
+const MAX_FEATURES = 30
+
+/**
+ * The features new since each plugin's baseline (its `dshx.features.json` before the window's oldest feature commit of
+ * that plugin), newest plugin first: added ids, and features whose title changed. A reworded summary is not news. A
+ * plugin whose baseline could not be read is skipped rather than reported whole.
+ */
+const featureChanges = (input: {
+  readonly catalog: readonly CatalogFeatureFacts[]
+  readonly baselines: ReadonlyMap<string, ReadonlyMap<string, string>>
+  readonly dates: ReadonlyMap<string, string>
+}): readonly WhatsNewFeature[] =>
+  input.catalog
+    .flatMap((feature): readonly WhatsNewFeature[] => {
+      const before = input.baselines.get(feature.plugin)
+      const date = input.dates.get(feature.plugin)
+      if (before === undefined || date === undefined || !userFacing(feature)) return []
+      const previous = before.get(feature.id)
+      if (previous !== undefined && previous === feature.title) return []
+      return [{ key: feature.key, plugin: feature.plugin, title: feature.title, summary: feature.summary, change: previous === undefined ? 'added' : 'renamed', date }]
+    })
+    .toSorted((left, right) => right.date.localeCompare(left.date))
+    .slice(0, MAX_FEATURES)
+
+/** Per plugin, the window's oldest feature commit (the baseline is its parent) and newest feature date. */
+const featureWindow = (entries: readonly WhatsNewEntry[]): ReadonlyMap<string, { readonly oldest: string; readonly newest: string }> => {
+  const window = new Map<string, { oldest: string; newest: string }>()
+  for (const entry of entries) {
+    if (entry.kind !== 'feat') continue
+    const known = window.get(entry.plugin)
+    // Entries are newest first: the first one seen is the newest, the last the oldest.
+    window.set(entry.plugin, known === undefined ? { oldest: entry.commit, newest: entry.date } : { ...known, oldest: entry.commit })
+  }
+  return window
+}
+
 /** How many fixes the window holds: said as a count beside the features, never as a list of repairs. */
 const fixCount = (entries: readonly WhatsNewEntry[]): number => new Set(entries.flatMap(entry => (entry.kind === 'fix' && !entry.breaking ? [entry.commit] : []))).size
 
@@ -270,7 +354,12 @@ const render = (value: WhatsNew): string => {
     `## ${target.bookmark}@${target.remote}: ${String(target.entries.length)}${target.more ? '+' : ''} not in your ${target.bookmark} (as of the last fetch; \`${target.fetchCommand}\` updates it)`,
     ...target.entries.map(entryLine),
   ])
-  const text = [`## What's new (${value.vcs}, ${value.bookmark ?? 'current'}${value.more ? ', newest only' : ''})`, ...local, ...upstream].join('\n')
+  // The features the window added or renamed, in the catalog's words: what the page lists (round ten 10b).
+  const features =
+    value.features === undefined || value.features.length === 0
+      ? []
+      : ['', '## Features new or renamed in this window', ...value.features.map(feature => `- ${day(feature.date)} ${feature.change} ${feature.key}: ${feature.summary}`)]
+  const text = [`## What's new (${value.vcs}, ${value.bookmark ?? 'current'}${value.more ? ', newest only' : ''})`, ...features, ...local, ...upstream].join('\n')
   return text.length > MAX_RENDER ? `${text.slice(0, MAX_RENDER)}\n…` : text
 }
 
@@ -282,8 +371,12 @@ export class WhatsNewModel {
   static readonly select = select
   static readonly window = windowOf
   static readonly featured = featured
+  static readonly FEATURED = FEATURED
   static readonly features = features
   static readonly fixCount = fixCount
+  static readonly baselineTitles = baselineTitles
+  static readonly featureChanges = featureChanges
+  static readonly featureWindow = featureWindow
   static readonly dateLabel = dateLabel
   static readonly sentence = sentence
   static readonly render = render

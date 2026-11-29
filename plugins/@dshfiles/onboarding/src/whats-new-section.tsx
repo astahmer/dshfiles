@@ -54,7 +54,12 @@ const EntryLine = (props: { readonly entry: WhatsNewEntry; readonly isNew: boole
 }
 
 /** Changes the remote has and this checkout lacks: a quiet detail, since the fetch status is a maintainer's concern. */
-const UpstreamList = (props: { readonly upstream: Upstream; readonly copy: (text: string) => Promise<boolean> }): ReactNode => {
+const UpstreamList = (props: {
+  readonly upstream: Upstream
+  readonly copy: (text: string) => Promise<boolean>
+  /** Only a Host that sends no catalog features lists the remote's commit subjects; otherwise the count says enough. */
+  readonly listSubjects: boolean
+}): ReactNode => {
   const [copied, setCopied] = useState(false)
   const [now] = useState(() => new Date())
   const target = props.upstream
@@ -69,11 +74,13 @@ const UpstreamList = (props: { readonly upstream: Upstream; readonly copy: (text
         <p className="dshx:break-all">
           On {target.bookmark}@{target.remote} as of the last fetch.
         </p>
-        <ul className="dshx:flex dshx:flex-col dshx:text-foreground">
-          {target.entries.map(entry => (
-            <EntryLine chipColumn={upstreamChips} entry={entry} isNew={false} key={`${entry.commit}:${entry.plugin}`} now={now} />
-          ))}
-        </ul>
+        {props.listSubjects ? (
+          <ul className="dshx:flex dshx:flex-col dshx:text-foreground">
+            {target.entries.map(entry => (
+              <EntryLine chipColumn={upstreamChips} entry={entry} isNew={false} key={`${entry.commit}:${entry.plugin}`} now={now} />
+            ))}
+          </ul>
+        ) : null}
         <div>
           <Button
             aria-label={`Copy ${target.fetchCommand}`}
@@ -143,10 +150,24 @@ export const WhatsNewSection = (props: WhatsNewSectionProps): ReactNode => {
   const view = WhatsNewModel.window({ value, lastSeen: props.lastSeen })
   const newest = view.newest
   const unseen = newest !== null && (props.lastSeen === null || view.newCount > 0)
-  // What was added leads, five at most; the remaining features are one click away. Fixes are a count, never a list
-  // of commit subjects, and a Host-only plugin's change is not news to a user.
-  const features = WhatsNewModel.features(view.entries, value.plugins)
-  const featured = WhatsNewModel.featured(view.entries, value.plugins)
+  // What was added leads, five at most; the remaining features are one click away. A line is the catalog's summary of
+  // a feature the window added or renamed (round ten 10b), never a commit subject; fixes are a count. A Host that
+  // predates the catalog read sends no features, and the page falls back to its feature commits.
+  const catalogLines =
+    value.features === undefined
+      ? undefined
+      : value.features.map(feature => ({
+          commit: feature.key,
+          plugin: feature.plugin,
+          kind: 'feat' as const,
+          breaking: false,
+          summary: feature.summary,
+          date: feature.date,
+          isNew: props.lastSeen !== null && feature.date > props.lastSeen,
+        }))
+  const features = catalogLines ?? WhatsNewModel.features(view.entries, value.plugins)
+  const featured = features.slice(0, WhatsNewModel.FEATURED)
+  const newFeatures = features.filter(entry => entry.isNew).length
   const shown = expanded ? features : featured
   const hidden = features.length - featured.length
   const fixes = WhatsNewModel.fixCount(view.entries)
@@ -163,7 +184,7 @@ export const WhatsNewSection = (props: WhatsNewSectionProps): ReactNode => {
       }
       data-whats-new="ready"
       heading="What's new"
-      {...(view.newCount > 0 ? { meta: `${String(view.newCount)} new` } : undefined)}
+      {...(newFeatures > 0 ? { meta: `${String(newFeatures)} new` } : undefined)}
     >
       {value.entries.length === 0 ? (
         <p className="dshx:text-sm dshx:text-muted-foreground">Nothing has changed in this setup's history yet.</p>
@@ -193,7 +214,7 @@ export const WhatsNewSection = (props: WhatsNewSectionProps): ReactNode => {
       {value.upstream
         .flatMap(target => (target.entries.length === 0 ? [] : [target]))
         .map(target => (
-          <UpstreamList copy={props.copy} key={target.remote} upstream={target} />
+          <UpstreamList copy={props.copy} key={target.remote} listSubjects={catalogLines === undefined} upstream={target} />
         ))}
     </PageSection>
   )

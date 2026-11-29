@@ -43,6 +43,7 @@ const whatsNew = Layer.unwrap(
     WhatsNewHistory.layerFrom({
       manager: () => host.ctx.get('pluginManager') ?? undefined,
       plugins: FEATURE_CATALOG.plugins,
+      features: FEATURE_CATALOG.features,
       jjExecutable: 'jj',
       gitExecutable: 'git',
     }),
