@@ -15,7 +15,7 @@ export const braveSearchSettings = defineSettings({
       .max(20)
       .step(1)
       .default(5)
-      .description('Web results requested per search, 1 to 20. The tool keeps its own maxResults bound on top.'),
+      .description('Web results requested per search, 1 to 20. An agent can still ask for fewer in one search.'),
     safesearch: Schema.union([
       Schema.const('off').description('Off: no filtering.'),
       Schema.const('moderate').description('Moderate: filter explicit results (default).'),

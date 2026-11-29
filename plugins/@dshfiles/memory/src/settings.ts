@@ -34,7 +34,7 @@ export const memorySettings = defineSettings({
     summarizerProvider: Schema.string().role('model-provider')
       .default('')
       .description("Override provider for the few digests that need a model. Empty uses the thread's provider with its cheap model."),
-    summarizerModel: Schema.string().role('model', { provider: 'summarizerProvider' }).default('').description('Override model for those digests (with summarizerProvider).'),
+    summarizerModel: Schema.string().role('model', { provider: 'summarizerProvider' }).default('').description('Override model for those digests, on the Summarizer provider above.'),
     summarizerEffort: effort.default('off').description('Reasoning effort of digest calls; off by default.'),
     cheapModels: Schema.array(
       Schema.object({
@@ -71,14 +71,14 @@ export const memorySettings = defineSettings({
       .description('Jev probability threshold for durable signals; notes below it may be suggested for archival during an explicit review.'),
     retrieval: Schema.union([
       Schema.const('bm25').description('BM25: full-text (word stems and identifier substrings)'),
-      Schema.const('hybrid').description('Hybrid: BM25 fused with a local embedding model (needs embeddingProvider)'),
+      Schema.const('hybrid').description('Hybrid: BM25 fused with a local embedding model (needs Embedding provider)'),
     ])
       .default('bm25')
-      .description('How memory_search ranks. Hybrid only runs when embeddingProvider loads; otherwise BM25 serves and the Memory panel says why.'),
+      .description('How memory search ranks. Hybrid only runs when the Embedding provider loads; otherwise BM25 serves and the Memory panel says why.'),
     embeddingProvider: Schema.string()
       .default('')
       .description(
-        'ES module whose default export createEmbedder() embeds texts for search (see the README).',
+        'Path to an ES module whose default export, `createEmbedder()`, embeds texts for search (see the README).',
       ),
     retentionDays: Schema.natural()
       .min(0)
