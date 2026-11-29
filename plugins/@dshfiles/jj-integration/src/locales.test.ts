@@ -19,6 +19,13 @@ describe('jj-integration copy', () => {
     expect(picker).not.toContain("'Add folder…'")
   })
 
+  it('gives the empty Workspaces list its next step (round ten)', () => {
+    expect(english().get('noThreads')).toContain('ready to land')
+    const panel = readFileSync(fileURLToPath(new URL('./panel.tsx', import.meta.url)), 'utf8')
+    expect(panel).toMatch(/<EmptyState action=\{\{ label: t\('newThread'\), icon: <PlusIcon aria-hidden \/>, onSelect: startNewThread \}\}/u)
+    expect(panel).toContain("const START_NEW_THREAD_EVENT = 'dshfiles:start-new-thread'")
+  })
+
   it('never writes a plural as "(s)"', () => {
     const offenders = [...english()].filter(([, text]) => text.includes('(s)')).map(([key]) => key)
     expect(offenders).toEqual([])

@@ -35,6 +35,7 @@ import {
   CopyIcon,
   EllipsisIcon,
   GitForkIcon,
+  PlusIcon,
   RefreshCwIcon,
   SearchIcon,
   UsersIcon,
@@ -73,6 +74,12 @@ import { threadQueryKeys } from './thread-query-keys.js'
 import { ThreadRebaseMutation } from './thread-rebase-mutation.js'
 import { workspaceSyncOutcome } from './workspace-sync-outcome.js'
 import { activityLabel, useMinuteTick } from './relative-label.js'
+
+/** Asks for a fresh New thread draft: the composer's own event, which the command palette answers. */
+const START_NEW_THREAD_EVENT = 'dshfiles:start-new-thread'
+const startNewThread = (): void => {
+  window.dispatchEvent(new CustomEvent(START_NEW_THREAD_EVENT))
+}
 
 /** The Land page lists the newest revisions of each thread; the full list of one thread is `threadAt`. */
 const LAND_REVISION_LIMIT = 10
@@ -1099,6 +1106,8 @@ export const ThreadWorkspacesPanel = (props: {
     <TooltipProvider>
       <Page
         scroll
+        // A data page (lead's kit follow-up): the wide frame, not the default 880 lane.
+        width="wide"
         heading={t('title')}
         description={t('subtitle', { bookmark: panelBookmark })}
         {...(headerCount === undefined ? {} : { count: headerCount })}
@@ -1164,7 +1173,10 @@ export const ThreadWorkspacesPanel = (props: {
         ) : null}
         {repositories.data !== undefined && repositories.data.repositories.length > 0 && threads.length === 0 ? (
           <EntityList>
-            <EmptyState>{t('noThreads')}</EmptyState>
+            {/* The next step, not a dead end (round ten): a thread that works in its own copy of a project appears here. */}
+            <EmptyState action={{ label: t('newThread'), icon: <PlusIcon aria-hidden />, onSelect: startNewThread }} data-workspaces-empty="">
+              {t('noThreads')}
+            </EmptyState>
           </EntityList>
         ) : null}
         {threads.length > 0 ? (
