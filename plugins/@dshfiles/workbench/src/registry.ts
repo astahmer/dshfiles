@@ -66,7 +66,7 @@ export interface WorkbenchPanelDefinition {
   readonly showInContextMenu?: boolean
   /** Whether this panel appears in the side-panel workbench's empty state by default. */
   readonly showInEmptyState?: boolean
-  /** A launcher for a thread facet: choosers list it under Thread panels with its guide description and icon. */
+  /** A launcher for a thread facet: choosers list it under This thread with its guide description and icon. */
   readonly threadFacet?: ThreadFacet
 }
 

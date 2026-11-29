@@ -666,18 +666,18 @@
       "id": "thread-facets",
       "title": "Open thread facets from any pane's view chooser",
       "summary": "Open a thread panel such as Changes, Cost or Jobs in any pane from its view chooser.",
-      "details": "Every pane's Choose a view lists the native right-pane page types that offer a guide entry (Changes, Cost, Jobs, Workspace files, Jujutsu, Editor, Land) under Thread panels, with their guide title, description, icon and order. Picking one opens that page for the on-screen thread in the chooser's own pane; its body renders through the sidebar.right.pane.tab seat with the thread's sessionId. An open facet follows the thread on screen: switching threads puts the new thread's page in the same place, and while no thread is on screen (a new-thread draft, a destination page) the facet keeps its place.",
+      "details": "Every pane's Choose a view lists the native right-pane page types that offer a guide entry (Changes, Cost, Jobs, Workspace files, Jujutsu, Editor, Land) under This thread, with their guide title, description, icon and order. Picking one opens that page for the on-screen thread in the chooser's own pane; its body renders through the sidebar.right.pane.tab seat with the thread's sessionId. An open facet follows the thread on screen: switching threads puts the new thread's page in the same place, and while no thread is on screen (a new-thread draft, a destination page) the facet keeps its place.",
       "reach": [
         "seed tool-call-thread",
         "press ControlOrMeta+Alt+KeyT",
-        "expect group \"Thread panels\"",
+        "expect group \"This thread\"",
         "click button \"route, cost per turn*\"",
         "expect text \"List-price estimates of this thread*\""
       ],
       "surfaces": ["client", "integration"],
       "surface": "threadFacet",
       "destination": "thread-panel",
-      "currentSurface": "workbench: Choose a view › Thread panels",
+      "currentSurface": "workbench: Choose a view › This thread",
       "configuration": [],
       "states": ["listed", "no-thread", "opened", "following", "kept-without-thread", "closed"],
       "failureModes": [
@@ -687,7 +687,7 @@
       ],
       "externalDependencies": [],
       "onboarding": {
-        "firstAction": "In a pane, open Choose a view and pick a page under Thread panels.",
+        "firstAction": "In a pane, open Choose a view and pick a page under This thread.",
         "doneWhen": "That thread page opens in the pane and follows the thread on screen."
       },
       "verification": [
@@ -722,7 +722,7 @@
           "kind": "unit-test",
           "id": "workbench.thread-facets-chooser",
           "file": "plugins/@dshfiles/workbench/src/thread-facets.test.tsx",
-          "testName": "lists facets under Thread panels with their description once a thread is on screen"
+          "testName": "lists facets under This thread with their description once a thread is on screen"
         },
         {
           "kind": "unit-test",
@@ -887,7 +887,7 @@
       "id": "dockable-panel-layouts",
       "title": "Arrange plugin panels in independent layouts",
       "summary": "Arrange panels in layouts with splits, and switch or reset them from Pane options.",
-      "details": "Quiet group chrome has New tab after tabs and Pane options at the far right, without a Workbench heading or persistent toolbar. Pane options groups its items with an icon each: panels (Open thread panel, Show or Hide bottom panel, Move tab to), Split right/down, Manage layouts…, then Reset layout alone, last and destructive. Splits are Dockview groups; saved layouts win. Scratchpad and Ticker remain developer fixtures.",
+      "details": "Quiet group chrome has New tab after tabs and Pane options at the far right, without a Workbench heading or persistent toolbar. Pane options groups its items with an icon each: panels (Open thread panel, Show or Hide bottom panel, Move tab to), Split right/down, Split right/down and Manage layouts… together, then Reset layout alone, last and destructive. Splits are Dockview groups; saved layouts win. Scratchpad and Ticker remain developer fixtures.",
       "reach": ["click button \"Collapse sidebar\"", "click button \"Pane options\"", "click menuitem \"Manage layouts…\"", "expect dialog \"Saved layouts\""],
       "surfaces": ["client", "integration", "storage", "settings"],
       "surface": "settingsSection",

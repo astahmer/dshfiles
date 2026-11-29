@@ -144,7 +144,7 @@ describe('ThreadFacets', () => {
     expect(changes).toHaveBeenCalledTimes(4)
   })
 
-  it('withdraws Thread panels and refuses a pick once the mounted thread has no open tab', () => {
+  it('withdraws This thread and refuses a pick once the mounted thread has no open tab', () => {
     const registry = createWorkbenchPanelRegistry()
     const guide = observable<readonly SidebarRightGuideBox[]>([box('jobs', 60, 'Jobs')])
     const mounted = observable<string | undefined>('thread-a')
@@ -162,14 +162,14 @@ describe('ThreadFacets', () => {
 
     act(() => open.set([]))
     expect(screen.queryByRole('button', { name: /^Jobs/u })).toBeNull()
-    expect(screen.getByText('Open a thread to choose its panels here.')).toBeDefined()
+    expect(screen.getByText('Open a thread to choose its views here.')).toBeDefined()
     const jobs = registry.get(ThreadFacets.sourceId('jobs'))
     if (jobs === undefined) throw new Error('missing Jobs launcher')
     expect(source.open(jobs, surface())).toBe(false)
     expect(openPage).not.toHaveBeenCalled()
   })
 
-  it('lists facets under Thread panels with their description once a thread is on screen', () => {
+  it('lists facets under This thread with their description once a thread is on screen', () => {
     const registry = createWorkbenchPanelRegistry()
     const guide = observable<readonly SidebarRightGuideBox[]>([
       box('cost', 61, 'Cost', { description: () => "This thread's route and cost per turn." }),
@@ -182,19 +182,19 @@ describe('ThreadFacets', () => {
     const select = vi.fn()
     const view = render(<NewViewChooser definitions={registry.list()} onSelect={select} />)
     // Without a thread nothing can be picked: one line says so, and the views lead.
-    expect(screen.queryByRole('group', { name: 'Thread panels' })).toBeNull()
-    expect(screen.getByText('Open a thread to choose its panels here.')).toBeDefined()
+    expect(screen.queryByRole('group', { name: 'This thread' })).toBeNull()
+    expect(screen.getByText('Open a thread to choose its views here.')).toBeDefined()
     expect(screen.getAllByRole('button').map(row => row.textContent)).toEqual(['Backlog'])
 
     onScreen.set('thread-a')
     view.rerender(<NewViewChooser definitions={registry.list()} onSelect={select} />)
-    const rows = [...screen.getByRole('group', { name: 'Thread panels' }).querySelectorAll('button')]
+    const rows = [...screen.getByRole('group', { name: 'This thread' }).querySelectorAll('button')]
     expect(rows.map(row => row.textContent)).toEqual(['Changes', "CostThis thread's route and cost per turn."])
     expect(rows.every(row => !row.disabled)).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: /^Cost/u }))
     expect(select).toHaveBeenCalledWith(registry.get(ThreadFacets.sourceId('cost')))
     fireEvent.change(screen.getByRole('textbox', { name: 'Search views' }), { target: { value: 'route' } })
-    expect([...screen.getByRole('group', { name: 'Thread panels' }).querySelectorAll('button')].map(row => row.textContent)).toEqual([
+    expect([...screen.getByRole('group', { name: 'This thread' }).querySelectorAll('button')].map(row => row.textContent)).toEqual([
       "CostThis thread's route and cost per turn.",
     ])
   })

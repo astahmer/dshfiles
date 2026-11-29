@@ -20,6 +20,15 @@ const ROW_GRID = 'dshx:grid dshx:grid-cols-1 dshx:gap-1 dshx:@min-[40rem]:grid-c
 /** The `MenuItem` menu id this chooser lists below the views. */
 const NEW_VIEW_MENU = 'workbench.new-view'
 
+/**
+ * The heading of the open thread's views. Not "Thread panels": the thread panel is the right-hand region (glossary),
+ * and these rows open in whichever pane the chooser is in.
+ */
+export const THIS_THREAD_HEADING = 'This thread'
+
+/** Case- and spacing-insensitive name, so an action titled like a listed view is recognised as that view. */
+const sameName = (title: string): string => title.trim().replace(/\s+/gu, ' ').toLocaleLowerCase()
+
 export const NewViewChooser = (props: {
   readonly definitions: readonly WorkbenchPanelDefinition[]
   readonly onSelect: (definition: WorkbenchPanelDefinition) => void
@@ -66,8 +75,11 @@ export const NewViewChooser = (props: {
     }
     return priority(left) - priority(right) || label(left).localeCompare(label(right))
   })
+  // A contributed row that only reopens a view already listed above ("Observe › Processes") is that view twice.
+  const viewNames = new Set(viewDefinitions.flatMap(definition => [label(definition), shortName(definition), definition.title].map(sameName)))
   const actions = menuRows
-    .filter(row => row.menu === NEW_VIEW_MENU && [row.title, ...(row.keywords ?? [])].some(text => text.toLocaleLowerCase().includes(query)))
+    .filter(row => row.menu === NEW_VIEW_MENU && !viewNames.has(sameName(row.title)))
+    .filter(row => [row.title, ...(row.keywords ?? [])].some(text => text.toLocaleLowerCase().includes(query)))
     .toSorted((left, right) => (left.order ?? 100) - (right.order ?? 100) || left.title.localeCompare(right.title))
   return (
     <section aria-label="Choose a view" className="dshx-root dshx:@container dshx:h-full dshx:overflow-y-auto dshx:bg-background dshx:text-sm">
@@ -85,15 +97,15 @@ export const NewViewChooser = (props: {
           value={search}
           onChange={event => setSearch(event.currentTarget.value)}
         />
-        {/* Thread panels need a thread: without one, one line says so instead of a screenful of rows that cannot be picked. */}
+        {/* The thread's views need a thread: without one, one line says so instead of a screenful of rows that cannot be picked. */}
         {facets.length > 0 && !threadOnScreen && (
           <p data-chooser-thread-hint="" className="dshx:text-xs dshx:text-muted-foreground">
-            Open a thread to choose its panels here.
+            Open a thread to choose its views here.
           </p>
         )}
         {facets.length > 0 && threadOnScreen && (
-          <div role="group" aria-label="Thread panels" className="dshx:flex dshx:flex-col dshx:gap-1">
-            <p className="dshx:mb-1 dshx:text-xs dshx:font-medium dshx:text-muted-foreground">Thread panels</p>
+          <div role="group" aria-label={THIS_THREAD_HEADING} className="dshx:flex dshx:flex-col dshx:gap-1">
+            <p className="dshx:mb-1 dshx:text-xs dshx:font-medium dshx:text-muted-foreground">{THIS_THREAD_HEADING}</p>
             <div className={ROW_GRID}>
               {facets.map(({ definition, facet }) => {
                 const Icon = facet.icon

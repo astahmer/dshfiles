@@ -109,16 +109,16 @@ describe('NewViewChooser', () => {
     const definitions = [facet('changes', 20, 'Changes'), facet('cost', 61, 'Cost'), source('backlog', 'Backlog'), source('dshfiles-settings', 'Settings')]
     render(<NewViewChooser definitions={definitions} onSelect={() => undefined} />)
 
-    expect(screen.queryByRole('group', { name: 'Thread panels' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'This thread' })).toBeNull()
     expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Settings', 'Backlog'])
     expect(screen.getAllByRole('button').every(button => !button.hasAttribute('disabled'))).toBe(true)
-    expect(screen.getByText('Open a thread to choose its panels here.')).toBeDefined()
+    expect(screen.getByText('Open a thread to choose its views here.')).toBeDefined()
 
     act(() => {
       thread = 'thread-a'
       for (const listener of listeners) listener()
     })
-    expect(screen.queryByText('Open a thread to choose its panels here.')).toBeNull()
+    expect(screen.queryByText('Open a thread to choose its views here.')).toBeNull()
     expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual([
       "ChangesThis thread's changes.",
       "CostThis thread's cost.",
@@ -157,6 +157,29 @@ describe('NewViewChooser', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Open web page' }))
       expect(run).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
+    } finally {
+      await client.dispose()
+    }
+  })
+
+  it('drops a contributed action that only repeats a listed view, and keeps one that does more (round ten 022)', async () => {
+    const client = await createTestClient()
+    try {
+      await act(async () => {
+        await client.mount(
+          defineClientPlugin({
+            id: 'actions',
+            uses: ['ui'],
+            setup: api => {
+              api.add(MenuItem, { id: 'processes', menu: 'workbench.new-view', title: 'Observe › Processes', run: () => undefined })
+              api.add(MenuItem, { id: 'ram', menu: 'workbench.new-view', title: 'Observe › Processes › RAM', run: () => undefined })
+            },
+          }),
+          { packageId: '@test/actions' },
+        )
+      })
+      render(<NewViewChooser definitions={[source('processes', 'Observe › Processes')]} onSelect={() => undefined} />)
+      expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Observe › Processes', 'Observe › Processes › RAM'])
     } finally {
       await client.dispose()
     }
