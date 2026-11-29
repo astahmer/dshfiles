@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import type * as Schema from 'effect/Schema'
 import { GALLERY_THEMES } from '../../../../../plugins/@dshfiles/plugin-ui/src/theme/gallery.ts'
 import type { ThemeDefinition } from '../../../../../plugins/@dshfiles/plugin-ui/src/theme/theme-definition.ts'
@@ -127,6 +127,11 @@ Then('the garland is gone while the hat and the snow stay, without a reload', as
   })
 })
 
+When('the seasonal garland is turned back on', async ({ page }: { page: Page }) => {
+  configSet(page, 'dshfiles-seasonal-theme', 'garland', true)
+  await expect(page.locator('html')).toHaveAttribute('data-seasonal-garland', /.*/, { timeout: 20_000 })
+})
+
 When('the window is phone width', async ({ page }: { page: Page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
 })
@@ -146,5 +151,6 @@ Then('the decorated page fits the phone width', async ({ page }: { page: Page })
     expect(cap.right).toBeGreaterThanOrEqual(0)
     expect(cap.width).toBeLessThanOrEqual(390)
   })
+  await page.screenshot({ path: test.info().outputPath('christmas-decorations-phone.png') })
   await finishJourneyAssertions(page)
 })

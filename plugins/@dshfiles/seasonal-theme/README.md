@@ -2,6 +2,8 @@
 
 ![The sidebar logo in a Santa hat, a garland under the header and snow on the composer](docs/screenshots/christmas-decorations.png)
 
+<img src="docs/screenshots/christmas-decorations-phone.png" alt="At 390 px, snow on the composer and no horizontal overflow; the phone thread list shows no sidebar header, so no hat or garland" width="260">
+
 Small, discreet Christmas decorations for the saved Appearance theme `christmas` (built on the Snow Pines scene),
 drawn so DSH does no script work for them while it sits idle:
 

@@ -18,5 +18,6 @@ Feature: Discreet Christmas decorations while the christmas theme is in use
     And the status strip counts the days to Christmas in the month before it
     When the seasonal garland is turned off in its settings
     Then the garland is gone while the hat and the snow stay, without a reload
-    When the window is phone width
+    When the seasonal garland is turned back on
+    And the window is phone width
     Then the decorated page fits the phone width
