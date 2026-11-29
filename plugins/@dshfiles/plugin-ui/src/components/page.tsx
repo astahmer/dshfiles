@@ -140,9 +140,11 @@ export interface PageProps extends Omit<React.ComponentPropsWithoutRef<'div'>, '
    */
   readonly fill?: boolean
   /**
-   * `lane` (880px of content, 960px on a pane of 1280px or more: lists), `form` (720px of content: label/control rows,
-   * Settings), `wide` (min(100%, 1200px): data), `page` (1080px, the default for older callers) or
-   * `full` (a diff, chart or table; `fill` defaults to it). Every frame starts at the same pane inset.
+   * One default with named exceptions (round ten: pages drew four widths). The default is `lane` (880px of content,
+   * 960px on a pane of 1280px or more), for lists and most pages. Exceptions, each named by what the page holds:
+   * `form` (720px: label/control rows, Settings), `wide` (min(100%, 1200px): data such as Usage, Review, AI accounts)
+   * and `full` (a diff, chart or table that bleeds; `fill` defaults to it). `page` (1080px) is deprecated: no new page
+   * takes it. Every frame starts at the same pane inset and is never centred.
    */
   readonly width?: PageWidth
   readonly bodyClassName?: string
@@ -153,6 +155,9 @@ export interface PageProps extends Omit<React.ComponentPropsWithoutRef<'div'>, '
  * and the body in one start-aligned element with the same `dshx:p-6` inset `Page` uses, so its actions sit on the
  * frame's trailing edge.
  */
+/** The frame a `Page` takes when it names none and is not `fill` (round ten): the list lane. */
+export const PAGE_DEFAULT_WIDTH = 'lane' satisfies PageWidth
+
 export const PAGE_FRAME_CLASS = {
   page: 'dshx:max-w-page',
   // Content-box (council round 6 A3): the cap is the content width, the padding sits outside it.
@@ -385,7 +390,7 @@ export const Page = React.forwardRef<HTMLDivElement, PageProps>(function Page(
           // narrow panes and phones keep 12. Width (council round 3 A5): header and body share one capped,
           // start-aligned container, so the header actions sit on the content's trailing edge, not the window's.
           'dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-5 dshx:p-6 dshx:@max-pane-narrow:gap-3 dshx:@max-pane-narrow:p-3',
-          PAGE_FRAME_CLASS[width ?? (fill ? 'full' : 'page')],
+          PAGE_FRAME_CLASS[width ?? (fill ? 'full' : PAGE_DEFAULT_WIDTH)],
           fill && 'dshx:min-h-0 dshx:flex-1',
         )}
       >

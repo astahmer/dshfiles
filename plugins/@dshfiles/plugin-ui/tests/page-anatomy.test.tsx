@@ -91,14 +91,15 @@ describe('standalone PageHeader (council round 3 A5)', () => {
 describe('page container (council round 3 A5)', () => {
   const container = (element: HTMLElement) => element.querySelector('[data-slot="page-container"]')
 
-  it('caps a page at 1080px with header and body in one container, so actions sit on its trailing edge', () => {
+  it('caps a page at the 880px lane by default, header and body in one container, so actions sit on its trailing edge (round ten)', () => {
     const view = render(
       <Page heading="Inbox" primaryAction={{ id: 'triage', label: 'Start triage', onSelect: vi.fn() }}>
         <p>body</p>
       </Page>,
     )
     const box = container(view.container)!
-    expect(classes(box)).toContain('dshx:max-w-page')
+    expect(classes(box)).toContain('dshx:max-w-lane')
+    expect(classes(box)).not.toContain('dshx:max-w-page')
     expect(view.getByRole('button', { name: 'Start triage' }).closest('[data-slot="page-container"]')).toBe(box)
     expect(view.getByText('body').closest('[data-slot="page-container"]')).toBe(box)
     // Computed under the Host's root font: the caps are px, not rem.
