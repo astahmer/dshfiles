@@ -208,13 +208,14 @@ export class ThreadFolder extends Context.Service<
       const resolve = Effect.fn('open-in-ide resolve')(function* (input: TargetInput, caller: ApiCaller) {
         if (input.sessionId !== undefined && input.path !== undefined)
           return yield* new NoFolder({ detail: 'Pass either a thread (sessionId) or a folder (path), not both.' })
-        const ownSessionId = caller.kind === 'agent' ? caller.sessionId : undefined
-        const sessionId = input.sessionId ?? ownSessionId
-        if (sessionId === undefined) {
-          if (input.path === undefined) return yield* new NoFolder({ detail: 'Name the thread (sessionId) or the folder (path) to open.' })
+        // An explicit folder wins over the calling agent's own thread: the agent asked for that folder.
+        if (input.path !== undefined) {
           if (!(yield* isDirectory(input.path))) return yield* new NoFolder({ detail: `${input.path} is not a folder on this machine. Check the path.` })
           return { path: input.path, source: 'folder' as const }
         }
+        const ownSessionId = caller.kind === 'agent' ? caller.sessionId : undefined
+        const sessionId = input.sessionId ?? ownSessionId
+        if (sessionId === undefined) return yield* new NoFolder({ detail: 'Name the thread (sessionId) or the folder (path) to open.' })
 
         const owner = yield* threads.owner(sessionId)
         if (owner.kind === 'remote') return yield* new RemoteThread({ sessionId, runtimeId: owner.runtimeId })

@@ -172,6 +172,22 @@ describe('which folder a thread works in', () => {
     expect(await resolve({ failing: ['workingDirectory'] }, { sessionId: 'session-a' }, own)).toEqual({ path: folder, source: 'working-directory' })
   })
 
+  it('opens the folder an agent names instead of its own thread’s folder or thread workspace', async () => {
+    const own = await mkdtemp(join(tmpdir(), 'open-in-ide-agent-a-'))
+    try {
+      const agentInA: ApiCaller = { kind: 'agent', sessionId: 'session-a', cwd: own }
+      const fake = { folders: { 'session-a': own }, workspaces: { 'session-a': own } }
+      expect(await resolve(fake, { path: folder }, agentInA)).toEqual({ path: folder, source: 'folder' })
+      // The browser sends the same path-only input and gets the same folder.
+      expect(await resolve(fake, { path: folder }, { kind: 'client' })).toEqual({ path: folder, source: 'folder' })
+      const missing = await refusal(fake, { path: join(folder, 'missing') }, agentInA)
+      expect(missing.message).toMatch(/is not a folder on this machine/u)
+      expect(missing.message).not.toContain(own)
+    } finally {
+      await rm(own, { recursive: true, force: true })
+    }
+  })
+
   it('prefers a thread workspace that exists over the working directory', async () => {
     const workspace = await mkdtemp(join(tmpdir(), 'open-in-ide-workspace-'))
     try {
