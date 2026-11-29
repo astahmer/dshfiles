@@ -7011,11 +7011,13 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
                 searchPlaceholder={props.tSidebar('threadSidebarProjectSearchPlaceholder')}
                 triggerClassName={cn(
                   'dshx:min-w-0 dshx:justify-between dshx:border-0 dshx:bg-transparent dshx:px-2.5 dshx:font-medium dshx:hover:bg-accent',
-                  isBoard ? 'dshx:w-56 dshx:text-sm' : 'dshx:flex-1 dshx:text-base',
+                  // On the board the chevron follows the project's name (round ten: it sat ~200px away, at the end of a
+                  // fixed 224px trigger).
+                  isBoard ? 'dshx:w-auto dshx:max-w-56 dshx:justify-start dshx:gap-1.5 dshx:text-sm' : 'dshx:flex-1 dshx:text-base',
                 )}
                 triggerContent={
                   <>
-                    <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate">{projectFilterLabel}</span>
+                    <span className={cn('dshx:min-w-0 dshx:truncate', !isBoard && 'dshx:flex-1')}>{projectFilterLabel}</span>
                     <span className="dshx:inline-flex dshx:text-muted-foreground" aria-hidden="true">
                       <ChevronDownIcon strokeWidth={1.5} size={14} />
                     </span>
@@ -7575,7 +7577,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
             'dshx:min-h-32 dshx:flex-1 dshx:overflow-auto dshx:overscroll-y-contain dshx:px-2 dshx:pb-6 dshx:pointer-coarse:pb-3.5 dshx:phone:px-3 dshx:[mask-image:linear-gradient(to_bottom,#000_calc(100%-24px),transparent)] dshx:pointer-coarse:[mask-image:linear-gradient(to_bottom,#000_calc(100%-14px),transparent)]',
             // A selected row inside the fade zone switches the fade off (`ListFade`, round nine B6).
             'dshx:data-[fade-off]:[mask-image:none]',
-            isBoard && 'dshx:p-4 dshx:[mask-image:none]',
+            // The board's columns fill the page's height (round ten: they stopped at a fixed 24rem, ~490px down).
+            isBoard && 'dshx:flex dshx:flex-col dshx:p-4 dshx:[mask-image:none]',
           )}
           onKeyDown={event => {
             if (!isBoard) navigateThreadList(event.nativeEvent)
@@ -7756,7 +7759,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
               {groupedAttentionRows.turnFinished.map(session => renderThreadRow(session, 'threadSidebarTurnFinished'))}
             </section>
           ) : null}
-          <div className={cn(isBoard && 'dshx:flex dshx:min-h-full dshx:items-start dshx:gap-3 dshx:overflow-x-auto dshx:pb-2')}>
+          <div data-thread-board-columns={isBoard ? '' : undefined} className={cn(isBoard && 'dshx:flex dshx:min-h-full dshx:flex-1 dshx:items-stretch dshx:gap-3 dshx:overflow-x-auto dshx:pb-2')}>
             {threadView.groupBy === 'status' ? (
               <span id={sectionReorderHintId} className="dshx:sr-only">
                 {props.tSidebar('threadSidebarSectionReorderHint')}

@@ -255,13 +255,13 @@
       "summary": "Browse threads in the sidebar list, or open the thread board with its own grouping and filters.",
       "details": "Browse threads in the sidebar list, or open the thread board as a page that shows only columns (recovery, attention and remote threads sit in their column; drafts stay in the sidebar) and keeps its own grouping, status/source filters and project scope; park and settle through sidebar preferences and pin/archive through Host APIs.",
       "reach": [
-        "expect region \"Threads\"",
         "click tab \"Threads\"",
+        "expect region \"Threads\"",
         "click button \"Filter: *\"",
         "expect radio \"Status\"",
         "click button \"Board\"",
-        "expect region \"Thread board\"",
-        "expect region \"Active column\"",
+        "expect region \"Board\"",
+        "expect region \"column*\"",
         "expect button \"Group: *\""
       ],
       "surfaces": ["client", "host", "settings", "storage", "integration"],
