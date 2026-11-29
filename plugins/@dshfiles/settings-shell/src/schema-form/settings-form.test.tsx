@@ -149,7 +149,7 @@ describe('settings form rows', () => {
 })
 
 describe('a setting edited as JSON', () => {
-  const schema = wire(Schemastery.object({ allowedModels: Schemastery.array(Schemastery.object({ provider: Schemastery.string() })).default([]) }))
+  const schema = wire(Schemastery.object({ allowedModels: Schemastery.array(Schemastery.object({ provider: Schemastery.object({ id: Schemastery.string() }) })).default([]) }))
   const fields = SettingsSchemaModel.settingFields({ schema, secrets: [], text })
   const snapshot: ConfigFormSnapshot<unknown> = {
     status: 'ready',
@@ -369,5 +369,68 @@ describe('settings held by a nested object', () => {
     const heading = container.querySelector('h4')
     expect(heading?.textContent).toBe('Auto cleanup')
     expect(heading?.className).not.toContain('uppercase')
+  })
+})
+
+describe('a list of rules (Policies)', () => {
+  const schema = wire(
+    Schemastery.object({
+      rules: Schemastery.array(
+        Schemastery.object({
+          name: Schemastery.string().default('').description('Short name shown in the refusal.'),
+          tool: Schemastery.string().default('*').description('Tool name; `*` matches any run of characters.'),
+          enabled: Schemastery.boolean().default(true),
+        }),
+      )
+        .default([])
+        .description('Calls a matching rule denies outright; see `dsh_policies`.'),
+    }),
+  )
+  const fields = SettingsSchemaModel.settingFields({ schema, secrets: [], text })
+  const snapshotWith = (rules: JsonValue): ConfigFormSnapshot<unknown> => ({
+    status: 'ready',
+    value: { rules },
+    base: { rules: [] },
+    user: { rules },
+    revision: 1,
+    writable: true,
+  })
+
+  it('edits each rule through labelled fields, not a JSON box', async () => {
+    const mutate = vi.fn<ConfigForm<unknown>['mutate']>(async () => true)
+    await act(async () =>
+      root.render(
+        <SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'no force push', tool: 'bash', enabled: true }]), mutate)} namespace="policies" t={t} />,
+      ),
+    )
+    expect(row('rules')?.querySelector('textarea')).toBeNull()
+    const item = row('rules')?.querySelector('[role="listitem"]')
+    expect(item?.getAttribute('aria-label')).toBe('no force push')
+    expect([...(item?.querySelectorAll('[data-item-field]') ?? [])].map(field => field.getAttribute('data-item-field'))).toEqual(['name', 'tool', 'enabled'])
+    const tool = item?.querySelector<HTMLInputElement>('input[aria-label="Tool, no force push"]')
+    expect(tool?.value).toBe('bash')
+    if (tool !== null && tool !== undefined) await typeAndLeave(tool, 'mcp__*')
+    expect(mutate).toHaveBeenLastCalledWith([{ op: 'set', path: ['rules'], value: [{ name: 'no force push', tool: 'mcp__*', enabled: true }] }])
+  })
+
+  it('adds a rule with the schema defaults and removes one by name', async () => {
+    const mutate = vi.fn<ConfigForm<unknown>['mutate']>(async () => true)
+    await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'a', tool: '*', enabled: true }]), mutate)} namespace="policies" t={t} />))
+    const add = [...(row('rules')?.querySelectorAll('button') ?? [])].find(button => button.textContent === 'form.add')
+    await act(async () => add?.click())
+    expect(mutate).toHaveBeenLastCalledWith([
+      { op: 'set', path: ['rules'], value: [{ name: 'a', tool: '*', enabled: true }, { name: '', tool: '*', enabled: true }] },
+    ])
+    const remove = row('rules')?.querySelector<HTMLButtonElement>('button[aria-label^="form.remove"]')
+    expect(remove?.getAttribute('aria-label')).toBe('form.remove {"item":"a"}')
+    await act(async () => remove?.click())
+    expect(mutate).toHaveBeenLastCalledWith([{ op: 'set', path: ['rules'], value: [] }])
+  })
+
+  it('draws backticked words in descriptions as code, never as literal backticks', async () => {
+    await act(async () => root.render(<SettingsForm fields={fields} form={formOf(snapshotWith([{ name: 'a', tool: '*', enabled: true }]))} namespace="policies" t={t} />))
+    const codes = [...(row('rules')?.querySelectorAll('code') ?? [])].map(code => code.textContent)
+    expect(codes).toEqual(['dsh_policies', '*'])
+    expect(row('rules')?.textContent).not.toContain('`')
   })
 })

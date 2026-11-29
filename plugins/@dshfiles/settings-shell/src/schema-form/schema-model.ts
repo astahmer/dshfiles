@@ -59,10 +59,21 @@ export type ScalarControl =
   | NumberControl
   | { readonly kind: 'text'; readonly multiline: boolean; readonly secretReference?: true }
 
+/** One labelled field of an item in a list of objects (a Policies rule's Name, Tool, Match). */
+export interface ItemField {
+  readonly key: string
+  readonly title: string
+  readonly description: string
+  readonly control: ScalarControl
+  readonly defaultValue: JsonValue | undefined
+}
+
 export type SettingControl =
   | ScalarControl
   | { readonly kind: 'list'; readonly item: ScalarControl }
   | { readonly kind: 'record'; readonly value: ScalarControl }
+  /** A list of flat objects: each item a card of labelled fields, added and removed one at a time. */
+  | { readonly kind: 'objects'; readonly fields: readonly ItemField[] }
   | { readonly kind: 'json'; readonly shape?: JsonShape }
 
 /** What the schema says a JSON-edited value is at its top level: a list in `[ ]` or an object in `{ }`. */
@@ -277,6 +288,31 @@ const scalarControl = (walk: Walk, node: SchemaNode, key: string): ScalarControl
   return options === undefined ? undefined : { kind: 'choice', options }
 }
 
+/** The label a schema node carries itself (`.extra('title', …)`, or `label`), else its key in words. */
+const authoredTitleOf = (walk: Walk, node: SchemaNode): string => walk.text(node.meta.title) || walk.text(node.meta.label)
+
+/** The fields of a flat object an item editor can draw, or undefined when one of them needs more than one control. */
+const itemFields = (walk: Walk, node: SchemaNode): readonly ItemField[] | undefined => {
+  if (node.type !== 'object' || node.dict === undefined) return undefined
+  const fields: ItemField[] = []
+  for (const [key, reference] of Object.entries(node.dict)) {
+    const child = resolve(walk, reference)
+    if (child === undefined) return undefined
+    if (child.meta.hidden === true) continue
+    const control = scalarControl(walk, child, key)
+    if (control === undefined || child.meta.role === 'secret') return undefined
+    const showsUnit = control.kind === 'number' && control.unit !== undefined
+    fields.push({
+      key,
+      title: authoredTitleOf(walk, child) || humanizeKey(showsUnit ? withoutUnitSuffix(key) : key),
+      description: walk.text(child.meta.description),
+      control,
+      defaultValue: child.meta.default,
+    })
+  }
+  return fields.length === 0 ? undefined : fields
+}
+
 const controlOf = (walk: Walk, node: SchemaNode, key: string): SettingControl => {
   const scalar = scalarControl(walk, node, key)
   if (scalar !== undefined) return scalar
@@ -284,6 +320,8 @@ const controlOf = (walk: Walk, node: SchemaNode, key: string): SettingControl =>
     const inner = node.inner === undefined ? undefined : resolve(walk, node.inner)
     const item = inner === undefined ? undefined : scalarControl(walk, inner, key)
     if (item !== undefined && !(item.kind === 'text' && item.multiline)) return node.type === 'array' ? { kind: 'list', item } : { kind: 'record', value: item }
+    const fields = node.type === 'array' && inner !== undefined ? itemFields(walk, inner) : undefined
+    if (fields !== undefined) return { kind: 'objects', fields }
   }
   if (node.type === 'array' || node.type === 'tuple') return { kind: 'json', shape: 'list' }
   if (node.type === 'dict' || node.type === 'object') return { kind: 'json', shape: 'object' }
@@ -302,7 +340,7 @@ const collect = (walk: Walk, node: SchemaNode, path: readonly string[], groups: 
     const child = resolve(walk, reference)
     const fieldPath = [...path, key]
     if (child === undefined || child.meta.hidden === true || child.meta.role === 'secret' || isSecret(walk, fieldPath)) return []
-    const authoredTitle = walk.text(child.meta.label) || walk.text(child.meta.title)
+    const authoredTitle = authoredTitleOf(walk, child)
     if (child.type === 'object' && child.dict !== undefined) {
       return collect(walk, child, fieldPath, [...groups, authoredTitle || humanizeKey(key)], depth + 1, folded || child.meta.collapse === true)
     }
@@ -404,6 +442,10 @@ const checkJsonDraft = (text: string, shape: JsonShape | undefined): JsonDraft =
   return { ok: true, value }
 }
 
+/** A new item of a list of objects: every field at its schema default, else its blank value. */
+const blankItem = (fields: readonly ItemField[]): JsonValue =>
+  Object.fromEntries(fields.map(field => [field.key, field.defaultValue === undefined ? blankValue(field.control) : field.defaultValue]))
+
 /** The value a new list item or record entry starts with. */
 const blankValue = (control: ScalarControl): JsonValue => {
   switch (control.kind) {
@@ -429,4 +471,5 @@ export class SettingsSchemaModel {
   static readonly parseJsonDraft = parseJsonDraft
   static readonly checkJsonDraft = checkJsonDraft
   static readonly blankValue = blankValue
+  static readonly blankItem = blankItem
 }

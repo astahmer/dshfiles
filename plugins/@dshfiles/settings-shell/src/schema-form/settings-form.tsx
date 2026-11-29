@@ -18,6 +18,7 @@ import {
   jsonValueSchema,
   SettingsSchemaModel,
   type ChoiceOption,
+  type ItemField,
   type JsonShape,
   type JsonValue,
   type NumberControl,
@@ -96,6 +97,28 @@ export const Highlight = (props: { readonly text: string; readonly query: string
   if (from < props.text.length) parts.push(props.text.slice(from))
   return parts
 }
+
+/** Splits help text on backticks: odd runs are code. An unpaired backtick stays as typed. */
+export const codeRuns = (text: string): readonly { readonly text: string; readonly code: boolean }[] => {
+  const parts = text.split('`')
+  if (parts.length < 3) return text === '' ? [] : [{ text, code: false }]
+  const paired = parts.length % 2 === 1 ? parts : [...parts.slice(0, -2), `${parts.at(-2) ?? ''}\`${parts.at(-1) ?? ''}`]
+  return paired.flatMap((run, index) => (run === '' ? [] : [{ text: run, code: index % 2 === 1 }]))
+}
+
+/** A setting's description or help line: `backticked` words are drawn as code, and a search match is marked. */
+export const HelpText = (props: { readonly text: string; readonly query?: string | undefined }): ReactNode =>
+  codeRuns(props.text).map((run, index) =>
+    run.code ? (
+      <code className="dshx:rounded-xs dshx:bg-muted dshx:px-1 dshx:font-mono dshx:text-[0.92em]" key={index}>
+        <Highlight query={props.query} text={run.text} />
+      </code>
+    ) : (
+      <Fragment key={index}>
+        <Highlight query={props.query} text={run.text} />
+      </Fragment>
+    ),
+  )
 
 const useConfigFormSnapshot = (form: ConfigForm<unknown>): ConfigFormSnapshot<unknown> =>
   useSyncExternalStore(
@@ -479,6 +502,113 @@ const RecordInput = (props: {
   )
 }
 
+const itemRecordSchema = Schema.Record(Schema.String, jsonValueSchema)
+
+/** What an item is called in its card and its Remove button: its first filled text field, else "Rules 2". */
+const itemName = (fields: readonly ItemField[], item: JsonValue, fallback: string): string => {
+  const record = Option.getOrUndefined(Schema.decodeUnknownOption(itemRecordSchema)(item))
+  for (const field of fields) {
+    const value = record?.[field.key]
+    if (field.control.kind === 'text' && typeof value === 'string' && value.trim() !== '') return value.trim()
+  }
+  return fallback
+}
+
+/**
+ * A list of flat objects (Policies' rules): one card per item with a labelled control per field, a Remove button on
+ * each card and Add at the end. Each change writes the whole list, as the JSON view would; JSON stays one switch away
+ * under Advanced for bulk edits.
+ */
+const ObjectListInput = (props: {
+  readonly label: string
+  readonly fields: readonly ItemField[]
+  readonly value: JsonValue | undefined
+  readonly disabled: boolean
+  readonly t: ShellTranslate
+  readonly onChange: (value: JsonValue) => void
+}): JSX.Element => {
+  const items = Schema.decodeUnknownOption(Schema.Array(jsonValueSchema))(props.value).pipe(Option.getOrElse(() => []))
+  const replaceField = (index: number, key: string, next: JsonValue): void =>
+    props.onChange(
+      items.map((item, at) => {
+        if (at !== index) return item
+        const record = Option.getOrUndefined(Schema.decodeUnknownOption(itemRecordSchema)(item)) ?? {}
+        return { ...record, [key]: next }
+      }),
+    )
+  return (
+    <div aria-label={props.label} className="dshx:flex dshx:w-full dshx:flex-col dshx:gap-2" data-setting-objects="" role="list">
+      {items.map((item, index) => {
+        const record = Option.getOrUndefined(Schema.decodeUnknownOption(itemRecordSchema)(item)) ?? {}
+        const name = itemName(props.fields, item, `${props.label} ${index + 1}`)
+        return (
+          <div
+            aria-label={name}
+            className="dshx:@container dshx:flex dshx:flex-col dshx:gap-2 dshx:rounded-md dshx:border dshx:border-border dshx:p-3"
+            key={index}
+            role="listitem"
+          >
+            <div className="dshx:flex dshx:min-w-0 dshx:items-center dshx:gap-2">
+              <span className="dshx:min-w-0 dshx:flex-1 dshx:truncate dshx:text-sm dshx:font-medium">{name}</span>
+              <Button
+                aria-label={props.t('form.remove', { item: name })}
+                className="dshx:shrink"
+                disabled={props.disabled}
+                onClick={() => props.onChange(items.filter((_, at) => at !== index))}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                <XIcon />
+                {props.t('form.removeItem')}
+              </Button>
+            </div>
+            {props.fields.map(field => (
+              <div
+                className="dshx:grid dshx:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] dshx:items-start dshx:gap-x-3 dshx:gap-y-1 dshx:@max-pane-narrow:grid-cols-1"
+                data-item-field={field.key}
+                key={field.key}
+              >
+                <div className="dshx:flex dshx:min-w-0 dshx:flex-col dshx:gap-0.5 dshx:pt-1">
+                  <span className="dshx:text-xs dshx:font-medium">{field.title}</span>
+                  {field.description !== '' && (
+                    <span className="dshx:text-2xs dshx:text-muted-foreground">
+                      <HelpText text={field.description} />
+                    </span>
+                  )}
+                </div>
+                <div className="dshx:min-w-0">
+                  <ScalarInput
+                    className="dshx:w-full"
+                    control={field.control}
+                    disabled={props.disabled}
+                    label={`${field.title}, ${name}`}
+                    onChange={next => replaceField(index, field.key, next)}
+                    t={props.t}
+                    value={record[field.key] ?? field.defaultValue}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      })}
+      {items.length === 0 && <span className="dshx:text-xs dshx:text-muted-foreground">{props.t('form.empty')}</span>}
+      <Button
+        className="dshx:self-start"
+        disabled={props.disabled}
+        onClick={() => props.onChange([...items, SettingsSchemaModel.blankItem(props.fields)])}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        <PlusIcon />
+        {props.t('form.add')}
+      </Button>
+    </div>
+  )
+}
+
 const JSON_HINT = { list: 'form.jsonList', object: 'form.jsonObject' } as const
 const JSON_PROBLEM = { syntax: 'form.invalidJson', list: 'form.invalidJsonList', object: 'form.invalidJsonObject' } as const
 
@@ -544,7 +674,11 @@ const displayedValue = (input: {
 
 /** Wide controls sit under the description; single-value controls sit on the title row. */
 const isBlockControl = (control: SettingControl): boolean =>
-  control.kind === 'list' || control.kind === 'record' || control.kind === 'json' || (control.kind === 'text' && control.multiline)
+  control.kind === 'list' ||
+  control.kind === 'record' ||
+  control.kind === 'objects' ||
+  control.kind === 'json' ||
+  (control.kind === 'text' && control.multiline)
 
 const SettingControlInput = (props: {
   readonly label: string
@@ -561,6 +695,8 @@ const SettingControlInput = (props: {
   if (control.kind === 'record') {
     return <RecordInput disabled={props.disabled} label={props.label} onChange={props.onChange} t={props.t} value={props.value} valueControl={control.value} />
   }
+  if (control.kind === 'objects')
+    return <ObjectListInput disabled={props.disabled} fields={control.fields} label={props.label} onChange={props.onChange} t={props.t} value={props.value} />
   if (control.kind === 'json') {
     return <JsonInput disabled={props.disabled} label={props.label} onChange={props.onChange} shape={control.shape} t={props.t} value={props.value} />
   }
@@ -662,7 +798,7 @@ const SettingRow = (props: {
           </span>
           {field.description !== '' && (
             <span className="dshx:max-w-[60ch] dshx:settings-description">
-              <Highlight query={props.highlight} text={field.description} />
+              <HelpText query={props.highlight} text={field.description} />
             </span>
           )}
           {(keyShown || sourceShown) && (

@@ -25,6 +25,7 @@ const schema = Schema.decodeUnknownSync(jsonValueSchema)(
     layout: Schemastery.object({ dense: Schemastery.boolean().default(false).description('Tighter rows.') }),
     state: Schemastery.string().hidden(),
     rows: Schemastery.array(Schemastery.object({ id: Schemastery.string() })),
+    nested: Schemastery.array(Schemastery.object({ inner: Schemastery.object({ id: Schemastery.string() }) })),
   }).toJSON(),
 )
 
@@ -45,6 +46,7 @@ describe('settingFields', () => {
       'colors',
       'dense',
       'rows',
+      'nested',
     ])
     expect(byKey.get('enabled')).toMatchObject({ title: 'Enabled', description: 'Show the strip.', control: { kind: 'boolean' }, defaultValue: true })
     expect(byKey.get('maxTabs')?.control).toEqual({ kind: 'number', percent: false, min: 2, max: 50, step: 1 })
@@ -62,10 +64,44 @@ describe('settingFields', () => {
     expect(byKey.get('secretRef')?.control).toEqual({ kind: 'text', multiline: false, secretReference: true })
   })
 
-  it('edits arrays and dicts of scalars as lists and records, and anything else as JSON', () => {
+  it('edits arrays and dicts of scalars as lists and records, lists of flat objects as items, and anything else as JSON', () => {
     expect(byKey.get('tags')?.control).toEqual({ kind: 'list', item: { kind: 'text', multiline: false } })
     expect(byKey.get('colors')?.control).toMatchObject({ kind: 'record', value: { kind: 'choice' } })
-    expect(byKey.get('rows')?.control).toEqual({ kind: 'json', shape: 'list' })
+    expect(byKey.get('rows')?.control).toEqual({
+      kind: 'objects',
+      fields: [{ key: 'id', title: 'ID', description: '', control: { kind: 'text', multiline: false }, defaultValue: undefined }],
+    })
+    expect(byKey.get('nested')?.control).toEqual({ kind: 'json', shape: 'list' })
+  })
+
+  it('labels a field with the title its schema sets, before the key in words', () => {
+    const whatsNew = Schemastery.boolean().default(true)
+    // `.extra('title', …)` in a plugin; set on the node here so this test does not depend on a rebuilt dshx.
+    Object.assign(whatsNew.meta, { title: 'What’s new' })
+    const titled = SettingsSchemaModel.settingFields({
+      schema: Schema.decodeUnknownSync(jsonValueSchema)(Schemastery.object({ whatsNew, redactGenAiContent: Schemastery.boolean() }).toJSON()),
+      text,
+    })
+    expect(titled.map(field => field.title)).toEqual(['What’s new', 'Redact gen ai content'])
+  })
+
+  it('gives each item of a policy-like list labelled fields and a new item its defaults', () => {
+    const rules = Schema.decodeUnknownSync(jsonValueSchema)(
+      Schemastery.object({
+        rules: Schemastery.array(
+          Schemastery.object({
+            name: Schemastery.string().default(''),
+            tool: Schemastery.string().default('*').description('Tool name; `*` matches any.'),
+            enabled: Schemastery.boolean().default(true),
+          }),
+        ).default([]),
+      }).toJSON(),
+    )
+    const [field] = SettingsSchemaModel.settingFields({ schema: rules, text })
+    expect(field?.control.kind).toBe('objects')
+    if (field?.control.kind !== 'objects') return
+    expect(field.control.fields.map(item => item.title)).toEqual(['Name', 'Tool', 'Enabled'])
+    expect(SettingsSchemaModel.blankItem(field.control.fields)).toEqual({ name: '', tool: '*', enabled: true })
   })
 
   it('groups nested objects and leaves hidden and secret fields out', () => {
