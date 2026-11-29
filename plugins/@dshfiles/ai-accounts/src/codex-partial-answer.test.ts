@@ -126,7 +126,7 @@ async function run(scenario: Scenario) {
     const wireModel = { ...upstreamModel, provider: PROVIDER, baseUrl: 'https://invalid.example/backend-api' }
     const wireRequests: string[] = []
     const terminalFlags: (boolean | undefined)[] = []
-    let beforePayload: (() => void) | undefined
+    const beforePayload: Array<() => void> = []
     const loop = await loadCodexPartialAnswerLoop()
     expect(loop).toBeDefined()
     const partialAnswers = new CodexPartialAnswers(scenario.noObserver ? undefined : loop, () => scenario.limit ?? 2)
@@ -155,11 +155,7 @@ async function run(scenario: Scenario) {
             ...options,
             fetch: fetchFixture,
             onPayload: async (payload, currentModel) => {
-              if (wireRequests.length === 1) {
-                const revoke = beforePayload
-                beforePayload = undefined
-                revoke?.()
-              }
+              if (wireRequests.length === 1) beforePayload.shift()?.()
               return options?.onPayload?.(payload, currentModel)
             },
           }),
@@ -246,11 +242,11 @@ async function run(scenario: Scenario) {
       if (scenario.lateRevocation !== undefined) {
         // Terra restores phase through another async payload wrapper; Reserve goes straight
         // through this hook. Revoke before each path's first possible fetch.
-        beforePayload = () => {
+        beforePayload.push(() => {
           const revoke = () => settleGoalOrCancel(agent)
           if (scenario.reserve === 'followup') queueMicrotask(revoke)
           else queueMicrotask(() => queueMicrotask(revoke))
-        }
+        })
       }
       let offGoal: (() => void) | undefined
       const blocked = new Promise<void>(resolve => {
@@ -401,7 +397,8 @@ describe('Codex Responses partial answers through the owned agent loop', () => {
     ['pause', 'followup'],
     ['cancel', 'followup'],
   ] as const)('does not dispatch after late %s (Reserve: %s)', async (lateRevocation, reserve) => {
-    const result = await run({ replies: [PARTIAL, FINAL], lateRevocation, ...(reserve === undefined ? {} : { reserve }) })
+    const scenario: Scenario = reserve === undefined ? { replies: [PARTIAL, FINAL], lateRevocation } : { replies: [PARTIAL, FINAL], lateRevocation, reserve }
+    const result = await run(scenario)
     expect(result.admissionSteps).toEqual([1, 2])
     expect(result.wireRequests).toHaveLength(1)
     expect(result.endings).toMatchObject([{ kind: lateRevocation === 'cancel' ? 'aborted' : 'completed' }])

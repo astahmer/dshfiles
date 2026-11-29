@@ -441,7 +441,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "kind": "module",
       "title": "@dshfiles/agent-loop/codex-partial-answer",
       "summary": "Public module of @dshfiles/agent-loop.",
-      "publicSymbol": "CODEX_PARTIAL_ANSWER_MODEL, MAX_CODEX_PARTIAL_ANSWER_FOLLOWUPS, beginCodexPartialAnswerAttempt, canObserveCodexPartialAnswer, checkCodexPartialAnswerDispatch, hasCodexPartialAnswerDispatchFence",
+      "publicSymbol": "CODEX_PARTIAL_ANSWER_MODEL, MAX_CODEX_PARTIAL_ANSWER_FOLLOWUPS, CodexPartialAnswerCue",
       "importFrom": "@dshfiles/agent-loop/codex-partial-answer",
       "owner": "@dshfiles/agent-loop",
       "scope": "client or host",
@@ -451,9 +451,7 @@ export const GUIDE_CATALOG: GuideCatalog = {
       "riskNote": "Importing it adds a dependency on its owner; it registers nothing by itself.",
       "occupancy": "unavailable",
       "occupants": [],
-      "details": [
-        "Also exports: markCodexPartialAnswer, takeCodexPartialAnswer"
-      ],
+      "details": [],
       "source": "plugins/@dshfiles/agent-loop/src/codex-partial-answer.ts",
       "docs": "docs/plugin-boundaries.md",
       "command": null

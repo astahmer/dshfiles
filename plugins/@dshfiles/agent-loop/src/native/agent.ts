@@ -45,7 +45,7 @@ import { ToolArgumentLimit, type CutToolCall, type ToolArgumentLimits } from './
 import { MAX_OUTPUT_LIMIT_CONTINUATIONS, OutputLimitCut } from './output-limit-continuation.ts'
 import type { GoalView } from '@deepseek-ai/dsh-goal'
 import {
-  beginCodexPartialAnswerAttempt, CODEX_PARTIAL_ANSWER_MODEL, MAX_CODEX_PARTIAL_ANSWER_FOLLOWUPS, takeCodexPartialAnswer,
+  CodexPartialAnswerCue, CODEX_PARTIAL_ANSWER_MODEL, MAX_CODEX_PARTIAL_ANSWER_FOLLOWUPS,
 } from '@dshfiles/agent-loop/codex-partial-answer'
 
 /** Projected facts consumed by this driver; registration stays with the factory. */
@@ -576,7 +576,7 @@ export class ReactLoopAgent implements Agent {
         }
         return !codexDispatchRevoked
       }
-      const stopListeningForCodex = mayObserveCodexAnswer ? beginCodexPartialAnswerAttempt(signal, guardWire) : undefined
+      const stopListeningForCodex = mayObserveCodexAnswer ? CodexPartialAnswerCue.beginCodexPartialAnswerAttempt(signal, guardWire) : undefined
       try {
         const stream = preparedCall?.stream(request) ?? this.loopCtx.llm.stream(request)
         signal.throwIfAborted()
@@ -594,7 +594,7 @@ export class ReactLoopAgent implements Agent {
           }
           outputLimitCut.observe(chunk)
           // Read the live cue before the assistant accumulator detaches the native chunk.
-          if (chunk.type === 'finish' && mayObserveCodexAnswer) readCodexLimit = takeCodexPartialAnswer(signal, chunk.reason)
+          if (chunk.type === 'finish' && mayObserveCodexAnswer) readCodexLimit = CodexPartialAnswerCue.takeCodexPartialAnswer(signal, chunk.reason)
           live.push(chunk)
         }
         signal.throwIfAborted()

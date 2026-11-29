@@ -18,10 +18,11 @@ const terminalCueSchema = Schema.Struct({
   type: Schema.Literal('response.completed'),
   response: Schema.Struct({ status: Schema.Literal('completed'), end_turn: Schema.Literal(false) }),
 })
+const payloadSchema = Schema.StructWithRest(Schema.Struct({ input: Schema.Array(Schema.Unknown) }), [Schema.Record(Schema.String, Schema.Unknown)])
+type CodexPayload = typeof payloadSchema.Type
 
 /** Pi-Ai 1.6 keeps the signature but its replay parser omits `partial_answer`. Restore only attested, same-route IDs. */
-function restorePhase(payload: unknown, model: CodexModel, history: CodexHistory): unknown {
-  if (typeof payload !== 'object' || payload === null || !('input' in payload) || !Array.isArray(payload.input)) return payload
+function restorePhase(payload: CodexPayload, model: CodexModel, history: CodexHistory): CodexPayload {
   const partialIds = new Set<string>()
   for (const message of history.messages) {
     if (message.role !== 'assistant' || message.api !== model.api || message.provider !== model.provider || message.model !== model.id) continue
@@ -38,10 +39,9 @@ function restorePhase(payload: unknown, model: CodexModel, history: CodexHistory
     }
   }
   if (partialIds.size === 0) return payload
-  const input: readonly unknown[] = payload.input
   return {
     ...payload,
-    input: input.map(item => {
+    input: payload.input.map(item => {
       if (
         typeof item !== 'object' ||
         item === null ||
@@ -91,11 +91,11 @@ export class CodexPartialAnswers {
         }
         // Check after Pi-Ai's asynchronous payload hook, at its existing fetch handoff.
         // A Reserve rewrite cannot bypass a fence on a step already authorized by Terra.
-        const guardedOptions = loop.hasCodexPartialAnswerDispatchFence(attempt.signal)
+        const guardedOptions = loop.CodexPartialAnswerCue.hasCodexPartialAnswerDispatchFence(attempt.signal)
           ? {
               ...options,
               fetch: ((input, init) => {
-                if (!loop.checkCodexPartialAnswerDispatch(attempt.signal)) throw new Error('Codex partial-answer follow-up was revoked')
+                if (!loop.CodexPartialAnswerCue.checkCodexPartialAnswerDispatch(attempt.signal)) throw new Error('Codex partial-answer follow-up was revoked')
                 return (options?.fetch ?? globalThis.fetch)(input, init)
               }) satisfies typeof fetch,
             }
@@ -105,7 +105,9 @@ export class CodexPartialAnswers {
           ...guardedOptions,
           onPayload: async (payload, currentModel) => {
             const transformed = (await options?.onPayload?.(payload, currentModel)) ?? payload
-            return this.readLimit() === 0 ? transformed : restorePhase(transformed, model, context)
+            if (this.readLimit() === 0) return transformed
+            const decoded = AiAccountsSchema.decodeResult(payloadSchema, transformed)
+            return decoded._tag === 'Success' ? restorePhase(decoded.success, model, context) : transformed
           },
           onProviderStreamEvent: async (event, currentModel) => {
             await options?.onProviderStreamEvent?.(event, currentModel)
@@ -118,7 +120,11 @@ export class CodexPartialAnswers {
 
   wrapStream(signal: AbortSignal | undefined, stream: AsyncIterable<StreamChunk>): AsyncIterable<StreamChunk> {
     const loop = this.loop
-    if (loop === undefined || !loop.canObserveCodexPartialAnswer(signal) || (this.readLimit() === 0 && !loop.hasCodexPartialAnswerDispatchFence(signal)))
+    if (
+      loop === undefined ||
+      !loop.CodexPartialAnswerCue.canObserveCodexPartialAnswer(signal) ||
+      (this.readLimit() === 0 && !loop.CodexPartialAnswerCue.hasCodexPartialAnswerDispatchFence(signal))
+    )
       return stream
     return this.observe(signal, stream, loop)
   }
@@ -131,7 +137,8 @@ export class CodexPartialAnswers {
         const next = await this.attempts.run(attempt, () => iterator.next())
         if (next.done) return
         const chunk = next.value
-        if (attempt.partial && chunk.type === 'finish' && chunk.reason.kind === 'stop') loop.markCodexPartialAnswer(signal, chunk.reason, this.readLimit)
+        if (attempt.partial && chunk.type === 'finish' && chunk.reason.kind === 'stop')
+          loop.CodexPartialAnswerCue.markCodexPartialAnswer(signal, chunk.reason, this.readLimit)
         yield chunk
       }
     } finally {
