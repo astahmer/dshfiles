@@ -3,6 +3,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ChatTurnActionExtras } from '@dshfiles/chat/chat-focus'
 import { Command, Composer, defineClient, useContract } from '@dshfiles/dshx/client'
+import { HistoryIcon, Redo2Icon, Undo2Icon } from '@dshfiles/plugin-ui/icons'
 import { PluginQueryProvider } from '@dshfiles/plugin-ui/query'
 import { ComposerBar, ComposerMoreItems, type ComposerBarPlacement } from '@dshfiles/rich-composer/composer-more'
 import { useSyncExternalStore } from 'react'
@@ -69,17 +70,25 @@ export default defineClient({
     )
     if (plugin === undefined) return
     // Rows of the composer's More menu (polish pass b:r4et) and the same verbs in the palette for the composer on screen.
-    const rows: readonly { readonly verb: UndoVerb; readonly label: string; readonly order: number }[] = [
-      { verb: 'undo', label: translate('undo'), order: 10 },
-      { verb: 'rewind', label: translate('moreRewind'), order: 11 },
-      { verb: 'redo', label: translate('moreRedo'), order: 12 },
+    // Undo and Rewind throw turns away: the menu's destructive group, last. Redo brings them back: history.
+    const rows: readonly {
+      readonly verb: UndoVerb
+      readonly label: string
+      readonly order: number
+      readonly group: 'history' | 'destructive'
+      readonly icon: typeof Undo2Icon
+    }[] = [
+      { verb: 'undo', label: translate('undo'), order: 10, group: 'destructive', icon: Undo2Icon },
+      { verb: 'rewind', label: translate('moreRewind'), order: 11, group: 'destructive', icon: HistoryIcon },
+      { verb: 'redo', label: translate('moreRedo'), order: 30, group: 'history', icon: Redo2Icon },
     ]
     for (const row of rows) {
       plugin.add(ComposerMoreItems, {
         id: `@dshfiles/session-undo.${row.verb}`,
-        group: 'history',
+        group: row.group,
         order: row.order,
         label: row.label,
+        icon: row.icon,
         available: sessionId => UndoRows.get(sessionId)[row.verb],
         select: sessionId => undoRequests.send(sessionId, row.verb),
       })

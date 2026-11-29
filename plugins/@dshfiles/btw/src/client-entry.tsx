@@ -323,9 +323,10 @@ export default defineClient({
     }
     metadata?.plugin?.add(ComposerMoreItems, {
       id: '@dshfiles/btw.ask',
-      group: 'side',
+      group: 'compose',
       order: 30,
       label: t('composerChip'),
+      icon: MessageCircleQuestionIcon,
       keys: ['Mod+Alt+/'],
       available: sessionId => listedThread(sessionId) !== undefined,
       select: sessionId => {
