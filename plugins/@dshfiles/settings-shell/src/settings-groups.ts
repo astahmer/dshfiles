@@ -36,7 +36,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   { id: 'general', label: 'General', description: 'Appearance, language, layout and shortcuts.' },
   { id: 'models', label: 'Models & accounts', description: 'AI accounts, models, routing and pricing.' },
   { id: 'agents', label: 'Agents', description: 'Agent definitions, presets, delegation and memory.' },
-  { id: 'tools', label: 'Tools & MCP', description: 'MCP servers, the MCP endpoint, web search and Jev.' },
+  { id: 'tools', label: 'Tools & MCP', description: 'MCP servers, the MCP endpoint, web search, your browser and Jev.' },
   { id: 'projects', label: 'Projects & workspaces', description: 'Projects, workspaces, landing and checks.' },
   { id: 'hosts', label: 'Hosts & network', description: 'Machines threads run on and how DSH is reachable.' },
   { id: 'security', label: 'Security', description: 'Secrets, policies, privacy and the sandbox.' },
@@ -236,6 +236,8 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   'web-search-deepseek': { group: 'tools', label: 'DeepSeek search', order: 2, entry: 'web-access' },
   'web-deepseek-api': { group: 'tools', label: 'DeepSeek web API', order: 3, entry: 'web-access' },
   'dshfiles-web-fetch-readable': { group: 'tools', label: 'Page fetch', order: 4, entry: 'web-access' },
+  // Agents driving your own browser through the browse CLI; named as its panel is. Unplaced, it showed under "Other".
+  'dshfiles-browse': { group: 'tools', label: 'Browser (browse)', order: 35 },
   // Projects & workspaces
   // Upstream #287: each project's chip name and colour, edited on the Projects entry it belongs to.
   'dshfiles-workspace-folder-picker': { group: 'projects', label: 'Names and colours', order: 1, entry: 'dshfiles-workspace-folder-picker-projects' },

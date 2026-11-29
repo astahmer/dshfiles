@@ -40,6 +40,7 @@ import {
   ListTodoIcon,
   MessageSquarePlusIcon,
   MessageSquareTextIcon,
+  MousePointerClickIcon,
   NetworkIcon,
   PackageIcon,
   PaletteIcon,
@@ -122,6 +123,7 @@ const BY_LABEL: ReadonlyMap<string, LucideIcon> = new Map([
   ['mcp servers', PlugIcon],
   ['mcp endpoint', RadioTowerIcon],
   ['web search and fetch', GlobeIcon],
+  ['browser (browse)', MousePointerClickIcon],
   ['jev', ScanTextIcon],
   // Projects & workspaces
   ['projects', FolderIcon],

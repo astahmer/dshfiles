@@ -82,6 +82,7 @@ const DSHFILES_CATEGORY = new Map<string, BundleCategoryId>([
   ['web-search-brave', 'tools'],
   ['settings-web-search', 'tools'],
   ['web-fetch-readable', 'tools'],
+  ['browse', 'tools'],
   ['apply-patch', 'tools'],
   ['fff-search', 'tools'],
   ['tool-search', 'tools'],
