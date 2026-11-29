@@ -112,7 +112,7 @@ export const codeRuns = (text: string): readonly { readonly text: string; readon
 export const HelpText = (props: { readonly text: string; readonly query?: string | undefined }): ReactNode =>
   codeRuns(props.text).map((run, index) =>
     run.code ? (
-      <code className="dshx:rounded-xs dshx:bg-muted dshx:px-1 dshx:font-mono dshx:text-[0.92em]" key={index}>
+      <code className="dshx:rounded-xs dshx:bg-muted dshx:px-1 dshx:font-mono" key={index}>
         <Highlight query={props.query} text={run.text} />
       </code>
     ) : (
