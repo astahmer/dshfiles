@@ -245,6 +245,7 @@ const TranscriptView = (props: {
           ).map(([key, value, set]) => (
             <label key={key} className="dshx:flex dshx:items-center dshx:gap-2">
               <Switch
+                aria-label={t(key)}
                 checked={value}
                 onCheckedChange={next => {
                   set(next)
