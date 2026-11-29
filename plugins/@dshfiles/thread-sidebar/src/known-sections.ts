@@ -127,10 +127,11 @@ export const KNOWN_SECTIONS: readonly DestinationSection[] = [
   {
     panelId: 'dshfiles-agent-toolkit',
     destination: 'agents',
-    label: 'Capabilities',
+    // Named apart from the Capabilities hub (round ten): two pages called Capabilities showed the same data.
+    label: 'Agent toolkit',
     description: 'Tools, skills and MCP servers an agent can use.',
     order: 3,
-    formerLabels: ['Agent Toolkit: Capabilities'],
+    formerLabels: ['Agent Toolkit: Capabilities', 'Capabilities'],
   },
   // Upstream (2026-11): retained thread events, including notifications missed while away.
   {

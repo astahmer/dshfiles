@@ -101,3 +101,12 @@ describe('Destinations', () => {
     expect(Destinations.owning(resolved, null)).toBeUndefined()
   })
 })
+
+describe('Agents › Agent toolkit (round ten)', () => {
+  it('names the agent toolkit page apart from the Capabilities hub, still found by its old name', async () => {
+    const { KNOWN_SECTIONS } = await import('./known-sections.js')
+    const toolkit = KNOWN_SECTIONS.find(section => section.panelId === 'dshfiles-agent-toolkit')
+    expect(toolkit?.label).toBe('Agent toolkit')
+    expect(toolkit?.formerLabels).toContain('Capabilities')
+  })
+})
