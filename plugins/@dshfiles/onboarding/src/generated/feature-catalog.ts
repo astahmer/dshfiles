@@ -102,7 +102,13 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "backlog",
       "description": "One capture feed for notes, tasks and agent work that organizes and ages itself.",
       "ui": true,
-      "features": 51
+      "features": 52
+    },
+    {
+      "name": "backlog-gitea",
+      "description": "Gitea and Forgejo repositories as a backlog sync provider: issues, open/closed status, labels, issue dependencies and comments.",
+      "ui": false,
+      "features": 1
     },
     {
       "name": "backlog-jira",
@@ -7729,6 +7735,237 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       }
     },
     {
+      "key": "backlog#start-thread-workspace-choice",
+      "plugin": "backlog",
+      "id": "start-thread-workspace-choice",
+      "title": "Choose where a thread from an item works",
+      "summary": "For a project that is a jj or git repository, the start-thread dialog offers the New thread row choices in a Workspace field: a new workspace from the main branch (the default), the project checkout itself, or a new workspace from any local bookmark (git: branch) or fetched remo…",
+      "destination": "work",
+      "currentSurface": "left-nav: Backlog › Start thread › Workspace",
+      "reach": [
+        {
+          "text": "click tab \"Work\"",
+          "action": "click",
+          "by": "tab",
+          "name": "Work",
+          "value": null
+        },
+        {
+          "text": "click button \"Backlog\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog",
+          "value": null
+        },
+        {
+          "text": "expect textbox \"Capture\"",
+          "action": "expect",
+          "by": "textbox",
+          "name": "Capture",
+          "value": null
+        },
+        {
+          "text": "click button \"Feed\"",
+          "action": "click",
+          "by": "button",
+          "name": "Feed",
+          "value": null
+        },
+        {
+          "text": "fill textbox \"Capture\" \"Pick where the thread works\"",
+          "action": "fill",
+          "by": "textbox",
+          "name": "Capture",
+          "value": "Pick where the thread works"
+        },
+        {
+          "text": "press Enter",
+          "action": "press",
+          "by": null,
+          "name": null,
+          "value": "Enter"
+        },
+        {
+          "text": "expect text \"Pick where the thread works\"",
+          "action": "expect",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "rightclick text \"Pick where the thread works\"",
+          "action": "rightclick",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Start thread…\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Start thread…",
+          "value": null
+        },
+        {
+          "text": "expect dialog \"Start thread\"",
+          "action": "expect",
+          "by": "dialog",
+          "name": "Start thread",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread project\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread project",
+          "value": null
+        },
+        {
+          "text": "click option \"sample*\"",
+          "action": "click",
+          "by": "option",
+          "name": "sample*",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread workspace\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread workspace",
+          "value": null
+        },
+        {
+          "text": "expect option \"New workspace*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "New workspace*",
+          "value": null
+        },
+        {
+          "text": "expect option \"Project checkout*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "Project checkout*",
+          "value": null
+        }
+      ],
+      "reachNarrow": [
+        {
+          "text": "click button \"More\"",
+          "action": "click",
+          "by": "button",
+          "name": "More",
+          "value": null
+        },
+        {
+          "text": "click button \"Work Backlog items and schedules that start threads.\"",
+          "action": "click",
+          "by": "button",
+          "name": "Work Backlog items and schedules that start threads.",
+          "value": null
+        },
+        {
+          "text": "click button \"Backlog\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog",
+          "value": null
+        },
+        {
+          "text": "expect textbox \"Capture\"",
+          "action": "expect",
+          "by": "textbox",
+          "name": "Capture",
+          "value": null
+        },
+        {
+          "text": "click button \"Feed\"",
+          "action": "click",
+          "by": "button",
+          "name": "Feed",
+          "value": null
+        },
+        {
+          "text": "fill textbox \"Capture\" \"Pick where the thread works\"",
+          "action": "fill",
+          "by": "textbox",
+          "name": "Capture",
+          "value": "Pick where the thread works"
+        },
+        {
+          "text": "press Enter",
+          "action": "press",
+          "by": null,
+          "name": null,
+          "value": "Enter"
+        },
+        {
+          "text": "expect text \"Pick where the thread works\"",
+          "action": "expect",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "rightclick text \"Pick where the thread works\"",
+          "action": "rightclick",
+          "by": "text",
+          "name": "Pick where the thread works",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Start thread…\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Start thread…",
+          "value": null
+        },
+        {
+          "text": "expect dialog \"Start thread\"",
+          "action": "expect",
+          "by": "dialog",
+          "name": "Start thread",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread project\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread project",
+          "value": null
+        },
+        {
+          "text": "click option \"sample*\"",
+          "action": "click",
+          "by": "option",
+          "name": "sample*",
+          "value": null
+        },
+        {
+          "text": "click combobox \"Thread workspace\"",
+          "action": "click",
+          "by": "combobox",
+          "name": "Thread workspace",
+          "value": null
+        },
+        {
+          "text": "expect option \"New workspace*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "New workspace*",
+          "value": null
+        },
+        {
+          "text": "expect option \"Project checkout*\"",
+          "action": "expect",
+          "by": "option",
+          "name": "Project checkout*",
+          "value": null
+        }
+      ],
+      "onboarding": null
+    },
+    {
       "key": "backlog#jev-secret-setup",
       "plugin": "backlog",
       "id": "jev-secret-setup",
@@ -10894,6 +11131,47 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           "action": "expect",
           "by": "region",
           "name": "Hosts",
+          "value": null
+        }
+      ],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "backlog-gitea#gitea-provider",
+      "plugin": "backlog-gitea",
+      "id": "gitea-provider",
+      "title": "Sync backlog items with a Gitea or Forgejo repository",
+      "summary": "Serves the backlog's backlog-provider Host API as the gitea kind: a connection (Instance URL, access token reference) names the account (or notes a token without read:user) and discovers the repositories with issues it can see through repository search; a binding to an owner/rep…",
+      "destination": "none",
+      "currentSurface": "Backlog settings › Remote sync › Add Gitea connection (rendered by @dshfiles/backlog)",
+      "reach": [
+        {
+          "text": "click button \"Backlog\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog",
+          "value": null
+        },
+        {
+          "text": "click button \"Backlog settings\"",
+          "action": "click",
+          "by": "button",
+          "name": "Backlog settings",
+          "value": null
+        },
+        {
+          "text": "click button \"Add Gitea connection\"",
+          "action": "click",
+          "by": "button",
+          "name": "Add Gitea connection",
+          "value": null
+        },
+        {
+          "text": "expect textbox \"Instance URL\"",
+          "action": "expect",
+          "by": "textbox",
+          "name": "Instance URL",
           "value": null
         }
       ],
