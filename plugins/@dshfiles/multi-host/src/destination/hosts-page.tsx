@@ -62,6 +62,7 @@ import { LinkThisMachineDialog, PairMachineDialog } from './link-machines.js'
 import { linkBackNeedsPlainHttpConsent } from './link-urls.js'
 import { DisconnectGrace } from './disconnect-grace.js'
 import { multiHostKeys, multiHostQueries, type MultiHostClient } from './queries.js'
+import { ServerIcon } from '@dshfiles/plugin-ui/icons'
 
 /** One entry in a host row's menu. */
 type HostMenuItem = { readonly label: string; readonly icon: ReactNode; readonly onSelect: () => void; readonly disabled?: boolean }
@@ -606,6 +607,9 @@ export const HostsPage = () => {
   return (
     <TooltipProvider>
       <Page
+        width="wide"
+        mark={<ServerIcon />}
+        markTone="observe"
         data-testid="dshfiles-hosts-page"
         scroll
         className="dshx:bg-background dshx:text-foreground"
