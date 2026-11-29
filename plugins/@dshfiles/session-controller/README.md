@@ -29,8 +29,10 @@ prepared a workspace; this slice adds no cleanup, retry deduplication or second
 metadata owner.
 
 The `thread_create` agent tool exposes the same placement schema and forwards
-explicit intent without the legacy workspace preselection. Omitted intent keeps
-its existing selection behavior. The MCP endpoint's `create_thread` publishes
+explicit raw projectId/cwd without legacy normalization or workspace preselection.
+The Session owner rejects isolated cwd-only and combined projectId/cwd arguments;
+the tool cannot silently upgrade or drop them. Provider refusal codes survive the
+Host adapter. Omitted intent keeps its existing selection behavior. The MCP endpoint's `create_thread` publishes
 the canonical Session create input and forwards it unchanged.
 
 The published `@dshfiles/session-controller/thread-placement` module owns the
