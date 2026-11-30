@@ -48,3 +48,40 @@ test('a fast snapshot still expires on the base window, and refresh bypasses the
   await buildGitSnapshot({ repoDir: '/fast', execFile, maxAgeMs: 0 })
   assert.equal(c.status, 3)
 })
+
+test('a run retired by a clear neither stores its result nor is joined by a later poll', async () => {
+  clearSnapshotCache()
+  const counter = { status: 0 }
+  let releaseFirst
+  const firstStatus = new Promise(resolve => {
+    releaseFirst = resolve
+  })
+  // Each fake git labels its snapshot through `git log`, and the first one holds its `git status` until released.
+  const labelledGit = (label, gate) => async (_bin, args) => {
+    if (args[0] === 'status') {
+      counter.status += 1
+      if (gate !== undefined) await gate
+    }
+    const out =
+      {
+        'rev-parse': args.includes('--show-toplevel') ? '/repo\n' : args.includes('--abbrev-ref') ? 'main\n' : 'abc123\n',
+        status: '',
+        log: `${label}\n`,
+        remote: 'http://h/o/r.git\n',
+        'rev-list': '0\t0\n',
+      }[args[0]] ?? ''
+    return { stdout: out, stderr: '' }
+  }
+  const dir = '/retired'
+  const first = buildGitSnapshot({ repoDir: dir, execFile: labelledGit('before', firstStatus), maxAgeMs: SNAPSHOT_CACHE_TTL_MS })
+  await sleep(20)
+  // What the Refresh route and every write (commit, push, rebase) do: clear, then read fresh.
+  clearSnapshotCache(dir)
+  const refreshed = await buildGitSnapshot({ repoDir: dir, execFile: labelledGit('after'), maxAgeMs: 0 })
+  assert.equal(refreshed.graph, 'after')
+  releaseFirst()
+  assert.equal((await first).graph, 'before')
+  const next = await buildGitSnapshot({ repoDir: dir, execFile: labelledGit('after'), maxAgeMs: SNAPSHOT_CACHE_TTL_MS })
+  assert.equal(next.graph, 'after')
+  assert.equal(counter.status, 3)
+})

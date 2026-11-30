@@ -141,21 +141,26 @@ export const MAX_SNAPSHOT_ENTRIES = 50
 const snapshotCache = new Map()
 export const SNAPSHOT_CACHE_TTL_MS = 2500
 
+// Changed in this checkout (see VENDORED.md): a slow repository (tens of thousands of status lines) took longer than
+// the 2.5 s cache window, so its snapshot was stale the moment it was stored and every 4 s chip poll started six more
+// git processes on top of the ones still running. One snapshot per directory runs at a time, and a snapshot is kept
+// for five times the time it took to build (at most a minute), measured from when it finished.
+const snapshotInflight = new Map()
+
+// Clearing also retires the run in progress: it started before the refresh or mutation that asked for the clear, so
+// it may neither be joined by a later poll nor store its result (see the write guard in buildGitSnapshot).
 export function clearSnapshotCache(repoDir) {
   if (repoDir) {
+    snapshotInflight.delete(repoDir)
     const deleted = snapshotCache.delete(repoDir)
     return { ok: true, cleared: deleted ? 1 : 0 }
   }
+  snapshotInflight.clear()
   const cleared = snapshotCache.size
   snapshotCache.clear()
   return { ok: true, cleared }
 }
 
-// Changed in this checkout (see VENDORED.md): a slow repository (tens of thousands of status lines) took longer than the 2.5 s cache window, so its
-// snapshot was stale the moment it was stored and every 4 s chip poll started six more git processes on top of the
-// ones still running. One snapshot per directory runs at a time, and a snapshot is kept for five times the time it
-// took to build (at most a minute), measured from when it finished.
-const snapshotInflight = new Map()
 const SNAPSHOT_SLOW_FACTOR = 5
 const SNAPSHOT_MAX_TTL_MS = 60_000
 
@@ -178,7 +183,9 @@ export async function buildGitSnapshot({ repoDir, execFile, maxAgeMs = 0 } = {})
   if (maxAgeMs > 0) snapshotInflight.set(dir, job)
   try {
     const result = await job
-    if (result.ok && maxAgeMs > 0) {
+    // Only the run still registered for this directory may store its result: one retired by clearSnapshotCache
+    // would overwrite a fresher snapshot with what git said before the refresh or mutation.
+    if (result.ok && maxAgeMs > 0 && snapshotInflight.get(dir) === job) {
       if (snapshotCache.has(dir)) {
         snapshotCache.delete(dir)
       } else if (snapshotCache.size >= MAX_SNAPSHOT_ENTRIES) {

@@ -36,10 +36,23 @@ Do not use the plugin's own one-click update: it reinstalls the registry package
    (40,000 status lines here) each 4-second status-chip poll started six more git processes on top of the ones still
    running; the Host saturated and the web UI stopped answering. Measured on the live Host after the change: 30 polls
    over 25 seconds started 5 `git status` runs.
+
+   `clearSnapshotCache` (the Refresh route and every write: commit, push, rebase) also retires the run in progress,
+   and only the run still registered for a directory may store its result. Otherwise a poll that started before a
+   refresh could finish after it and overwrite the fresh snapshot with the old one, kept for up to a minute.
 2. `test/snapshot-cache.test.mjs`: covers that change (`pnpm --dir vendor/dsh-gitea test`). The unchanged 0.7.50 fails
-   its first two cases.
+   its first two cases and passes the retired-run case, which guards the ordering the change could have broken.
 3. `package.json`: `private`, an exact `semver` version, and no `devDependencies` (the published ones were its
    linter).
+
+## Compatibility
+
+The published peer ranges are kept as they are: `^0.1.7-rc.2 || ^0.2.0-rc.1` for the DSH packages. With semver's
+prerelease rule they do not admit `0.2.2-rc.2`, the core this checkout pins, so pnpm reports the peers as unmet and
+nothing here widens them or claims the plugin is verified on stock 0.2.2.
+
+What was observed, on one Host running 0.2.2-rc.2: the plugin loads without a logged error and its
+`/dsh-gitea/git-status` route answers. Its settings, agent tools, Gitea API paths and updater were not exercised.
 
 Not changed: the plugin reads at most 2 MB of `git status` output, so a repository beyond that still shows as clean.
 
