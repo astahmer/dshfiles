@@ -101,7 +101,17 @@ describe('automatic restart when idle', () => {
         expect(yield* AutoRestart.use(auto => auto.status)).toMatchObject({ phase: 'waiting', busy: { jobs: 1 } })
         yield* Ref.set(fake.jobs, 0)
         yield* Ref.set(fake.sessions, [
-          { sessionId: 'asking', running: false, blank: false, updatedAt: 0, parentSessionId: undefined, pendingQuestions: 1, live: true, cwd: undefined },
+          {
+            sessionId: 'asking',
+            running: false,
+            blank: false,
+            updatedAt: 0,
+            parentSessionId: undefined,
+            pendingQuestions: 1,
+            live: true,
+            cwd: undefined,
+            activeGoal: false,
+          },
         ])
         yield* advance(300)
         expect(yield* AutoRestart.use(auto => auto.status)).toMatchObject({ phase: 'waiting', busy: { questions: 1 } })
@@ -115,7 +125,17 @@ describe('automatic restart when idle', () => {
       Effect.gen(function* () {
         yield* Ref.set(updates, ['@dshfiles/example'])
         yield* Ref.set(fake.sessions, [
-          { sessionId: 'stale', running: false, blank: false, updatedAt: 0, parentSessionId: undefined, pendingQuestions: 1, live: false, cwd: undefined },
+          {
+            sessionId: 'stale',
+            running: false,
+            blank: false,
+            updatedAt: 0,
+            parentSessionId: undefined,
+            pendingQuestions: 1,
+            live: false,
+            cwd: undefined,
+            activeGoal: false,
+          },
         ])
         yield* advance(65)
         expect(yield* eventually(requested(requestPath), present => present)).toBe(true)

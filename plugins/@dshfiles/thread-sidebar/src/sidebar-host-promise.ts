@@ -13,7 +13,7 @@ import { isApiOwnerMissing } from '@dshfiles/dshx/api'
 import { HostContext } from '@dshfiles/dshx/effect'
 import { createHostApiClient } from '@dshfiles/dshx/host'
 import { jjIntegrationApi } from '@dshfiles/jj-integration/api'
-import { Context, Effect, Layer, Option } from 'effect'
+import { Context, Effect, Layer, Option, Schema } from 'effect'
 import type { RebasedThread } from './rebased-threads.js'
 import { HostCallFailed, HostCapabilityMissing } from './sidebar-errors.js'
 import { threadSidebarModelRouteProjection } from './subagent-provenance/projection.js'
@@ -36,6 +36,8 @@ export interface HostSession {
   /** An Agent of this Host holds the Session: only such a Session's question can still be answered here. */
   readonly live: boolean
   readonly cwd: string | undefined
+  /** Its goal projection says `active`: the goal driver will continue it, or a lead expects it to. */
+  readonly activeGoal: boolean
 }
 
 export interface HostWorkspace {
@@ -54,6 +56,14 @@ export type QueueAction = { readonly kind: 'remove' } | { readonly kind: 'steer'
 
 const PROMPT_TIMEOUT = '15 seconds'
 
+/** The goal summary a list row carries when the goal plugin is installed; only the phase is read. */
+const goalSummarySchema = Schema.Struct({ goal: Schema.Struct({ goal: Schema.Struct({ phase: Schema.String }) }) })
+
+const decodeGoalSummary = Schema.decodeUnknownOption(goalSummarySchema)
+
+const hasActiveGoal = (item: SessionListItem): boolean =>
+  Option.match(decodeGoalSummary(item.projections?.values), { onNone: () => false, onSome: summary => summary.goal.goal.phase === 'active' })
+
 const hostSession = (item: SessionListItem): HostSession => ({
   sessionId: String(item.sessionId),
   running: item.running,
@@ -63,6 +73,7 @@ const hostSession = (item: SessionListItem): HostSession => ({
   pendingQuestions: item.projections?.values.userQuestions?.active.length ?? 0,
   live: item.agentAvailable,
   cwd: item.cwd,
+  activeGoal: hasActiveGoal(item),
 })
 
 /**

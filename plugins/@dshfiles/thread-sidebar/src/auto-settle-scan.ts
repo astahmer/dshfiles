@@ -13,6 +13,18 @@ export interface ScannedSession {
   readonly pendingInteraction: boolean
   /** At least one background job started by this Session still runs or stops. */
   readonly workingJobs: boolean
+  /** Its goal is still `active`: a lead expects it to continue, so settling it would lose the thread. */
+  readonly activeGoal?: boolean | undefined
+  /** Its last turn ended with an error (a usage limit, a provider failure): someone has to retry or hand it off. */
+  readonly lastTurnFailed?: boolean | undefined
+}
+
+/** Why a scan kept a thread it would otherwise settle: work a lead still has to see through. */
+type AutoSettleHold = 'active-goal' | 'failed-turn' | 'unlanded' | 'pending-question'
+
+interface HeldThread {
+  readonly sessionId: string
+  readonly reason: AutoSettleHold
 }
 
 export interface AutoSettleScanInput {
@@ -38,6 +50,8 @@ export interface AutoSettleDecision {
   readonly rebased: readonly string[]
   /** Subagent threads idle past `subagentSettleHours`; their running jobs are stopped with the settle. */
   readonly subagents: readonly string[]
+  /** Threads a trigger picked but a hold kept, with the hold, so the status can say why each stayed. */
+  readonly held: readonly HeldThread[]
 }
 
 const scansIdle = (policy: AutoSettlePolicy): boolean => SidebarOrganization.shouldScanForAutoSettle(policy)
@@ -107,6 +121,49 @@ const heldInTree = (input: { readonly sessionId: string; readonly sessions: read
   return false
 }
 
+/** Sessions whose jj thread workspace holds revisions not on the trunk yet: work a lead has to land or drop. */
+const unlandedOf = (rebasedThreads: readonly RebasedThread[] | undefined): ReadonlySet<string> =>
+  new Set((rebasedThreads ?? []).flatMap(thread => (thread.unlanded.length > 0 ? thread.sessionIds : [])))
+
+const holdOf = (session: ScannedSession, unlanded: ReadonlySet<string>): AutoSettleHold | undefined => {
+  if (session.activeGoal === true) return 'active-goal'
+  if (session.lastTurnFailed === true) return 'failed-turn'
+  if (unlanded.has(session.id)) return 'unlanded'
+  if (session.pendingInteraction) return 'pending-question'
+  return undefined
+}
+
+/**
+ * The first hold on this Session or a Session below it. Settling a lead whose child failed or still has a goal hides
+ * that child with it, so the whole tree stays.
+ */
+const holdInTree = (input: {
+  readonly sessionId: string
+  readonly sessions: readonly ScannedSession[]
+  readonly unlanded: ReadonlySet<string>
+}): AutoSettleHold | undefined => {
+  const byId = new Map(input.sessions.map(session => [session.id, session] as const))
+  const children = new Map<string, string[]>()
+  for (const session of input.sessions) {
+    if (session.parentId === undefined) continue
+    const siblings = children.get(session.parentId)
+    if (siblings === undefined) children.set(session.parentId, [session.id])
+    else siblings.push(session.id)
+  }
+  const pending = [input.sessionId]
+  const visited = new Set<string>()
+  while (pending.length > 0) {
+    const sessionId = pending.shift()
+    if (sessionId === undefined || visited.has(sessionId)) continue
+    visited.add(sessionId)
+    const session = byId.get(sessionId)
+    const hold = session === undefined ? (input.unlanded.has(sessionId) ? 'unlanded' : undefined) : holdOf(session, input.unlanded)
+    if (hold !== undefined) return hold
+    for (const child of children.get(sessionId) ?? []) pending.push(child)
+  }
+  return undefined
+}
+
 /** The holds one scan reads: an active reminder target per Session, and a thread waiting for its resume. */
 const holdsOf = (input: AutoSettleScanInput): ReadonlySet<string> =>
   new Set([...input.reminders.filter(reminder => reminder.active).map(reminder => reminder.sessionId), ...input.interruptedSessionIds])
@@ -114,6 +171,15 @@ const holdsOf = (input: AutoSettleScanInput): ReadonlySet<string> =>
 /** Which threads one scan settles: the same idle and rebased rules the sidebar applied in the browser. */
 const decide = (input: AutoSettleScanInput): AutoSettleDecision => {
   const holds = holdsOf(input)
+  const unlanded = unlandedOf(input.rebasedThreads)
+  const held = new Map<string, AutoSettleHold>()
+  /** Whether a hold keeps this Session; a kept one is remembered once, with its first hold. */
+  const keeps = (sessionId: string): boolean => {
+    const hold = holdInTree({ sessionId, sessions: input.sessions, unlanded })
+    if (hold === undefined) return false
+    if (!held.has(sessionId)) held.set(sessionId, hold)
+    return true
+  }
   const idle: string[] = []
   if (scansIdle(input.policy)) {
     for (const session of input.sessions) {
@@ -127,6 +193,7 @@ const decide = (input: AutoSettleScanInput): AutoSettleDecision => {
         settledSessionIds: input.settledSessionIds,
       })
       if (!isCandidate) continue
+      if (keeps(session.id)) continue
       if (hasWorkingTree({ sessionId: session.id, sessions: input.sessions })) continue
       if (heldInTree({ sessionId: session.id, sessions: input.sessions, held: holds })) continue
       idle.push(session.id)
@@ -147,6 +214,7 @@ const decide = (input: AutoSettleScanInput): AutoSettleDecision => {
     const idleIds = new Set(idle)
     for (const sessionId of index.dueSessionIds) {
       if (idleIds.has(sessionId)) continue
+      if (keeps(sessionId)) continue
       if (hasWorkingTree({ sessionId, sessions: input.sessions })) continue
       if (heldInTree({ sessionId, sessions: input.sessions, held: holds })) continue
       rebased.push(sessionId)
@@ -159,13 +227,14 @@ const decide = (input: AutoSettleScanInput): AutoSettleDecision => {
     for (const session of input.sessions) {
       if (session.parentId === undefined || taken.has(session.id)) continue
       if (!Number.isFinite(session.updatedAt) || input.now - session.updatedAt < input.policy.subagentSettleHours * HOUR_MS) continue
+      if (keeps(session.id)) continue
       if (requestOutcome({ ...input, sessionId: session.id }) !== 'settle') continue
       if (input.policy.parkedSessionIds.includes(session.id) || input.policy.excludedSessionIds.includes(session.id)) continue
       subagents.push(session.id)
     }
   }
 
-  return { idle, rebased, subagents }
+  return { idle, rebased, subagents, held: [...held].map(([sessionId, reason]) => ({ sessionId, reason })) }
 }
 
 export type SettleRequestSkip =
@@ -179,10 +248,14 @@ export type SettleRequestSkip =
   | 'opted-out'
   | 'reminder'
   | 'interrupted'
+  | 'active-goal'
+  | 'failed-turn'
+  | 'unlanded'
 
 /**
  * Whether a trigger another plugin raised may settle one thread. Triggers are automatic, so they keep the
- * scan's safety rules: a thread that works, waits for an answer, is pinned or opted out of auto-settle stays.
+ * scan's safety rules: a thread that works, waits for an answer, is pinned or opted out of auto-settle stays, and so
+ * does one with an active goal, a failed last turn or unlanded revisions, in itself or a Session below it.
  */
 const requestOutcome = (input: {
   readonly sessionId: string
@@ -193,6 +266,7 @@ const requestOutcome = (input: {
   readonly settledSessionIds: ReadonlySet<string>
   readonly reminders?: readonly ScannedReminder[] | undefined
   readonly interruptedSessionIds?: ReadonlySet<string> | undefined
+  readonly rebasedThreads?: readonly RebasedThread[] | undefined
 }): 'settle' | 'already-settled' | SettleRequestSkip => {
   if (input.settledSessionIds.has(input.sessionId)) return 'already-settled'
   const session = input.sessions.find(candidate => candidate.id === input.sessionId)
@@ -203,6 +277,8 @@ const requestOutcome = (input: {
   if (input.archivedSessionIds.has(session.id)) return 'archived'
   if (input.pinnedSessionIds.has(session.id)) return 'pinned'
   if (input.policy.autoSettleDisabledSessionIds.includes(session.id)) return 'opted-out'
+  const hold = holdInTree({ sessionId: session.id, sessions: input.sessions, unlanded: unlandedOf(input.rebasedThreads) })
+  if (hold !== undefined) return hold
   if (hasWorkingTree({ sessionId: session.id, sessions: input.sessions })) return 'running-descendant'
   const reminders = input.reminders ?? []
   if (input.interruptedSessionIds?.has(session.id) === true) return 'interrupted'

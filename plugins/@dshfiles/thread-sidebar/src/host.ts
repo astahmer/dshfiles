@@ -119,10 +119,15 @@ const hostEdge = Layer.mergeAll(
   SidebarSettings.layer.pipe(Layer.provideMerge(Settings.layer(threadSidebarSettings))),
 ).pipe(Layer.provideMerge(platform))
 
-const runtimeState = Layer.mergeAll(InflightTurns.layer, Recoveries.layer, NavigationCounter.layer, OpenToolCalls.layer, ThreadSubscriptions.layer).pipe(
-  Layer.provideMerge(RecoveryStore.layer),
-  Layer.provideMerge(StateFiles.layer),
-)
+// FailedTurns lives here, below every service, so auto-settle and the inbox read the one persistent store.
+const runtimeState = Layer.mergeAll(
+  InflightTurns.layer,
+  Recoveries.layer,
+  NavigationCounter.layer,
+  OpenToolCalls.layer,
+  ThreadSubscriptions.layer,
+  FailedTurns.layer,
+).pipe(Layer.provideMerge(RecoveryStore.layer), Layer.provideMerge(StateFiles.layer))
 
 const restart = RestartDrain.layer.pipe(Layer.provideMerge(RestartControl.layerWith({ env: process.env, homeDirectory: homedir() })))
 
@@ -158,7 +163,6 @@ const restartWithUpdates = autoRestart.pipe(
 
 const services = Layer.mergeAll(
   ThreadAttention.layer,
-  FailedTurns.layer,
   NotificationHistory.layer,
   subscriptionNoticeHostLayer,
   ThreadSubscriptionActions.layer,

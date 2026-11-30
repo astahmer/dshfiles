@@ -247,7 +247,7 @@ Then('network choices are staged safely and loaded at the next isolated startup'
       expect((await read()).revision).toBe(before.revision)
       await page.getByRole('combobox', { name: 'LAN address', exact: true }).click()
       await page.getByRole('option').filter({ hasText: address.address }).click()
-      await expect(page.getByText('Preferences saved. The current connection has not changed.', { exact: true })).toBeVisible()
+      await expect(page.getByRole('status').filter({ hasText: /^Saved\. It applies the next time DSH starts\.$/u })).toBeVisible()
       await expect(page.getByText('Restart DSH to load the saved preferences.', { exact: true })).toBeVisible()
       const after = await read()
       expect(after.saved).toMatchObject({ lanEnabled: true, bindAddress: address.address, localhostEnabled: true })

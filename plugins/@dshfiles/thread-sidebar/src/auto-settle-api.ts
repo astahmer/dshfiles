@@ -17,6 +17,10 @@ const settleEntrySchema = SchemaHelpers.strictStruct(
   }),
 )
 
+const holdSchema = Schema.Literals(['active-goal', 'failed-turn', 'unlanded', 'pending-question'])
+
+const heldSchema = SchemaHelpers.strictStruct(Schema.Struct({ sessionId: sessionIdSchema, reason: holdSchema }))
+
 const scanSchema = SchemaHelpers.strictStruct(
   Schema.Struct({
     at: Schema.Number.check(Schema.isFinite()),
@@ -27,6 +31,8 @@ const scanSchema = SchemaHelpers.strictStruct(
     subagentSettled: Schema.optional(Schema.Number.check(Schema.isFinite()).check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(0))),
     jobsStopped: Schema.optional(Schema.Number.check(Schema.isFinite()).check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(0))),
     error: Schema.optional(Schema.String.check(Schema.isMaxLength(500))),
+    /** Threads a trigger picked but this scan kept, with the reason; absent from a Host that predates holds. */
+    held: Schema.optional(Schema.Array(heldSchema).check(Schema.isMaxLength(50))),
   }),
 )
 
@@ -41,6 +47,9 @@ const skipSchema = Schema.Literals([
   'opted-out',
   'reminder',
   'interrupted',
+  'active-goal',
+  'failed-turn',
+  'unlanded',
 ])
 
 export const autoSettleStatusSchema = SchemaHelpers.strictStruct(
@@ -75,7 +84,14 @@ export const settleRequestResultSchema = SchemaHelpers.strictStruct(
 
 export type SettleRequestResult = Schema.Schema.Type<typeof settleRequestResultSchema>
 
-const renderStatus = (status: AutoSettleStatus): string => {
+const holdText = {
+  'active-goal': 'its goal is still active',
+  'failed-turn': 'its last turn failed',
+  unlanded: 'its workspace has revisions not landed yet',
+  'pending-question': 'it waits for an answer',
+} satisfies Record<Schema.Schema.Type<typeof holdSchema>, string>
+
+export const renderAutoSettleStatus = (status: AutoSettleStatus): string => {
   const lines = [
     status.active
       ? `Idle threads are marked done automatically; DSH checks every ${String(status.intervalMinutes)} min.`
@@ -88,6 +104,8 @@ const renderStatus = (status: AutoSettleStatus): string => {
         ? `Last scan ${new Date(scan.at).toISOString()}: ${String(scan.idleSettled)} idle, ${String(scan.rebasedSettled)} rebased and ${String(scan.subagentSettled ?? 0)} subagent threads marked done; ${String(scan.jobsStopped ?? 0)} subagent jobs stopped.`
         : `Last scan ${new Date(scan.at).toISOString()} failed: ${scan.error}`,
     )
+    // A thread under it (a child Session) can carry the hold, so the text names the tree, not only the thread.
+    for (const entry of scan.held ?? []) lines.push(`kept ${entry.sessionId}: ${holdText[entry.reason]} (in it or a thread under it)`)
   }
   if (status.nextScanAt !== null) lines.push(`Next scan ${new Date(status.nextScanAt).toISOString()}.`)
   for (const entry of status.recent.slice(0, 10)) lines.push(`${new Date(entry.at).toISOString()} · ${entry.sessionId} · ${entry.source}: ${entry.reason}`)
@@ -108,8 +126,8 @@ export const threadSidebarAutoSettleApi = defineApi({
       input: SchemaHelpers.toolInput({}),
       output: autoSettleStatusSchema,
       description:
-        'Read the Host auto-settle state: whether idle or rebased auto-settle is on, the scan interval, the last and next scan, and the newest automatic settles with the trigger and reason behind each. Read-only.',
-      tool: { name: 'thread_auto_settle_status', readOnly: true, render: renderStatus },
+        'Read the Host auto-settle state: whether idle or rebased auto-settle is on, the scan interval, the last and next scan with the threads it kept and why (active goal, failed last turn, unlanded revisions, pending question), and the newest automatic settles with the trigger and reason behind each. Read-only.',
+      tool: { name: 'thread_auto_settle_status', readOnly: true, render: renderAutoSettleStatus },
     }),
     requestSettle: method({
       input: SchemaHelpers.strictStruct(
@@ -123,7 +141,7 @@ export const threadSidebarAutoSettleApi = defineApi({
       ),
       output: settleRequestResultSchema,
       description:
-        'Ask the thread sidebar to settle threads for an automatic trigger. Running, waiting, blank, archived, pinned and opted-out threads (and threads whose subagent still works, that hold a reminder, or that wait for a resume) are skipped and reported, never settled.',
+        'Ask the thread sidebar to settle threads for an automatic trigger. Running, waiting, blank, archived, pinned and opted-out threads (and threads whose subagent still works, that hold a reminder, that wait for a resume, or that — themselves or a thread under them — have an active goal, a failed last turn or unlanded revisions) are skipped and reported, never settled.',
     }),
   },
 })

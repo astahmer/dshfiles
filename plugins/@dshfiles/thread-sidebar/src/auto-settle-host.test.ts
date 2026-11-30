@@ -5,6 +5,7 @@ import { recordSpans } from '@dshfiles/dshx/tracing'
 import { describe, expect, it } from '@effect/vitest'
 import { Effect, Layer, Ref } from 'effect'
 import { TestClock } from 'effect/testing'
+import { renderAutoSettleStatus } from './auto-settle-api.js'
 import { AutoSettle, AutoSettleSources } from './auto-settle-host.js'
 import { AutoSettleScanModel, type ScannedSession } from './auto-settle-scan.js'
 import { DEFAULT_PREFERENCES, type AutoSettlePolicy } from './organization.js'
@@ -180,6 +181,46 @@ describe('AutoSettleScanModel.decide', () => {
     ).toBe('interrupted')
   })
 
+  it('never settles a thread, or the parent of one, that has an active goal, a failed last turn, unlanded revisions or a pending question', () => {
+    const sessions = [
+      // The 2026-11-29 case: a usage-limit error ended the turn, the goal stayed active and one revision was ready to land.
+      session({ id: 'quota', updatedAt: BOOT, lastTurnFailed: true, activeGoal: true }),
+      session({ id: 'goal', updatedAt: BOOT, activeGoal: true }),
+      session({ id: 'failed', updatedAt: BOOT, lastTurnFailed: true }),
+      session({ id: 'unlanded', updatedAt: BOOT }),
+      session({ id: 'question', updatedAt: BOOT, pendingInteraction: true }),
+      session({ id: 'lead', updatedAt: BOOT }),
+      session({ id: 'child', updatedAt: BOOT - 30 * 60 * MINUTE, parentId: 'lead', lastTurnFailed: true }),
+      session({ id: 'idle', updatedAt: BOOT }),
+    ]
+    const rebasedThreads: RebasedThread[] = [{ sessionIds: ['unlanded'], rebasedAt: undefined, unlanded: [{ commitId: 'abc' }] }]
+    const decision = AutoSettleScanModel.decide({
+      ...base,
+      now: BOOT + 200 * MINUTE,
+      policy: policy({ subagentSettleHours: 24, rebasedThreadSettleDelay: 'immediately' }),
+      sessions,
+      rebasedThreads,
+    })
+    expect(decision.idle).toEqual(['idle'])
+    expect(decision.rebased).toEqual([])
+    expect(decision.subagents).toEqual([])
+    expect(decision.held).toEqual([
+      { sessionId: 'quota', reason: 'active-goal' },
+      { sessionId: 'goal', reason: 'active-goal' },
+      { sessionId: 'failed', reason: 'failed-turn' },
+      { sessionId: 'unlanded', reason: 'unlanded' },
+      { sessionId: 'question', reason: 'pending-question' },
+      { sessionId: 'lead', reason: 'failed-turn' },
+      { sessionId: 'child', reason: 'failed-turn' },
+    ])
+    const outcome = (sessionId: string) => AutoSettleScanModel.requestOutcome({ ...base, policy: policy(), sessions, rebasedThreads, sessionId })
+    expect(outcome('quota')).toBe('active-goal')
+    expect(outcome('failed')).toBe('failed-turn')
+    expect(outcome('unlanded')).toBe('unlanded')
+    expect(outcome('lead')).toBe('failed-turn')
+    expect(outcome('idle')).toBe('settle')
+  })
+
   it('settles a thread only once it has been idle for the threshold', () => {
     const sessions = [session({ id: 'a', updatedAt: BOOT })]
     expect(AutoSettleScanModel.decide({ ...base, now: BOOT + 119 * MINUTE, policy: policy(), sessions }).idle).toEqual([])
@@ -260,7 +301,7 @@ describe('AutoSettleScanModel.decide', () => {
         pinnedSessionIds: new Set(['pinned']),
       })
     expect(decide(24, BOOT + 24 * HOUR - 1).subagents).toEqual([])
-    expect(decide(24, BOOT + 24 * HOUR)).toEqual({ idle: [], rebased: [], subagents: ['finished'] })
+    expect(decide(24, BOOT + 24 * HOUR)).toMatchObject({ idle: [], rebased: [], subagents: ['finished'] })
     expect(decide(0, BOOT + 100 * HOUR).subagents).toEqual([])
     expect(AutoSettleScanModel.isActive(policy({ autoSettleEnabled: false, subagentSettleHours: 24 }))).toBe(true)
   })
@@ -350,6 +391,27 @@ describe('AutoSettle', () => {
           expect(status.lastScan).toMatchObject({ idleSettled: 0, rebasedSettled: 0, subagentSettled: 1, jobsStopped: 1 })
           expect(status.recent[0]).toMatchObject({ sessionId: 'child', source: 'subagent', reason: 'subagent idle for 24 h; its jobs stopped' })
           expect(recorder.span('auto-settle scan').attributes).toMatchObject({ 'thread_sidebar.settled.subagents': 1, 'thread_sidebar.jobs.stopped': 1 })
+        }),
+    ),
+  )
+
+  it.effect('keeps a thread whose last turn failed with its goal active, and says why in the status', () =>
+    withAutoSettle(
+      {
+        sessions: [
+          session({ id: 'quota', updatedAt: BOOT - 500 * MINUTE, lastTurnFailed: true, activeGoal: true }),
+          session({ id: 'done', updatedAt: BOOT - 500 * MINUTE }),
+        ],
+        policy: policy(),
+      },
+      () =>
+        Effect.gen(function* () {
+          const autoSettle = yield* AutoSettle
+          yield* autoSettle.scan
+          expect(yield* settledIds).toEqual(['done'])
+          const status = yield* autoSettle.status
+          expect(status.lastScan).toMatchObject({ idleSettled: 1, held: [{ sessionId: 'quota', reason: 'active-goal' }] })
+          expect(renderAutoSettleStatus(status)).toContain('kept quota: its goal is still active')
         }),
     ),
   )
