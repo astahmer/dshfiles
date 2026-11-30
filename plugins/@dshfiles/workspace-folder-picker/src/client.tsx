@@ -9,8 +9,9 @@ import { PaletteActions } from '@dshfiles/command-palette/palette-contract'
 import { FolderPlusIcon, GitBranchIcon } from '@dshfiles/plugin-ui/icons'
 import { PluginQueryProvider, useQuery } from '@dshfiles/plugin-ui/query'
 import { createWorkspacePickerPorts, ProjectFolderPicker, type DirectoryPickerPort, type PickerAddAction, type WorkspacePickerPorts } from './picker/index.js'
-import { useEffect, useState } from 'react'
-import { ProjectAddFlow, type ProjectAddView } from './project-add-flow.js'
+import { useState } from 'react'
+import { ProjectAddFlow } from './project-add-flow.js'
+import { ProjectAddFlowHost } from './project-add-flow-host.js'
 import { workspaceFolderBrowserApi } from './directory-browser-api.js'
 import { CloneJobsNoticeHost } from './clone-jobs-notice.js'
 import { ProjectCloneDialog } from './project-clone-dialog.js'
@@ -30,7 +31,14 @@ const directoryFlowLabels = { heading: 'Add a project' } satisfies { readonly he
 
 type DirectoryFlowView = 'choose' | 'browse' | 'clone' | 'create' | 'inspect'
 
-const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPorts & { readonly initialView?: DirectoryFlowView }): JSX.Element => {
+const DirectoryFlowContent = (
+  props: DirectoryFlowOwnerProps &
+    WorkspacePickerPorts & {
+      readonly initialView?: DirectoryFlowView
+      readonly error?: string | null
+      readonly onClearError?: () => void
+    },
+): JSX.Element => {
   const browserApi = useApi(workspaceFolderBrowserApi)
   const lifecycleApi = useApi(projectLifecycleApi)
   const settings = useSettings(workspaceFolderPickerSettings)
@@ -83,9 +91,12 @@ const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPo
     return (
       <ProjectFolderSetup
         api={lifecycleApi}
+        busy={props.busy}
+        error={props.error}
         path={candidate}
         onAdded={picked}
         onClose={() => {
+          props.onClearError?.()
           setCandidate(null)
           setView('browse')
         }}
@@ -159,32 +170,6 @@ const DirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPo
   )
 }
 
-/**
- * The same flow in its own dialog, for surfaces that do not own a native directory-flow hole (the thread list's project
- * picker, ⌘K): ProjectAddFlow.open('browse' | 'create' | 'clone'). Every path registers the project on the Host
- * (project_register / project_create / project_clone), so picking only closes the dialog.
- */
-const ProjectAddFlowHost = (props: WorkspacePickerPorts): JSX.Element | null => {
-  const [open, setOpen] = useState(false)
-  useEffect(
-    () =>
-      ProjectAddFlow.handle((view: ProjectAddView) => {
-        ProjectAddFlow.request(view)
-        setOpen(false)
-        // A fresh mount reads the requested view.
-        queueMicrotask(() => setOpen(true))
-      }),
-    [],
-  )
-  if (!open) return null
-  const close = (): void => setOpen(false)
-  return (
-    <PluginQueryProvider>
-      <DirectoryFlowContent {...props} initialView={ProjectAddFlow.take()} open busy={false} onPicked={close} onCancel={close} onError={() => undefined} />
-    </PluginQueryProvider>
-  )
-}
-
 const DirectoryFlow = (props: DirectoryFlowOwnerProps & WorkspacePickerPorts): JSX.Element | null => {
   if (!props.open) return null
   return (
@@ -237,7 +222,7 @@ export default defineClient({
     ctx.slots.inject('shell.overlay', () =>
       ctx.slots.register(
         { name: 'shell.overlay', id: 'dshfiles-workspace-folder-picker-project-add', order: 119 },
-        decorate(() => <ProjectAddFlowHost {...ports} />),
+        decorate(() => <ProjectAddFlowHost registerWorkspace={ports.registerWorkspace} renderFlow={flow => <DirectoryFlowContent {...ports} {...flow} />} />),
       ),
     )
     ctx.slots.inject('settings.section', () =>
