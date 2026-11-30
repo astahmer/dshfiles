@@ -151,18 +151,52 @@ export function clearSnapshotCache(repoDir) {
   return { ok: true, cleared }
 }
 
+// Changed in this checkout (see VENDORED.md): a slow repository (tens of thousands of status lines) took longer than the 2.5 s cache window, so its
+// snapshot was stale the moment it was stored and every 4 s chip poll started six more git processes on top of the
+// ones still running. One snapshot per directory runs at a time, and a snapshot is kept for five times the time it
+// took to build (at most a minute), measured from when it finished.
+const snapshotInflight = new Map()
+const SNAPSHOT_SLOW_FACTOR = 5
+const SNAPSHOT_MAX_TTL_MS = 60_000
+
 export async function buildGitSnapshot({ repoDir, execFile, maxAgeMs = 0 } = {}) {
   const dir = String(repoDir || '').trim()
   if (!dir) return { ok: false, error: 'No git workspace cwd.' }
-  const now = Date.now()
   if (maxAgeMs > 0 && snapshotCache.has(dir)) {
     const entry = snapshotCache.get(dir)
-    if (now - entry.at < maxAgeMs) {
+    if (Date.now() - entry.at < Math.max(maxAgeMs, entry.ttl || 0)) {
       snapshotCache.delete(dir)
       snapshotCache.set(dir, entry)
       return JSON.parse(JSON.stringify(entry.snapshot))
     }
   }
+  if (maxAgeMs > 0 && snapshotInflight.has(dir)) {
+    return JSON.parse(JSON.stringify(await snapshotInflight.get(dir)))
+  }
+  const started = Date.now()
+  const job = computeGitSnapshot({ dir, execFile })
+  if (maxAgeMs > 0) snapshotInflight.set(dir, job)
+  try {
+    const result = await job
+    if (result.ok && maxAgeMs > 0) {
+      if (snapshotCache.has(dir)) {
+        snapshotCache.delete(dir)
+      } else if (snapshotCache.size >= MAX_SNAPSHOT_ENTRIES) {
+        const oldestKey = snapshotCache.keys().next().value
+        if (oldestKey !== undefined) {
+          snapshotCache.delete(oldestKey)
+        }
+      }
+      const finished = Date.now()
+      snapshotCache.set(dir, { at: finished, ttl: Math.min(SNAPSHOT_MAX_TTL_MS, (finished - started) * SNAPSHOT_SLOW_FACTOR), snapshot: result })
+    }
+    return result
+  } finally {
+    if (snapshotInflight.get(dir) === job) snapshotInflight.delete(dir)
+  }
+}
+
+async function computeGitSnapshot({ dir, execFile }) {
   try {
     // Parallelize independent git inspection commands for maximum performance
     const [branchRes, headRes, toplevelRes, porcelainRes, graphRes, remoteUrlRes] = await Promise.allSettled([
@@ -254,17 +288,6 @@ export async function buildGitSnapshot({ repoDir, execFile, maxAgeMs = 0 } = {})
       upstream,
       graph,
       diff,
-    }
-    if (maxAgeMs > 0) {
-      if (snapshotCache.has(dir)) {
-        snapshotCache.delete(dir)
-      } else if (snapshotCache.size >= MAX_SNAPSHOT_ENTRIES) {
-        const oldestKey = snapshotCache.keys().next().value
-        if (oldestKey !== undefined) {
-          snapshotCache.delete(oldestKey)
-        }
-      }
-      snapshotCache.set(dir, { at: now, snapshot: result })
     }
     return result
   } catch (err) {

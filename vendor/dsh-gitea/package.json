@@ -1,6 +1,7 @@
 {
   "name": "@goodandready/dsh-gitea",
   "version": "0.7.50",
+  "private": true,
   "description": "Enterprise Gitea & Forgejo integration for DeepSeek Harness: 20+ issue/PR/worktree tools and a real-time Git status chip in chat.",
   "type": "module",
   "main": "lib/index.js",
@@ -72,10 +73,6 @@
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
-    "semver": "^7.8.5"
-  },
-  "devDependencies": {
-    "@deepseek-ai/schemastery": "^3.18.1",
-    "eslint": "^9.39.5"
+    "semver": "7.8.5"
   }
 }
