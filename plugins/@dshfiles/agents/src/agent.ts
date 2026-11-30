@@ -23,6 +23,9 @@ export const AGENT_TONE_SLOTS = 6
 export const MAX_THREADS_PER_AGENT = 50
 /** Matches the backlog start-thread limit, so a dispatch prompt travels the same path as a typed one. */
 export const MAX_MESSAGE_CHARS = 4_000
+/** Configured intro: opening identity line, description and bounded preamble. */
+export const MAX_COMPOSER_INTRODUCTION_CHARS = MAX_HANDLE_CHARS + MAX_NAME_CHARS + MAX_DESCRIPTION_CHARS + MAX_MESSAGE_CHARS
+  + 'Work as @ — .\n\n\n'.length
 /** `agent:` and `a:` scope the shared `@` menu to agents; the other sources stay empty for them. */
 export const AGENT_MENTION_SCOPES: readonly string[] = ['agent', 'a']
 /** The panel and the mention preview read one Host snapshot, so they share a query key. */
@@ -294,6 +297,7 @@ export class Agents {
 
 export const agentLimits = {
   agents: MAX_AGENTS,
+  handle: MAX_HANDLE_CHARS,
   name: MAX_NAME_CHARS,
   description: MAX_DESCRIPTION_CHARS,
   instructions: MAX_INSTRUCTIONS_CHARS,

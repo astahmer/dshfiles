@@ -8,6 +8,7 @@ import {
   agentThreadSchema,
   Agents,
   MAX_AGENTS,
+  MAX_COMPOSER_INTRODUCTION_CHARS,
   MAX_THREADS_PER_AGENT,
   type Agent,
   type AgentDraft,
@@ -30,7 +31,7 @@ const composerIntroductionSchema = Schema.Struct({
   requestId: Schema.String.check(Schema.isMaxLength(36)),
   sessionCreatedAt: Schema.Number,
   handle: Schema.String.check(Schema.isMaxLength(32)),
-  text: Schema.String.check(Schema.isMaxLength(4_300)),
+  text: Schema.String.check(Schema.isMaxLength(MAX_COMPOSER_INTRODUCTION_CHARS)),
   expiresAt: Schema.Number,
 })
 export type ComposerIntroduction = typeof composerIntroductionSchema.Type

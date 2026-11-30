@@ -10,7 +10,7 @@ import { createTestHost } from '@dshfiles/dshx/testing'
 import { describe, expect, it } from '@effect/vitest'
 import { Context, Effect, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
-import type { AgentDraft } from './agent.js'
+import { agentLimits, MAX_COMPOSER_INTRODUCTION_CHARS, type AgentDraft } from './agent.js'
 import { ProjectLocator } from './project-locator.js'
 import { AgentsRegistry } from './store.js'
 import { SubagentAgentsProviderLayer } from './subagent-agents-promise.js'
@@ -98,6 +98,27 @@ describe('AgentsRegistry', () => {
     )
   })
   it.layer(storageHost)(it => {
+    it.effect('stages an introduction from a maximum-sized configured agent', () =>
+      Effect.gen(function* () {
+        const handle = 'a'.repeat(agentLimits.handle)
+        const target = { sessionId: 'max', sessionCreatedAt: 100, requestId: 'request', handle }
+        yield* Effect.scoped(Effect.gen(function* () {
+          const registry = yield* openRegistry
+          const saved = yield* registry.save({
+            ...draftOf(handle), name: 'n'.repeat(agentLimits.name), description: 'd'.repeat(agentLimits.description),
+            instructions: 'i'.repeat(agentLimits.instructions), routine: 'r'.repeat(agentLimits.routine),
+          })
+          expect(saved.kind).toBe('applied')
+          expect(yield* registry.stageComposerIntroduction(target)).toBe('staged')
+          expect((yield* registry.composerIntroduction(target))?.text.length).toBe(MAX_COMPOSER_INTRODUCTION_CHARS)
+        }))
+        yield* Effect.scoped(Effect.gen(function* () {
+          const reopened = yield* openRegistry
+          expect((yield* reopened.resolve(handle))?.instructions.length).toBe(agentLimits.instructions)
+          expect((yield* reopened.composerIntroduction(target))?.text.length).toBe(MAX_COMPOSER_INTRODUCTION_CHARS)
+        }))
+      }),
+    )
     it.effect('bounds only pending introductions and reclaims capacity after exact committed requests', () =>
       Effect.scoped(Effect.gen(function* () {
         yield* TestClock.setTime(1_000)
