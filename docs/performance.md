@@ -3,6 +3,40 @@
 How to measure: the [`live-performance-audit`](../.agents/skills/live-performance-audit/SKILL.md) skill. Budget:
 250 ms per interaction and per request, on a Host whose event loop is not stalled.
 
+## Idle tab redrew every frame while an Agent worked (2026-11-30)
+
+Complaint: creating a thread lagged, and the GUI felt slow beyond it. A DevTools trace of the live tab (17.9 s, a
+thread created at 14.7 s) showed the renderer main thread 30–37 % busy while nothing happened: 60 frames per second,
+each ~5 ms of native work (Layerize 2.2 ms, Commit 1 ms, style recalc), plus ~300 `requestAnimationFrame` callbacks
+per second.
+
+**Cause.** Two owned plugins fed each other. plugin-ui's `ShimmerText` (agent-plan's activity strip, the motion kit's
+run cards) swept `background-position` through Motion's JS frame loop: Motion cannot hand that property to the
+compositor (`rotate`, `transform` and `opacity` loops measured 0 style writes per second), so each running label wrote
+its inline style and repainted the page every frame. chat's `AnnotationMarks`, mounted once per kept-mounted thread,
+watched every `style`/`class` write under the main slot and re-measured its layout in the next frame, even with no
+draft annotation: `getComputedStyle`, four `getBoundingClientRect` reads and a `setLayout` with a new object, so a
+React render per thread per frame (2,867 measures in 12 s with five threads mounted).
+
+**Fix.** chat: `AnnotationMarks` watches nothing while the draft is empty and keeps the previous layout object when a
+measure moved nothing. plugin-ui: `ShimmerText` shows an `aria-hidden` primary copy of its children through a masked
+window, both moved by WAAPI `transform` animations the compositor runs (the `dshx-live-shimmer` technique below, kept
+as a component because its children are React nodes and it must not force truncation).
+
+| Measure | Before | After |
+| --- | --- | --- |
+| `ShimmerText`, 2 labels over a 3,000-row page (headless Chromium): main thread | 114 ms/s | 0.7 ms/s |
+| Same: style writes / style recalcs per second | 120 / 60 | 0 / 0 |
+| Live GUI, a running thread open: `requestAnimationFrame` callbacks per second | ~300 (user trace) | 0 (headless) |
+| Live GUI, same: inline style writes per second | ~60 (user trace) | 0 (headless) |
+| Live GUI, same: frames / Layerize | 60/s, 2.2 ms each (user trace) | ~15/s, 0.3 ms each (headless) |
+
+The live rows compare the user's DevTools trace with a headless capture of the same GUI, not one browser before and
+after; re-record the trace in the user's browser to confirm. Still open from the same trace: rich-composer's
+`observeControlRow` measures synchronously on every mutation of the control row (45 ms in one task while a thread
+opened), tool-meta's `useHeaderRowReservation` reads and writes layout per tool card on mount (49 ms of forced layout),
+and the journal stream re-assembles the whole conversation window on each event (7–20 ms per event).
+
 ## Client JavaScript parsed at page boot (2026-11-27)
 
 Complaint: the phone over Tailscale was "very very slow"; the live page parsed ~25 MB of decoded client JavaScript
