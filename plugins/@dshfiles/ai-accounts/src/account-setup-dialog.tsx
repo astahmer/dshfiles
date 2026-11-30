@@ -40,11 +40,23 @@ const CONNECTION_NOTES = new Map<AccountProfile['kind'], string>([
     'antigravity',
     'DSH never reads this Google login: each thread runs the official `agy acp` server, which signs in from the account home. Verification opens one ACP session without a prompt to read the plan and its models, so it spends no quota.',
   ],
+  [
+    'mistral',
+    'Mistral Vibe login runs the official Vibe CLI (`vibe-acp` by default) with your VIBE_HOME so requests draw your Vibe & Studio allowance. An API key or credential reference uses the Mistral HTTP API, which draws API credit or pay-as-you-go.',
+  ],
+  ['vibe', 'Runs the official Vibe CLI (`vibe` or `vibe-acp`) with your VIBE_HOME so requests draw your Vibe & Studio allowance rather than API credit.'],
 ])
 
 const CLI_SIGN_IN_HINTS = new Map<AccountProfile['kind'], string>([
   ['claude', 'Use your Claude subscription. No API key needed.'],
-  ['mistral', 'Use the Le Chat or Vibe plan key that `vibe --setup` (Launch browser) saved in ~/.vibe/.env on this host. DSH reads it in place.'],
+  [
+    'mistral',
+    'Use your Mistral plan through the official Vibe CLI (`vibe-acp`) on this host so requests draw your Vibe & Studio allowance instead of API credit. Sign in with `vibe --setup` (Launch browser) first.',
+  ],
+  [
+    'vibe',
+    'Use your Mistral plan through the official Vibe CLI on this host so requests draw your Vibe & Studio allowance. Sign in with `vibe --setup` (Launch browser) first.',
+  ],
   [
     'antigravity',
     'Use your Google account through the official Antigravity CLI (agy) on this host. Run the sign-in command in a terminal, open the link, paste the code back, then verify. Gemini 4 needs Google AI Pro or Ultra.',

@@ -103,6 +103,7 @@ import {
 import { AntigravityAcpSessions } from './antigravity-acp.js'
 import { ANTIGRAVITY_CLI_TOKEN, AntigravityAccountModel } from './antigravity-account.js'
 import { createAntigravityProvider } from './antigravity-provider.js'
+import { VibeAccountModel } from './vibe-account.js'
 import { VIBE_CLI_TOKEN, VibeCliSessions } from './vibe-cli.js'
 import { createVibeAcpProvider, createVibeProvider } from './vibe-provider.js'
 import { VibeAcpSessions, vibeBuiltinAuthorizer } from './vibe-acp.js'
@@ -360,12 +361,16 @@ const startAccountsHost = (input: {
   })
   onRelease(() => void antigravityCli.dispose())
   const antigravityUpstream = createAntigravityProvider(antigravityCli)
-  // Mistral's Vibe allowance is reachable only by the CLI itself, so a Vibe account runs `vibe` with its signed-in
-  // VIBE_HOME instead of sending HTTP: `vibe-acp` holds one process per conversation and bridges DSH's tools, or the
-  // headless `vibe` runs once per step without them (see vibe-acp.ts and vibe-cli.ts).
+  // Mistral's Vibe allowance is reachable only by the CLI itself, so a Vibe account — and a Mistral account signed in
+  // through Mistral Vibe login (`authSource === 'cli'`) — runs `vibe` with its signed-in VIBE_HOME instead of sending
+  // HTTP: `vibe-acp` holds one process per conversation and bridges DSH's tools, or headless `vibe` runs once per step
+  // without them (see vibe-acp.ts and vibe-cli.ts).
+  const isMistralCliRoute = (route: Route | undefined): boolean => route?.kind === MISTRAL_KIND && MistralAccountModel.usesCliTransport(route)
   const vibeHome = (provider: string) => {
     const route = routes.get(provider)
-    return route?.kind === VIBE_KIND ? route.home : ''
+    if (route?.kind === VIBE_KIND) return route.home
+    if (route?.kind === MISTRAL_KIND && MistralAccountModel.usesCliTransport(route)) return route.home ?? VibeAccountModel.resolveHome('')
+    return ''
   }
   const vibeCli = new VibeCliSessions({ home: vibeHome })
   onRelease(() => vibeCli.dispose())
@@ -422,6 +427,7 @@ const startAccountsHost = (input: {
     return (
       (candidate.kind === OPENCODE_KIND || candidate.kind === MISTRAL_KIND) &&
       candidate.kind === expected.kind &&
+      !isMistralCliRoute(candidate) &&
       candidate.apiBaseUrl === expected.apiBaseUrl &&
       candidate.apiKeyEnv === expected.apiKeyEnv &&
       candidate.authSource === expected.authSource
@@ -483,6 +489,9 @@ const startAccountsHost = (input: {
       }
       if (route.kind === CLAUDE_KIND) return ClaudeAccountModel.usesCliTransport(route) ? claudeCliUpstream : claudeUpstream
       if (route.kind === VIBE_KIND) return route.bridge === 'acp' ? vibeAcpUpstream : vibeCliUpstream
+      if (route.kind === MISTRAL_KIND && MistralAccountModel.usesCliTransport(route)) {
+        return route.bridge === 'headless' ? vibeCliUpstream : vibeAcpUpstream
+      }
       if (route.kind === GITHUB_COPILOT_KIND) return githubCopilotUpstream
       if (route.kind === ANTIGRAVITY_KIND) return antigravityUpstream
       return keyedUpstream(route)
@@ -499,7 +508,7 @@ const startAccountsHost = (input: {
           displayName: route.displayName,
           ...settings.get(id),
           additionalModelIds: settings.get(id)?.additionalModelIds ?? [],
-          discoveredModels: catalogState.discovered(id) ?? [],
+          discoveredModels: isMistralCliRoute(route) ? [] : (catalogState.discovered(id) ?? []),
           // The Codex backend is the authority over pi-ai's static windows.
           discoveryRefinesCatalog: route.kind === CODEX_KIND,
           // Window overrides are not curation: they apply while the account inherits its provider's model settings.
@@ -517,7 +526,13 @@ const startAccountsHost = (input: {
   profiles = buildProfiles(routes, initialFile)
   runtime.longCacheMinutes = (provider, model) => {
     const route = routes.get(provider)
-    if (route === undefined || route.kind === VIBE_KIND || (route.kind === CLAUDE_KIND && ClaudeAccountModel.usesCliTransport(route))) return null
+    if (
+      route === undefined ||
+      route.kind === VIBE_KIND ||
+      isMistralCliRoute(route) ||
+      (route.kind === CLAUDE_KIND && ClaudeAccountModel.usesCliTransport(route))
+    )
+      return null
     const candidate = profiles
       .get(provider)
       ?.piProvider?.getModels()
@@ -659,6 +674,7 @@ const startAccountsHost = (input: {
         // subscriptions live in the vault without any value in the accounts file.
         const named = ProviderRoutes.keyEnvFor(route)
         if (route.kind === MISTRAL_KIND) {
+          if (MistralAccountModel.usesCliTransport(route)) return VIBE_CLI_TOKEN
           const mistralKey = await MistralAccountModel.readKey(route.apiKeyEnv, resolveCredential, route.authSource)
           if (mistralKey.length === 0) {
             throw new LlmError(`No Mistral key for '${provider}'. Run \`vibe --setup\` on the Host, or store ${named} for this account.`, 'MISSING_CREDENTIAL')
@@ -762,7 +778,7 @@ const startAccountsHost = (input: {
   const discoversModels = (route: Route): route is DiscoveringRoute =>
     route.kind === COMMANDCODE_KIND ||
     route.kind === OPENCODE_KIND ||
-    route.kind === MISTRAL_KIND ||
+    (route.kind === MISTRAL_KIND && !MistralAccountModel.usesCliTransport(route)) ||
     route.kind === ANTIGRAVITY_KIND ||
     route.kind === CODEX_KIND
   /** The plan's listed models from the Codex backend, with the login a request would use (refreshed when stale). */
@@ -901,7 +917,15 @@ const startAccountsHost = (input: {
     config = nextConfig
     routes = nextRoutes
     vibeAcp.retainAccounts(
-      new Map([...nextRoutes].flatMap(([id, route]) => (route.kind === VIBE_KIND && route.enabled && route.bridge === 'acp' ? [[id, route.home]] : []))),
+      new Map(
+        [...nextRoutes].flatMap(([id, route]) => {
+          if (!route.enabled) return []
+          if (route.kind === VIBE_KIND && route.bridge === 'acp') return [[id, route.home]]
+          if (route.kind === MISTRAL_KIND && MistralAccountModel.usesCliTransport(route) && route.bridge !== 'headless')
+            return [[id, route.home ?? VibeAccountModel.resolveHome('')]]
+          return []
+        }),
+      ),
     )
     profiles = buildProfiles(nextRoutes, sourceFile)
     reasoningDefaults.clear()

@@ -89,6 +89,14 @@ export const readAccountUsage = async (input: {
     case 'cursor':
       return readCursorUsage(account.apiKeyEnv, signal, input.resolveCredential, input.onAuthenticated, account.authSource)
     case 'mistral':
+      if (MistralAccountModel.usesCliTransport(account)) {
+        return VibeAccountModel.readUsage({
+          homePath: account.homePath,
+          resolveCredential: input.resolveCredential,
+          onAuthenticated: input.onAuthenticated,
+          signal,
+        })
+      }
       return MistralAccountModel.readUsage({
         keyEnv: account.apiKeyEnv,
         authSource: account.authSource,

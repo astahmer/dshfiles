@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import * as Schema from 'effect/Schema'
-import type { UsageCard } from './api.js'
+import { AccountsRules, type UsageCard } from './api.js'
 import { readKeychainSecret } from './keychain.js'
 import { CredentialModel, type CredentialValueResolver } from './credentials.js'
 import { AiAccountsSchema } from './effect-schema.js'
@@ -10,11 +10,13 @@ import { providerFetch } from './provider-request.js'
 import { ProviderUsageModel } from './usage.js'
 
 /**
- * Mistral subscriptions (Le Chat Pro/Team/Enterprise, Vibe plans) are ordinary Mistral API keys: the organization's
- * plan decides whether a request draws the included monthly allowance or pay-as-you-go credits
- * (docs.mistral.ai/admin/billing-usage/subscriptions). Mistral Vibe's browser sign-in (`vibe --setup` → Launch browser)
- * mints such a key and keeps it in `$VIBE_HOME/.env` or the OS keyring. The `cli` connection method reuses that login
- * read-only, as the community `opencode-mistral-vibe` plugin does; the plugin never writes Vibe's files or keyring.
+ * Mistral accounts, supporting both the Vibe CLI login and direct API keys.
+ *
+ * A Mistral plan bills two included buckets: the API credit (`api_budget`), which every plain API-key HTTP request
+ * draws (`/v1/chat/completions`), and the Vibe & Studio allowance (`vibe_budget`), which only the official Vibe CLI
+ * draws. Like Claude Code accounts, a Mistral account on its CLI login (`authSource === 'cli'`, no key variable)
+ * therefore runs through the Vibe CLI (`vibe-acp` by default) so requests draw the Vibe & Studio allowance, while a
+ * named API key or credential reference keeps the Mistral HTTP transport.
  */
 export const MISTRAL_KIND = 'mistral'
 export const DEFAULT_MISTRAL_KEY_ENV = 'MISTRAL_API_KEY'
@@ -315,9 +317,17 @@ const readMistralUsage = async (input: {
   }
 }
 
-/** Mistral subscription accounts: Mistral Vibe login reuse, the plan's model catalog and its monthly allowance. */
+/** Mistral accounts: Vibe CLI transport on CLI login, HTTP transport on named API keys, catalog and plan quota. */
 export class MistralAccountModel {
   static readonly noBudgetMessage = MISTRAL_NO_BUDGET_MESSAGE
+  /**
+   * A Mistral account on its Mistral Vibe login (`authSource === 'cli'`, no key variable) runs through the official
+   * Vibe CLI (`vibe-acp` by default), so requests draw the plan's Vibe & Studio allowance instead of the API credit.
+   * A named API key or credential reference keeps the Mistral HTTP API (`api.mistral.ai/v1/chat/completions`).
+   */
+  static readonly usesCliTransport = AccountsRules.mistralUsesCliTransport
+  /** Default bridge for a Mistral account using the Vibe CLI login: ACP bridges DSH's tools out of the box. */
+  static readonly bridge = AccountsRules.mistralBridge
   static readonly vibeHome = vibeHome
   static readonly parseVibeEnvKey = parseVibeEnvKey
   static readonly readVibeKey = readVibeKey

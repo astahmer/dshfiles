@@ -22,6 +22,10 @@ export interface KeyedAccountConfig {
   readonly authSource?: 'cli' | 'reference' | undefined
   /** Alternate API base, for a self-hosted or staging Command Code; unused by Mistral. */
   readonly apiBaseUrl: string
+  /** Mistral Vibe CLI home (`VIBE_HOME`) when using the CLI login; empty means `~/.vibe`. */
+  readonly homePath?: string | undefined
+  /** Mistral Vibe CLI transport bridge when using the CLI login; absent means `acp`. */
+  readonly bridge?: VibeBridge | undefined
   readonly enabled: boolean
 }
 
@@ -128,6 +132,7 @@ export const configFromAccountsFile = (file: AccountStoreFile): AiAccountsConfig
       authSource: account.authSource,
       apiKeyEnv: account.apiKeyEnv,
       apiBaseUrl: account.apiBaseUrl,
+      ...(account.kind === 'mistral' && { homePath: account.homePath, bridge: account.bridge }),
       enabled: account.enabled,
     })
   }

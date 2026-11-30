@@ -55,7 +55,7 @@ const KEY_FIELD = {
   cursor: { label: 'ACCESS TOKEN', hint: 'Optional token reference. Empty uses the `cursor-agent login`.', placeholder: 'CURSOR_WORK_API_KEY' },
   mistral: {
     label: 'API KEY',
-    hint: 'Optional key reference. Empty uses the Mistral Vibe login in ~/.vibe/.env (`vibe --setup`).',
+    hint: 'Optional API key reference. Empty on Mistral Vibe login runs the Vibe CLI (Vibe & Studio allowance); a named key uses the Mistral HTTP API (API credit / pay-as-you-go).',
     placeholder: 'MISTRAL_WORK_API_KEY',
   },
   antigravity: null,
@@ -67,7 +67,7 @@ const launchCommandFor = (draft: AccountDraft): string | null => {
   if (draft.kind === 'codex' && draft.shadowHomePath.trim() !== '') return ShellCommand.withEnvironment('CODEX_HOME', draft.shadowHomePath, 'codex')
   if (draft.kind === 'claude') return claudeLaunchCommand(draft.homePath.trim())
   if (draft.kind === 'antigravity') return antigravityLaunchCommand(draft.homePath.trim())
-  if (draft.kind === 'vibe') return vibeLaunchCommand(draft.homePath.trim())
+  if (draft.kind === 'vibe' || (draft.kind === 'mistral' && AccountsRules.mistralUsesCliTransport(draft))) return vibeLaunchCommand(draft.homePath.trim())
   return null
 }
 
@@ -189,7 +189,7 @@ export const RuntimePathsSection = (props: {
           value={draft.homePath}
         />
       ) : null}
-      {draft.kind === 'vibe' ? (
+      {draft.kind === 'vibe' || (draft.kind === 'mistral' && AccountsRules.mistralUsesCliTransport(draft)) ? (
         <>
           <PathField
             ariaLabel="VIBE_HOME"
@@ -200,7 +200,7 @@ export const RuntimePathsSection = (props: {
             value={draft.homePath}
           />
           <VibeBridgeSwitch
-            bridge={vibeBridge(draft.bridge)}
+            bridge={draft.kind === 'mistral' ? AccountsRules.mistralBridge(draft.bridge) : vibeBridge(draft.bridge)}
             disabled={props.state.saving === true}
             onChange={bridge => {
               const next = { ...draft, bridge }

@@ -89,7 +89,11 @@ export const AccountConnectionOptions = (props: ConnectionOptionsProps): JSX.Ele
               Use default Claude Code login
             </Button>
           ) : null}
-          {props.account.kind === 'codex' || props.account.kind === 'claude' || props.account.kind === 'antigravity' || props.account.kind === 'vibe' ? (
+          {props.account.kind === 'codex' ||
+          props.account.kind === 'claude' ||
+          props.account.kind === 'antigravity' ||
+          props.account.kind === 'vibe' ||
+          (props.account.kind === 'mistral' && props.method === 'cli') ? (
             <ConnectionHomes key={`${props.account.instanceId}:${props.account.homePath}:${props.account.shadowHomePath}`} {...props} />
           ) : null}
         </div>

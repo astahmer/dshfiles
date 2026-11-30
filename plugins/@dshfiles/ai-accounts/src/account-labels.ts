@@ -76,7 +76,8 @@ const connectHintFor = (kind: AccountProfile['kind']): string => {
   if (kind === 'github-copilot') return 'Sign in with GitHub to connect your Copilot subscription.'
   if (kind === 'antigravity')
     return 'Run `agy acp --login` with your Google account; the picker lists the models its plan offers (Gemini 4 needs Google AI Pro or Ultra).'
-  if (kind === 'mistral') return 'Run `vibe --setup` (Launch browser) with your Le Chat plan, or store MISTRAL_API_KEY, and the picker publishes the route.'
+  if (kind === 'mistral')
+    return 'Run `vibe --setup` (Launch browser) to use your Vibe & Studio allowance through the Vibe CLI, or store MISTRAL_API_KEY for the Mistral HTTP API.'
   if (kind === 'vibe')
     return 'Run `vibe --setup` (Launch browser) on the Host; this route drives that signed-in CLI, so its steps draw the Vibe & Studio allowance.'
   return 'Set OPENCODE_API_KEY (or a shared key on the ai-accounts entry) and the route serves.'
