@@ -14,6 +14,7 @@ import { agentsApi } from './api.js'
 import { ComposerAgent } from './composer-agent.js'
 import { ComposerAgentChip } from './composer-agent-chip.js'
 import { ComposerAgentChoices } from './composer-agent-choices.js'
+import { ComposerAgentModels } from './composer-agent-models.js'
 import { createComposerAgentPreparer, type ComposerAgentPorts } from './composer-agent-preparer.js'
 import { ThreadToolsControl } from './thread-tools-control.js'
 
@@ -52,8 +53,12 @@ export const createComposerAgentPorts = (ctx: Context): ComposerAgentPorts => {
       }
     },
     choiceOf: ComposerAgentChoices.get,
-    clearChoice: sessionId => ComposerAgentChoices.set(sessionId, null),
-    modelPicked: sessionId => drafts()?.list.getSnapshot()[sessionId]?.model !== undefined,
+    clearChoice: sessionId => {
+      ComposerAgentChoices.set(sessionId, null)
+      ComposerAgentModels.set(sessionId, null)
+    },
+    // A model the person picked after the agent stays; the one an agent pick put on the draft does not.
+    modelPicked: sessionId => ComposerAgentModels.manual(sessionId, drafts()?.list.getSnapshot()[sessionId]?.model),
     applyPreset: async (sessionId, preset) => {
       // SAFETY: the composer passes the Host Session id it is about to prompt.
       const id = sessionId as SessionId
@@ -109,7 +114,8 @@ export const registerComposerAgent = (input: {
   const drafts = (): SessionDrafts | undefined => ctx.get('sessionDrafts')
   const loadAgents = async (signal: AbortSignal) => (await api.list(undefined, { signal })).agents
   const loadProjectDefaults = async (signal: AbortSignal) => (await api.projectDefaults(undefined, { signal })).projects
-  input.plugin?.add(ComposerSendPreparers, createComposerAgentPreparer(createComposerAgentPorts(ctx)))
+  const ports = createComposerAgentPorts(ctx)
+  input.plugin?.add(ComposerSendPreparers, createComposerAgentPreparer(ports))
   // A mention in the draft wears the colour the agent chose; agents without one keep their hashed slot.
   input.plugin?.add(
     AgentMentionTones,
@@ -141,6 +147,7 @@ export const registerComposerAgent = (input: {
             loadAgents={loadAgents}
             loadProjectDefaults={loadProjectDefaults}
             setProjectDefault={(id, handle) => api.setProjectDefault({ projectId: id, handle })}
+            onAgentPicked={agent => void ComposerAgentModels.follow({ sessionId, agent, applyModel: ports.applyModel })}
           />
         </PluginQueryProvider>
       )
