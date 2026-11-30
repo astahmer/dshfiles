@@ -119,6 +119,8 @@ describe('AgentsRegistry', () => {
         }))
       }),
     )
+  })
+  it.layer(storageHost)(it => {
     it.effect('bounds only pending introductions and reclaims capacity after exact committed requests', () =>
       Effect.scoped(Effect.gen(function* () {
         yield* TestClock.setTime(1_000)
