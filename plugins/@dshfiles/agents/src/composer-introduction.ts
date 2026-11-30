@@ -9,7 +9,7 @@ declare module '@deepseek-ai/dsh-llm' {
   }
 }
 
-const introKind = 'dshfiles-configured-agent'
+export const COMPOSER_INTRO_KIND = 'dshfiles-configured-agent'
 export const humanRequestIdOf = (message: UserMessage): string | undefined =>
   message.source.kind === 'user' && !('principal' in message.source) && 'rpcId' in message.source && typeof message.source.rpcId === 'string'
     ? message.source.rpcId : undefined
@@ -20,20 +20,20 @@ export const startedComposerSession = (events: readonly SessionEvent[]): boolean
 
 /** Return a separate notice before exactly the admitted human message, never instead of it. */
 export function admitComposerIntroduction(agent: Pick<Agent, 'id' | 'session'>, decision: PreStepDecision, intro: ComposerIntroduction): PreStepDecision {
-  if (decision.kind !== 'enter' || String(agent.id) !== intro.sessionId) return decision
-  const firstHuman = decision.messages.findIndex(message => message.source.kind === 'user')
-  const human = decision.messages[firstHuman]
-  if (human === undefined || humanRequestIdOf(human) !== intro.requestId) return decision
+  if (decision.kind !== 'enter' || String(agent.id) !== intro.sessionId || agent.session.header.createdAt !== intro.sessionCreatedAt) return decision
+  const matched = decision.messages.findIndex(message => humanRequestIdOf(message) === intro.requestId)
+  if (matched < 0) return decision
   const events = agent.session.snapshotEvents()
-  if (events.some(event => event.type === 'user/message' && event.data.source.kind === introKind && event.data.source.requestId === intro.requestId)) return decision
-  const alreadyStarted = events.some(event => event.type === 'user/message' && event.data.source.kind === 'user')
+  if (events.some(event => event.type === 'user/message' && event.data.source.kind === COMPOSER_INTRO_KIND && event.data.source.requestId === intro.requestId)) return decision
+  const alreadyStarted = decision.messages.slice(0, matched).some(message => message.source.kind === 'user')
+    || events.some(event => event.type === 'user/message' && event.data.source.kind === 'user')
   const summary = alreadyStarted ? 'Agent setup skipped' : `Configured agent @${intro.handle}`
   const text = alreadyStarted
     ? `The configured introduction for @${intro.handle} was not applied because another message started this thread. Start a new thread with @${intro.handle} to use its instructions.`
     : intro.text
   const context = createUserMessage({
     content: [{ type: 'text', text }],
-    source: { kind: introKind, requestId: intro.requestId, form: 'notice', summary: boundContextSummary(summary) },
+    source: { kind: COMPOSER_INTRO_KIND, requestId: intro.requestId, form: 'notice', summary: boundContextSummary(summary) },
   })
-  return { ...decision, messages: [...decision.messages.slice(0, firstHuman), context, ...decision.messages.slice(firstHuman)] }
+  return { ...decision, messages: [...decision.messages.slice(0, matched), context, ...decision.messages.slice(matched)] }
 }

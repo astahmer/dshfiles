@@ -13,7 +13,7 @@ import { expect, it } from 'vitest'
 import { admitComposerIntroduction, humanRequestIdOf, startedComposerSession } from './composer-introduction.js'
 import type { ComposerIntroduction } from './store.js'
 
-const intro: ComposerIntroduction = { sessionId: 'fixture', requestId: 'r1', handle: 'luna', text: 'Synthetic configured agent description and instructions', expiresAt: 1000 }
+const intro: ComposerIntroduction = { sessionId: 'fixture', sessionCreatedAt: 100, requestId: 'r1', handle: 'luna', text: 'Synthetic configured agent description and instructions', expiresAt: 1000 }
 const prompt = '  @{luna} Write the notes\n\n---\n\nAs typed.   \n'
 
 class RecordingAdapter extends LlmAdapter {
@@ -31,7 +31,7 @@ const typesAndTexts = (events: readonly SessionEvent[]) => events.flatMap(event 
   ? [[event.data.source.kind, ...event.data.content.map(block => block.type === 'text' ? block.text : block.type)]]
   : [])
 
-async function runFixture(take: 'matched' | 'concurrent', text = prompt) {
+async function runFixture(take: 'matched' | 'concurrent' | 'same-step' | 'both-staged', text = prompt) {
   const ctx = new Context()
   try {
     await ctx.plugin(SessionProjectionRegistry)
@@ -50,8 +50,13 @@ async function runFixture(take: 'matched' | 'concurrent', text = prompt) {
     const sender = await ctx.agents.create({ sessionId, agentOptions: options })
     try {
       const agent = sender.agent
+      const staged = { ...intro, sessionCreatedAt: agent.session.header.createdAt }
       expect(startedComposerSession(agent.session.snapshotEvents())).toBe(false)
-      agent.ctx.on('agent/pre-step', async (_payload, next) => admitComposerIntroduction(agent, await next(), intro))
+      const alsoStaged = { ...staged, requestId: 'r0', handle: 'other', text: 'Other agent intro' }
+      agent.ctx.on('agent/pre-step', async (_payload, next) => {
+        const decision = await next()
+        return admitComposerIntroduction(agent, take === 'both-staged' ? admitComposerIntroduction(agent, decision, alsoStaged) : decision, staged)
+      })
       // The controller supplies this native source from its accepted request, not the text or HTML of the prompt.
       const send = async (body: string, requestId: string) => {
         const message = createUserMessage({ content: [{ type: 'text', text: body }], source: { kind: 'user', rpcId: requestId } })
@@ -59,9 +64,20 @@ async function runFixture(take: 'matched' | 'concurrent', text = prompt) {
         agent.followup(message)
         await agent.whenIdle()
       }
-      if (take === 'concurrent') await send('Another pane won', 'r0')
-      await send(text, intro.requestId)
+      if (take === 'same-step' || take === 'both-staged') {
+        await agent.runMaintenance(async () => {
+          agent.steer(createUserMessage({ content: [{ type: 'text', text: 'Another pane won' }], source: { kind: 'user', rpcId: 'r0' } }))
+          agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user', rpcId: intro.requestId } }))
+        })
+        await agent.whenIdle()
+      } else {
+        if (take === 'concurrent') await send('Another pane won', 'r0')
+        await send(text, intro.requestId)
+      }
       const events = agent.session.snapshotEvents()
+      const matching = createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user', rpcId: intro.requestId } })
+      const replay = { kind: 'enter' as const, messages: [matching] }
+      expect(admitComposerIntroduction(agent, replay, staged)).toBe(replay)
       const reopened = Session.create(SessionId('reopened'), structuredClone(events))
       return { requests: adapter.requests, loaded: typesAndTexts(reopened.snapshotEvents()), events }
     } finally {
@@ -89,4 +105,21 @@ it('never lends the introduction to a concurrent native request or drops the acc
   expect(userTexts(requests[1])).not.toContain(intro.text)
   expect(userTexts(requests[1])).toContain(prompt)
   expect(loaded).toEqual([['user', 'Another pane won'], ['dshfiles-configured-agent', expect.stringContaining('was not applied')], ['user', prompt]])
+})
+
+it('keeps both human messages when an unprepared steer wins in the same native admission', async () => {
+  const { requests, loaded } = await runFixture('same-step')
+  expect(requests).toHaveLength(1)
+  expect(userTexts(requests[0])).toEqual(['Another pane won', expect.stringContaining('was not applied'), prompt])
+  expect(loaded).toEqual([['user', 'Another pane won'], ['dshfiles-configured-agent', expect.stringContaining('was not applied')], ['user', prompt]])
+})
+
+it('gives independently staged messages only their own introduction or recovery notice', async () => {
+  const { requests, loaded } = await runFixture('both-staged')
+  expect(requests).toHaveLength(1)
+  expect(userTexts(requests[0])).toEqual(['Other agent intro', 'Another pane won', expect.stringContaining('@luna was not applied'), prompt])
+  expect(loaded).toEqual([
+    ['dshfiles-configured-agent', 'Other agent intro'], ['user', 'Another pane won'],
+    ['dshfiles-configured-agent', expect.stringContaining('@luna was not applied')], ['user', prompt],
+  ])
 })

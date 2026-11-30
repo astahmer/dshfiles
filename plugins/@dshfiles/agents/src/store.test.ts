@@ -76,7 +76,7 @@ describe('AgentsRegistry', () => {
   it.layer(storageHost)(it => {
     it.effect('restores the exact staged introduction after restart and ignores another request', () =>
       Effect.gen(function* () {
-        const input = { sessionId: 'session-a', requestId: 'request-a', handle: 'reviewer' }
+        const input = { sessionId: 'session-a', sessionCreatedAt: 100, requestId: 'request-a', handle: 'reviewer' }
         yield* TestClock.setTime(1_000)
         yield* Effect.scoped(Effect.gen(function* () {
           const registry = yield* openRegistry
@@ -88,13 +88,33 @@ describe('AgentsRegistry', () => {
         }))
         yield* Effect.scoped(Effect.gen(function* () {
           const reopened = yield* openRegistry
-          expect(yield* reopened.composerIntroduction(input.sessionId, 'other-request')).toBeUndefined()
-          expect(yield* reopened.composerIntroduction('other-session', input.requestId)).toBeUndefined()
-          expect((yield* reopened.composerIntroduction(input.sessionId, input.requestId))?.text).toContain('Original description\n\nOriginal instructions')
+          expect(yield* reopened.composerIntroduction({ ...input, requestId: 'other-request' })).toBeUndefined()
+          expect(yield* reopened.composerIntroduction({ ...input, sessionId: 'other-session' })).toBeUndefined()
+          expect((yield* reopened.composerIntroduction(input))?.text).toContain('Original description\n\nOriginal instructions')
           yield* TestClock.adjust('61 minutes')
-          expect(yield* reopened.composerIntroduction(input.sessionId, input.requestId)).toBeUndefined()
+          expect(yield* reopened.composerIntroduction(input)).toBeUndefined()
         }))
       }),
+    )
+  })
+  it.layer(storageHost)(it => {
+    it.effect('bounds only pending introductions and reclaims capacity after exact committed requests', () =>
+      Effect.scoped(Effect.gen(function* () {
+        yield* TestClock.setTime(1_000)
+        const registry = yield* openRegistry
+        yield* registry.save(draftOf('reviewer'))
+        const target = (index: number) => ({ sessionId: `session-${String(index)}`, sessionCreatedAt: 100, requestId: 'request', handle: 'reviewer' })
+        for (let index = 0; index < 64; index++) expect(yield* registry.stageComposerIntroduction(target(index))).toBe('staged')
+        expect(yield* registry.stageComposerIntroduction(target(64))).toBe('busy')
+        yield* registry.retireComposerIntroduction({ ...target(0), sessionCreatedAt: 99 })
+        expect(yield* registry.stageComposerIntroduction(target(64))).toBe('busy')
+        for (let index = 0; index < 64; index++) yield* registry.retireComposerIntroduction(target(index))
+        for (let index = 64; index < 129; index++) {
+          expect(yield* registry.stageComposerIntroduction(target(index))).toBe('staged')
+          yield* registry.retireComposerIntroduction(target(index))
+          expect(yield* registry.composerIntroduction(target(index))).toBeUndefined()
+        }
+      })),
     )
   })
   it.layer(storageHost)(it => {
