@@ -61,6 +61,7 @@ import { readProjectOrigins } from './project-origins.js'
 import { redactSecrets } from './redact.js'
 import { NativeRpc } from './native-rpc.js'
 import { MultiHostPaths } from './paths.js'
+import { PortHolders } from './port-holder.js'
 import { hostConnectorSchema, runtimeLocatorSchema, runtimeOriginPort, type HostRecord, type RuntimeRecord } from './records.js'
 import { RemoteCheckout } from './remote-checkout.js'
 import { RemoteUpdate } from './remote-update.js'
@@ -83,6 +84,8 @@ import { RuntimePool } from './runtime-pool.js'
 import { SchemaFields } from './schema.js'
 import { Ssh, shellQuote } from './ssh.js'
 import { listSshConfigHosts } from './ssh-config.js'
+import { staleTunnelSweep } from './stale-tunnels.js'
+import { TunnelLedger } from './tunnel-ledger.js'
 import { ViewLeases } from './view-leases.js'
 import { threadViewUrl } from './thread-launch-url.js'
 import { RemoteRuntime } from './remote-runtime.js'
@@ -1912,7 +1915,7 @@ const LinkGatewayRefresh = Layer.effectDiscard(
 /** The reference middleware is optional: a Host without the Session controller still serves the tools. */
 const referenceMiddlewareLayer = Layer.effectDiscard(referenceMiddleware)
 
-/** The domain services every consumer shares: registries, identity and the launch file. */
+/** The domain services every consumer shares: registries, identity, the launch file and the tunnel records. */
 const domainLayer = (input: { readonly configuredProfile: string | undefined }) =>
   Layer.mergeAll(
     HostDirectory.layer,
@@ -1920,22 +1923,32 @@ const domainLayer = (input: { readonly configuredProfile: string | undefined }) 
     RuntimeIdentity.layer({ configuredProfile: input.configuredProfile }),
     LaunchFile.layer,
     LinkStore.layer,
-  ).pipe(Layer.provideMerge(MultiHostPaths.layer))
+    TunnelLedger.layer,
+  ).pipe(Layer.provideMerge(MultiHostPaths.layer), Layer.provideMerge(PortHolders.layer))
 
 /** The pooled runtimes and the services above them; `RemoteSessionsLive` registers the Session source built from them. */
 const runtimeLayer = Layer.mergeAll(RuntimeStatus.layer, ResourcePool.layer, ViewLeases.layer, RemoteSessions.layer).pipe(
   Layer.provideMerge(RemoteInteractions.layer),
   Layer.provideMerge(RuntimePool.layer),
-  Layer.provideMerge(Connectors.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provideMerge(Ssh.layer), Layer.provide(DshChildProcessSpawner.layer))),
+  Layer.provideMerge(Connectors.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provideMerge(Ssh.layer))),
 )
 
 const pluginLayer = (config: Schema.Schema.Type<typeof configSchema>) =>
-  Layer.mergeAll(RemoteSessionsLive, LaunchFilePublisher, InteractionEvents, InventoryEvents, LinkGatewayRefresh, referenceMiddlewareLayer).pipe(
+  Layer.mergeAll(
+    RemoteSessionsLive,
+    LaunchFilePublisher,
+    InteractionEvents,
+    InventoryEvents,
+    LinkGatewayRefresh,
+    staleTunnelSweep,
+    referenceMiddlewareLayer,
+  ).pipe(
     Layer.provideMerge(runtimeLayer),
     Layer.provideMerge(LinkGateway.layer({ nativeLaunchUrl: launchUrlOf }).pipe(Layer.provide(FetchHttpClient.layer))),
     Layer.provideMerge(SessionOwners.layer),
     Layer.provideMerge(domainLayer({ configuredProfile: config?.profile })),
     Layer.provideMerge(NodeServices.layer),
+    Layer.provideMerge(DshChildProcessSpawner.layer),
     // The environment as it is when the plugin activates, not Effect's process-start snapshot.
     Layer.provide(ConfigProvider.layer(Effect.sync(() => ConfigProvider.fromEnvRecord(process.env)))),
   )

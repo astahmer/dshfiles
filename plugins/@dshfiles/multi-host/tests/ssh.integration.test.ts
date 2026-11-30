@@ -1,20 +1,42 @@
 import { createConnection } from 'node:net'
-import { Effect, Exit, Layer, ManagedRuntime, Scope } from 'effect'
+import { mkdtempSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { NodeServices } from '@effect/platform-node'
+import { ConfigProvider, Effect, Exit, Layer, ManagedRuntime, Scope } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 import { afterAll, describe, expect, test } from 'vitest'
 import { SshConnector } from '../src/connectors/ssh.js'
 import type { JsonValue } from '@dshfiles/dshx/platform'
-import type { Ssh } from '../src/ssh.js'
-import { exitCode, sshLayer } from './fixtures/ssh-runtime.js'
+import { Ssh } from '../src/ssh.js'
+import { MultiHostPaths } from '../src/paths.js'
+import { PortHolders } from '../src/port-holder.js'
+import { TunnelLedger } from '../src/tunnel-ledger.js'
+import { exitCode, spawnerLayer } from './fixtures/ssh-runtime.js'
 
-const runtime = ManagedRuntime.make(Layer.mergeAll(sshLayer, FetchHttpClient.layer))
-afterAll(() => runtime.dispose())
+/** The connector records every tunnel it opens, so the live checks write their records to a scratch home. */
+const ledgerHome = mkdtempSync(join(tmpdir(), 'multi-host-ssh-live-ledger-'))
+
+const runtime = ManagedRuntime.make(
+  Layer.mergeAll(
+    Ssh.layer,
+    FetchHttpClient.layer,
+    TunnelLedger.layer.pipe(Layer.provideMerge(PortHolders.layer), Layer.provideMerge(MultiHostPaths.layer), Layer.provideMerge(NodeServices.layer)),
+  ).pipe(Layer.provideMerge(spawnerLayer), Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord({ DSH_HOME: ledgerHome, HOME: ledgerHome })))),
+)
+
+const runtimeId = 'runtime-fixture'
+afterAll(async () => {
+  await runtime.dispose()
+  await rm(ledgerHome, { recursive: true, force: true })
+})
 
 const failureCode = async (effect: Effect.Effect<unknown, unknown, Ssh | HttpClient.HttpClient | Scope.Scope>, signal?: AbortSignal): Promise<string> =>
   exitCode(await runtime.runPromiseExit(Effect.scoped(effect), signal === undefined ? undefined : { signal }))
 
 /** A gateway whose tunnel lives until `dispose` closes its Scope. */
-const connect = async (input: { readonly sshTarget: string; readonly remoteHome: string }) => {
+const connect = async (input: { readonly sshTarget: string; readonly remoteHome: string; readonly runtimeId: string }) => {
   const scope = await runtime.runPromise(Scope.make())
   const gateway = await runtime.runPromise(Scope.provide(scope)(SshConnector.connect(input)))
   const inScope = <A, E>(effect: Effect.Effect<A, E>) => runtime.runPromise(Scope.provide(scope)(effect))
@@ -71,11 +93,11 @@ describe.skipIf(sshTarget === undefined || remoteHome === undefined)('SSH connec
   })
 
   test('a missing launch file maps to runtime-not-running', async () => {
-    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: '/nonexistent/dsh-home' }))).toBe('runtime-not-running')
+    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: '/nonexistent/dsh-home', runtimeId }))).toBe('runtime-not-running')
   })
 
   test('one tunnel serves consecutive calls', async () => {
-    const gateway = await connect({ sshTarget: target, remoteHome: home })
+    const gateway = await connect({ sshTarget: target, remoteHome: home, runtimeId })
     try {
       expect(await gateway.api('identity')).toMatchObject({ protocolVersion: 1 })
       const startedAt = Date.now()

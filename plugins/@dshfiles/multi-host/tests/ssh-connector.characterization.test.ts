@@ -1,9 +1,10 @@
+import { mkdtempSync } from 'node:fs'
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Effect, Exit, Layer, ManagedRuntime, Scope } from 'effect'
+import { ConfigProvider, Effect, Exit, Layer, ManagedRuntime, Scope } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { SshConnector } from '../src/connectors/ssh.js'
@@ -12,7 +13,11 @@ import { dataRunner } from './fixtures/data-runtime.js'
 import * as Schema from 'effect/Schema'
 import { SchemaFields } from '../src/schema.js'
 import { Ssh, type SshRun } from '../src/ssh.js'
-import { exitCode, sshLayer } from './fixtures/ssh-runtime.js'
+import { NodeServices } from '@effect/platform-node'
+import { MultiHostPaths } from '../src/paths.js'
+import { PortHolders } from '../src/port-holder.js'
+import { TunnelLedger } from '../src/tunnel-ledger.js'
+import { exitCode, spawnerLayer } from './fixtures/ssh-runtime.js'
 
 const decodeValue = <S extends Schema.ConstraintDecoder<unknown>>(schema: S, input: unknown): S['Type'] => Schema.decodeUnknownSync(schema)(input)
 
@@ -33,7 +38,16 @@ const scratch = async (prefix: string): Promise<string> => {
   return directory
 }
 
-const runtime = ManagedRuntime.make(Layer.mergeAll(sshLayer, FetchHttpClient.layer))
+/** The connector records every tunnel it opens, so the tests need a writable data directory of their own. */
+const ledgerHome = mkdtempSync(join(tmpdir(), 'multi-host-ssh-ledger-'))
+
+const ledgerServices = Layer.mergeAll(
+  Ssh.layer,
+  FetchHttpClient.layer,
+  TunnelLedger.layer.pipe(Layer.provideMerge(PortHolders.layer), Layer.provideMerge(MultiHostPaths.layer), Layer.provideMerge(NodeServices.layer)),
+).pipe(Layer.provideMerge(spawnerLayer), Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord({ DSH_HOME: ledgerHome, HOME: ledgerHome }))))
+
+const runtime = ManagedRuntime.make(ledgerServices)
 const data = dataRunner({ DSH_HOME: '/nonexistent/multi-host-ssh-test' })
 const writeLaunchFile = (input: { readonly dshHome: string; readonly launchUrl: string }) => data.run(LaunchFile.use(launchFile => launchFile.write(input)))
 
@@ -51,9 +65,11 @@ const runEffect = (input: SshRun) => Ssh.use(ssh => ssh.run(input))
 const probe = (input: { readonly sshTarget: string }) => SshConnector.probe(input)
 
 /** A gateway whose tunnel lives until `dispose` closes its Scope, called from the test's own async code. */
+const runtimeId = 'runtime-fixture'
+
 const connect = async (input: { readonly sshTarget: string; readonly remoteHome: string }): Promise<TestGateway> => {
   const scope = await runtime.runPromise(Scope.make())
-  const exit = await runtime.runPromiseExit(Scope.provide(scope)(SshConnector.connect(input)))
+  const exit = await runtime.runPromiseExit(Scope.provide(scope)(SshConnector.connect({ ...input, runtimeId })))
   if (Exit.isFailure(exit)) {
     await runtime.runPromise(Scope.close(scope, exit))
     throw new Error(exitCode(exit))
@@ -107,6 +123,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await runtime.dispose()
   await data.dispose()
+  await rm(ledgerHome, { recursive: true, force: true })
   process.env.PATH = originalPath
   for (const directory of temporary.splice(0)) await rm(directory, { recursive: true, force: true })
 })
@@ -318,7 +335,7 @@ describe('ssh tunnel connect', () => {
 
   test('a remote home without a launch file is runtime-not-running and opens no tunnel', async () => {
     const remoteHome = await scratch('multi-host-fake-remote-empty-')
-    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome }))).toBe('runtime-not-running')
+    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome, runtimeId }))).toBe('runtime-not-running')
     expect((await logLines()).filter(line => line.startsWith('argv '))).toHaveLength(1)
   })
 
@@ -327,12 +344,12 @@ describe('ssh tunnel connect', () => {
     const port = runtime.port
     await runtime.close()
     const remoteHome = await remoteHomeWithLaunch(port)
-    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome }))).toBe('runtime-not-running')
+    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome, runtimeId }))).toBe('runtime-not-running')
   })
 
   test('a forward that exits before its readiness line is tunnel-failed', async () => {
     process.env.FAKE_SSH_TUNNEL = 'exit'
-    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed }))).toBe('tunnel-failed')
+    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed, runtimeId }))).toBe('tunnel-failed')
   })
 
   test('a forward whose ephemeral local port was taken before ssh bound it retries on another port', async () => {
@@ -348,13 +365,13 @@ describe('ssh tunnel connect', () => {
 
   test('a forward that exits with a recognizable ssh error keeps that error code', async () => {
     process.env.FAKE_SSH_TUNNEL = 'refused'
-    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed }))).toBe('ssh-unreachable')
+    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed, runtimeId }))).toBe('ssh-unreachable')
   })
 
   test('a forward that never reports readiness is tunnel-timeout after 12 s and its process is stopped', async () => {
     process.env.FAKE_SSH_TUNNEL = 'silent'
     const startedAt = Date.now()
-    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed }))).toBe('tunnel-timeout')
+    expect(await failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed, runtimeId }))).toBe('tunnel-timeout')
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(11_900)
     const tunnelPid = (await logLines())
       .filter(line => line.startsWith('pid '))
@@ -366,7 +383,7 @@ describe('ssh tunnel connect', () => {
   test('cancelling while the forward starts rejects with cancelled and stops the process', async () => {
     process.env.FAKE_SSH_TUNNEL = 'silent'
     const controller = new AbortController()
-    const connecting = failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed }), controller.signal)
+    const connecting = failureCode(SshConnector.connect({ sshTarget: target, remoteHome: remoteHomeFixed, runtimeId }), controller.signal)
     await expect.poll(async () => (await logLines()).filter(line => line.startsWith('argv ')).length).toBe(2)
     controller.abort()
     expect(await connecting).toBe('cancelled')

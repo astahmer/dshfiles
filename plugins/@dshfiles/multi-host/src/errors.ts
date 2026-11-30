@@ -421,6 +421,22 @@ export class LoopbackUnavailable extends Schema.TaggedError<LoopbackUnavailable>
   }
 }
 
+/** The pinned origin a runtime's browser cookie hangs on is held by a process this plugin did not record as its own. */
+export class LoopbackPortHeld extends Schema.TaggedError<LoopbackPortHeld>()(
+  'LoopbackPortHeld',
+  { port: Schema.Number, holder: Schema.optional(Schema.String.check(Schema.isMaxLength(300))) },
+  { dshxWireCode: 'loopback-port-held' },
+) {
+  override get message(): string {
+    const address = `127.0.0.1:${this.port}`
+    const find = `lsof -nP -iTCP:${this.port} -sTCP:LISTEN`
+    if (this.holder === undefined) {
+      return `${address} is already in use, so this runtime cannot reopen its pinned browser origin. Run \`${find}\` to see which process holds it, stop that process, then reconnect.`
+    }
+    return `${address} is already in use by ${this.holder}, so this runtime cannot reopen its pinned browser origin. Stop that process (or restart the DSH that opened it), then reconnect; \`${find}\` shows it again.`
+  }
+}
+
 export class LoopbackForwardUnavailable extends Schema.TaggedError<LoopbackForwardUnavailable>()(
   'LoopbackForwardUnavailable',
   {},

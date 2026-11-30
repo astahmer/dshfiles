@@ -395,6 +395,12 @@ title}` for threads started here, so the sidebar and view can list them.
   answer is named at the top of the page.
 - LSP is not advertised by remote runtimes (unchanged from earlier
   validation).
+- Each SSH tunnel is recorded in `plugins/multi-host/tunnels/` while it is open.
+  Starting DSH stops (SIGTERM, then SIGKILL) the recorded forwards whose DSH
+  process is gone, so a restart reopens every runtime's pinned loopback origin;
+  a forward still owned by a running DSH is left alone. A pinned origin held by
+  anything else fails naming that port and process, and is never stopped by
+  this plugin.
 
 ## Checks
 

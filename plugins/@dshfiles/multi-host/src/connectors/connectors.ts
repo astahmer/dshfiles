@@ -7,6 +7,8 @@ import { Ssh } from '../ssh.js'
 import { connectDirect } from './direct.js'
 import type { Gateway } from './gateway.js'
 import { connectLocal } from './local.js'
+import { PortHolders } from '../port-holder.js'
+import { TunnelLedger } from '../tunnel-ledger.js'
 import { SshConnector } from './ssh.js'
 
 type ConnectError =
@@ -33,6 +35,8 @@ export class Connectors extends Context.Service<
       const ssh = yield* Ssh
       const client = yield* HttpClient.HttpClient
       const links = yield* LinkStore
+      const holders = yield* PortHolders
+      const ledger = yield* TunnelLedger
       const connect = Effect.fn('multi-host runtime connect', { kind: 'client' })(function* (input: {
         readonly host: HostRecord
         readonly runtime: RuntimeRecord
@@ -42,13 +46,24 @@ export class Connectors extends Context.Service<
         const connector = input.host.connector
         if (locator.kind === 'local' && connector.kind === 'local') return yield* connectLocal({ launchUrl: locator.launchUrl, originPort: input.originPort })
         if (locator.kind === 'ssh' && connector.kind === 'ssh')
-          return yield* SshConnector.connect({ sshTarget: connector.sshTarget, remoteHome: locator.remoteHome, originPort: input.originPort })
+          return yield* SshConnector.connect({
+            sshTarget: connector.sshTarget,
+            remoteHome: locator.remoteHome,
+            runtimeId: input.runtime.id,
+            originPort: input.originPort,
+          })
         if (locator.kind === 'direct' && connector.kind === 'direct') return yield* connectDirect({ url: locator.url, originPort: input.originPort })
         return yield* new ConnectorKindMismatch()
       })
       return Connectors.of({
         connect: input =>
-          connect(input).pipe(Effect.provideService(Ssh, ssh), Effect.provideService(HttpClient.HttpClient, client), Effect.provideService(LinkStore, links)),
+          connect(input).pipe(
+            Effect.provideService(Ssh, ssh),
+            Effect.provideService(HttpClient.HttpClient, client),
+            Effect.provideService(LinkStore, links),
+            Effect.provideService(PortHolders, holders),
+            Effect.provideService(TunnelLedger, ledger),
+          ),
       })
     }),
   )

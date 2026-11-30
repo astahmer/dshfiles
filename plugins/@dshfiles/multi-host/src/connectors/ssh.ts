@@ -1,7 +1,9 @@
-import { Effect } from 'effect'
-import { RuntimeNotRunning } from '../errors.js'
+import { Effect, Exit } from 'effect'
+import { LoopbackPortHeld, RuntimeNotRunning } from '../errors.js'
 import { RuntimeLaunchFile } from '../launch-file.js'
+import { PortHolders } from '../port-holder.js'
 import { Ssh, shellQuote } from '../ssh.js'
+import { TunnelLedger } from '../tunnel-ledger.js'
 import { connectGateway } from './gateway.js'
 import { Loopback } from './loopback.js'
 
@@ -17,13 +19,55 @@ const remoteLaunch = Effect.fnUntraced(function* (input: { readonly sshTarget: s
   return launch
 })
 
+/** The pinned origin once it is free; a recorded stale forward of ours is stopped first, any other holder is named. */
+const reserveOrigin = Effect.fnUntraced(function* (input: { readonly originPort: number | undefined }) {
+  const requested = input.originPort
+  if (requested === undefined) return yield* Loopback.reserve()
+  return yield* Loopback.reserve(requested).pipe(Effect.catchTag('LoopbackUnavailable', () => reclaimOrigin({ port: requested })))
+})
+
+const reclaimOrigin = Effect.fnUntraced(function* (input: { readonly port: number }) {
+  const ledger = yield* TunnelLedger
+  if (yield* ledger.reclaim({ port: input.port })) {
+    // A stopped forward lets go of its listener a moment after SIGTERM.
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const reserved = yield* Effect.exit(Loopback.reserve(input.port))
+      if (Exit.isSuccess(reserved)) return reserved.value
+      yield* Effect.sleep('100 millis')
+    }
+    return yield* Loopback.reserve(input.port)
+  }
+  const holders = yield* PortHolders
+  const holder = yield* holders.describe({ port: input.port })
+  return yield* new LoopbackPortHeld(holder === undefined ? { port: input.port } : { port: input.port, holder: `${holder.command} (pid ${holder.pid})` })
+})
+
 /** The remote launch file, a loopback `-L` forward to its port, then the authenticated gateway through that forward. */
-const connect = Effect.fnUntraced(function* (input: { readonly sshTarget: string; readonly remoteHome: string; readonly originPort?: number | undefined }) {
+const connect = Effect.fnUntraced(function* (input: {
+  readonly sshTarget: string
+  readonly remoteHome: string
+  readonly runtimeId: string
+  readonly originPort?: number | undefined
+}) {
   const ssh = yield* Ssh
+  const ledger = yield* TunnelLedger
+  const holders = yield* PortHolders
   const launch = yield* remoteLaunch(input)
   const openForward = Effect.gen(function* () {
-    const endpoint = yield* Loopback.reserve(input.originPort)
+    const endpoint = yield* reserveOrigin({ originPort: input.originPort })
     const tunnel = yield* ssh.tunnel({ sshTarget: input.sshTarget, remotePort: launch.port, localAddress: endpoint.address, localPort: endpoint.port })
+    // DSH's subprocess handles carry no OS pid, so the listener on this fresh port is how the tunnel's pid is learned.
+    const listener = yield* holders.describe({ port: endpoint.port })
+    // The record is what lets the next DSH start stop this forward instead of finding its port taken.
+    yield* ledger.record({
+      pid: listener?.pid ?? 0,
+      ownerPid: process.pid,
+      localPort: endpoint.port,
+      remotePort: launch.port,
+      sshTarget: input.sshTarget,
+      runtimeId: input.runtimeId,
+    })
+    yield* Effect.addFinalizer(() => ledger.forget({ port: endpoint.port }))
     return { endpoint, tunnel }
   })
   // ssh binds the probed ephemeral port only later, so another process can take it first; ExitOnForwardFailure makes that a TunnelFailed.
