@@ -74,6 +74,30 @@ const handlesOf = (snapshot: { readonly agents: readonly { readonly handle: stri
 
 describe('AgentsRegistry', () => {
   it.layer(storageHost)(it => {
+    it.effect('restores the exact staged introduction after restart and ignores another request', () =>
+      Effect.gen(function* () {
+        const input = { sessionId: 'session-a', requestId: 'request-a', handle: 'reviewer' }
+        yield* TestClock.setTime(1_000)
+        yield* Effect.scoped(Effect.gen(function* () {
+          const registry = yield* openRegistry
+          expect(yield* registry.stageComposerIntroduction(input)).toBe('unavailable')
+          yield* registry.save({ ...draftOf('reviewer'), description: 'Original description', instructions: 'Original instructions' })
+          expect(yield* registry.stageComposerIntroduction(input)).toBe('staged')
+          expect(yield* registry.stageComposerIntroduction({ ...input, requestId: 'other-tab' })).toBe('busy')
+          yield* registry.save({ ...draftOf('reviewer'), description: 'Edited', instructions: 'Edited' })
+        }))
+        yield* Effect.scoped(Effect.gen(function* () {
+          const reopened = yield* openRegistry
+          expect(yield* reopened.composerIntroduction(input.sessionId, 'other-request')).toBeUndefined()
+          expect(yield* reopened.composerIntroduction('other-session', input.requestId)).toBeUndefined()
+          expect((yield* reopened.composerIntroduction(input.sessionId, input.requestId))?.text).toContain('Original description\n\nOriginal instructions')
+          yield* TestClock.adjust('61 minutes')
+          expect(yield* reopened.composerIntroduction(input.sessionId, input.requestId)).toBeUndefined()
+        }))
+      }),
+    )
+  })
+  it.layer(storageHost)(it => {
     it.effect('seeds the built-in agent and keeps it out of deletion', () =>
       Effect.scoped(
         Effect.gen(function* () {

@@ -253,15 +253,10 @@ export class Agents {
     return `${header}\n\n${clip(preamble, room)}${separator}${task}`
   }
 
-  /**
-   * A message the person typed, opened the way a dispatch opens: identity, instructions, then their text exactly as
-   * written. Nothing of the text is clipped or trimmed (the composer has no dispatch length limit); only the preamble
-   * keeps its own bound.
-   */
-  static introducedMessage(input: { readonly agent: AgentIdentity; readonly text: string }): string {
-    const { header, preamble, separator } = Agents.openingParts(input.agent)
-    const intro = preamble === '' ? header : `${header}\n\n${clip(preamble, MAX_MESSAGE_CHARS)}`
-    return `${intro}${separator}${input.text}`
+  /** Snapshot the configured identity, instructions and routine without copying the human prompt. */
+  static composerIntroduction(agent: AgentIdentity): string {
+    const { header, preamble } = Agents.openingParts(agent)
+    return preamble === '' ? header : `${header}\n\n${clip(preamble, MAX_MESSAGE_CHARS)}`
   }
 
   /** The identity line, the instructions-and-routine preamble and the separator before the task. */

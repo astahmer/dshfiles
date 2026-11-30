@@ -197,6 +197,15 @@ export const agentsApi = defineApi({
       description:
         "Record a thread's agent explicitly (a subagent started with an agent, a mention) before or after it attaches; null when no agent has that handle. A cross-plugin write, not an agent tool.",
     }),
+    stageComposerIntroduction: method({
+      input: Schema.Struct({
+        sessionId: sessionIdSchema,
+        requestId: Schema.String.check(Schema.isPattern(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u)),
+        handle: handleSchema,
+      }),
+      output: Schema.Struct({ error: Schema.NullOr(Schema.String) }),
+      description: 'Prepare a configured agent introduction for one identified first prompt. Owner browser only; not an agent tool.',
+    }),
     threadHandles: method({
       input: Schema.Void,
       output: Schema.Struct({
