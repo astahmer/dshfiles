@@ -173,11 +173,17 @@ const DirectoryFlowContent = (
   )
 }
 
+/** The native hole's flow opens on the view a surface asked for (ProjectAddFlow.request), else on the chooser. */
+const RequestedDirectoryFlowContent = (props: DirectoryFlowOwnerProps & WorkspacePickerPorts): JSX.Element => {
+  const [initialView] = useState(() => ProjectAddFlow.take())
+  return <DirectoryFlowContent {...props} initialView={initialView} />
+}
+
 const DirectoryFlow = (props: DirectoryFlowOwnerProps & WorkspacePickerPorts): JSX.Element | null => {
   if (!props.open) return null
   return (
     <PluginQueryProvider>
-      <DirectoryFlowContent {...props} />
+      <RequestedDirectoryFlowContent {...props} />
     </PluginQueryProvider>
   )
 }
