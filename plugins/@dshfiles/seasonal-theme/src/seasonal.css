@@ -42,9 +42,11 @@ html[data-seasonal-theme][data-seasonal-composer-snow] [data-composer-card]::bef
     0 0 / 60px 9px repeat-x;
 }
 
-/* A garland under the sidebar header: the wire and four bulbs drawn once (::before), and a glow over two of them that
-   fades in and out (::after, opacity only). */
-html[data-seasonal-theme][data-seasonal-garland] [data-sidebar-brand-row] {
+/* A garland along the bottom of the sidebar header: the wire and four bulbs drawn once (::before), and a glow over two
+   of them that fades in and out (::after, opacity only). It stays inside the row, just above its hairline: the column
+   below the row paints over anything that hangs past its edge, which hid the bulbs. */
+/* The folded sidebar's overhang copy of the row is `position: fixed`, already an anchor for the garland: leave it so. */
+html[data-seasonal-theme][data-seasonal-garland] [data-sidebar-brand-row]:not([data-sidebar-brand-overhang]) {
   position: relative;
 }
 
@@ -55,7 +57,7 @@ html[data-seasonal-theme][data-seasonal-garland] [data-sidebar-brand-row]::after
   z-index: 1;
   left: 8px;
   right: 8px;
-  bottom: -6px;
+  bottom: 1px;
   height: 11px;
   pointer-events: none;
 }

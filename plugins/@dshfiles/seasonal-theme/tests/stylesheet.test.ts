@@ -45,6 +45,12 @@ describe('seasonal stylesheet', () => {
     }
   })
 
+  it('keeps the garland inside the sidebar header row, where the column below cannot paint over its bulbs', () => {
+    const garland = rules(css).filter(rule => rule.selector.includes('[data-sidebar-brand-row]::before') && /\bbottom\s*:/u.test(rule.body))
+    expect(garland.length).toBeGreaterThan(0)
+    for (const rule of garland) expect(Number.parseFloat(rule.body.match(/\bbottom\s*:\s*(-?[\d.]+)px/u)?.[1] ?? 'NaN')).toBeGreaterThanOrEqual(0)
+  })
+
   it('applies nothing unless the seasonal theme attribute is on <html>', () => {
     const decorating = rules(css.replace(reducedMotion, '')).filter(rule => !rule.selector.startsWith('from') && !rule.selector.startsWith('to'))
     for (const rule of decorating) for (const selector of rule.selector.split(',')) expect(selector.trim()).toMatch(/^html\[data-seasonal-theme\]/u)
