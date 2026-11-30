@@ -36,15 +36,39 @@ describe('explicit credential source route propagation', () => {
 })
 
 describe('Mistral subscription routes', () => {
-  it('builds a keyed Mistral route that defaults to MISTRAL_API_KEY and keeps its login source', async () => {
+  it('builds a Mistral route with VIBE_HOME and ACP bridge default while keeping MISTRAL_API_KEY for keyed mode', async () => {
     const { AccountDraftModel } = await import('./account-draft.js')
     const { configFromAccountsFile } = await import('./account-config.js')
     const vibe = { ...AccountDraftModel.newAccountDraft({ kind: 'mistral', existing: [] }), apiKeyEnv: '', authSource: 'cli' as const }
-    const config = configFromAccountsFile({ distribution: 'priority', cooldownMs: 0, shadowRoot: '/synthetic/shadows', accounts: [vibe] })
+    const custom = {
+      ...vibe,
+      instanceId: 'mistral_custom',
+      homePath: '/synthetic/vibe-mistral',
+      bridge: 'headless' as const,
+    }
+    const keyed = {
+      ...vibe,
+      instanceId: 'mistral_key',
+      apiKeyEnv: 'MISTRAL_WORK_API_KEY',
+      authSource: 'reference' as const,
+    }
+    const config = configFromAccountsFile({ distribution: 'priority', cooldownMs: 0, shadowRoot: '/synthetic/shadows', accounts: [vibe, custom, keyed] })
     const built = ProviderRoutes.buildRoutes(config)
     const mistral = built.routes.get(vibe.instanceId)
-    expect(mistral).toMatchObject({ kind: 'mistral', authSource: 'cli', apiKeyEnv: '' })
+    expect(mistral).toMatchObject({ kind: 'mistral', authSource: 'cli', apiKeyEnv: '', home: join(homedir(), '.vibe'), bridge: 'acp' })
     expect(mistral?.kind === 'mistral' && ProviderRoutes.keyEnvFor(mistral)).toBe('MISTRAL_API_KEY')
+    expect(built.routes.get('mistral_custom')).toMatchObject({
+      kind: 'mistral',
+      authSource: 'cli',
+      apiKeyEnv: '',
+      home: '/synthetic/vibe-mistral',
+      bridge: 'headless',
+    })
+    expect(built.routes.get('mistral_key')).toMatchObject({
+      kind: 'mistral',
+      authSource: 'reference',
+      apiKeyEnv: 'MISTRAL_WORK_API_KEY',
+    })
   })
 })
 

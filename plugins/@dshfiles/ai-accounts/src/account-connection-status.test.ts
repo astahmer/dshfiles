@@ -71,5 +71,9 @@ describe('reference dashboard observed authentication state', () => {
     expect(AccountConnection.authenticationLabel(account)).toBe('ChatGPT (OAuth)')
     expect(AccountConnection.authenticationLabel({ ...account, kind: 'claude', apiKeyEnv: 'secret:EXTERNAL' })).toBe('Credential reference')
     expect(AccountConnection.authenticationLabel({ ...account, kind: 'commandcode', authSource: 'cli', apiKeyEnv: 'COMMANDCODE_API_KEY' })).toBe('CLI login')
+    expect(AccountConnection.authenticationLabel({ ...account, kind: 'mistral', authSource: 'cli', apiKeyEnv: '' })).toBe('Vibe CLI login')
+    expect(AccountConnection.authenticationLabel({ ...account, kind: 'mistral', authSource: 'reference', apiKeyEnv: 'MISTRAL_WORK_API_KEY' })).toBe(
+      'Credential reference',
+    )
   })
 })

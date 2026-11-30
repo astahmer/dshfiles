@@ -1,4 +1,8 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readAccountUsage } from './account-usage.js'
 import { MistralAccountModel } from './mistral-account.js'
 import { mistralTemplateId } from './mistral-provider.js'
 
@@ -58,6 +62,17 @@ describe('Mistral Vibe login reuse', () => {
     expect(await readMistralKey('MISTRAL_WORK_API_KEY', resolve, 'cli', cli)).toBe('vibe')
     // Legacy rows without a source keep the named-then-login fallback.
     expect(await readMistralKey('MISSING_API_KEY', resolve, undefined, cli)).toBe('vibe')
+  })
+
+  it('routes Mistral Vibe CLI logins through Vibe ACP by default and keeps API keys on HTTP', () => {
+    expect(MistralAccountModel.usesCliTransport({ apiKeyEnv: '', authSource: 'cli' })).toBe(true)
+    expect(MistralAccountModel.usesCliTransport({ apiKeyEnv: 'MISTRAL_WORK_API_KEY', authSource: 'cli' })).toBe(false)
+    expect(MistralAccountModel.usesCliTransport({ apiKeyEnv: '', authSource: 'reference' })).toBe(false)
+    expect(MistralAccountModel.usesCliTransport({ apiKeyEnv: 'MISTRAL_WORK_API_KEY', authSource: 'reference' })).toBe(false)
+    expect(MistralAccountModel.usesCliTransport({ apiKeyEnv: '' })).toBe(false)
+    expect(MistralAccountModel.bridge(undefined)).toBe('acp')
+    expect(MistralAccountModel.bridge('acp')).toBe('acp')
+    expect(MistralAccountModel.bridge('headless')).toBe('headless')
   })
 })
 
@@ -219,5 +234,58 @@ describe('Mistral plan quota', () => {
     })
     expect(onAuthenticated).not.toHaveBeenCalled()
     expect(await readMistralUsage({ keyEnv: '', authSource: 'cli', readCliKey: async () => '' })).toMatchObject({ status: 'unauthenticated' })
+  })
+
+  it('tracks only the Vibe & Studio allowance for Mistral CLI accounts and reads from their VIBE_HOME', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-mistral-vibe-home-'))
+    try {
+      await writeFile(join(dir, '.env'), 'MISTRAL_API_KEY=vibe-home-key\n')
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string | URL, init?: RequestInit) => {
+          const auth = new Headers(init?.headers).get('authorization')
+          if (auth !== 'Bearer vibe-home-key' && auth !== 'Bearer api-ref-key') return new Response('unauthorized', { status: 401 })
+          const path = new URL(String(url)).pathname
+          if (path === '/v1/models') return Response.json({ data: [] })
+          if (path === '/v1/billing/subscription') return Response.json({ plan_name: 'Pro' })
+          return Response.json({
+            vibe_budget: { usage_percentage: 5, initial_budget: 255, currency: 'EUR', reset_at: '2026-12-01T00:00:00Z', payg_enabled: false },
+            api_budget: { usage_percentage: 100, initial_budget: 25.5, currency: 'EUR', reset_at: '2026-12-01T00:00:00Z', payg_enabled: false },
+          })
+        }),
+      )
+      const cliCard = await readAccountUsage({
+        account: { instanceId: 'mistral_cli', kind: 'mistral', homePath: dir, shadowHomePath: '', apiKeyEnv: '', authSource: 'cli', apiBaseUrl: '' },
+        shadowRoot: '',
+      })
+      expect(cliCard).toMatchObject({
+        status: 'ok',
+        message: null,
+        plan: 'Pro',
+        windows: [{ label: 'Vibe & Studio allowance', percentRemaining: 95 }],
+      })
+      const apiCard = await readAccountUsage({
+        account: {
+          instanceId: 'mistral_api',
+          kind: 'mistral',
+          homePath: '',
+          shadowHomePath: '',
+          apiKeyEnv: 'MISTRAL_WORK_API_KEY',
+          authSource: 'reference',
+          apiBaseUrl: '',
+        },
+        shadowRoot: '',
+        resolveCredential: async name => (name === 'MISTRAL_WORK_API_KEY' ? 'api-ref-key' : ''),
+      })
+      expect(apiCard).toMatchObject({
+        status: 'rate-limited',
+        windows: [
+          { label: 'API credit', percentRemaining: 0 },
+          { label: 'Vibe & Studio allowance', percentRemaining: 95 },
+        ],
+      })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })

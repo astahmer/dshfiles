@@ -11,6 +11,7 @@ export class AccountConnectionHomeCopy {
           label: 'HOME for agy',
           description: 'Home whose .gemini folder holds this Google login. Empty uses your own; give each extra Google account its own folder.',
         }
+      case 'mistral':
       case 'vibe':
         return { label: 'VIBE_HOME', description: 'Vibe profile folder holding the `vibe --setup` login. Empty uses ~/.vibe.' }
       default:

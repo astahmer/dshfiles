@@ -3,7 +3,7 @@ import { COMMANDCODE_KIND as CC_KIND, DEFAULT_COMMANDCODE_KEY_ENV } from './comm
 import { ClaudeAccountModel } from './claude-account.js'
 import { CodexHomeError, type CodexHomeLayout } from './codex-home.js'
 import { AccountHomePolicy } from './account-home-policy.js'
-import { DEFAULT_MISTRAL_KEY_ENV, MISTRAL_KIND as M_KIND } from './mistral-account.js'
+import { DEFAULT_MISTRAL_KEY_ENV, MISTRAL_KIND as M_KIND, MistralAccountModel } from './mistral-account.js'
 import { VIBE_KIND as V_KIND, VibeAccountModel } from './vibe-account.js'
 import type { VibeBridge } from './api.js'
 import { ANTIGRAVITY_KIND as AG_KIND, AntigravityAccountModel } from './antigravity-account.js'
@@ -46,6 +46,10 @@ export interface KeyedRoute {
   readonly apiKeyEnv: string
   readonly apiBaseUrl: string
   readonly authSource?: 'cli' | 'reference' | undefined
+  /** Resolved `VIBE_HOME` for a Mistral account using the Vibe CLI login. */
+  readonly home?: string | undefined
+  /** Transport bridge for a Mistral account using the Vibe CLI login (`acp` by default). */
+  readonly bridge?: VibeBridge | undefined
   readonly enabled: boolean
 }
 
@@ -160,6 +164,10 @@ export class ProviderRoutes {
         apiKeyEnv: account.apiKeyEnv,
         apiBaseUrl: account.apiBaseUrl,
         authSource: account.authSource,
+        ...(kind === MISTRAL_KIND && {
+          home: VibeAccountModel.resolveHome(account.homePath ?? ''),
+          bridge: MistralAccountModel.bridge(account.bridge),
+        }),
         enabled: account.enabled,
       })
     }
