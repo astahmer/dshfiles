@@ -11,7 +11,7 @@ import { PluginQueryProvider, useQuery } from '@dshfiles/plugin-ui/query'
 import { createWorkspacePickerPorts, ProjectFolderPicker, type DirectoryPickerPort, type PickerAddAction, type WorkspacePickerPorts } from './picker/index.js'
 import { useState } from 'react'
 import { ProjectAddFlow } from './project-add-flow.js'
-import { ProjectAddFlowHost } from './project-add-flow-host.js'
+import { ProjectAddFlowHost, type ProjectAddFailure } from './project-add-flow-host.js'
 import { workspaceFolderBrowserApi } from './directory-browser-api.js'
 import { CloneJobsNoticeHost } from './clone-jobs-notice.js'
 import { ProjectCloneDialog } from './project-clone-dialog.js'
@@ -34,9 +34,9 @@ type DirectoryFlowView = 'choose' | 'browse' | 'clone' | 'create' | 'inspect'
 const DirectoryFlowContent = (
   props: DirectoryFlowOwnerProps &
     WorkspacePickerPorts & {
-      readonly initialView?: DirectoryFlowView
-      readonly error?: string | null
-      readonly onClearError?: () => void
+      readonly initialView?: DirectoryFlowView | undefined
+      readonly failure?: ProjectAddFailure | null
+      readonly onClearFailure?: () => void
     },
 ): JSX.Element => {
   const browserApi = useApi(workspaceFolderBrowserApi)
@@ -75,6 +75,25 @@ const DirectoryFlowContent = (
     list: (path, signal) => browserApi.list(path === undefined ? {} : { path }, { signal }),
     createDirectory: (path, name) => browserApi.createDirectory({ path, name }),
   }
+  // A folder the Host refused to register reopens in the folder step whichever view picked it (browse, create, clone):
+  // the folder already exists there, so Add project retries the registration instead of creating or cloning again.
+  const inspected = props.failure?.path ?? (view === 'inspect' ? candidate : null)
+  if (inspected !== null) {
+    return (
+      <ProjectFolderSetup
+        api={lifecycleApi}
+        busy={props.busy}
+        error={props.failure?.message ?? null}
+        path={inspected}
+        onAdded={picked}
+        onClose={() => {
+          props.onClearFailure?.()
+          setCandidate(null)
+          setView('browse')
+        }}
+      />
+    )
+  }
   if (view === 'choose') {
     return (
       <ProjectAddChooser
@@ -84,22 +103,6 @@ const DirectoryFlowContent = (
         onClose={props.onCancel}
         onCreate={() => openSubView('create', 'choose')}
         open
-      />
-    )
-  }
-  if (view === 'inspect' && candidate !== null) {
-    return (
-      <ProjectFolderSetup
-        api={lifecycleApi}
-        busy={props.busy}
-        error={props.error}
-        path={candidate}
-        onAdded={picked}
-        onClose={() => {
-          props.onClearError?.()
-          setCandidate(null)
-          setView('browse')
-        }}
       />
     )
   }
