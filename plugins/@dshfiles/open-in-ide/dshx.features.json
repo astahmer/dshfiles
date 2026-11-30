@@ -21,7 +21,8 @@
         }
       ],
       "title": "Open a thread's folder in the IDE",
-      "summary": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory, both resolved by the Host for that thread) in the configured macOS IDE, Rider by default, with `/usr/bin/open -a`. An IDE that already shows the folder brings that window to the front. A thread another host runs is refused.",
+      "summary": "A header button, a palette action and an agent tool open the folder a thread works in, in your IDE on the Mac that runs DSH.",
+      "details": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory, both resolved by the Host for that thread) in the configured macOS IDE, Rider by default, with `/usr/bin/open -a`. An IDE that already shows the folder brings that window to the front. A thread another host runs is refused.",
       "surfaces": ["client", "host", "tool", "api", "settings"],
       "surface": "command",
       "destination": "none",
