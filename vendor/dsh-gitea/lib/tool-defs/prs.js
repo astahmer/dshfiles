@@ -1,0 +1,216 @@
+export const PRS_TOOL_DEFS = [
+  {
+    name: "gitea_pr_create",
+    description: "Create a Gitea/Forgejo pull request.",
+    parameters: {
+      title: { type: "string", required: true, description: "Pull request title." },
+      head: { type: "string", required: true, description: "Head branch." },
+      base: { type: "string", required: true, description: "Base branch." },
+      body: { type: "string", description: "Pull request body." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_list",
+    description: "List Gitea/Forgejo pull requests.",
+    parameters: {
+      state: { type: "string", description: "Filter: open, closed, or all." },
+      limit: { type: "number", description: "Maximum items to return." },
+      page: { type: "number", description: "Page number." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_get",
+    description: "Get a Gitea/Forgejo pull request by number.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_diff",
+    description: "Get unified diff or summary change statistics of a pull request.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      stat: { type: "boolean", description: "If true, returns parsed file-level stats (+additions, -deletions, file list) instead of raw text." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_comment",
+    description: "Add a comment to a Gitea/Forgejo pull request.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      body: { type: "string", required: true, description: "Comment text." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_merge",
+    description: "Merge a Gitea/Forgejo pull request. Requires confirm: true (boolean).",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      confirm: { type: "boolean", description: "Must be true to merge." },
+      Do: { type: "string", description: "Merge style: merge, rebase, or squash." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_files",
+    description: "List files changed in a pull request.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      limit: { type: "number", description: "Maximum items to return." },
+      page: { type: "number", description: "Page number." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_line_comment",
+    description: "Add a line comment to a pull request diff with optional interactive suggestion block for one-click commit.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      body: { type: "string", required: true, description: "Comment text." },
+      path: { type: "string", required: true, description: "File path in the diff." },
+      line: { type: "number", description: "Line number in the diff (new file position)." },
+      old_line: { type: "number", description: "Line number in the old file (old_position) for deleted/modified lines." },
+      suggestion: { type: "string", description: "Replacement code block to render as an interactive suggestion block in Gitea." },
+      original_line: { type: "string", description: "The original line being commented or replaced, used to align indentation and validate suggestion." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_merge_status",
+    description: "Check whether a pull request is mergeable.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_summary",
+    description: "Build a read-only PR change/risk summary: files, areas, tests, migration/security risks, review state, mergeability.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_impact",
+    description: "Build a PR impact map: files, areas, issue references (sourced), author, state. No invented dependencies.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_template_check",
+    description: "Check a PR body against the PR template sections and whether the risk checklist applies.",
+    parameters: {
+      body: { type: "string", required: true, description: "PR body text." },
+      labels: { type: "array", items: {"type":"string"}, description: "PR labels for risk detection." },
+    },
+  },
+  {
+    name: "gitea_pr_policy",
+    description: "Read and validate the repository PR policy (.gitea/pr-policy.yml), optionally evaluate against changed files.",
+    parameters: {
+      files: { type: "array", items: {"type":"string"}, description: "Changed file paths to evaluate." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_auto_merge",
+    description: "Merge a PR automatically when the merge gate is green (description, no conflicts, APPROVED, tests, migrations). Requires confirm: true (boolean).",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      confirm: { type: "boolean", description: "Must be true to actually merge." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_rebase",
+    description: "Auto-rebase a PR branch onto fresh main via git wrapper. Dry-run by default; confirm: true rebases and pushes (conflicts are reported for manual resolution).",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      confirm: { type: "boolean", description: "Set true to actually rebase and push." },
+      branch: { type: "string", description: "Local branch name (default: PR head)." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_merge_readiness",
+    description: "Check PR merge readiness: description, conflicts, approval, tests, migrations. Never merges.",
+    parameters: {
+      number: { type: "number", required: true, description: "Pull request number." },
+      owner: { type: "string", description: "Repository owner." },
+      repo: { type: "string", description: "Repository name." },
+    },
+  },
+  {
+    name: "gitea_pr_stack_status",
+    description: "Inspect stacked pull request dependency chains and rebase readiness for a specific PR or across repository branches.",
+    parameters: {
+      owner: { type: "string", description: "Repository owner (defaults to configured defaultOwner)." },
+      repo: { type: "string", description: "Repository name (defaults to configured defaultRepo)." },
+      pr_number: { type: "number", description: "Pull request number to inspect dependency chain for. If omitted, checks all repository stacks." },
+    },
+  },
+  {
+    name: "gitea_pr_stack_rebase",
+    description: "Safely rebase a stacked child PR onto the updated base branch (e.g. main) after the parent PR is merged. Dry-run preview by default; set confirm: true to apply.",
+    parameters: {
+      owner: { type: "string", description: "Repository owner (defaults to configured defaultOwner)." },
+      repo: { type: "string", description: "Repository name (defaults to configured defaultRepo)." },
+      pr_number: { type: "number", required: true, description: "Child pull request number to rebase." },
+      target_base: { type: "string", description: "Target base branch to rebase onto (defaults to repo default branch, e.g. 'main')." },
+      confirm: { type: "boolean", description: "Explicit confirmation flag. Set true to execute rebase and remote push." },
+      force: { type: "boolean", description: "Force rebase even if the parent PR is not yet merged." },
+    },
+  },
+  {
+    name: "gitea_conflict_analyze",
+    description: "Analyze 3-way merge conflicts between branches or for a pull request without touching the working tree. Categorizes conflict hunks (imports, package dependencies, formatting, comments, semantic modifications) and generates suggested resolutions.",
+    parameters: {
+      owner: { type: "string", description: "Repository owner (defaults to configured defaultOwner)." },
+      repo: { type: "string", description: "Repository name (defaults to configured defaultRepo)." },
+      pr_number: { type: "number", description: "Pull request number to inspect conflicts for." },
+      head_branch: { type: "string", description: "Feature/head branch (defaults to PR head branch)." },
+      base_branch: { type: "string", description: "Target base branch (defaults to PR base branch or \"main\")." },
+      file: { type: "string", description: "Specific file path to inspect (optional)." },
+      content: { type: "string", description: "Direct raw text with conflict markers to parse offline." },
+      cwd: { type: "string", description: "Local repository directory." },
+    },
+  },
+  {
+    name: "gitea_pr_conflict_resolve",
+    description: "Resolve merge conflicts for a PR or branch. Dry-run preview with unified diff by default; pass confirm: true to apply resolutions, stage files, and commit.",
+    parameters: {
+      owner: { type: "string", description: "Repository owner (defaults to configured defaultOwner)." },
+      repo: { type: "string", description: "Repository name (defaults to configured defaultRepo)." },
+      pr_number: { type: "number", description: "Pull request number whose conflicts should be resolved." },
+      head_branch: { type: "string", description: "Feature/head branch name." },
+      base_branch: { type: "string", description: "Target base branch name (defaults to \"main\")." },
+      resolutions: { type: "array", description: "List of resolutions per file: { file: string, strategy: \"suggested\"|\"ours\"|\"theirs\"|\"union_imports\"|\"both_ours_first\"|\"both_theirs_first\"|\"custom\", custom_content?: string }" },
+      commit_message: { type: "string", description: "Custom commit message for the resolution merge commit." },
+      push: { type: "boolean", description: "Push resolved branch to remote on commit (defaults to true)." },
+      confirm: { type: "boolean", description: "Explicit confirmation flag. Pass true to apply resolutions and commit." },
+      cwd: { type: "string", description: "Local repository directory." },
+    },
+  },
+]
