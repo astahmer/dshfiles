@@ -10,6 +10,7 @@ import { DEFAULT_THREAD_VIEW_SETTINGS, type ThreadViewSettings } from './thread-
 import type { ThreadBoardViewSettings } from './thread-board-view.js'
 import { type ThreadDirectories, WorkspaceAttribution, WorkspacePaths } from '@dshfiles/vcs-provider-port/workspace-attribution'
 import { SchemaHelpers } from './schema-helpers.js'
+import { NoFolderWorkspace } from '@dshfiles/jj-integration/no-folder'
 
 /** Render order: settled sits right before archived, since both are storage rather than places to work. */
 export const SIDEBAR_SECTIONS = ['pinned', 'active', 'parked', 'inactive', 'settled', 'archived'] as const
@@ -428,6 +429,14 @@ const projectWorkspaces = (input: {
   readonly threadDirectories?: ThreadDirectories | undefined
 }): readonly WorkspaceView[] => WorkspacePaths.projects({ rows: input.workspaces, threadDirectories: input.threadDirectories })
 
+/** The scratch workspaces No folder threads run in, one per thread: the project filter folds them into No project. */
+const scratchWorkspaceIds = (workspaces: readonly WorkspaceView[]): ReadonlySet<string> =>
+  new Set(workspaces.filter(workspace => NoFolderWorkspace.isScratchWorkspace(workspace)).map(workspace => workspace.workspaceId))
+
+/** The project filter value a thread's workspace answers to: No project (`''`) for none or a scratch workspace. */
+const projectFilterKey = (workspaceId: string | undefined, scratchIds: ReadonlySet<string>): string =>
+  workspaceId === undefined || scratchIds.has(workspaceId) ? '' : workspaceId
+
 /** Resolve a workspace from the session or its nearest known ancestor. */
 const workspaceForLineage = (
   session: Pick<SessionSummary, 'id' | 'parentId'>,
@@ -823,6 +832,8 @@ export class SidebarOrganization {
   static readonly workspaceForSessions = workspaceForSessions
   static readonly sessionWorkspaceIds = sessionWorkspaceIds
   static readonly projectWorkspaces = projectWorkspaces
+  static readonly scratchWorkspaceIds = scratchWorkspaceIds
+  static readonly projectFilterKey = projectFilterKey
   static readonly workspaceForLineage = workspaceForLineage
   static readonly foldsUnderParent = foldsUnderParent
   static readonly withoutParent = withoutParent
