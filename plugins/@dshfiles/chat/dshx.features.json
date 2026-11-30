@@ -131,8 +131,8 @@
       "id": "image-links",
       "title": "Open image links in the gallery",
       "summary": "Image links in a thread open in the gallery, starting on the image you clicked.",
-      "details": "Opening an image link or read_image path shows it in the shared gallery, with the clicked image selected; the gallery defaults to the current Turn and can be configured to include the entire thread.",
-      "surfaces": ["client"],
+      "details": "Opening an image link or read_image path shows it in the shared gallery, with the clicked image selected; the gallery defaults to the current Turn and can be configured to include the entire thread. Image actions can open a verified current workspace file in its default app or reveal its folder on the owning Host. A saved read_image result keeps its attachment until the user explicitly previews the current file.",
+      "surfaces": ["client", "tool", "api"],
       "surface": "transcriptCard",
       "destination": "transcript",
       "currentSurface": "transcript: image links",
@@ -180,13 +180,22 @@
           "kind": "gherkin",
           "id": "chat.image-gallery-thread-scope",
           "featureFile": "tooling/dshx/e2e/features/chat.feature"
+        },
+        {
+          "kind": "gherkin",
+          "id": "chat.gallery-desktop-actions",
+          "featureFile": "tooling/dshx/e2e/features/chat.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "chat.gallery-desktop-authority",
+          "file": "plugins/@dshfiles/chat/tests/image-desktop-host.test.ts",
+          "testName": "routes registered tools and browser API through the same verified original and native approval"
         }
       ],
       "telemetry": [
-        {
-          "kind": "not-applicable",
-          "reason": "Client-only: Open image links in the gallery renders browser state and starts no Host work of its own."
-        }
+        { "kind": "automatic", "source": "api-dispatch" },
+        { "kind": "automatic", "source": "agent-tool" }
       ]
     },
     {

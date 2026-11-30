@@ -4,7 +4,24 @@
 export const NS = 'chat'
 
 /** Simplified Chinese dictionary and key-set source of truth. */
+const imageDesktopEnglish = {
+  'image.desktopActions': 'Image actions',
+  'image.desktopOpenDefault': 'Open in default app',
+  'image.desktopOpenIn': 'Open in {app}',
+  'image.desktopReveal': 'Show in containing folder',
+  'image.desktopChecking': 'Checking the original image…',
+  'image.desktopRemote': 'This image is on another Host. Open it on that Host’s desktop.',
+  'image.desktopNoDesktop': 'This Host has no desktop opener. View the image here instead.',
+  'image.desktopNoOriginal': 'Desktop actions need a verified current file in this workspace.',
+  'image.desktopTooLarge': 'Too large to verify here (704 KiB limit). Open it from the workspace file browser instead.',
+  'image.desktopCurrent': 'Current file',
+  'image.desktopPreviewCurrent': 'Preview current file',
+  'image.desktopBackToSaved': 'Back to saved image',
+  'image.desktopFailure': 'Could not complete the desktop action. Reopen Image actions to retry.',
+}
+
 export const zh = {
+  ...imageDesktopEnglish,
   'message.stepProcess.thinking': '正在分析请求',
   'message.stepProcess.read': '正在读取文件',
   'message.stepProcess.readImage': '正在读取图片',
@@ -320,6 +337,7 @@ export type ChatKey = keyof typeof zh
 
 /** English dictionary, checked against the Chinese key set. */
 export const en = {
+  ...imageDesktopEnglish,
   'message.stepProcess.thinking': 'Analyzing the request',
   'message.stepProcess.read': 'Reading files',
   'message.stepProcess.readImage': 'Reading images',
@@ -628,10 +646,11 @@ export const en = {
   'settings.annotationQuickComment.description': 'Ask for the comment beside the passage, or attach the passage first.',
   'settings.annotationQuickComment.inline': 'Ask beside the passage',
   'settings.annotationQuickComment.attach': 'Attach silently',
-} satisfies Record<ChatKey, string>
+} satisfies Record<keyof typeof zh, string>
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
+  ...imageDesktopEnglish,
   'message.stepProcess.thinking': 'リクエストを分析中',
   'message.stepProcess.read': 'ファイルを読み取り中',
   'message.stepProcess.readImage': '画像を読み取り中',
@@ -940,10 +959,11 @@ export const ja = {
   'message.runFold.failed': 'failed',
   'message.runFold.needsYou': 'need you',
   'message.runFold.longest': 'longest {duration}',
-} satisfies Record<keyof typeof en, string>
+} satisfies Record<keyof typeof zh, string>
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
+  ...imageDesktopEnglish,
   'message.stepProcess.thinking': 'Analizando la solicitud',
   'message.stepProcess.read': 'Leyendo archivos',
   'message.stepProcess.readImage': 'Leyendo imágenes',
@@ -1252,10 +1272,23 @@ export const es = {
   'message.runFold.failed': 'failed',
   'message.runFold.needsYou': 'need you',
   'message.runFold.longest': 'longest {duration}',
-} satisfies Record<keyof typeof en, string>
+} satisfies Record<keyof typeof zh, string>
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
+  'image.desktopActions': 'Actions de l’image',
+  'image.desktopOpenDefault': 'Ouvrir dans l’application par défaut',
+  'image.desktopOpenIn': 'Ouvrir dans {app}',
+  'image.desktopReveal': 'Afficher dans le dossier',
+  'image.desktopChecking': 'Vérification de l’image d’origine…',
+  'image.desktopRemote': 'Cette image est sur un autre hôte. Ouvrez-la sur le bureau de cet hôte.',
+  'image.desktopNoDesktop': 'Cet hôte ne peut pas ouvrir d’application de bureau. Vous pouvez voir l’image ici.',
+  'image.desktopNoOriginal': 'Les actions du bureau nécessitent un fichier actuel vérifié dans cet espace de travail.',
+  'image.desktopTooLarge': 'Fichier trop volumineux pour être vérifié ici (limite de 704 Kio). Ouvrez-le depuis le navigateur de fichiers.',
+  'image.desktopCurrent': 'Fichier actuel',
+  'image.desktopPreviewCurrent': 'Afficher le fichier actuel',
+  'image.desktopBackToSaved': 'Revenir à l’image enregistrée',
+  'image.desktopFailure': 'Action impossible. Rouvrez le menu Actions de l’image pour réessayer.',
   'message.stepProcess.thinking': 'Analyser la demande',
   'message.stepProcess.read': 'Lecture de fichiers',
   'message.stepProcess.readImage': 'Lire des images',
@@ -1564,10 +1597,11 @@ export const fr = {
   'message.runFold.failed': 'failed',
   'message.runFold.needsYou': 'need you',
   'message.runFold.longest': 'longest {duration}',
-} satisfies Record<keyof typeof en, string>
+} satisfies Record<keyof typeof zh, string>
 
 /** German dictionary, checked against the English keys. */
 export const de = {
+  ...imageDesktopEnglish,
   'message.stepProcess.thinking': 'Analyse der Anfrage',
   'message.stepProcess.read': 'Dateien lesen',
   'message.stepProcess.readImage': 'Bilder lesen',
@@ -1876,10 +1910,11 @@ export const de = {
   'message.runFold.failed': 'failed',
   'message.runFold.needsYou': 'need you',
   'message.runFold.longest': 'longest {duration}',
-} satisfies Record<keyof typeof en, string>
+} satisfies Record<keyof typeof zh, string>
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  ...imageDesktopEnglish,
   'message.stepProcess.thinking': 'Анализ запроса',
   'message.stepProcess.read': 'Чтение файлов',
   'message.stepProcess.readImage': 'Чтение изображений',
@@ -2188,10 +2223,11 @@ export const ru = {
   'message.runFold.failed': 'failed',
   'message.runFold.needsYou': 'need you',
   'message.runFold.longest': 'longest {duration}',
-} satisfies Record<keyof typeof en, string>
+} satisfies Record<keyof typeof zh, string>
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
+  ...imageDesktopEnglish,
   'message.stepProcess.thinking': 'Analisando a solicitação',
   'message.stepProcess.read': 'Lendo arquivos',
   'message.stepProcess.readImage': 'Lendo imagens',
@@ -2500,4 +2536,4 @@ export const pt = {
   'message.runFold.failed': 'failed',
   'message.runFold.needsYou': 'need you',
   'message.runFold.longest': 'longest {duration}',
-} satisfies Record<keyof typeof en, string>
+} satisfies Record<keyof typeof zh, string>

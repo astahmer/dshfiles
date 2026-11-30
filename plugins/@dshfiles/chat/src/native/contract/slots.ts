@@ -62,6 +62,8 @@ export type UsePresentation = SnapshotSelectorHook<ChatPresentationPolicy>
 
 /** Where in a file an open should land. */
 export interface OpenFileOptions {
+  /** The Chat seat that issued a file gesture, never inferred from a basename. */
+  readonly imageOrigin?: import('../chat/image-gallery.ts').ImageGalleryOrigin
   /** 1-based line to reveal; absent = the file's beginning. */
   readonly line?: number
 }
