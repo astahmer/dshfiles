@@ -12,6 +12,11 @@ export const workbenchSettings = defineSettings({
     bottomPanel: Schema.union([Schema.const('hidden').description('Hidden'), Schema.const('shown').description('Shown below the centre')])
       .default('hidden')
       .description('Show the tabbed bottom pane below the left and centre columns. The right pane remains full height.'),
+    rightPaneScope: Schema.union([Schema.const('thread').description('Per thread'), Schema.const('window').description('Shared by every thread')])
+      .default('thread')
+      .description(
+        'Per thread: the right pane reopens only on threads where you left it open, and a new thread starts without it. Shared: one open state for the whole window.',
+      ),
     showMainTabs: Schema.boolean()
       .default(true)
       .description('Show the tabs above the thread (b:4v6p). Off: the thread header takes that row and threads switch from the list, ⌘K and the keys.'),

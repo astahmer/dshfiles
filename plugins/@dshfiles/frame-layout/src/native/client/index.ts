@@ -283,8 +283,9 @@ export function apply(ctx: ClientContext, statusStrip: ComponentType<StatusStrip
         'desktop:macos': { code: 'KeyB', modifiers: ['primary'] },
         'desktop:windows': { code: 'KeyB', modifiers: ['primary'] },
         'desktop:linux': { code: 'KeyB', modifiers: ['primary'] },
-        'web:macos': { code: 'KeyB', modifiers: ['primary', 'alt'] },
-        'web:windows': { code: 'KeyB', modifiers: ['primary', 'alt'] },
+        // VS Code's primary+B on the web too; primary+alt+B is the right pane's (workbench.toggleSidePanel).
+        'web:macos': { code: 'KeyB', modifiers: ['primary'] },
+        'web:windows': { code: 'KeyB', modifiers: ['primary'] },
       },
       regions: ['page', 'editable'], modals: ['sidebar'],
       resolve: ({ modal }) => modal !== null && modal !== 'sidebar'
