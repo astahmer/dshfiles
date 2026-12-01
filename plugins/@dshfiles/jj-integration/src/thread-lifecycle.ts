@@ -6,7 +6,7 @@ import { loadProjectConfig } from '@dshfiles/workspace-folder-picker/project-con
 import type { DestinationView } from './api.js'
 import { AgentOnly, NoPath, NotARepository, NotAThread, WorkspaceFilesFailed, WorkspaceNotFound } from './errors.js'
 import { ActivityLog, WorkspaceRegistry } from './host-edges-promise.js'
-import { IsolatedSessions } from './integration-requests.js'
+import { IsolatedSessions } from './isolated-sessions.js'
 import { JjSettings } from './jj-settings.js'
 import { ProjectBookmarks } from './project-bookmarks.js'
 import { Landing, LandingMessages } from './landing.js'
@@ -117,13 +117,36 @@ const make = Effect.gen(function* () {
     }
   })
 
-  const isolate = Effect.fn('thread lifecycle isolate')(function* (caller: ApiCaller) {
+  /** `jj_thread_isolate { path }`: take back a thread workspace of the Session's own repository no other Session holds. */
+  const adopt = Effect.fnUntraced(function* (input: { readonly sessionId: string; readonly cwd: string; readonly path: string }) {
+    const [own, target] = yield* Effect.all([threads.locate(input.cwd), threads.locate(input.path)])
+    if (target.threadName === undefined || target.repoRoot !== own.repoRoot)
+      return yield* new NotAThread({
+        detail: `${input.path} is not a thread workspace of ${own.repoRoot}. List them with jj_thread_repositories and pass one of their paths.`,
+      })
+    const registered = yield* registry.resolveByPath(target.workspaceRoot)
+    const holders = [...(yield* isolated.sessionIdsAt(target.workspaceRoot)), ...(registered?.sessionIds ?? [])].filter(holder => holder !== input.sessionId)
+    if (holders.length > 0)
+      return yield* new NotAThread({
+        detail: `${target.threadName} belongs to another thread. Call jj_thread_isolate without a path for a workspace of your own.`,
+      })
+    yield* isolated.set({ sessionId: input.sessionId, name: target.threadName, path: target.workspaceRoot })
+    yield* views.invalidate
+    return { name: target.threadName, path: target.workspaceRoot, created: false }
+  })
+
+  const isolate = Effect.fn('thread lifecycle isolate')(function* (input: { readonly path?: string | undefined }, caller: ApiCaller) {
     if (caller.kind !== 'agent') return yield* new AgentOnly({})
     const sessionId = caller.sessionId
     const cwd = caller.cwd
     if (sessionId === undefined || cwd === undefined) return yield* new NoPath({ detail: 'This agent Session has no working directory to isolate.' })
+    if (input.path !== undefined) return yield* adopt({ sessionId, cwd, path: input.path })
     const existing = yield* isolated.get(sessionId)
-    if (existing !== undefined) return { ...existing, created: false }
+    if (existing !== undefined) {
+      if (yield* exists(existing.path)) return { ...existing, created: false }
+      // Its folder was removed outside DSH: the Session gets a fresh workspace instead of a path that is gone.
+      yield* isolated.forget(existing.path)
+    }
     const location = yield* threads
       .locate(cwd)
       .pipe(

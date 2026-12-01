@@ -39,8 +39,9 @@ Nothing opens, and the message says what to do instead, when:
 
 - macOS Hosts only, and the application opens on the machine that runs the DSH Host: from a phone connected to the
   Mac's DSH, the button opens the IDE on the Mac.
-- The thread workspace is known from the moment the agent isolates during this Host's run. After a DSH restart, a
-  thread whose agent has not isolated again opens its working directory.
+- jj-integration keeps which thread workspace a thread isolated into across DSH restarts. A thread that isolated before
+  that binding was stored (or whose binding storage failed) opens its working directory; ask its agent to call
+  `jj_thread_isolate` with `path` set to its thread workspace to take it back.
 
 ## Verify
 

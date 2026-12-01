@@ -16,7 +16,8 @@ import { Executables } from './executables-promise.js'
 import { HostEdgesLive, PromptedTurnCountLive } from './host-edges-promise.js'
 import { HostHooksLive, rebaseCommand } from './host-hooks-promise.js'
 import { IntegrationQueue } from './integration-queue.js'
-import { IntegrationRequests, IsolatedSessions } from './integration-requests.js'
+import { IntegrationRequests } from './integration-requests.js'
+import { IsolatedSessions } from './isolated-sessions.js'
 import { JjSettingsLive } from './jj-settings.js'
 import { WorkspaceProcesses } from './workspace-processes.js'
 import { Landing } from './landing.js'
@@ -73,7 +74,7 @@ const JjIntegrationLive = Layer.mergeAll(MaintenanceLive, HostHooksLive, Integra
 const handlers = Api.handlers(jjIntegrationApi, {
   ownWorkspaceFor: input => ThreadLifecycle.use(lifecycle => lifecycle.ownWorkspaceFor(input)),
   provision: input => ThreadLifecycle.use(lifecycle => lifecycle.provision(input)),
-  isolate: (_input, call) => ThreadLifecycle.use(lifecycle => lifecycle.isolate(call.caller)),
+  isolate: (input, call) => ThreadLifecycle.use(lifecycle => lifecycle.isolate(input, call.caller)),
   sessionWorkspace: input => IsolatedSessions.use(isolated => Effect.map(isolated.get(input.sessionId), found => ({ path: found?.path ?? null }))),
   destination: input => ThreadLifecycle.use(lifecycle => lifecycle.destination(input)),
   classifyWorkspaces: input => ThreadLifecycle.use(lifecycle => lifecycle.classifyWorkspaces(input)),
