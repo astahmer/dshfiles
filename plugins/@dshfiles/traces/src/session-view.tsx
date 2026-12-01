@@ -120,7 +120,7 @@ export const SessionTracesView = (
   const t = props.t
   const client = useApi(tracesApi)
   const [section, setSection] = useState<Section>('turns')
-  const [reading, setReading] = useState<SessionReading>(SessionReadingModel.idle())
+  const [reading, setReading] = useState<SessionReading>(() => SessionReadingModel.idle())
   const [correlation, setCorrelation] = useState<LogCorrelation | null>(null)
   const { viewRequest, completeViewRequest, openView, sessionId } = props
 
