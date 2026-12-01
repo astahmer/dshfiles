@@ -82,6 +82,32 @@ const labelSizes = (() => {
   }
 })()
 
+/**
+ * Every label measured in one pass: all widths are read first, then every frame is written. A thread that mounts fifty
+ * tool cards measured each label right after the previous card's write, so each read laid the page out again (49 ms of
+ * forced layout in one trace). The pass runs in a microtask, so it still lands before the browser paints.
+ */
+const reservationPass = (() => {
+  interface Job {
+    readonly read: () => number
+    readonly write: (width: number) => void
+    readonly live: () => boolean
+  }
+  let jobs: Job[] = []
+  const flush = (): void => {
+    const batch = jobs.filter(job => job.live())
+    jobs = []
+    const widths = batch.map(job => job.read())
+    batch.forEach((job, index) => job.write(widths[index] ?? 0))
+  }
+  return {
+    schedule: (job: Job): void => {
+      if (jobs.length === 0) queueMicrotask(flush)
+      jobs.push(job)
+    },
+  }
+})()
+
 const headerRowOf = (frame: HTMLElement, label: HTMLElement): HTMLElement | undefined => {
   const ownTiming = frame.querySelector(OWN_TIMING_SELECTOR)
   if (ownTiming !== null && ownTiming.closest(FRAME_SELECTOR) === frame) return undefined
@@ -100,7 +126,7 @@ const headerRowOf = (frame: HTMLElement, label: HTMLElement): HTMLElement | unde
  * label (narrow pane, timing off) reserves nothing. A card with no such row (one that draws its own header, as the
  * HTML page card does) cannot make room, so its label stays hidden instead of sitting on the header's controls.
  * Re-runs when the label resizes and when the card's DOM changes (a running row settling into its card, a disclosure
- * opening).
+ * opening). Measures join `reservationPass`, so many cards mounting or resizing together lay the page out once.
  */
 const useHeaderRowReservation = (frameRef: { readonly current: HTMLElement | null }, labelRef: { readonly current: HTMLElement | null }): void => {
   useLayoutEffect(() => {
@@ -122,11 +148,19 @@ const useHeaderRowReservation = (frameRef: { readonly current: HTMLElement | nul
       row?.setAttribute(RESERVED_ROW_ATTRIBUTE, '')
       marked = row
     }
-    const measure = (): void => {
-      const next = label.firstElementChild === null ? 0 : Math.ceil(label.getBoundingClientRect().width)
+    let disposed = false
+    let measuring = false
+    const read = (): number => (label.firstElementChild === null ? 0 : Math.ceil(label.getBoundingClientRect().width))
+    const write = (next: number): void => {
+      measuring = false
       if (next !== width || frame.style.getPropertyValue(RESERVE_PROPERTY) === '') frame.style.setProperty(RESERVE_PROPERTY, `${next}px`)
       width = next
       mark()
+    }
+    const measure = (): void => {
+      if (measuring) return
+      measuring = true
+      reservationPass.schedule({ read, write, live: () => !disposed })
     }
     measure()
     const stopWatching = labelSizes.watch(label, measure)
@@ -138,6 +172,7 @@ const useHeaderRowReservation = (frameRef: { readonly current: HTMLElement | nul
     })
     mutations.observe(frame, { childList: true, subtree: true })
     return () => {
+      disposed = true
       stopWatching()
       mutations.disconnect()
       if (queued !== undefined) cancelAnimationFrame(queued)
