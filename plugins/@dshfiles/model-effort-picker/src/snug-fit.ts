@@ -2,7 +2,8 @@ import { SnugHead } from './picker-atoms.js'
 
 /**
  * What a snug fit reads and writes (round 6 V12, round 7 W4). Releasing and capping a head write the page; reading its
- * room after a write lays the whole page out. Measuring happens in a contained ruler and lays out only the ruler.
+ * room after a write restyles and lays out the whole page. Measuring happens in a ruler in its own shadow root and lays
+ * out only the ruler.
  */
 export type SnugFitPage<Head, Font extends { readonly key: string }> = {
   readonly release: (head: Head) => void
@@ -18,7 +19,7 @@ export type SnugResize<Target extends object> = { readonly target: Target; reado
  * Fits every visible model row's cut head in one pass (2026-12-01). Each row used to release, read, measure and cap its
  * own head, from its layout effect and again from its own ResizeObserver: every read after a write laid out the page,
  * about 100 ms on a long thread, so opening the picker blocked 6–17 s. Here every head is released first, read once
- * (one page layout), measured in a ruler whose `contain: strict` box keeps its layout to itself, then capped.
+ * (one page layout), measured in a ruler in a shadow root, then capped.
  */
 export class SnugFit {
   static run<Head, Font extends { readonly key: string }>(heads: readonly Head[], page: SnugFitPage<Head, Font>): void {
@@ -61,8 +62,9 @@ let ruler: HTMLSpanElement | undefined
 let rulerFont = ''
 
 // Round 7 W4: measured with a hidden span in the head's own computed font (a canvas misread its 450 weight, so the head
-// kept a gap). The span sits outside the name, so its text never joins the name's, in a zero-size `contain: strict` box:
-// writing its text lays out that box only, not the page around it.
+// kept a gap). The span sits outside the name, so its text never joins the name's, in the shadow root of a zero-size
+// `contain: strict` box. A text change in the page itself re-matched the page's `:has()` rules (156 on a long thread) and
+// cost 28–31 ms a measure even inside that box; in the shadow root it costs 0.02 ms (2026-12-01).
 const rulerSpan = (): HTMLSpanElement => {
   if (ruler !== undefined && rulerBox?.isConnected === true) return ruler
   rulerBox = document.createElement('div')
@@ -81,7 +83,7 @@ const rulerSpan = (): HTMLSpanElement => {
   })
   ruler = document.createElement('span')
   ruler.style.whiteSpace = 'pre'
-  rulerBox.append(ruler)
+  rulerBox.attachShadow({ mode: 'open' }).append(ruler)
   rulerFont = ''
   document.body.append(rulerBox)
   return ruler

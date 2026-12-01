@@ -19,7 +19,9 @@ describe('a long name stays snug in select mode (council picker round 7, W4)', (
     expect(fit).toContain('document.body.append(rulerBox)')
   })
 
-  it('keeps the ruler in a contained box, so measuring lays out the ruler and not the page (2026-12-01)', () => {
+  // A text change in the page re-matched its `:has()` rules: 28–31 ms a measure, 0.02 ms in a shadow root.
+  it('keeps the ruler in its own shadow root, so measuring restyles the ruler and not the page (2026-12-01)', () => {
+    expect(fit).toContain("rulerBox.attachShadow({ mode: 'open' }).append(ruler)")
     expect(fit).toContain("contain: 'strict'")
   })
 })
