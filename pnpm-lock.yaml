@@ -9457,6 +9457,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.1.2(effect@4.1.2)(vitest@4.1.12)
+      '@maple-dev/effect-prop':
+        specifier: 0.0.0
+        version: 0.0.0(effect@4.1.2)(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7)(@types/react@18.3.31)(react-dom@18.3.1)(react@18.3.1)
@@ -15511,6 +15514,16 @@ packages:
       typescript: '>=5.2'
     peerDependenciesMeta:
       typescript:
+        optional: true
+
+  '@maple-dev/effect-prop@0.0.0':
+    resolution: {integrity: sha512-H6fDTjRR1anOVvxHNOIW4IMoGFSLf2MEQNHhV1BlLUfoTFpF2H5d5DyMbec0ebPH3K02N0GvajzBaRqNoaw4SA==}
+    engines: {node: '>=20.19.0'}
+    peerDependencies:
+      effect: ^4.0.6
+      vitest: ^4.0.0
+    peerDependenciesMeta:
+      vitest:
         optional: true
 
   '@mermaid-js/parser@0.6.3':
@@ -31585,6 +31598,12 @@ snapshots:
       lexical: 0.49.0(typescript@7.0.2)
     optionalDependencies:
       typescript: 7.0.2
+
+  '@maple-dev/effect-prop@0.0.0(effect@4.1.2)(vitest@4.1.12)':
+    dependencies:
+      effect: 4.1.2
+    optionalDependencies:
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@20.14.6)(jsdom@26.1.0)(vite@8.3.2)
 
   '@mermaid-js/parser@0.6.3':
     dependencies:
