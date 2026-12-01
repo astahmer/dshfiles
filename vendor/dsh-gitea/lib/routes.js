@@ -1,6 +1,6 @@
 import { credentialRefStatus } from './secrets.js'
 import { rejectUntrustedRequest, rejectUntrustedWrite } from './http-guard.js'
-import { buildGitSnapshot, isGitDir, SNAPSHOT_CACHE_TTL_MS, clearSnapshotCache } from './git-local.js'
+import { buildGitSnapshot, isGitDirCached, SNAPSHOT_CACHE_TTL_MS, clearSnapshotCache } from './git-local.js'
 import { selectChipRepoDir } from './session-git.js'
 import { GiteaClient } from './gitea-client.js'
 import { handleHubRequest } from './routes-hub.js'
@@ -252,7 +252,7 @@ export function registerHttpRoutes(ctx, options) {
       } catch { /* ignore malformed url */ }
       const repoDir = await selectChipRepoDir(
         { cwd, sessionId },
-        (dir) => isGitDir(dir, execFile),
+        (dir) => isGitDirCached(dir, execFile),
         pinGitFromSessionLog,
       )
       if (refresh) clearSnapshotCache(repoDir)
@@ -303,7 +303,7 @@ export function registerHttpRoutes(ctx, options) {
       } catch { /* ignore malformed url */ }
       const repoDir = await selectChipRepoDir(
         { cwd, sessionId },
-        (dir) => isGitDir(dir, execFile),
+        (dir) => isGitDirCached(dir, execFile),
         pinGitFromSessionLog,
       )
       if (!repoDir) {

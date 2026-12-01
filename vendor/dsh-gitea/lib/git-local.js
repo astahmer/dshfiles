@@ -67,6 +67,43 @@ export async function isGitDir(dir, execFile) {
   }
 }
 
+// Added in this checkout (see VENDORED.md): the chip routes asked git whether the directory is a repository on every
+// poll, before the snapshot cache was even consulted. On a Host holding 2 GB each process start blocks the event loop
+// for about 140 ms (measured 2026-12-01), so that one question per poll per tab stalled every other request. The
+// answer is kept per directory: a minute when it is a repository, ten seconds when it is not, one probe at a time.
+const GIT_DIR_YES_TTL_MS = 60_000
+const GIT_DIR_NO_TTL_MS = 10_000
+const MAX_GIT_DIR_ENTRIES = 200
+const gitDirCache = new Map()
+const gitDirInflight = new Map()
+
+export function clearGitDirCache() {
+  gitDirCache.clear()
+  gitDirInflight.clear()
+}
+
+export async function isGitDirCached(dir, execFile) {
+  const cwd = String(dir || '').trim()
+  if (!cwd) return false
+  const known = gitDirCache.get(cwd)
+  if (known && Date.now() - known.at < (known.value ? GIT_DIR_YES_TTL_MS : GIT_DIR_NO_TTL_MS)) return known.value
+  const running = gitDirInflight.get(cwd)
+  if (running) return running
+  const job = isGitDir(cwd, execFile)
+  gitDirInflight.set(cwd, job)
+  try {
+    const value = await job
+    if (gitDirInflight.get(cwd) === job) {
+      gitDirCache.delete(cwd)
+      if (gitDirCache.size >= MAX_GIT_DIR_ENTRIES) gitDirCache.delete(gitDirCache.keys().next().value)
+      gitDirCache.set(cwd, { at: Date.now(), value })
+    }
+    return value
+  } finally {
+    if (gitDirInflight.get(cwd) === job) gitDirInflight.delete(cwd)
+  }
+}
+
 export async function runWorktreeAction(action, args = {}, deps = {}) {
   const execFile = deps.execFile
   const settings = deps.settings || {}
@@ -139,7 +176,9 @@ export function displayRepoName({ worktree = '', remoteUrl = '' } = {}) {
 
 export const MAX_SNAPSHOT_ENTRIES = 50
 const snapshotCache = new Map()
-export const SNAPSHOT_CACHE_TTL_MS = 2500
+// Changed in this checkout from 2500: a chip poll every 4 s found the entry expired every time, so each poll started
+// six git processes. Ten seconds serves two polls in three from the cache; refresh=1 and plugin writes still bypass it.
+export const SNAPSHOT_CACHE_TTL_MS = 10_000
 
 // Changed in this checkout (see VENDORED.md): a slow repository (tens of thousands of status lines) took longer than
 // the 2.5 s cache window, so its snapshot was stale the moment it was stored and every 4 s chip poll started six more

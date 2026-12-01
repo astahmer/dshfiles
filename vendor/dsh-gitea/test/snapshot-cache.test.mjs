@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-const { buildGitSnapshot, clearSnapshotCache, SNAPSHOT_CACHE_TTL_MS } = await import('../lib/git-local.js')
+const { buildGitSnapshot, clearSnapshotCache, clearGitDirCache, isGitDirCached, SNAPSHOT_CACHE_TTL_MS } = await import('../lib/git-local.js')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const fakeGit = (delayMs, counter) => async (_bin, args) => {
   counter.calls += 1
@@ -84,4 +84,24 @@ test('a run retired by a clear neither stores its result nor is joined by a late
   const next = await buildGitSnapshot({ repoDir: dir, execFile: labelledGit('after'), maxAgeMs: SNAPSHOT_CACHE_TTL_MS })
   assert.equal(next.graph, 'after')
   assert.equal(counter.status, 3)
+})
+test('repeated chip polls ask git once whether a directory is a repository, and share the probe in progress', async () => {
+  clearGitDirCache()
+  const c = { calls: 0, status: 0 }
+  const execFile = fakeGit(30, c)
+  const answers = await Promise.all(Array.from({ length: 6 }, () => isGitDirCached('/repo', execFile)))
+  assert.ok(answers.every(Boolean))
+  assert.equal(await isGitDirCached('/repo', execFile), true)
+  assert.equal(c.calls, 1)
+  const failing = { calls: 0 }
+  const notRepo = async () => {
+    failing.calls += 1
+    throw new Error('fatal: not a git repository')
+  }
+  assert.equal(await isGitDirCached('/plain', notRepo), false)
+  assert.equal(await isGitDirCached('/plain', notRepo), false)
+  assert.equal(failing.calls, 1)
+  clearGitDirCache()
+  assert.equal(await isGitDirCached('/plain', notRepo), false)
+  assert.equal(failing.calls, 2)
 })

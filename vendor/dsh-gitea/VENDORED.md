@@ -40,6 +40,13 @@ Do not use the plugin's own one-click update: it reinstalls the registry package
    `clearSnapshotCache` (the Refresh route and every write: commit, push, rebase) also retires the run in progress,
    and only the run still registered for a directory may store its result. Otherwise a poll that started before a
    refresh could finish after it and overwrite the fresh snapshot with the old one, kept for up to a minute.
+
+   The status-chip routes (`/dsh-gitea/git-status` and the graph route) no longer start `git rev-parse
+   --show-toplevel` on every poll: `isGitDirCached` keeps the answer per directory (a minute for a repository, ten
+   seconds otherwise). The base snapshot window is 10 seconds instead of 2.5, so a 4-second poll no longer finds the
+   entry expired every time. Why it matters here: a CPU profile of the live Host (2.1 GB resident, 2026-12-01) showed
+   16.4 s of 40 s inside the native `spawn`, 12.9 s of it under this plugin, and event-loop stalls up to 1 s; each
+   process start blocked the Host for about 140 ms.
 2. `test/snapshot-cache.test.mjs`: covers that change (`pnpm --dir vendor/dsh-gitea test`). The unchanged 0.7.50 fails
    its first two cases and passes the retired-run case, which guards the ordering the change could have broken.
 3. `package.json`: `private`, an exact `semver` version, and no `devDependencies` (the published ones were its
