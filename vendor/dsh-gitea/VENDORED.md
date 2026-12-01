@@ -43,7 +43,8 @@ Do not use the plugin's own one-click update: it reinstalls the registry package
 
    The status-chip routes (`/dsh-gitea/git-status` and the graph route) no longer start `git rev-parse
    --show-toplevel` on every poll: `isGitDirCached` keeps the answer per directory (a minute for a repository, ten
-   seconds otherwise). The base snapshot window is 10 seconds instead of 2.5, so a 4-second poll no longer finds the
+   seconds otherwise). `lib/index.js` uses the same cached answer when it pins a session's repository from an Agent
+   command, which asked git on every command (0.8 s of a 60 s Host profile). The base snapshot window is 10 seconds instead of 2.5, so a 4-second poll no longer finds the
    entry expired every time. A snapshot also asks git for the worktree root and the origin URL once a minute per
    directory instead of every time (four processes per snapshot instead of six). Why it matters here: a CPU profile of the live Host (2.1 GB resident, 2026-12-01) showed
    16.4 s of 40 s inside the native `spawn`, 12.9 s of it under this plugin, and event-loop stalls up to 1 s; each

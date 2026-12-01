@@ -10,7 +10,7 @@ import { registerPluginUpdater } from './plugin-updater.js'
 
 import { runHandler, formatToolResult, toLossless, LEGACY_MAP, legacyCallCounts } from './handlers.js'
 import { stripSecretsFromConfig, credentialRefStatus, unwrapVolatile } from './secrets.js'
-import { isGitDir } from './git-local.js'
+import { isGitDirCached } from './git-local.js'
 import { registerHttpRoutes } from './routes.js'
 import { EventStore } from './events-store.js'
 import { BgScheduler } from './bg-scheduler.js'
@@ -489,7 +489,8 @@ export function apply(ctx, config) {
   async function pinFirstGitDir(ids, dirs) {
     if (!ids.length) return
     for (const dir of dirs) {
-      if (await isGitDir(dir, execFileAsync)) {
+      // Changed in this checkout (see VENDORED.md): asked on every Agent command; the cached answer starts no process.
+      if (await isGitDirCached(dir, execFileAsync)) {
         rememberSessionGitDirs(ids, dir)
         return dir
       }
