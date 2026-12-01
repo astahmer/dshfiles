@@ -39,6 +39,7 @@ export function ComposerAttachments({
   const [preview, setPreview] = useState<ComposerImageAttachment | null>(null)
   const [dragActive, setDragActive] = useState(false)
   const dragDepth = useRef(0)
+  const dropAnchor = useRef<HTMLSpanElement>(null)
   const closePreview = useCallback(() => {
     setPreview(null)
   }, [])
@@ -58,7 +59,7 @@ export function ComposerAttachments({
     return () => window.removeEventListener(IMAGE_REFERENCE_OPEN_EVENT, openReference)
   }, [attachments])
 
-  useEffect(() => installDocumentDropEvents(canAcceptDrop, onAddFiles, dragDepth, setDragActive), [canAcceptDrop, onAddFiles])
+  useEffect(() => installDocumentDropEvents(canAcceptDrop, onAddFiles, dragDepth, setDragActive, () => dropAnchor.current), [canAcceptDrop, onAddFiles])
 
   const railItems = useMemo<ComposerRailItem[]>(
     () =>
@@ -79,6 +80,8 @@ export function ComposerAttachments({
 
   return (
     <>
+      {/* Marks where this composer is in the document, so a drop reaches the composer on screen and no other. */}
+      <span ref={dropAnchor} data-attachment-drop-anchor="" style={{ display: 'none' }} />
       {dragActive && <DropOverlay disabled={!canAcceptDrop} labels={AttachmentGalleryLabelsModel.dropOverlayLabels(t, canAcceptDrop, dropLimits)} />}
       {railItems.length > 0 && (
         <div className={`${styles.rail} dshx-root`}>
