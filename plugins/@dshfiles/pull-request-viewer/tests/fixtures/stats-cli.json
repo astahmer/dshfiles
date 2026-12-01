@@ -1,0 +1,22 @@
+{
+  "data": {
+    "p0": {
+      "pullRequest": {
+        "url": "https://github.com/cli/cli/pull/9000",
+        "additions": 123,
+        "deletions": 2,
+        "changedFiles": 4,
+        "mergeable": "UNKNOWN"
+      }
+    },
+    "p1": {
+      "pullRequest": {
+        "url": "https://github.com/cli/cli/pull/15108",
+        "additions": 201,
+        "deletions": 195,
+        "changedFiles": 9,
+        "mergeable": "CONFLICTING"
+      }
+    }
+  }
+}

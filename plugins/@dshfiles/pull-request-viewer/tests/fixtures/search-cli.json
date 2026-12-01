@@ -1,0 +1,337 @@
+{
+  "data": {
+    "viewer": {
+      "login": "octocat"
+    },
+    "search": {
+      "issueCount": 58,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 15192,
+          "title": "issue list: allow quoted and negated pull request search qualifiers",
+          "url": "https://github.com/cli/cli/pull/15192",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-11-30T10:02:55Z",
+          "updatedAt": "2026-11-30T10:15:45Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "fix/issue-list-search-quoted-negated-15187",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "keshav-hue",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/183377465?v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "external",
+                "color": "2700AF"
+              },
+              {
+                "name": "unmet-requirements",
+                "color": "ee2329"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 15183,
+          "title": "fix(run/rerun): skip workflow metadata lookup when fetching run to rerun",
+          "url": "https://github.com/cli/cli/pull/15183",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-11-28T14:20:36Z",
+          "updatedAt": "2026-11-28T14:22:25Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "fix/run-rerun-skip-workflow-lookup",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "aloneangel45",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/63845775?u=6fbbb01eb131c70cc6b66b56f974db3f31004901&v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "external",
+                "color": "2700AF"
+              },
+              {
+                "name": "unmet-requirements",
+                "color": "ee2329"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 14044,
+          "title": "ci: add Linux binary release for loong64, ppc64le, and riscv64",
+          "url": "https://github.com/cli/cli/pull/14044",
+          "state": "OPEN",
+          "isDraft": true,
+          "createdAt": "2026-08-03T02:21:12Z",
+          "updatedAt": "2026-11-27T20:30:00Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "upstream/new-linux-bin-arch",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "MingcongBai",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/5006263?u=33575cf0ef368fb050f6b31874eea277ff5dacbe&v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "needs-triage",
+                "color": "D6393F"
+              },
+              {
+                "name": "external",
+                "color": "2700AF"
+              },
+              {
+                "name": "ready-for-review",
+                "color": "39d965"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 14196,
+          "title": "pr create: Fix remote resolution with `--fill` and `--base`",
+          "url": "https://github.com/cli/cli/pull/14196",
+          "state": "OPEN",
+          "isDraft": true,
+          "createdAt": "2026-08-19T00:42:25Z",
+          "updatedAt": "2026-11-26T08:56:28Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "wiggles/xuzt",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "9999years",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/15312184?u=33baf81ea0f2a7648d91910440751d4effd035f2&v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "external",
+                "color": "2700AF"
+              },
+              {
+                "name": "unmet-requirements",
+                "color": "ee2329"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 15111,
+          "title": "Mention existing branch when issue develop gets no linked branch",
+          "url": "https://github.com/cli/cli/pull/15111",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-11-20T01:54:00Z",
+          "updatedAt": "2026-11-26T08:03:57Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "fix/issue-14946-existing-linked-branch",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "lazerg",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/20501725?v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "external",
+                "color": "2700AF"
+              },
+              {
+                "name": "ready-for-review",
+                "color": "39d965"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 15108,
+          "title": "Default to expiring login tokens",
+          "url": "https://github.com/cli/cli/pull/15108",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-11-19T17:46:39Z",
+          "updatedAt": "2026-11-23T14:11:27Z",
+          "reviewDecision": "APPROVED",
+          "headRefName": "bagtoad/expiring-login-tokens",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "BagToad",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/47394200?u=38155c9aa3b997813620b354b92bae0516cb8b86&v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 14927,
+          "title": "Add guided multi-account setup and evaluation",
+          "url": "https://github.com/cli/cli/pull/14927",
+          "state": "OPEN",
+          "isDraft": true,
+          "createdAt": "2026-11-03T21:20:00Z",
+          "updatedAt": "2026-11-13T12:06:21Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "williammartin-multiaccount-draft-08-evaluation",
+          "baseRefName": "williammartin-multiaccount-draft-07-explain",
+          "author": {
+            "login": "williammartin",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/1611510?u=1208184deacce6d59b31fb28f8464688c577ffdf&v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 14926,
+          "title": "Explain account and Git identity selection",
+          "url": "https://github.com/cli/cli/pull/14926",
+          "state": "OPEN",
+          "isDraft": true,
+          "createdAt": "2026-11-03T21:18:21Z",
+          "updatedAt": "2026-11-13T12:06:19Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "williammartin-multiaccount-draft-07-explain",
+          "baseRefName": "williammartin-multiaccount-draft-06-ssh",
+          "author": {
+            "login": "williammartin",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/1611510?u=1208184deacce6d59b31fb28f8464688c577ffdf&v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

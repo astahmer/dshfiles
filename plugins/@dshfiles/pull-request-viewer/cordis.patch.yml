@@ -1,0 +1,3 @@
+- insert:
+    - id: dshfiles-pull-request-viewer
+      name: '@dshfiles/pull-request-viewer'

@@ -100,9 +100,10 @@ export const PACKS: readonly Pack[] = [
   {
     id: 'github',
     title: 'GitHub & review',
-    summary: 'Open and watch pull requests, review a workspace before landing, and run project automations from GitHub events.',
+    summary:
+      'Open, watch and browse pull requests, read one in the thread it belongs to, review a workspace before landing, and run project automations from GitHub events.',
     core: false,
-    plugins: ['pull-requests', 'diffs-review', 'project-automations'],
+    plugins: ['pull-requests', 'pull-request-viewer', 'diffs-review', 'project-automations'],
     prerequisites: ['repository', 'github'],
     keySettings: [{ label: 'Refresh pull requests when a thread changes', entryId: 'dshfiles-pull-requests', fieldPath: ['refreshOnThreadEvents'] }],
   },
