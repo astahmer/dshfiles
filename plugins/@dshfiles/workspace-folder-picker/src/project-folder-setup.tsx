@@ -24,6 +24,8 @@ const repositoryLine = (inspection: FolderInspection): string => {
 export const ProjectFolderSetup = (props: {
   readonly api: ProjectLifecycleClient
   readonly path: string
+  readonly busy?: boolean | undefined
+  readonly error?: string | null | undefined
   readonly onAdded: (path: string, choice: ProjectColorChoice) => void
   readonly onClose: () => void
 }): JSX.Element => {
@@ -65,12 +67,13 @@ export const ProjectFolderSetup = (props: {
   }
 
   const canEnable = found !== undefined && found.canEnableJujutsu && setup.status === 'active'
-  const busy = enabling || initialize.isPending || publish.isPending
+  const busy = props.busy === true || enabling || initialize.isPending || publish.isPending
+  const errors = [...new Set([props.error, error].filter(message => message !== null && message !== undefined))]
   // A local checkout without a remote cannot be pushed anywhere: this is the onboarding moment to give it one.
   const publishable = found !== undefined && found.kind !== 'none' && found.remoteUrl === null
 
   return (
-    <Dialog open onOpenChange={(open: boolean) => (open ? undefined : props.onClose())}>
+    <Dialog open onOpenChange={(open: boolean) => (open || busy ? undefined : props.onClose())}>
       <DialogContent className="dshx-root dshx:max-w-xl">
         <div className="dshx:flex dshx:flex-col dshx:gap-5">
           <DialogHeader>
@@ -123,11 +126,11 @@ export const ProjectFolderSetup = (props: {
               Nothing here is a repository yet. Initializing starts one in place: the files already in this folder stay, they become the first revision.
             </p>
           )}
-          {error !== null && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+          {errors.map(message => (
+            <Alert key={message} variant="destructive">
+              <AlertDescription>{message}</AlertDescription>
             </Alert>
-          )}
+          ))}
           {inspection.isError && (
             <Alert variant="destructive">
               <AlertDescription>{errorMessage(inspection.error, 'Could not read this folder. Check that it exists, then pick it again.')}</AlertDescription>

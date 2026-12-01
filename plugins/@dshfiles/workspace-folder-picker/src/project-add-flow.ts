@@ -32,11 +32,11 @@ export class ProjectAddFlow {
     globalThis.__dshfilesProjectAddIntent = { view, expiresAt: Date.now() + INTENT_TTL_MS }
   }
 
-  /** Owner side: the requested view, once; `browse` without a fresh request. */
-  static take(): ProjectAddView {
+  /** Owner side: the requested view, once; `undefined` without a fresh request. */
+  static take(): ProjectAddView | undefined {
     const intent = globalThis.__dshfilesProjectAddIntent
     globalThis.__dshfilesProjectAddIntent = undefined
-    return intent !== undefined && intent.expiresAt > Date.now() ? intent.view : 'browse'
+    return intent !== undefined && intent.expiresAt > Date.now() ? intent.view : undefined
   }
 
   /**
