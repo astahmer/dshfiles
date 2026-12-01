@@ -190,11 +190,13 @@ const snapshotInflight = new Map()
 // it may neither be joined by a later poll nor store its result (see the write guard in buildGitSnapshot).
 export function clearSnapshotCache(repoDir) {
   if (repoDir) {
+    for (const key of stableFacts.keys()) if (key.startsWith(`${repoDir}\0`)) stableFacts.delete(key)
     snapshotInflight.delete(repoDir)
     const deleted = snapshotCache.delete(repoDir)
     return { ok: true, cleared: deleted ? 1 : 0 }
   }
   snapshotInflight.clear()
+  stableFacts.clear()
   const cleared = snapshotCache.size
   snapshotCache.clear()
   return { ok: true, cleared }
@@ -242,6 +244,24 @@ export async function buildGitSnapshot({ repoDir, execFile, maxAgeMs = 0 } = {})
   }
 }
 
+// Added in this checkout: a directory's worktree root and origin URL do not change between two chip polls, so a
+// snapshot asks git for them once a minute instead of every time (two processes fewer per snapshot). Only a
+// non-empty answer is kept, and clearSnapshotCache forgets it with the rest.
+const STABLE_FACT_TTL_MS = 60_000
+const stableFacts = new Map()
+
+async function readStableGit(execFile, dir, args) {
+  const key = `${dir}\0${args.join(' ')}`
+  const known = stableFacts.get(key)
+  if (known && Date.now() - known.at < STABLE_FACT_TTL_MS) return { stdout: known.stdout, stderr: '' }
+  const result = await readGit(execFile, dir, args)
+  if (result.stdout.trim()) {
+    if (stableFacts.size >= MAX_SNAPSHOT_ENTRIES * 2) stableFacts.delete(stableFacts.keys().next().value)
+    stableFacts.set(key, { at: Date.now(), stdout: result.stdout })
+  }
+  return result
+}
+
 async function computeGitSnapshot({ dir, execFile }) {
   try {
     // Parallelize independent git inspection commands for maximum performance
@@ -250,10 +270,10 @@ async function computeGitSnapshot({ dir, execFile }) {
         readGit(execFile, dir, ['symbolic-ref', '--short', 'HEAD'])
       ),
       readGit(execFile, dir, ['rev-parse', 'HEAD']),
-      readGit(execFile, dir, ['rev-parse', '--show-toplevel']),
+      readStableGit(execFile, dir, ['rev-parse', '--show-toplevel']),
       readGit(execFile, dir, ['status', '--porcelain']),
       readGit(execFile, dir, ['log', '--oneline', '-8']),
-      readGit(execFile, dir, ['remote', 'get-url', 'origin']),
+      readStableGit(execFile, dir, ['remote', 'get-url', 'origin']),
     ])
 
     const branchVal = (branchRes.status === 'fulfilled' && branchRes.value?.stdout ? branchRes.value.stdout.trim() : '')

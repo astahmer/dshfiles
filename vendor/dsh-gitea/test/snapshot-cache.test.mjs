@@ -105,3 +105,22 @@ test('repeated chip polls ask git once whether a directory is a repository, and 
   assert.equal(await isGitDirCached('/plain', notRepo), false)
   assert.equal(failing.calls, 2)
 })
+test('a second snapshot of one directory does not ask git again for the worktree root or the origin URL', async () => {
+  clearSnapshotCache()
+  const seen = []
+  const base = fakeGit(0, { calls: 0, status: 0 })
+  const execFile = async (bin, args) => {
+    seen.push(args.join(' '))
+    return base(bin, args)
+  }
+  await buildGitSnapshot({ repoDir: '/stable', execFile, maxAgeMs: 0 })
+  const first = seen.length
+  const snap = await buildGitSnapshot({ repoDir: '/stable', execFile, maxAgeMs: 0 })
+  assert.equal(seen.length - first, first - 2)
+  assert.equal(seen.filter(a => a === 'rev-parse --show-toplevel').length, 1)
+  assert.equal(seen.filter(a => a === 'remote get-url origin').length, 1)
+  assert.equal(snap.worktree, '/repo')
+  clearSnapshotCache('/stable')
+  await buildGitSnapshot({ repoDir: '/stable', execFile, maxAgeMs: 0 })
+  assert.equal(seen.filter(a => a === 'rev-parse --show-toplevel').length, 2)
+})
