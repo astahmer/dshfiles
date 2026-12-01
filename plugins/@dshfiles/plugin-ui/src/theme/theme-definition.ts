@@ -730,6 +730,10 @@ function readingVeilCss(host: string, gpuHost: string, source: SceneSource | und
       "  content: '';",
       '  position: absolute;',
       '  inset: 0;',
+      // Rich Composer also uses this pseudo-element for its narrow transcript fade. Override its size and centering.
+      '  width: auto;',
+      '  height: auto;',
+      '  translate: none;',
       '  z-index: -1;',
       '  pointer-events: none;',
       ...stillLayers(tint, still),

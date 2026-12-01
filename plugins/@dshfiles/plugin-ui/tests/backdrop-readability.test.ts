@@ -160,6 +160,14 @@ describe('the backdrop stack', () => {
     expect(own).toBeDefined()
   })
 
+  it('fills and masks the seat instead of inheriting the transcript fade dimensions and offset', () => {
+    const seat = rules(css({ blur: 0, tint: 0 })).find(rule => rule.includes('[data-composer-seat]::before {'))
+    expect(seat).toContain('inset: 0;')
+    expect(seat).toContain('width: auto;')
+    expect(seat).toContain('height: auto;')
+    expect(seat).toContain('translate: none;')
+  })
+
   it('keeps every pane but conversations on the theme surface, and hands chrome and bubbles their surfaces', () => {
     const text = css({ blur: 0, tint: 0 })
     expect(text).toContain('[data-workbench-panel-id]:not(:has([data-conversation-content])) {\n  background-color: var(--dshx-tone-0);')
