@@ -24,7 +24,7 @@ Pack id `github`. Back to [all packs](README.md).
 
 ## Features
 
-From the onboarding feature catalog: 19 features, the 11 curated ones first.
+From the onboarding feature catalog: 20 features, the 11 curated ones first.
 
 ### Curated
 
@@ -46,10 +46,11 @@ From the onboarding feature catalog: 19 features, the 11 curated ones first.
 2. **Create a GitHub pull request from a thread** (`pull-requests`) — Create a GitHub pull request from a thread after a preview with a drafted title and body.
 3. **Browse every pull request involving you** (`pull-request-viewer`, land) — See every GitHub pull request you wrote, were asked to review or take part in, grouped by your role, and read one beside the list.
 4. **Read a thread's pull request in the thread** (`pull-request-viewer`, thread-panel) — Link a thread to a pull request and read it in the thread panel, in the same view as the Pull requests page.
-5. **Link a thread to its branch's pull request automatically** (`pull-request-viewer`, settings) — When a thread's turn ends, link the open pull request of its bookmark or branch to the thread (off by default).
-6. **Let agents read pull requests** (`pull-request-viewer`) — Agents list the pull requests involving you, read one with its reviews and checks, read its diff, and find the one for a branch.
-7. **Move the Review page's marks into the one viewed-marks store** (`diffs-review`) — Reviewed marks from the old Review page move into the shared viewed marks.
-8. **Start threads from signed webhooks** (`project-automations`) — Start a thread in a project when a signed webhook, such as one from GitHub, arrives.
+5. **Start a thread on a pull request's branch** (`pull-request-viewer`, land) — Start a new thread in a new jj workspace or git worktree checked out at a pull request's branch, from the pull request's header.
+6. **Link a thread to its branch's pull request automatically** (`pull-request-viewer`, settings) — When a thread's turn ends, link the open pull request of its bookmark or branch to the thread (off by default).
+7. **Let agents read pull requests** (`pull-request-viewer`) — Agents list the pull requests involving you, read one with its reviews and checks, read its diff, and find the one for a branch.
+8. **Move the Review page's marks into the one viewed-marks store** (`diffs-review`) — Reviewed marks from the old Review page move into the shared viewed marks.
+9. **Start threads from signed webhooks** (`project-automations`) — Start a thread in a project when a signed webhook, such as one from GitHub, arrives.
 
 ## Enable it
 

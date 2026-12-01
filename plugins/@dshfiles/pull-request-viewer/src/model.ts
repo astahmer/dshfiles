@@ -278,6 +278,58 @@ export const branchOutputSchema = Schema.Struct({
 })
 export type BranchOutput = typeof branchOutputSchema.Type
 
+/** One registered project that can (or cannot) start a thread on a pull request's branch. */
+export const checkoutTargetSchema = Schema.Struct({
+  projectId: Schema.String,
+  title: Schema.String,
+  path: Schema.String,
+  /** The version-control system of the provider claiming the project (`jj`, `git`), or `none`. */
+  vcs: Schema.String,
+  /** The remote the branch is fetched from. */
+  remote: Schema.NullOr(Schema.String),
+  /** What the workspace starts from: `<branch>@<remote>` (jj) or `<remote>/<branch>` (git). */
+  base: Schema.NullOr(Schema.String),
+  available: Schema.Boolean,
+  /** Why it cannot start, with what to do; null when it can. */
+  reason: Schema.NullOr(Schema.String),
+})
+export type CheckoutTarget = typeof checkoutTargetSchema.Type
+
+export const checkoutTargetsInputSchema = Schema.Struct({ url: pullRequestUrlSchema })
+export const checkoutTargetsOutputSchema = Schema.Struct({
+  url: pullRequestUrlSchema,
+  repo: repositorySchema,
+  number: count,
+  headRefName: Schema.String,
+  /** The fork the branch lives in; null when it is the base repository. */
+  headRepo: Schema.NullOr(Schema.String),
+  state: pullRequestStateSchema,
+  targets: Schema.Array(checkoutTargetSchema),
+  /** Why nothing is listed, or a caution (a merged pull request's branch may be gone); null otherwise. */
+  note: Schema.NullOr(Schema.String),
+})
+export type CheckoutTargetsOutput = typeof checkoutTargetsOutputSchema.Type
+
+export const startThreadInputSchema = Schema.Struct({
+  url: pullRequestUrlSchema,
+  /** A project `pull_request_checkout_targets` lists as available. */
+  projectId: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256)),
+})
+export type StartThreadInput = typeof startThreadInputSchema.Type
+export const startThreadOutputSchema = Schema.Struct({
+  sessionId: Schema.String,
+  workspaceId: Schema.String,
+  /** The new workspace's folder; null when the registry could not name it. */
+  path: Schema.NullOr(Schema.String),
+  vcs: Schema.String,
+  base: Schema.String,
+  /** The pull request is linked to the thread (false without @dshfiles/pull-requests). */
+  linked: Schema.Boolean,
+  /** The thread's prompt names the pull request and how to push to it (false without the session controller's instructions). */
+  instructed: Schema.Boolean,
+})
+export type StartThreadOutput = typeof startThreadOutputSchema.Type
+
 export class PullRequestUrl {
   /** `owner/name` and number of a github.com pull request URL, or undefined. */
   static parse(url: string): { readonly owner: string; readonly name: string; readonly repo: string; readonly number: number } | undefined {

@@ -22,7 +22,9 @@
         "prerequisites": ["github"],
         "firstAction": "Open Pull requests from the command palette and pick one to read it beside the list.",
         "doneWhen": "A pull request's Summary shows its description, reviewers and checks.",
-        "open": { "command": "@dshfiles/pull-request-viewer.open" }
+        "open": {
+          "command": "@dshfiles/pull-request-viewer.open"
+        }
       },
       "configuration": [
         {
@@ -108,8 +110,14 @@
         }
       ],
       "telemetry": [
-        { "kind": "automatic", "source": "api-dispatch" },
-        { "kind": "automatic", "source": "agent-tool" },
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
         {
           "kind": "custom",
           "span": "pull request viewer gh <operation>",
@@ -201,13 +209,128 @@
         }
       ],
       "telemetry": [
-        { "kind": "automatic", "source": "api-dispatch" },
-        { "kind": "automatic", "source": "agent-tool" },
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
         {
           "kind": "custom",
           "span": "pull request viewer branch",
           "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
           "testName": "records one span per read around its gh runs"
+        }
+      ]
+    },
+    {
+      "id": "pull-request-start-thread",
+      "title": "Start a thread on a pull request's branch",
+      "summary": "Start a new thread in a new jj workspace or git worktree checked out at a pull request's branch, from the pull request's header.",
+      "details": "Start thread ▾ in every pull request header (the Pull requests page and a thread's Pull request view). Opening it lists each registered project with a remote (read from git's own config, so `insteadOf` rewrites do not hide it) for the repository the branch lives in, a fork included: available ones say what the workspace starts from (`<branch>@<remote>` for jj, `<remote>/<branch>` for git), unavailable ones say why and what to do (add the fork as a remote, turn on a workspace plugin). Choosing one fetches the branch (git; jj-integration fetches a remote bookmark base itself), asks the version-control provider claiming the project (jj-integration, else git-worktrees, through vcs-provider-port) for a workspace of its own from that base, refuses rather than fall back to the project checkout, starts a thread there titled `#<n> <title>` with no prompt (nothing is sent to a model), links the pull request to it and adds one prompt instruction naming the pull request and how to push to it, then opens the thread. Nothing is pushed. The workspace is listed and discarded under Land › Workspaces like any thread workspace; the thread is archived like any other.",
+      "surfaces": ["client", "host", "api", "tool", "integration"],
+      "surface": "detail",
+      "destination": "land",
+      "currentSurface": "Pull request header › Start thread ▾ (Pull requests page and thread panel › Pull request)",
+      "configuration": [],
+      "states": ["listing", "available", "unavailable", "no-project", "starting", "started", "failed"],
+      "failureModes": [
+        "No registered project with a remote for the repository or its fork: the menu names the repository to clone and add as a project.",
+        "A branch in a fork none of the projects has a remote for: the row gives the `git remote add` command.",
+        "A project no plugin makes workspaces for, or git-worktrees with isolation off: the row or the error names the plugin or the setting to turn on; the project checkout is never used instead.",
+        "A branch that cannot be fetched (deleted after merge, offline): the error names the fetch command to try, and no workspace is created.",
+        "A workspace created but no thread started (no session controller): the error names the workspace path and says to start a thread there from New thread or discard it from Land › Workspaces.",
+        "Without @dshfiles/pull-requests the thread starts unlinked and the answer says so."
+      ],
+      "externalDependencies": [
+        {
+          "id": "vcs-providers",
+          "boundary": "vcs-provider-port detect and provision (isolate: true, base) of jj-integration or git-worktrees; git config --local --get-regexp for remotes, else jj git remote list; git fetch --no-tags <remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch> for a git project.",
+          "deterministicFake": "tests/checkout.test.ts drives the start with fake ports that log every call; the start-thread journey runs real jj-integration against a jj clone whose remote fetches from a local bare repository."
+        },
+        {
+          "id": "session-controller",
+          "boundary": "The @dshfiles/session-controller sessions API: create (projectId, title) and setInstruction.",
+          "deterministicFake": "tests/checkout.test.ts records the create and instruct calls; the journey uses the real session controller."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "pull-request-viewer.start-thread",
+          "featureFile": "tooling/dshx/e2e/features/pull-request-viewer.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.checkout-targets",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "lists each project with a remote for the repository, with the base its workspace starts from, and leaves the rest out"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.checkout-fork",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "says to add the fork as a remote when the branch lives in a fork no project has"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-git",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "git: fetches the branch, cuts a worktree from it, starts the thread without a prompt, links it and tells its agent how to push"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-jj",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "jj: starts from the remote bookmark, which jj-integration fetches itself, through origin before upstream"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-not-isolated",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "refuses to start in the project checkout when the provider did not isolate, and starts no thread"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-thread-failed",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "names the workspace it made and how to use or discard it when the thread does not start"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-menu",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/views.test.tsx",
+          "testName": "lists the projects that hold the branch, starts a thread in a new workspace of one, and opens it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-menu-error",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/views.test.tsx",
+          "testName": "says why the thread did not start, with what to do, and can be dismissed"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer checkout targets",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "records one span for the targets read and one for a start, with the decision attributes"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer start thread",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "records one span for the targets read and one for a start, with the decision attributes"
         }
       ]
     },
@@ -316,8 +439,14 @@
         }
       ],
       "telemetry": [
-        { "kind": "automatic", "source": "api-dispatch" },
-        { "kind": "automatic", "source": "agent-tool" }
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        }
       ]
     }
   ]

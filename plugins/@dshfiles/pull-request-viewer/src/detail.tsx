@@ -9,7 +9,7 @@ import { Button } from '@dshfiles/plugin-ui/components/ui/button'
 import { Skeleton } from '@dshfiles/plugin-ui/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dshfiles/plugin-ui/components/ui/tabs'
 import { useCopyFeedback } from '@dshfiles/plugin-ui/hooks/copy-feedback'
-import { ArrowLeftIcon, CheckIcon, CopyIcon, FileDiffIcon, LockIcon, RefreshCwIcon, UnlinkIcon, XIcon } from '@dshfiles/plugin-ui/icons'
+import { ArrowLeftIcon, CheckIcon, CopyIcon, FileDiffIcon, LockIcon, RefreshCwIcon, TriangleAlertIcon, UnlinkIcon, XIcon } from '@dshfiles/plugin-ui/icons'
 import { cn } from '@dshfiles/plugin-ui/lib/utils'
 import { errorMessage } from '@dshfiles/plugin-ui/query'
 import { useState } from 'react'
@@ -19,7 +19,8 @@ import { TimelineTab } from './detail-timeline.js'
 import { ExternalLink, LinkToThreadPicker, OpenOnGitHub } from './link-controls.js'
 import { PullRequestUrl } from './model.js'
 import { Avatar, ChecksGlyph, Hint, StateBadge, agoLong, checksSentence, plural, stateKindOf, stateToneClass } from './presentation.js'
-import { useDetail, useLinkMutations } from './queries.js'
+import { useDetail, useLinkMutations, useStartThread } from './queries.js'
+import { StartThreadMenu, workspaceKind } from './start-thread-menu.js'
 import { useViewerServices } from './services.js'
 
 export type DetailTab = 'summary' | 'timeline' | 'code'
@@ -58,6 +59,7 @@ const UnlinkFromThread = (props: { readonly sessionId: string; readonly url: str
 export const PullRequestDetailPanel = (props: { readonly url: string; readonly context: DetailContext; readonly initialTab?: DetailTab }): JSX.Element => {
   const { query, refresh, refreshing } = useDetail(props.url)
   const [tab, setTab] = useState<DetailTab>(props.initialTab ?? 'summary')
+  const startThread = useStartThread()
   const target = PullRequestUrl.parse(props.url)
   const detail = query.data
   const kind = detail === undefined ? undefined : stateKindOf(detail.state, detail.isDraft)
@@ -100,6 +102,14 @@ export const PullRequestDetailPanel = (props: { readonly url: string; readonly c
             </Hint>
           ) : null}
           <span className="dshx:min-w-2 dshx:flex-1" />
+          {detail === undefined ? null : (
+            <StartThreadMenu
+              url={props.url}
+              headRefName={detail.headRefName}
+              pending={startThread.isPending}
+              onStart={chosen => startThread.mutate({ url: props.url, projectId: chosen.projectId })}
+            />
+          )}
           {props.context.kind === 'page' ? (
             <LinkToThreadPicker url={props.url} compact />
           ) : (
@@ -112,6 +122,23 @@ export const PullRequestDetailPanel = (props: { readonly url: string; readonly c
           </Button>
           {props.context.kind === 'page' ? close : null}
         </div>
+        {startThread.isError ? (
+          <div
+            role="alert"
+            className="dshx:flex dshx:items-start dshx:gap-2 dshx:rounded-md dshx:border dshx:border-destructive/40 dshx:bg-destructive/10 dshx:px-3 dshx:py-2 dshx:text-xs"
+          >
+            <TriangleAlertIcon aria-hidden className="dshx:mt-px dshx:size-3.5 dshx:shrink-0 dshx:text-destructive" />
+            <span className="dshx:min-w-0 dshx:flex-1">{errorMessage(startThread.error, 'The thread did not start.')}</span>
+            <Button variant="ghost" size="xs" className="dshx:shrink" onClick={() => startThread.reset()}>
+              Dismiss
+            </Button>
+          </div>
+        ) : startThread.isSuccess ? (
+          <p role="status" className="dshx:text-xs dshx:text-muted-foreground">
+            Started a thread in a new {workspaceKind(startThread.data.vcs)} from <span className="dshx:font-mono!">{startThread.data.base}</span>
+            {startThread.data.linked ? ', linked to this pull request.' : '.'}
+          </p>
+        ) : null}
         {detail === undefined ? null : (
           <>
             <h2 className="dshx:text-base dshx:leading-snug dshx:font-semibold dshx:break-words">{detail.title}</h2>

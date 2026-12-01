@@ -2,6 +2,12 @@ import { defineApi, method } from '@dshfiles/dshx/api'
 import {
   branchInputSchema,
   branchOutputSchema,
+  checkoutTargetsInputSchema,
+  checkoutTargetsOutputSchema,
+  startThreadInputSchema,
+  startThreadOutputSchema,
+  type CheckoutTargetsOutput,
+  type StartThreadOutput,
   detailInputSchema,
   filesInputSchema,
   filesOutputSchema,
@@ -73,6 +79,30 @@ const renderBranch = (output: BranchOutput): string =>
     ? (output.note ?? 'No open pull request for this folder.')
     : `${output.branch ?? '?'} → #${String(output.pullRequest.number)} ${output.pullRequest.title} ${output.pullRequest.url}`
 
+const renderTargets = (output: CheckoutTargetsOutput): string =>
+  [
+    `${output.repo}#${String(output.number)} branch ${output.headRefName}${output.headRepo === null ? '' : ` (fork ${output.headRepo})`}:`,
+    ...output.targets.map(target =>
+      target.available
+        ? `- ${target.title} (${target.projectId}) · ${target.vcs} · new workspace from ${target.base ?? '?'} · ${target.path}`
+        : `- ${target.title} (${target.projectId}) · unavailable: ${target.reason ?? 'unknown'}`,
+    ),
+    output.note ?? '',
+  ]
+    .filter(line => line.length > 0)
+    .join('\n')
+
+const renderStart = (output: StartThreadOutput): string =>
+  [
+    `Started thread ${output.sessionId} in a new ${output.vcs === 'jj' ? 'jj workspace' : output.vcs === 'git' ? 'git worktree' : 'workspace'} from ${output.base}${output.path === null ? '' : ` at ${output.path}`}.`,
+    output.linked
+      ? 'The pull request is linked to it.'
+      : 'The pull request is not linked (the pull-requests plugin is not loaded): link it with pull_request_link.',
+    output.instructed ? 'Its prompt says which pull request it works on and how to push to it.' : '',
+  ]
+    .filter(line => line.length > 0)
+    .join(' ')
+
 export const pullRequestViewerApi = defineApi({
   id: 'pull-request-viewer',
   version: 1,
@@ -109,6 +139,20 @@ export const pullRequestViewerApi = defineApi({
       description:
         'Find the open GitHub pull request of a folder’s current jj bookmark or git branch (the calling thread’s folder when cwd is omitted). Read-only; link it with pull_request_link.',
       tool: { name: 'pull_request_for_branch', readOnly: true, render: renderBranch },
+    }),
+    checkoutTargets: method({
+      input: checkoutTargetsInputSchema,
+      output: checkoutTargetsOutputSchema,
+      description:
+        'The registered projects that can start a thread on a GitHub pull request’s branch: each project with a remote for the branch’s repository, its version-control system, the base its new workspace would start from, or why it cannot. Read-only.',
+      tool: { name: 'pull_request_checkout_targets', readOnly: true, render: renderTargets },
+    }),
+    startThread: method({
+      input: startThreadInputSchema,
+      output: startThreadOutputSchema,
+      description:
+        'Start a new thread on a GitHub pull request’s branch, in a new jj workspace or git worktree of one project pull_request_checkout_targets lists: fetches the branch, creates the workspace from it, starts the thread without a prompt, links the pull request to it and tells its agent how to push. Creates a workspace and a thread; nothing is pushed. Call only when the user asked for this.',
+      tool: { name: 'pull_request_start_thread', render: renderStart },
     }),
   },
 })

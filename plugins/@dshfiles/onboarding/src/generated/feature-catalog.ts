@@ -456,7 +456,7 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "name": "pull-request-viewer",
       "description": "Browse every GitHub pull request involving you, read one in a Summary, Timeline and Code view, and open a thread's linked pull request in the same view.",
       "ui": true,
-      "features": 4
+      "features": 5
     },
     {
       "name": "pull-requests",
@@ -22219,6 +22219,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
         "firstAction": "In a thread, run Show this thread's pull request from the command palette and link the suggested pull request.",
         "doneWhen": "The thread's Pull request view shows the linked pull request's Summary."
       }
+    },
+    {
+      "key": "pull-request-viewer#pull-request-start-thread",
+      "plugin": "pull-request-viewer",
+      "id": "pull-request-start-thread",
+      "title": "Start a thread on a pull request's branch",
+      "summary": "Start a new thread in a new jj workspace or git worktree checked out at a pull request's branch, from the pull request's header.",
+      "destination": "land",
+      "currentSurface": "Pull request header › Start thread ▾ (Pull requests page and thread panel › Pull request)",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
     },
     {
       "key": "pull-request-viewer#branch-pull-request-auto-link",

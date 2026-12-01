@@ -6825,12 +6825,18 @@ importers:
       '@dshfiles/rich-composer':
         specifier: workspace:*
         version: link:../rich-composer
+      '@dshfiles/session-controller':
+        specifier: workspace:*
+        version: link:../session-controller
       '@dshfiles/shared-runtime':
         specifier: workspace:*
         version: link:../shared-runtime
       '@dshfiles/thread-sidebar':
         specifier: workspace:*
         version: link:../thread-sidebar
+      '@dshfiles/vcs-provider-port':
+        specifier: workspace:*
+        version: link:../vcs-provider-port
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.1.2(effect@4.1.2)(redis@6.3.1)
@@ -6883,6 +6889,9 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: 'catalog:'
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-agent@0.2.2-rc.2)(@deepseek-ai/dsh-llm@0.2.2-rc.2)(@deepseek-ai/dsh-scope@0.2.2-rc.2)(@deepseek-ai/dsh-session@0.2.2-rc.2)(@deepseek-ai/dsh-system-prompt@0.2.2-rc.2)(@deepseek-ai/dsh-user-approval@0.2.2-rc.2)
+      '@deepseek-ai/dsh-workspace':
+        specifier: 'catalog:'
+        version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)(@deepseek-ai/dsh-session-persistence@0.2.2-rc.2)(@deepseek-ai/dsh-session@0.2.2-rc.2)(@deepseek-ai/dsh-storage-domain@0.2.2-rc.2)(@deepseek-ai/dsh-storage@0.2.2-rc.2)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.2)
       '@testing-library/dom':
         specifier: 'catalog:'
         version: 10.4.2

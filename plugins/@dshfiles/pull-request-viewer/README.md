@@ -4,9 +4,12 @@
 
 ![Read a thread's pull request in the thread](docs/screenshots/thread-pull-request-view.png)
 
+![Start a thread on a pull request's branch](docs/screenshots/pull-request-start-thread.png)
+
 A pull request viewer for DSH: every GitHub pull request involving you on one page, one pull request read in a
-Summary, Timeline and Code view, and the same view inside the thread a pull request is linked to. Read-only by design:
-merging, reviewing and commenting stay on GitHub, one click away (**GitHub** in every header).
+Summary, Timeline and Code view, the same view inside the thread a pull request is linked to, and **Start thread** to
+work on a pull request's branch in a workspace of its own. Merging, reviewing and commenting stay on GitHub, one click
+away (**GitHub** in every header).
 
 ## The Pull requests page
 
@@ -23,8 +26,8 @@ merging, reviewing and commenting stay on GitHub, one click away (**GitHub** in 
   browser.
 - **Detail.** A row opens the pull request beside the list (below 42rem the list and the detail take the pane in
   turn; Escape closes it). The header carries the repository, `#n` in its state colour, the title, author and age,
-  `base ← head` (copy the branch), the file count and size, and **Link to thread**, **GitHub**, copy link and
-  Refresh.
+  `base ← head` (copy the branch), the file count and size, and **Start thread ▾**, **Link to thread**, **GitHub**,
+  copy link and Refresh.
   - **Summary**: reviewers with their verdict ring (green approved, red changes requested, faded when the verdict
     predates the head commit), assignees, labels, unresolved review threads, whether it can merge and why not, the
     description, the checks (open by itself when one failed) and the threads that link it.
@@ -32,6 +35,44 @@ merging, reviewing and commenting stay on GitHub, one click away (**GitHub** in 
     opened, merged, closed, reopened, ready, draft, force-push and review-request events.
   - **Code**: the diff in the kit's `PatchView` (`@pierre/diffs`), stacked or split, with the changed files beside it
     to jump between.
+
+## Start a thread on a pull request's branch
+
+**Start thread ▾** in every pull request header (the page and a thread's Pull request view) starts a new thread in a
+new jj workspace or git worktree checked out at the pull request's branch.
+
+The menu lists each registered project with a remote for the repository the branch lives in: the base repository, or
+the fork for a pull request from one. Remotes are read from git's own config, so an `insteadOf` rewrite does not hide a
+GitHub remote. Each row says what its workspace starts from:
+
+| Project        | Starts from                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| jj repository  | the remote bookmark `<branch>@<remote>`, which jj-integration fetches before it cuts the workspace            |
+| git repository | `<remote>/<branch>`, fetched first (`git fetch <remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>`) |
+
+A project that cannot start stays in the list with the reason and what to do: add the fork as a remote, or turn on a
+plugin that makes workspaces (jj-integration, or git-worktrees with its `isolate` setting). With no matching project,
+the menu names the repository to clone and add as a project.
+
+Choosing a project:
+
+1. fetches the branch (git projects);
+2. asks the version-control plugin that claims the project (jj-integration, else git-worktrees, through
+   `@dshfiles/vcs-provider-port`) for a workspace of its own from that base. When it does not isolate, Start thread
+   stops with the setting to change: it never starts the thread in the project checkout instead;
+3. starts a thread there titled `#<n> <title>`, with no prompt, so nothing is sent to a model;
+4. links the pull request to the thread and adds one prompt instruction naming the pull request and how to push to it
+   (`jj bookmark track` / `set` / `jj git push --bookmark <branch>`, or `git push <remote> HEAD:<branch>`; only when you
+   ask);
+5. opens the thread.
+
+The thread opens as a new, empty thread in that workspace, ready for your first message. Nothing is pushed. As after
+any thread started from a bookmark, jj-integration then prepares a spare checkout of the same base for the next one.
+To undo, discard the workspace from **Land › Workspaces** and archive the thread, as for any thread workspace.
+The thread's header may offer **Land**: jj-integration counts the pull request's commits as the workspace's work, so
+landing would bring them into your local main branch. Push to the pull request instead; the thread's instruction tells
+its agent the same. A failure names the step that failed and the command or setting that fixes it; when the workspace was made
+but the thread did not start, it gives the workspace's path.
 
 ## A thread's pull request
 
@@ -62,7 +103,7 @@ Auto-link is off by default because each check spends a jj or git run and one `g
 
 ## Agent tools
 
-All read-only, bound to the same Host methods as the page:
+Bound to the same Host methods as the page. All read-only except `pull_request_start_thread`:
 
 - `pull_request_inbox` — the list, with the page's filters.
 - `pull_request_view` — one pull request: description, branches, size, mergeability, reviewers, checks and the latest
@@ -70,6 +111,9 @@ All read-only, bound to the same Host methods as the page:
 - `pull_request_files` — the changed files and up to 60,000 characters of the diff.
 - `pull_request_for_branch` — the open pull request of a folder's bookmark or branch (the calling thread's folder by
   default).
+- `pull_request_checkout_targets` — the projects Start thread would list, with each one's base or why it cannot start.
+- `pull_request_start_thread` — Start thread for one of those projects. It creates a workspace and a thread, so its
+  description tells the agent to call it only when you asked.
 
 ## How it reads GitHub
 
@@ -112,5 +156,7 @@ pnpm check:e2e pull-request-viewer
 The unit tests replay answers captured from public `cli/cli` pull requests through a shell-script `gh` on `PATH`
 (`PRV_CAPTURE=1 pnpm --dir plugins/@dshfiles/pull-request-viewer exec vitest run tests/capture-fixtures.test.ts`
 refreshes them, naming the signed-in account `octocat`). The browser journey
-`tooling/dshx/e2e/features/pull-request-viewer.feature` opens the page, a pull request's Summary and Code, and links a
-thread to its branch's pull request against the same stub.
+`tooling/dshx/e2e/features/pull-request-viewer.feature` opens the page, a pull request's Summary and Code, links a
+thread to its branch's pull request against the same stub, and starts a thread on the pull request's branch with real
+jj-integration and the session controller, from a jj clone whose `origin` reads as github.com/cli/cli while `insteadOf`
+fetches from a local bare remote.

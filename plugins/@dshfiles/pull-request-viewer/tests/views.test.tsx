@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { TooltipProvider } from '@dshfiles/plugin-ui/components/ui/tooltip'
 import { PluginQueryProvider, QueryClient } from '@dshfiles/plugin-ui/query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Option } from 'effect'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GitHubRead } from '../src/github-read.js'
-import type { InboxOutput, PullRequestDetail } from '../src/model.js'
+import type { CheckoutTargetsOutput, InboxOutput, PullRequestDetail, StartThreadInput } from '../src/model.js'
 import { PullRequestsPage } from '../src/page.js'
 import { ViewerServicesContext, type ThreadLink, type ViewerServices } from '../src/services.js'
+import { PullRequestDetailPanel } from '../src/detail.js'
 import { ThreadPullRequestView } from '../src/thread-view.js'
 
 // jsdom gives `import.meta.url` no file path: vitest runs from the plugin folder.
@@ -35,6 +37,15 @@ const fakeServices = (overrides: Partial<ViewerServices> = {}, initialLinks: rea
   const unlink = vi.fn(async (input: { readonly sessionId: string; readonly url: string }) => {
     links = links.filter(entry => entry.url !== input.url)
   })
+  const startThread = vi.fn(async (input: StartThreadInput) => ({
+    sessionId: 'session-new',
+    workspaceId: `${input.projectId}-ws`,
+    path: '/repo-threads/thread-abc123',
+    vcs: 'jj',
+    base: `${OPEN_PR.headRefName}@origin`,
+    linked: true,
+    instructed: true,
+  }))
   const services: ViewerServices = {
     inbox: async () => {
       const answer = Option.getOrThrow(GitHubRead.search(text('search-cli.json'), 'involved'))
@@ -53,6 +64,29 @@ const fakeServices = (overrides: Partial<ViewerServices> = {}, initialLinks: rea
       note: null,
     }),
     links: { forThread: async () => links, all: async () => links, link, unlink },
+    checkoutTargets: async (): Promise<CheckoutTargetsOutput> => ({
+      url: OPEN_PR.url,
+      repo: OPEN_PR.repo,
+      number: OPEN_PR.number,
+      headRefName: OPEN_PR.headRefName,
+      headRepo: null,
+      state: 'OPEN',
+      targets: [
+        { projectId: 'cli', title: 'cli', path: '/repo', vcs: 'jj', remote: 'origin', base: `${OPEN_PR.headRefName}@origin`, available: true, reason: null },
+        {
+          projectId: 'cli-plain',
+          title: 'cli (plain git)',
+          path: '/plain',
+          vcs: 'none',
+          remote: 'origin',
+          base: null,
+          available: false,
+          reason: 'No plugin creates workspaces for /plain.',
+        },
+      ],
+      note: null,
+    }),
+    startThread,
     threads: () => [{ sessionId: SESSION, title: 'Token work', cwd: '/repo' }],
     thread: sessionId => (sessionId === SESSION ? { sessionId, title: 'Token work', cwd: '/repo' } : undefined),
     openThread: vi.fn(),
@@ -60,16 +94,28 @@ const fakeServices = (overrides: Partial<ViewerServices> = {}, initialLinks: rea
     openPage: vi.fn(),
     ...overrides,
   }
-  return { services, link, unlink }
+  return { services, link, unlink, startThread }
 }
 
 /** A fresh query cache per render: the plugin's shared client (a singleton) would carry one test's links into the next. */
 const renderWith = (services: ViewerServices, node: ReactNode) =>
   render(
     <PluginQueryProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ViewerServicesContext.Provider value={services}>{node}</ViewerServicesContext.Provider>
+      <ViewerServicesContext.Provider value={services}>
+        <TooltipProvider>{node}</TooltipProvider>
+      </ViewerServicesContext.Provider>
     </PluginQueryProvider>,
   )
+
+beforeAll(() => {
+  // Radix positions its menus with ResizeObserver and scrolls the focused item into view; jsdom has neither.
+  globalThis.ResizeObserver ??= class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  HTMLElement.prototype.scrollIntoView ??= () => {}
+})
 
 afterEach(() => {
   cleanup()
@@ -145,5 +191,35 @@ describe('the Pull requests page', () => {
     renderWith(services, <PullRequestsPage refreshMinutes={0} />)
     expect(await screen.findByText(/gh auth login/u)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+  })
+})
+
+describe('Start thread', () => {
+  it('lists the projects that hold the branch, starts a thread in a new workspace of one, and opens it', async () => {
+    const { services, startThread } = fakeServices()
+    renderWith(services, <PullRequestDetailPanel url={OPEN_PR.url} context={{ kind: 'page', onClose: () => {} }} />)
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Start thread' }), { key: 'Enter' })
+    const item = await screen.findByRole('menuitem', { name: /New jj workspace from bagtoad\/expiring-login-tokens@origin/u })
+    expect(screen.getByText('No plugin creates workspaces for /plain.')).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /cli \(plain git\)/u })).toBeNull()
+    fireEvent.click(item)
+    await waitFor(() => expect(startThread).toHaveBeenCalledWith({ url: OPEN_PR.url, projectId: 'cli' }))
+    await waitFor(() => expect(services.openThread).toHaveBeenCalledWith('session-new'))
+    expect((await screen.findByRole('status')).textContent).toContain('Started a thread in a new jj workspace')
+  })
+
+  it('says why the thread did not start, with what to do, and can be dismissed', async () => {
+    const { services } = fakeServices({
+      startThread: async () => {
+        throw new Error('Could not create a workspace from bagtoad/expiring-login-tokens@origin: no such bookmark. Check that the branch still exists.')
+      },
+    })
+    renderWith(services, <PullRequestDetailPanel url={OPEN_PR.url} context={{ kind: 'page', onClose: () => {} }} />)
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Start thread' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: /New jj workspace/u }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Check that the branch still exists')
+    expect(services.openThread).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 })

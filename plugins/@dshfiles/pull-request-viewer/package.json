@@ -37,8 +37,10 @@
     "@dshfiles/plugin-ui": "workspace:*",
     "@dshfiles/pull-requests": "workspace:*",
     "@dshfiles/rich-composer": "workspace:*",
+    "@dshfiles/session-controller": "workspace:*",
     "@dshfiles/shared-runtime": "workspace:*",
     "@dshfiles/thread-sidebar": "workspace:*",
+    "@dshfiles/vcs-provider-port": "workspace:*",
     "@effect/platform-node": "catalog:",
     "effect": "catalog:"
   },
@@ -58,6 +60,7 @@
     "@deepseek-ai/dsh-session": "catalog:",
     "@deepseek-ai/dsh-subprocess": "catalog:",
     "@deepseek-ai/dsh-tools": "catalog:",
+    "@deepseek-ai/dsh-workspace": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@types/node": "22.20.5",

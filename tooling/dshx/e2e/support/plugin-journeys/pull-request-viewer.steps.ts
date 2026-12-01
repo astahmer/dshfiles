@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmod, copyFile, mkdir, realpath, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { registerScratchWorkspace } from '../../../packages/dshx/src/project/scratch-workspace.js'
@@ -35,7 +35,8 @@ esac
 `
 
 /** The fixtures, a review search answering with the first two rows, a git project on a feature branch, and the stub gh. */
-const seedViewerHome = async (homeRoot: string): Promise<{ readonly hostPathPrefix: string }> => {
+/** The stub gh and its answers under the scratch home; returns the folder to put first on the Host's PATH. */
+const seedStubGh = async (homeRoot: string): Promise<string> => {
   const stub = join(homeRoot, 'prv-gh')
   const bin = join(stub, 'bin')
   await mkdir(bin, { recursive: true })
@@ -49,6 +50,11 @@ const seedViewerHome = async (homeRoot: string): Promise<{ readonly hostPathPref
     ['files-cli-9000.json', 'files.json'],
   ] as const)
     await copyFile(new URL(from, FIXTURES), join(stub, to))
+  return bin
+}
+
+const seedViewerHome = async (homeRoot: string): Promise<{ readonly hostPathPrefix: string }> => {
+  const bin = await seedStubGh(homeRoot)
   const project = join(homeRoot, 'prv-project')
   await mkdir(project, { recursive: true })
   execFileSync('git', ['init', '--quiet', '-b', 'feature-login'], { cwd: project })
@@ -118,7 +124,7 @@ Given('a thread is started in the pull-request-viewer project', async ({ page }:
 })
 
 /** A composition with a thread panel opens the view from the palette; one without it keeps the header's view tabs. */
-When("the thread's Pull request view is opened", async ({ page }: { page: Page }) => {
+const openThreadPullRequestView = async (page: Page): Promise<void> => {
   const tabs = page.locator('[data-conversation-tabs]')
   if ((await tabs.count()) > 0) {
     await tabs.getByRole('tab', { name: 'Pull request', exact: true }).click()
@@ -128,6 +134,10 @@ When("the thread's Pull request view is opened", async ({ page }: { page: Page }
   const palette = page.getByRole('dialog', { name: 'Command palette' })
   await palette.getByRole('combobox').fill('pull request')
   await palette.getByRole('option', { name: /^Show this thread’s pull request/u }).click()
+}
+
+When("the thread's Pull request view is opened", async ({ page }: { page: Page }) => {
+  await openThreadPullRequestView(page)
 })
 
 const threadView = (page: Page) => page.locator('[data-thread-pull-request-view]').filter({ visible: true })
@@ -149,6 +159,136 @@ Then('the thread view shows it in the same detail as the Pull requests page', as
     await expect(shown.getByRole('heading', { name: OPEN_TITLE, level: 2 })).toBeVisible({ timeout: 30_000 })
     await expect(shown.getByRole('button', { name: /Unlink/u })).toBeVisible()
     await expect(shown.getByRole('tab', { name: 'Timeline' })).toBeVisible()
+  })
+  await finishJourneyAssertions(page)
+})
+
+/** The pull request's branch, as GitHub names it in the captured detail of cli/cli#15108. */
+const HEAD_BRANCH = 'bagtoad/expiring-login-tokens'
+const HEAD_COMMIT = 'feat(auth): default to expiring login tokens'
+const clones = new WeakMap<Page, string>()
+
+/**
+ * A jj clone named prv-clone whose origin reads as github.com/cli/cli, as a real clone of the pull request's
+ * repository does, while git's `insteadOf` sends every fetch to a local bare remote holding trunk and the branch.
+ */
+const seedCloneHome = async (homeRoot: string): Promise<{ readonly hostPathPrefix: string }> => {
+  const hostPathPrefix = await seedStubGh(homeRoot)
+  await writeFile(join(homeRoot, 'prv-jj-config.toml'), '[user]\nname = "DSH E2E"\nemail = "dsh-e2e@example.invalid"\n')
+  const env = { ...process.env, HOME: homeRoot, JJ_CONFIG: join(homeRoot, 'prv-jj-config.toml'), GIT_CONFIG_NOSYSTEM: '1' }
+  const run = (command: string, args: readonly string[], cwd: string): void => {
+    execFileSync(command, args, { cwd, env, stdio: 'pipe' })
+  }
+  const remote = join(homeRoot, 'prv-remote.git')
+  const seed = join(homeRoot, 'prv-seed')
+  run('git', ['init', '--quiet', '--bare', remote], homeRoot)
+  run('git', ['init', '--quiet', '-b', 'trunk', seed], homeRoot)
+  const commit = async (file: string, message: string): Promise<void> => {
+    await writeFile(join(seed, file), `${message}\n`)
+    run('git', ['add', file], seed)
+    run('git', ['-c', 'user.name=DSH E2E', '-c', 'user.email=dsh-e2e@example.invalid', 'commit', '--quiet', '-m', message], seed)
+  }
+  await commit('README.md', 'chore: init')
+  run('git', ['push', '--quiet', remote, 'trunk'], seed)
+  run('git', ['checkout', '--quiet', '-b', HEAD_BRANCH], seed)
+  await commit('tokens.txt', HEAD_COMMIT)
+  run('git', ['push', '--quiet', remote, HEAD_BRANCH], seed)
+  run('git', ['--git-dir', remote, 'symbolic-ref', 'HEAD', 'refs/heads/trunk'], homeRoot)
+  const clone = join(homeRoot, 'prv-clone')
+  run('jj', ['--color=never', 'git', 'clone', '--colocate', '--branch', 'trunk', remote, clone], homeRoot)
+  run('git', ['remote', 'set-url', 'origin', 'https://github.com/cli/cli.git'], clone)
+  run('git', ['config', `url.${remote}.insteadOf`, 'https://github.com/cli/cli.git'], clone)
+  await registerScratchWorkspace(homeRoot, await realpath(clone))
+  return { hostPathPrefix }
+}
+
+Given("the pull-request-viewer composition with a jj clone of the pull request's repository is booted", async ({ page }: { page: Page }) => {
+  const profile = await bootComposedPluginProfile({
+    packageIds: [
+      '@dshfiles/pull-request-viewer',
+      '@dshfiles/pull-requests',
+      '@dshfiles/command-palette',
+      '@dshfiles/jj-integration',
+      '@dshfiles/session-controller',
+    ],
+    profileLabel: 'pull-request-viewer-start',
+    seedHome: seedCloneHome,
+    seedKey: 'pull-request-viewer-start-v1',
+  })
+  clones.set(page, await realpath(join(profile.homeRoot, 'prv-clone')))
+  await visitIsolatedPluginProfile(page, profile)
+})
+
+When('Start thread is chosen for the project {string}', async ({ page }: { page: Page }, project: string) => {
+  await detail(page).getByRole('heading', { name: OPEN_TITLE, level: 2 }).waitFor({ timeout: 30_000 })
+  await detail(page).getByRole('button', { name: 'Start thread' }).click()
+  const menu = page.getByRole('menu', { name: 'Start thread' })
+  await menu.getByRole('menuitem', { name: new RegExp(`^${project} New jj workspace from ${HEAD_BRANCH}@origin`, 'u') }).click({ timeout: 30_000 })
+})
+
+Then("a new jj workspace of prv-clone is checked out at the pull request's branch", async ({ page }: { page: Page }) => {
+  const clone = clones.get(page)
+  if (clone === undefined) throw new Error('Boot the start-thread composition first.')
+  await recordAssertion(page, 'pull-request-viewer-start-workspace', async () => {
+    // A folder exists a moment before jj finishes adding the workspace in it: poll until one reports its parent.
+    const parentOf = (workspace: string): string => {
+      try {
+        return execFileSync('jj', ['--color=never', '--ignore-working-copy', 'log', '--no-graph', '-r', '@-', '-T', 'description.first_line()'], {
+          cwd: join(`${clone}-threads`, workspace),
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim()
+      } catch {
+        return ''
+      }
+    }
+    await expect.poll(async () => (await threadWorkspaces(page)).map(parentOf), { timeout: 60_000 }).toContain(HEAD_COMMIT)
+  })
+})
+
+/**
+ * The thread workspaces jj-integration made for the clone, beside it in `<clone>-threads`. Its pre-warmed spare for the
+ * same base (the next thread from that bookmark claims it) is recorded in `.dshfiles-spare-workspaces.json` and left out.
+ */
+const threadWorkspaces = async (page: Page): Promise<readonly string[]> => {
+  const clone = clones.get(page)
+  if (clone === undefined) throw new Error('Boot the start-thread composition first.')
+  const directory = `${clone}-threads`
+  const spares = new Set(
+    Object.values(JSON.parse(await readFile(join(directory, '.dshfiles-spare-workspaces.json'), 'utf8').catch(() => '{}')) as Record<string, string>),
+  )
+  return (await readdir(directory).catch(() => [])).filter(name => name.startsWith('thread-') && !spares.has(name))
+}
+
+Then('the new thread opens in that workspace, ready for its first message', async ({ page }: { page: Page }) => {
+  await recordAssertion(page, 'pull-request-viewer-start-thread-open', async () => {
+    // The sidebar groups the open session under the workspace jj-integration registered, "prv-clone · thread-…".
+    await expect(page.getByRole('treeitem', { name: /^prv-clone · thread-[0-9a-f]{6}$/u })).toBeVisible({ timeout: 30_000 })
+    await expect(
+      page
+        .getByRole('textbox', { name: /Describe what you want to build|Message/u })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible()
+  })
+})
+
+When('the first message is sent in the new thread', async ({ page }: { page: Page }) => {
+  // No model provider is configured: the turn fails at once, which still makes the draft a thread.
+  await sendMessage(page, 'Review the token expiry change')
+})
+
+Then('the thread stays in that workspace and shows the linked pull request', async ({ page }: { page: Page }) => {
+  await recordAssertion(page, 'pull-request-viewer-start-thread-linked', async () => {
+    // The spare's record lands a moment after its folder: one workspace remains once it does, never two threads'.
+    await expect.poll(async () => (await threadWorkspaces(page)).length, { timeout: 30_000 }).toBe(1)
+    const [workspace] = await threadWorkspaces(page)
+    await expect(page.getByRole('treeitem', { name: `prv-clone · ${workspace ?? ''}`, exact: true })).toBeVisible()
+    await expect(page.getByRole('treeitem', { name: new RegExp(`^#15108 ${OPEN_TITLE}`, 'u'), selected: true })).toBeVisible()
+    await openThreadPullRequestView(page)
+    const shown = threadView(page).locator(`[data-pull-request-detail="${OPEN_URL}"]`)
+    await expect(shown.getByRole('heading', { name: OPEN_TITLE, level: 2 })).toBeVisible({ timeout: 30_000 })
+    await expect(shown.getByRole('button', { name: /Unlink/u })).toBeVisible()
   })
   await finishJourneyAssertions(page)
 })

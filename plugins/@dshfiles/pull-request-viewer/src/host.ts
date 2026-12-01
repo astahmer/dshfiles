@@ -7,12 +7,15 @@ import { PluginStorage } from '@dshfiles/dshx/effect/plugin-storage'
 import { Settings } from '@dshfiles/dshx/effect/settings'
 import { Git } from '@dshfiles/git-cli'
 import { Jj } from '@dshfiles/jj-cli'
+import { VcsProviderService } from '@dshfiles/vcs-provider-port/effect'
 import { pullRequestApi } from '@dshfiles/pull-requests/api'
 import { NodeFileSystem, NodePath } from '@effect/platform-node'
 import { Effect, Layer, Option, PubSub, Schema, Stream } from 'effect'
 import { pullRequestViewerApi } from './api.js'
 import { AutoLink, type AutoLinkPorts, type ThreadTurnEnd } from './auto-link.js'
 import { BranchPullRequests } from './branch.js'
+import { PullRequestCheckout } from './checkout.js'
+import { CheckoutPortsLive } from './checkout-ports.js'
 import { Gh, GhFailed } from './gh.js'
 import { PullRequestReads } from './reads.js'
 import { viewerSettings, type ViewerSettingsValue } from './settings.js'
@@ -23,6 +26,11 @@ const platform = Layer.mergeAll(DshChildProcessSpawner.layer, NodeFileSystem.lay
 const reads = Layer.mergeAll(PullRequestReads.layer, BranchPullRequests.layer).pipe(
   Layer.provideMerge(Layer.mergeAll(Gh.layer, Jj.layer, Git.layer)),
   Layer.provideMerge(platform),
+)
+/** Start thread: workspaces through the version-control provider claiming the project, threads through the session controller. */
+const checkout = PullRequestCheckout.layer.pipe(
+  Layer.provideMerge(CheckoutPortsLive),
+  Layer.provideMerge(Layer.mergeAll(reads, VcsProviderService.layer.pipe(Layer.provideMerge(HostApis.layer)))),
 )
 
 const rememberedSchema = Schema.Array(Schema.String)
@@ -68,12 +76,12 @@ const autoLinkWorker = Layer.effectDiscard(
     }
     yield* DshxPlugin.worker(AutoLink.worker({ ports, turns: Stream.fromSubscription(yield* PubSub.subscribe(pubsub)) }))
   }),
-).pipe(Layer.provideMerge(reads), Layer.provideMerge(Layer.mergeAll(HostApis.layer, PluginStorage.layer, Settings.layer(viewerSettings))))
+).pipe(Layer.provideMerge(checkout), Layer.provideMerge(Layer.mergeAll(HostApis.layer, PluginStorage.layer, Settings.layer(viewerSettings))))
 
 export default DshxPlugin.make({
   name: '@dshfiles/pull-request-viewer',
   settings: [viewerSettings],
-  inject: ['storageDomain', 'subprocess'],
+  inject: ['storageDomain', 'subprocess', 'workspaceRegistry'],
   layer: autoLinkWorker,
   apis: [
     Api.bind(pullRequestViewerApi, {
@@ -87,6 +95,8 @@ export default DshxPlugin.make({
           ? Effect.fail(new GhFailed({ operation: 'branch', reason: 'not-found', detail: 'no folder given; pass cwd' }))
           : BranchPullRequests.use(branches => branches.find(cwd))
       },
+      checkoutTargets: input => PullRequestCheckout.use(checkout => checkout.targets(input.url)),
+      startThread: input => PullRequestCheckout.use(checkout => checkout.start(input)),
     }),
   ],
 })

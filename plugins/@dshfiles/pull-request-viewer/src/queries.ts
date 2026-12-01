@@ -4,7 +4,7 @@
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import { useCallback, useMemo, useState } from 'react'
-import { STATS_MAX_URLS, type InboxInput, type PullRequestStats } from './model.js'
+import { STATS_MAX_URLS, type InboxInput, type PullRequestStats, type StartThreadInput } from './model.js'
 import { useViewerServices, type ThreadLink } from './services.js'
 
 export const viewerKeys = {
@@ -15,6 +15,7 @@ export const viewerKeys = {
   detail: (url: string) => ['pull-request-viewer', 'detail', url] as const,
   files: (url: string) => ['pull-request-viewer', 'files', url] as const,
   branch: (cwd: string) => ['pull-request-viewer', 'branch', cwd] as const,
+  checkoutTargets: (url: string) => ['pull-request-viewer', 'checkout-targets', url] as const,
   links: ['pull-request-viewer', 'links'] as const,
   threadLinks: (sessionId: string) => ['pull-request-viewer', 'links', 'thread', sessionId] as const,
   allLinks: ['pull-request-viewer', 'links', 'all'] as const,
@@ -145,4 +146,29 @@ export const useLinkMutations = () => {
     onSuccess: invalidate,
   })
   return { link, unlink }
+}
+
+/** The projects Start thread offers, read when its menu opens. */
+export const useCheckoutTargets = (url: string, enabled: boolean) => {
+  const services = useViewerServices()
+  return useQuery({
+    queryKey: viewerKeys.checkoutTargets(url),
+    queryFn: ({ signal }) => services.checkoutTargets(url, signal),
+    enabled,
+    staleTime: 30_000,
+    retry: false,
+  })
+}
+
+/** Start a thread on the pull request's branch, then open it; the new link shows wherever links are listed. */
+export const useStartThread = () => {
+  const services = useViewerServices()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: StartThreadInput) => services.startThread(input),
+    onSuccess: output => {
+      void client.invalidateQueries({ queryKey: viewerKeys.links })
+      services.openThread(output.sessionId)
+    },
+  })
 }

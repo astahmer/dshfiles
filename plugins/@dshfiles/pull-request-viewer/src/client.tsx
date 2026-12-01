@@ -82,6 +82,8 @@ export default defineClient({
       detail: (input, signal) => api.detail(input, signal === undefined ? undefined : { signal }),
       files: (input, signal) => api.files(input, signal === undefined ? undefined : { signal }),
       branch: (cwd, signal) => api.branch({ cwd }, signal === undefined ? undefined : { signal }),
+      checkoutTargets: (url, signal) => api.checkoutTargets({ url }, signal === undefined ? undefined : { signal }),
+      startThread: input => api.startThread(input),
       links: {
         forThread: async (sessionId, signal) => (await links.list({ sessionId }, signal === undefined ? undefined : { signal })).links.map(threadLinkOf),
         all: async signal => (await links.list({ all: true }, signal === undefined ? undefined : { signal })).links.map(threadLinkOf),
@@ -135,7 +137,8 @@ export default defineClient({
       aliases: ['pull request', 'pr', 'linked pull request', 'link pull request', 'github'],
       icon: <GitPullRequestIcon className="dshx:size-4" />,
       group: 'action',
-      isAvailable: context => context.thread !== null,
+      // Without a thread panel the view is a tab of the thread header already; the palette would open nothing.
+      isAvailable: context => context.thread !== null && ThreadViewsModel.hosted(),
       run: context => {
         if (context.thread !== null) services.openThreadView(context.thread.id)
       },

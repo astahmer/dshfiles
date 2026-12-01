@@ -3,7 +3,17 @@
  * links `@dshfiles/pull-requests` keeps, and the thread list. Views take it from context so tests pass a fake.
  */
 import { createContext, useContext } from 'react'
-import type { BranchOutput, FilesOutput, InboxInput, InboxOutput, PullRequestDetail, StatsOutput } from './model.js'
+import type {
+  BranchOutput,
+  CheckoutTargetsOutput,
+  FilesOutput,
+  InboxInput,
+  InboxOutput,
+  PullRequestDetail,
+  StartThreadInput,
+  StartThreadOutput,
+  StatsOutput,
+} from './model.js'
 
 /** One thread ↔ pull request link, as `@dshfiles/pull-requests` lists it. */
 export interface ThreadLink {
@@ -30,6 +40,10 @@ export interface ViewerServices {
   readonly detail: (input: { readonly url: string; readonly refresh?: boolean }, signal?: AbortSignal) => Promise<PullRequestDetail>
   readonly files: (input: { readonly url: string; readonly refresh?: boolean }, signal?: AbortSignal) => Promise<FilesOutput>
   readonly branch: (cwd: string, signal?: AbortSignal) => Promise<BranchOutput>
+  /** The projects that can start a thread on the pull request's branch. */
+  readonly checkoutTargets: (url: string, signal?: AbortSignal) => Promise<CheckoutTargetsOutput>
+  /** A new thread in a new workspace of one project, at the pull request's branch. */
+  readonly startThread: (input: StartThreadInput) => Promise<StartThreadOutput>
   /** Thread links; absent when `@dshfiles/pull-requests` is not loaded, and the views say so. */
   readonly links:
     | {
