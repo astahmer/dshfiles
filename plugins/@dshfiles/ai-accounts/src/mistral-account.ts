@@ -277,7 +277,7 @@ const readMistralUsage = async (input: {
   const key = await readMistralKey(input.keyEnv, input.resolveCredential, input.authSource, input.readCliKey)
   if (key === '') return ProviderUsageModel.emptyUsage('unauthenticated', `Run \`vibe --setup\` or store ${DEFAULT_MISTRAL_KEY_ENV} for this account.`)
   const signal = ProviderUsageModel.usageSignal(input.signal)
-  // A 403 (no usage permission), 404 (no billing on this platform) or malformed body is "no data", as in Vibe.
+  // Subscription metadata is best effort. A failed quota read is not evidence that the account has no allowance.
   const readSubscription = async (): Promise<MistralSubscription | null> => {
     try {
       const response = await getJson({ apiKey: key, path: '/v1/billing/subscription', operation: 'credits', signal })
@@ -288,14 +288,17 @@ const readMistralUsage = async (input: {
       return null
     }
   }
-  const readBudget = async (): Promise<MistralBudget | null> => {
+  const readBudget = async (): Promise<{ readonly budget: MistralBudget | null } | { readonly unavailable: string }> => {
     try {
       const response = await getJson({ apiKey: key, path: '/v1/billing/budget', operation: 'credits', signal })
-      if (!response.ok) return null
+      if (response.status === 403 || response.status === 404) return { budget: null }
+      if (!response.ok) return { unavailable: `Mistral returned ${String(response.status)} for billing usage; refresh later.` }
       const parsed = AiAccountsSchema.decodeResult(budgetSchema, await response.json())
-      return parsed._tag === 'Success' ? parsed.success : null
+      return parsed._tag === 'Success'
+        ? { budget: parsed.success }
+        : { unavailable: 'Mistral returned an invalid billing usage response; refresh later or check the provider status.' }
     } catch {
-      return null
+      return { unavailable: 'Mistral billing usage could not be read; refresh later or check the provider status.' }
     }
   }
   try {
@@ -309,7 +312,8 @@ const readMistralUsage = async (input: {
     if (models.status === 429) return ProviderUsageModel.emptyUsage('rate-limited', 'Mistral is rate limiting this key; wait a minute and refresh.')
     if (!models.ok) return ProviderUsageModel.emptyUsage('error', `Mistral returned ${String(models.status)} for the model list; refresh later.`)
     if (AiAccountsSchema.decodeResult(modelListSchema, await models.json())._tag === 'Success' && input.signal?.aborted !== true) input.onAuthenticated?.()
-    return mistralUsageCard(subscription, budget, input.kind)
+    if ('unavailable' in budget) return ProviderUsageModel.emptyUsage('error', budget.unavailable)
+    return mistralUsageCard(subscription, budget.budget, input.kind)
   } catch (cause) {
     return ProviderUsageModel.emptyUsage('error', cause instanceof Error ? cause.message : 'Mistral could not be reached; refresh later.')
   }
