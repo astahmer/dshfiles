@@ -110,8 +110,10 @@ const PlanPendingBadge = (props: { readonly approval: 'pending' | 'approved' | n
 
 /** The due date, relative to today: red once an open item is past it. */
 const DueChip = (props: { readonly due: string | null; readonly overdue: boolean; readonly compact?: boolean }): JSX.Element | null => {
-  if (props.due === null) return null
+  // Before the early return, so the hook runs on every render. React happens to tolerate a component going between
+  // no hook and one, so this never threw; a second hook added here would have.
   const today = useToday()
+  if (props.due === null) return null
   const soon = !props.overdue && DueDates.daysBetween(today, props.due) <= 1
   return (
     <WithTooltip tip={`${props.overdue ? 'Overdue: was due' : 'Due'} ${props.due}`}>

@@ -234,7 +234,7 @@ const ScheduledSendDialog = (props: {
   const textId = useId()
   const timeId = useId()
   const [text, setText] = useState(props.send.text)
-  const [time, setTime] = useState(SendTime.toLocalInput(props.send.sendAt))
+  const [time, setTime] = useState(() => SendTime.toLocalInput(props.send.sendAt))
   const [model, setModel] = useState(props.send.model === undefined ? THREAD_MODEL : modelValue(props.send.model))
   const [effort, setEffort] = useState(props.send.model?.reasoningEffort ?? DEFAULT_EFFORT)
   const models = useQuery({
