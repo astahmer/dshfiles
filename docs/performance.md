@@ -3,6 +3,37 @@
 How to measure: the [`live-performance-audit`](../.agents/skills/live-performance-audit/SKILL.md) skill. Budget:
 250 ms per interaction and per request, on a Host whose event loop is not stalled.
 
+## Model picker blocked the tab 6–21 s on opening (2026-12-01)
+
+Complaint: DSH froze at 11:03 and 11:06. The `frontend-traces` journal showed four openings of the model picker that
+day blocking 6.1, 11.9, 17.1 and 21.7 s, almost all forced layout: React's click dispatch, then seven
+`ResizeObserverCallback`s in model-effort-picker's `model-row.tsx` `fit` (0.3–2.9 s each). The machine was not the cause
+(load 3–5 on 8 cores; the 17:21 case had 2 GB free).
+
+**Cause.** Each row with a cut name released its head's `max-width`, read its room, then measured the name one
+character at a time in a hidden ruler appended to the page, and did it all again from its own `ResizeObserver`. Every
+read after a write restyled and laid out the page. On that thread a text change anywhere in the document re-matched
+its 156 `:has()` rules, so one ruler measure cost 28–31 ms even inside a `contain: strict` box, and 0.02 ms in a
+shadow root.
+
+**Fix.** `snug-fit.ts`: every row mounting in one commit joins one microtask flush that releases all heads, reads them
+once, measures in a ruler inside a shadow root and caps them. The cut is found by halving (`SnugHead.width`, ≤ 1 +
+log₂ n measures instead of n). One shared `ResizeObserver` refits only boxes whose width changed, not its first
+delivery. The fitted widths are unchanged (`101px, 97px, 134px, 84px, 125px, 93px, 101px, 93px` before and after).
+
+| Opening the picker on the same long thread (headless, live GUI) | Before | Halving + one pass | + shadow-root ruler |
+| --- | --- | --- | --- |
+| Blocked main thread | 5.8–8.0 s | 2.2–2.7 s | 0.14–0.18 s |
+| Forced style and layout | 5.7–8.1 s | 2.2–2.5 s | 0.13–0.17 s |
+| `ResizeObserverCallback` scripts | 7–11 | 0 | 0 |
+| Machine load (8 cores) | 6–12 | 30–51 | 30–37 |
+
+Probe: a headless page of the live GUI opens the thread, clicks `[data-model-trigger]` and sums the
+`long-animation-frame` entries until the rows show; a CPU profile of the click put all of the middle column in the
+ruler's `getBoundingClientRect`. The user's tab (more mounted threads) paid more per layout; confirm with the journal
+after the next opening. Still open: about 100 ms per forced layout everywhere on that tab (keystrokes, stream events),
+consistent with those `:has()` rules.
+
 ## Idle tab redrew every frame while an Agent worked (2026-11-30)
 
 Complaint: creating a thread lagged, and the GUI felt slow beyond it. A DevTools trace of the live tab (17.9 s, a
