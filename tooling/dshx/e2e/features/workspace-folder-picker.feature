@@ -29,6 +29,12 @@ Feature: Workspace folder picker
     When the header workspace Add workspace action is opened
     Then an existing Git checkout reports its repository and offers Jujutsu before it is added
 
+  @scenario:workspace-folder-picker.palette-add-folder
+  Scenario: Add an existing folder from the command palette
+    Given the isolated plugin composition of "@dshfiles/command-palette, @dshfiles/jujutsu, @dshfiles/workspace-folder-picker" is booted
+    When the command palette Add project action is opened
+    Then an existing Git checkout chosen there is registered as a project
+
   @scenario:workspace-folder-picker.publish-entry
   Scenario: A local checkout without an origin offers to publish it
     Given the isolated plugin composition of "@dshfiles/jujutsu, @dshfiles/workspace-folder-picker" is booted

@@ -99,6 +99,53 @@ Then('an existing Git checkout reports its repository and offers Jujutsu before 
   }
 })
 
+When('the command palette Add project action is opened', async ({ page }: { page: Page }) => {
+  await dismissGetStarted(page)
+  const palette = page.getByRole('dialog', { name: 'Command palette' })
+  // The palette's shortcut listener mounts with its client bundle, after the shell is already visible.
+  await expect(async () => {
+    await page.keyboard.press('Meta+Shift+P')
+    await expect(palette).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
+  await palette.getByRole('combobox').fill('Add project')
+  await palette.getByRole('option', { name: /^Add project…/u }).click()
+})
+
+// The palette opens the flow in the picker's own dialog, which has no native owner to adopt the folder: Add project
+// used to close it without registering anything, so the folder never joined the project list.
+Then('an existing Git checkout chosen there is registered as a project', async ({ page }: { page: Page }) => {
+  const scratchRoot = await mkdtemp(join(tmpdir(), 'dsh-palette-add-e2e-'))
+  const repositoryName = 'palette-checkout'
+  const repositoryPath = join(scratchRoot, repositoryName)
+  await mkdir(repositoryPath)
+  const git = (...args: readonly string[]) =>
+    execFileSync('git', ['-c', 'user.email=e2e@example.invalid', '-c', 'user.name=E2E', ...args], { cwd: repositoryPath })
+  git('init', '--initial-branch=main')
+  await writeFile(join(repositoryPath, 'README.md'), '# palette checkout\n')
+  git('add', '.')
+  git('commit', '-m', 'one')
+  const dialog = folderPickerDialog(page)
+  try {
+    const pathInput = dialog.getByRole('textbox', { name: 'Enter a folder path' })
+    await pathInput.fill(repositoryPath)
+    // A typed absolute path goes straight to the setup step, as it did for the user who reported this.
+    await pathInput.press('Enter')
+    const setup = page.getByRole('dialog', { name: `Add ${repositoryName}` })
+    await recordAssertion(page, 'palette-setup-reports-a-git-checkout', async () => {
+      await expect(setup).toBeVisible()
+      await expect(setup.getByText(/Git checkout/u)).toBeVisible()
+    })
+    await setup.getByRole('button', { name: 'Add project', exact: true }).click()
+    await recordAssertion(page, 'palette-add-project-closes-the-setup', () => expect(setup).toBeHidden())
+    await recordAssertion(page, 'palette-add-project-registers-the-folder', () =>
+      expect(page.getByRole('treeitem').filter({ hasText: repositoryName })).toBeVisible(),
+    )
+    await finishJourneyAssertions(page)
+  } finally {
+    await rm(scratchRoot, { recursive: true, force: true })
+  }
+})
+
 Then('a Git checkout without an origin offers to publish it', async ({ page }: { page: Page }) => {
   const scratchRoot = await mkdtemp(join(tmpdir(), 'dsh-folder-publish-e2e-'))
   const repositoryName = 'local-only'

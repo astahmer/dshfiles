@@ -24,7 +24,8 @@ const repositoryLine = (inspection: FolderInspection): string => {
 export const ProjectFolderSetup = (props: {
   readonly api: ProjectLifecycleClient
   readonly path: string
-  readonly onAdded: (path: string, choice: ProjectColorChoice) => void
+  /** Adopt the folder; a returned promise keeps the step open and busy until it settles, and its rejection shows here. */
+  readonly onAdded: (path: string, choice: ProjectColorChoice) => void | Promise<void>
   readonly onClose: () => void
 }): JSX.Element => {
   const name = ProjectTone.projectFolderName(props.path)
@@ -36,9 +37,19 @@ export const ProjectFolderSetup = (props: {
   })
   const setup = useContract(RepositorySetup)
   const [error, setError] = useState<string | null>(null)
+  const add = useMutation({
+    mutationFn: async () => {
+      await props.onAdded(props.path, color)
+    },
+    onMutate: () => setError(null),
+    onError: cause => setError(errorMessage(cause, 'Could not add this folder.')),
+  })
   const initialize = useMutation({
-    mutationFn: () => props.api.initProject({ path: props.path }),
-    onSuccess: project => props.onAdded(project.path, color),
+    mutationFn: async () => {
+      const project = await props.api.initProject({ path: props.path })
+      await props.onAdded(project.path, color)
+    },
+    onMutate: () => setError(null),
     onError: cause => setError(errorMessage(cause, 'Could not initialize this folder.')),
   })
   const publish = useMutation({
@@ -56,7 +67,7 @@ export const ProjectFolderSetup = (props: {
     setError(null)
     try {
       await setup.value.enableJujutsu({ path: props.path })
-      props.onAdded(props.path, color)
+      await props.onAdded(props.path, color)
     } catch (cause) {
       setError(errorMessage(cause, 'Could not enable Jujutsu for this folder.'))
     } finally {
@@ -65,7 +76,7 @@ export const ProjectFolderSetup = (props: {
   }
 
   const canEnable = found !== undefined && found.canEnableJujutsu && setup.status === 'active'
-  const busy = enabling || initialize.isPending || publish.isPending
+  const busy = enabling || add.isPending || initialize.isPending || publish.isPending
   // A local checkout without a remote cannot be pushed anywhere: this is the onboarding moment to give it one.
   const publishable = found !== undefined && found.kind !== 'none' && found.remoteUrl === null
 
@@ -140,8 +151,8 @@ export const ProjectFolderSetup = (props: {
             </Button>
             {found?.kind === 'none' ? (
               <>
-                <Button disabled={busy} onClick={() => props.onAdded(props.path, color)} type="button" variant="outline">
-                  Add without a repository
+                <Button disabled={busy} onClick={() => add.mutate()} type="button" variant="outline">
+                  {add.isPending ? 'Adding…' : 'Add without a repository'}
                 </Button>
                 <Button disabled={busy || found === undefined} onClick={() => initialize.mutate()} type="button">
                   {initialize.isPending ? 'Initializing…' : 'Initialize repository'}
@@ -149,8 +160,8 @@ export const ProjectFolderSetup = (props: {
               </>
             ) : (
               <>
-                <Button disabled={busy || found === undefined} onClick={() => props.onAdded(props.path, color)} type="button" variant="outline">
-                  Add project
+                <Button disabled={busy || found === undefined} onClick={() => add.mutate()} type="button" variant="outline">
+                  {add.isPending ? 'Adding…' : 'Add project'}
                 </Button>
                 {canEnable && (
                   <Button disabled={busy} onClick={() => void enableJujutsu()} type="button">
