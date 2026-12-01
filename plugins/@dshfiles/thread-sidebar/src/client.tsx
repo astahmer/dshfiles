@@ -155,6 +155,7 @@ import {
   memo,
   useCallback,
   useContext,
+  useDeferredValue,
   useEffect,
   useId,
   useLayoutEffect,
@@ -2414,7 +2415,10 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   // scans stay with the sidebar mount, so one session change is never handled twice.
   const isPrimarySurface = !isBoard
   const plugin = usePlugin()
-  const hostSessionState = props.useSessions(HostSnapshotsModel.selectStableSessionListState)
+  // A streaming turn republishes the Session list about once a second, and one render of this tree over every listed
+  // Session took ~200 ms in a profile of the live GUI: rendered urgently, it blocked the click that switches thread.
+  // Deferred, React renders the new list at low priority and in slices, so input is handled between them.
+  const hostSessionState = useDeferredValue(props.useSessions(HostSnapshotsModel.selectStableSessionListState))
   const subscribeDrafts = useCallback((listener: () => void) => props.drafts?.subscribe(listener) ?? (() => undefined), [props.drafts])
   const readDrafts = useCallback(() => props.drafts?.getSnapshot() ?? EMPTY_UNSENT_DRAFTS, [props.drafts])
   const unsentDrafts = useSyncExternalStore(subscribeDrafts, readDrafts, readDrafts)
