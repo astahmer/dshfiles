@@ -1063,6 +1063,12 @@
         },
         {
           "kind": "unit-test",
+          "id": "ai-accounts.mistral-body-diagnostics",
+          "file": "plugins/@dshfiles/ai-accounts/src/mistral-body-decode.test.ts",
+          "testName": "reads each fresh response once and keeps API exhaustion separate from Vibe allowance"
+        },
+        {
+          "kind": "unit-test",
           "id": "ai-accounts.claude-extra-usage",
           "file": "plugins/@dshfiles/ai-accounts/src/extra-usage.test.tsx",
           "testName": "reads used credits and the monthly cap from cents, with the reported utilization"
@@ -1078,6 +1084,12 @@
           "span": "ai-accounts provider request",
           "file": "plugins/@dshfiles/ai-accounts/src/provider-request.test.ts",
           "testName": "records an ai-accounts provider request span with host and status, never the path or credentials"
+        },
+        {
+          "kind": "custom",
+          "span": "ai-accounts mistral body decode",
+          "file": "plugins/@dshfiles/ai-accounts/src/mistral-body-decode.test.ts",
+          "testName": "reads each fresh response once and keeps API exhaustion separate from Vibe allowance"
         }
       ]
     },
