@@ -58,16 +58,27 @@ export const BrandMark = ({ brand, name, className }: { readonly brand: BrandKey
 /**
  * Round 6 V12: the width a cut head draws (its kept characters and the ellipsis), so the head can shrink to it and the
  * tail follows the ellipsis with no leftover space; `measure` gives a string's width in the head's font.
+ *
+ * A longer prefix never draws narrower, so the longest one that fits is found by halving (2026-12-01): each measure can
+ * cost a layout, and dropping one character at a time took 2–3 s a row on a long thread.
  */
 export class SnugHead {
   static width(input: { readonly text: string; readonly room: number; readonly measure: (text: string) => number }): number | undefined {
     if (input.measure(input.text) <= input.room) return undefined
-    for (let keep = input.text.length - 1; keep > 0; keep -= 1) {
-      const drawn = input.measure(`${input.text.slice(0, keep)}…`)
-      // One pixel of slack: the browser drops a character when the ellipsis lands a fraction over (round 7 W4).
-      if (drawn <= input.room) return Math.ceil(drawn) + 1
+    const drawnWith = (keep: number): number => input.measure(`${input.text.slice(0, keep)}…`)
+    let fits: { readonly keep: number; readonly drawn: number } | undefined
+    let low = 1
+    let high = input.text.length - 1
+    while (low <= high) {
+      const keep = Math.floor((low + high) / 2)
+      const drawn = drawnWith(keep)
+      if (drawn <= input.room) {
+        fits = { keep, drawn }
+        low = keep + 1
+      } else high = keep - 1
     }
-    return undefined
+    // One pixel of slack: the browser drops a character when the ellipsis lands a fraction over (round 7 W4).
+    return fits === undefined ? undefined : Math.ceil(fits.drawn) + 1
   }
 }
 
