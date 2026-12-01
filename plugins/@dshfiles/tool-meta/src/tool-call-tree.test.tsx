@@ -158,16 +158,18 @@ describe('installToolCallTreeWrapper', () => {
         </div>
       </div>
     )
-    const renderNesting = (): void => {
+    /** The reservation pass runs in a microtask after the commit; a test reads the DOM once it has run. */
+    const renderNesting = async (): Promise<void> => {
       const entry: StoredEntry = { component: NestingTree, options: { key: 'tool-call' } }
       installToolCallTreeWrapper({ slots: ledger([entry]), Meta })
       // SAFETY: the wrapper stored its component in the entry; NestingTree reads only renderSlot.
       const Wrapped = entry.component as ComponentType<{ readonly renderSlot: typeof disclosureCard }>
       render(<Wrapped renderSlot={disclosureCard} />)
+      await Promise.resolve()
     }
 
-    it("pads each card's own header by its label width, never a row deeper in the body", () => {
-      renderNesting()
+    it("pads each card's own header by its label width, never a row deeper in the body", async () => {
+      await renderNesting()
       expect(screen.getByTestId('header-parent').hasAttribute(RESERVED_ROW_ATTRIBUTE)).toBe(true)
       expect(screen.getByTestId('header-child').hasAttribute(RESERVED_ROW_ATTRIBUTE)).toBe(true)
       expect(screen.getByTestId('body-parent').hasAttribute(RESERVED_ROW_ATTRIBUTE)).toBe(false)
@@ -177,25 +179,43 @@ describe('installToolCallTreeWrapper', () => {
       expect(frames[0]?.className).toContain('dshx:[&_[data-dshfiles-tool-meta-row]]:pe-[calc(var(--dshfiles-tool-meta-reserve)+0.5rem)]!')
     })
 
-    it('reserves nothing while the label is hidden', () => {
+    it('reserves nothing while the label is hidden', async () => {
       labelWidth = 0
-      renderNesting()
+      await renderNesting()
       expect(document.querySelectorAll(`[${RESERVED_ROW_ATTRIBUTE}]`)).toHaveLength(0)
     })
 
-    const renderCard = (card: ReactNode): HTMLElement => {
+    it('reads every label width before it writes any frame, so cards mounting together lay the page out once', async () => {
+      const order: string[] = []
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const isLabel = this.hasAttribute('data-dshfiles-tool-meta-label')
+        if (isLabel) order.push('read')
+        const width = isLabel ? labelWidth : 0
+        return { width, height: 28, x: 0, y: 0, top: 0, left: 0, right: width, bottom: 28, toJSON: () => ({}) }
+      })
+      const setProperty = CSSStyleDeclaration.prototype.setProperty
+      vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(function (this: CSSStyleDeclaration, ...args) {
+        if (args[0] === RESERVE_PROPERTY) order.push('write')
+        setProperty.apply(this, args)
+      })
+      await renderNesting()
+      expect(order).toEqual(['read', 'read', 'write', 'write'])
+    })
+
+    const renderCard = async (card: ReactNode): Promise<HTMLElement> => {
       const entry: StoredEntry = { component: NestingTree, options: { key: 'tool-call' } }
       installToolCallTreeWrapper({ slots: ledger([entry]), Meta })
       // SAFETY: the wrapper stored its component in the entry; NestingTree reads only renderSlot.
       const Wrapped = entry.component as ComponentType<{ readonly renderSlot: () => ReactNode }>
       render(<Wrapped renderSlot={() => card} />)
+      await Promise.resolve()
       const label = document.querySelector<HTMLElement>('[data-dshfiles-tool-meta-label]')
       if (label === null) throw new Error('no timing label rendered')
       return label
     }
 
-    it('shows the label only over a row that makes room for it', () => {
-      renderNesting()
+    it('shows the label only over a row that makes room for it', async () => {
+      await renderNesting()
       const labels = [...document.querySelectorAll<HTMLElement>('[data-dshfiles-tool-meta-label]')]
       expect(labels.map(label => label.hasAttribute(ANCHORED_ATTRIBUTE))).toEqual([true, true])
       // Hidden until anchored: the class pair is what keeps an unanchored label off a card's own header.
@@ -203,8 +223,8 @@ describe('installToolCallTreeWrapper', () => {
       expect(labels[0]?.className).toContain('dshx:data-[dshfiles-tool-meta-anchored]:visible')
     })
 
-    it('takes the 24 px height of a disclosure header, so the time sits on its centre line (council round 22, item 9)', () => {
-      renderNesting()
+    it('takes the 24 px height of a disclosure header, so the time sits on its centre line (council round 22, item 9)', async () => {
+      await renderNesting()
       const labels = [...document.querySelectorAll<HTMLElement>('[data-dshfiles-tool-meta-label]')]
       // The 28 px box centred a 16 px time 2 px under a 24 px row.
       expect(labels.map(label => label.hasAttribute(DISCLOSURE_ANCHOR_ATTRIBUTE))).toEqual([true, true])
@@ -212,8 +232,8 @@ describe('installToolCallTreeWrapper', () => {
       expect(labels[0]?.className).toContain('dshx:data-[dshfiles-tool-meta-disclosure]:h-6')
     })
 
-    it('keeps the label hidden on a card that draws its own header', () => {
-      const label = renderCard(
+    it('keeps the label hidden on a card that draws its own header', async () => {
+      const label = await renderCard(
         <section>
           <header>
             Sales dashboard <button type="button">Copy HTML</button>
@@ -242,8 +262,8 @@ describe('installToolCallTreeWrapper', () => {
       return frame
     }
 
-    it('fits a lone collapsed row to its content, capped at the prose measure, so the timing follows its label', () => {
-      const frame = frameOf(renderCard(loneRow(false)))
+    it('fits a lone collapsed row to its content, capped at the prose measure, so the timing follows its label', async () => {
+      const frame = frameOf(await renderCard(loneRow(false)))
       expect(frame.hasAttribute(FIT_ATTRIBUTE)).toBe(true)
       expect(frame.className).toContain('dshx:data-[dshfiles-tool-meta-fit]:not-has-[[aria-expanded=true]]:w-fit')
       expect(frame.className).toContain(
@@ -257,13 +277,13 @@ describe('installToolCallTreeWrapper', () => {
       expect(frame.querySelector('[data-dshfiles-tool-meta-label]')?.className).toContain('dshx:@max-pane-narrow/tool-frame:hidden')
     })
 
-    it('keeps the message column for an expanded row, a card with a body and a card with its own header', () => {
-      expect(frameOf(renderCard(loneRow(true))).hasAttribute(FIT_ATTRIBUTE)).toBe(false)
+    it('keeps the message column for an expanded row, a card with a body and a card with its own header', async () => {
+      expect(frameOf(await renderCard(loneRow(true))).hasAttribute(FIT_ATTRIBUTE)).toBe(false)
       cleanup()
-      renderNesting()
+      await renderNesting()
       expect([...document.querySelectorAll('[data-dshfiles-tool-meta-frame]')].map(frame => frame.hasAttribute(FIT_ATTRIBUTE))).toEqual([false, false])
       cleanup()
-      const page = renderCard(
+      const page = await renderCard(
         <section>
           <header>Sales dashboard</header>
           <div data-html-render-viewport="">page</div>
@@ -272,8 +292,8 @@ describe('installToolCallTreeWrapper', () => {
       expect(frameOf(page).hasAttribute(FIT_ATTRIBUTE)).toBe(false)
     })
 
-    it('keeps the message column for a card that prints its own duration or measures itself', () => {
-      const ownTiming = renderCard(
+    it('keeps the message column for a card that prints its own duration or measures itself', async () => {
+      const ownTiming = await renderCard(
         <div data-disclosure-header="">
           <div data-disclosure-row="" role="button">
             Ran tests · 2 passed <span data-tool-card-timing="own">3.1s</span>
@@ -283,7 +303,7 @@ describe('installToolCallTreeWrapper', () => {
       expect(frameOf(ownTiming).hasAttribute(FIT_ATTRIBUTE)).toBe(false)
       cleanup()
       // A size container's width cannot come from its content: fitted, it would draw at 0px.
-      const container = renderCard(
+      const container = await renderCard(
         <div className="dshx:@container">
           <div data-disclosure-header="">
             <div data-disclosure-row="" role="button">
@@ -295,8 +315,8 @@ describe('installToolCallTreeWrapper', () => {
       expect(frameOf(container).hasAttribute(FIT_ATTRIBUTE)).toBe(false)
     })
 
-    it('keeps the label hidden on a card that prints its own duration', () => {
-      const label = renderCard(
+    it('keeps the label hidden on a card that prints its own duration', async () => {
+      const label = await renderCard(
         <div data-tool-card-timing="own">
           <div data-disclosure-row="" data-expandable="" role="button">
             Ran tests · 1.2s
