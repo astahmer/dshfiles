@@ -223,6 +223,49 @@ Host where another row already loaded `@effect/platform-node` a row's own graph 
 else loads (the second line: 12.8 MB, paid instead as a 1.1 s first call). `session-search` is not a candidate: it
 registers `sessionQuery` at activation, which other rows need at boot, and a facade cannot provide a Cordis service.
 
+## Memory glibc keeps after boot, and what a process start costs (2026-12-01)
+
+Measured on a Linux Host (glibc 2.39, 8 cores, Node 24.11.1, 391 Session logs: 184 MB compressed, 639 MB decoded).
+The Host held 2.1 GB resident two minutes after boot. Its JavaScript heap was 500 MB; `/proc/<pid>/smaps` put the rest
+in the allocator:
+
+| Region                                             | Resident | Reserved |
+| -------------------------------------------------- | -------- | -------- |
+| glibc thread arenas (105 regions of 64 MB)         | 924 MB   | 6.3 GB   |
+| V8 heap pages and stacks                           | 570 MB   | 576 MB   |
+| `[heap]` (main malloc arena)                       | 532 MB   | 4.2 GB   |
+| mapped files                                       | 76 MB    | 125 MB   |
+
+Each 64 MB arena region was about 25 MB resident and the main arena had reserved 4.2 GB to keep 532 MB: a burst of
+allocations at boot, freed, that glibc does not return. The traces of the first 150 seconds show four `session corpus
+read` spans of up to 47 s each. Which allocation leaves the memory behind was not proven.
+
+It matters beyond the number. Node starts a process with `fork`, whose cost grows with the parent's resident memory.
+On that machine a spawn blocked the event loop for 2 ms in a 47 MB process, 37 ms at 1 GB and 56 ms at 2 GB (a script
+holding `Buffer`s, 15 spawns of `true`, median); in the 2.1 GB Host a CPU profile put 16.4 s of 40 s inside the native
+`spawn`, about 140 ms a process, and `host-lag` saw stalls of up to one second. Every plugin that starts `git`, `jj`,
+`ps` or a tool pays it.
+
+Three variables in the Host's environment were tried (a systemd drop-in, one restart):
+
+```ini
+Environment=MALLOC_ARENA_MAX=2
+Environment=MALLOC_MMAP_THRESHOLD_=131072
+Environment=MALLOC_TRIM_THRESHOLD_=131072
+```
+
+| Same Host, about two minutes after boot, no Agent running | Before   | After  |
+| ---------------------------------------------------------- | -------- | ------ |
+| Resident memory                                            | 1,968 MB | 911 MB |
+| Native `spawn` in a 60 s CPU profile                       | 12.4 s   | 3.8 s  |
+| `host-lag` p99                                             | 675 ms   | 170 ms |
+| `host-lag` stalls over 250 ms in 30 s                      | 7        | 0      |
+
+38 minutes later, with six Agents working: 1,080 MB, 5.6 s of `spawn` per minute (20.9 s before the change under a
+comparable load), no stall over 250 ms in the 30 s probe. Not measured: allocation speed with these settings, the Host
+after several hours, any libc other than glibc (macOS and musl ignore the variables). The settings are the machine's,
+not this repository's; nothing here sets them.
+
 ## Levers still open
 
 | Lever                                          | Measured                         | Needs                                                                                                                                                                                                                                                                                                                                                         |
