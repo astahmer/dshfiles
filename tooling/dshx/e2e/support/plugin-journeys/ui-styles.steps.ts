@@ -195,6 +195,98 @@ Then('the runtime theme draws its scene on a canvas, moving only in the focused 
   })
 })
 
+const POND = '[data-dshx-scene="koi-pond"]'
+
+When('reduced motion is requested in the browser', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+})
+
+async function setAppearanceField(page: Page, name: string, value: string): Promise<void> {
+  await openSettingsDialog(page)
+  await settingsNavEntry(page, 'Appearance').click()
+  const row = settingsPage(page).locator(`[data-settings-namespace="dshfiles-ui-styles"] [data-setting-path="${name}"]`)
+  const field = row.getByRole('textbox')
+  await field.fill(value)
+  await field.press('Tab')
+  await page.getByRole('button', { name: 'Close settings', exact: true }).click()
+}
+
+When('the Custom theme in Appearance is set to {string}', async ({ page }, id: string) => {
+  await setAppearanceField(page, 'customTheme', id)
+})
+
+When('the Scene frame rate in Appearance is set to {int}', async ({ page }, fps: number) => {
+  await setAppearanceField(page, 'sceneFrameRate', String(fps))
+})
+
+When('the browser permits animation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+Then('Koi Pond shows its still image without intercepting input for {string}', async ({ page }, reason: string) => {
+  await recordAssertion(page, `ui-styles-koi-pond-still-${reason}`, async () => {
+    const stage = page.locator(POND)
+    await expect(stage).toBeVisible()
+    await expect(stage).toHaveAttribute('aria-hidden', 'true')
+    await expect(stage).toHaveCSS('pointer-events', 'none')
+    const conversation = page.locator('[data-phase]:has(> [data-conversation-content])').filter({ visible: true })
+    await expect(conversation).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(stage.locator('canvas')).toHaveCount(0)
+    // Decode the stage image and verify it contains the bright koi, not just its teal SVG base fill.
+    const maxRed = await stage.evaluate(async element => {
+      const image = new Image()
+      image.src = getComputedStyle(element).backgroundImage.slice(5, -2)
+      await image.decode()
+      const canvas = new OffscreenCanvas(64, 64)
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(image, 0, 0, 64, 64)
+      const pixels = ctx.getImageData(0, 0, 64, 64).data
+      return Math.max(...pixels.filter((_, index) => index % 4 === 0))
+    })
+    expect(maxRed).toBeGreaterThan(140)
+  })
+})
+
+Then('Koi Pond moves only while focused if the browser has accelerated WebGL2', async ({ page }) => {
+  await recordAssertion(page, 'ui-styles-koi-pond-graphics', async () => {
+    const stage = page.locator(POND)
+    const accelerated = await page.evaluate(() => document.body.hasAttribute('data-dshx-gpu'))
+    const canvas = stage.locator('canvas')
+    if (!accelerated) {
+      await expect(canvas.filter({ visible: true })).toHaveCount(0)
+      return
+    }
+    await expect(canvas).toBeVisible({ timeout: 15_000 })
+    // Hide the transcript's pixels (including the blinking caret) without hiding its layout from the stage.
+    const hide = await page.addStyleTag({ content: '.dshfiles-workbench-theme > :not([data-dshx-scene]) { opacity: 0 !important; }' })
+    try {
+      const frame = () => stage.screenshot({ animations: 'allow' })
+      const playing = await frame()
+      await expect.poll(async () => !(await frame()).equals(playing)).toBe(true)
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => false })
+        window.dispatchEvent(new Event('blur'))
+      })
+      await expect(page.locator('body[data-dshx-backdrop-paused]')).toHaveCount(1)
+      await page.waitForTimeout(300)
+      const held = await frame()
+      await page.waitForTimeout(500)
+      expect((await frame()).equals(held)).toBe(true)
+      await page.evaluate(() => {
+        Reflect.deleteProperty(document, 'hasFocus')
+        window.dispatchEvent(new Event('focus'))
+      })
+      await expect.poll(async () => !(await frame()).equals(held)).toBe(true)
+    } finally {
+      await hide.evaluate(style => style.remove())
+    }
+  })
+})
+
+Then('the Koi Pond stage is removed', async ({ page }) => {
+  await expect(page.locator(POND)).toHaveCount(0)
+})
+
 When('the thread calls theme_remove for {string}', async ({ page }: { page: Page }, id: string) => {
   await sendMessage(page, toolCall('theme_remove', { id, confirm: true }))
 })

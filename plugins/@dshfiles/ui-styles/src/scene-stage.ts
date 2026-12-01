@@ -1,6 +1,7 @@
 import { SCENE_FRAME_RATE } from '@dshfiles/plugin-ui/theme/appearance'
 import { BACKDROP_HOST, BACKDROP_PAUSED_ATTRIBUTE, SCENE_STAGE_ATTRIBUTE } from '@dshfiles/plugin-ui/theme/definition'
-import { SceneCatalog } from '@dshfiles/plugin-ui/theme/scenes'
+import { KOI_POND_SCENE, SceneCatalog } from '@dshfiles/plugin-ui/theme/scenes'
+import { PondStage } from './pond-stage.js'
 import { planScene, rasterizePlan, SceneCompileError } from './scene-canvas/compile.js'
 import type { Rect, WorkerMessage } from './scene-canvas/model.js'
 import { SceneView } from './scene-canvas/view.js'
@@ -36,6 +37,7 @@ interface Stage {
   readonly resting: string
   /** Set once the scene is compiled and its canvas handed to the worker. */
   live?: { readonly worker: Worker; readonly canvas: HTMLCanvasElement; readonly viewBox: Rect; scale: number } | undefined
+  pond?: PondStage | undefined
   compiling: boolean
   /** The worker has the pictures: the canvas shows the whole scene. */
   drawn: boolean
@@ -93,7 +95,9 @@ export class SceneStage {
     this.#motion?.removeEventListener('change', this.#wake)
     this.#resize?.disconnect()
     if (this.#watch !== undefined) clearInterval(this.#watch)
+    if (this.#soon !== undefined) clearTimeout(this.#soon)
     this.#watch = undefined
+    this.#soon = undefined
     this.#doc.body.removeAttribute(BACKDROP_PAUSED_ATTRIBUTE)
     for (const stage of this.#stages.values()) this.#drop(stage)
     this.#stages.clear()
@@ -115,6 +119,7 @@ export class SceneStage {
 
   #drop(stage: Stage): void {
     stage.live?.worker.terminate()
+    stage.pond?.dispose()
     stage.element.remove()
   }
 
@@ -126,7 +131,8 @@ export class SceneStage {
     // A theme's animated layers hold still with the scene.
     this.#doc.body.toggleAttribute(BACKDROP_PAUSED_ATTRIBUTE, !moving)
     // The host can be replaced by the workbench: a slow check keeps the stages in it while there are any.
-    if (this.#stages.size > 0 && this.#watch === undefined) this.#watch = setInterval(() => this.#mount(), 1000)
+    if (this.#stages.size > 0 && this.#watch === undefined)
+      this.#watch = setInterval(() => (this.#stages.has(KOI_POND_SCENE) ? this.#refresh() : this.#mount()), 1000)
     if (this.#stages.size === 0 && this.#watch !== undefined) {
       clearInterval(this.#watch)
       this.#watch = undefined
@@ -134,6 +140,19 @@ export class SceneStage {
     const host = this.#mount()
     const animate = this.#frameRate > 0 && !reduced
     for (const stage of this.#stages.values()) {
+      if (stage.id === KOI_POND_SCENE) {
+        const visible =
+          animate &&
+          host !== null &&
+          stage.element.getClientRects().length > 0 &&
+          [...host.querySelectorAll('[data-conversation-content]')].some(
+            element => element.checkVisibility?.({ visibilityProperty: true }) ?? element.getClientRects().length > 0,
+          )
+        const fps = visible && moving ? this.#frameRate : 0
+        if (fps > 0) stage.pond ??= new PondStage(stage.element)
+        stage.pond?.update(animate, fps)
+        continue
+      }
       if (animate && stage.live === undefined && !stage.compiling && !stage.failed) void this.#compile(stage)
       // The canvas draws the whole scene while it animates: the resting image under it would only be painted for nothing.
       const drawn = stage.live !== undefined && stage.drawn && animate

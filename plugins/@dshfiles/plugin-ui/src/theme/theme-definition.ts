@@ -450,6 +450,8 @@ export interface SceneSource {
   readonly sample?: readonly Rgb[]
   /** Pixels of the whole resting picture, where chrome outside the column (the turn rail) sits. */
   readonly surround?: readonly Rgb[]
+  /** Procedural scenes can put any colour under the text; a single still cannot bound their moving highlights. */
+  readonly fullRange?: true
 }
 
 /** The sample grid the client draws a scene into, and the columns under the conversation (its middle 60%). */
@@ -576,14 +578,20 @@ function glassWeight(position: number): number {
  * The veil a theme lays under its text on a backdrop: at least the opacity its readability floor needs over that scene
  * (`ReadabilityModel.minimumVeil`), raised by the user's tint. 0 when the backdrop has no scene and no tint is asked.
  */
+const RGB_BOUNDS: readonly Rgb[] = [
+  [0, 0, 0],
+  [255, 255, 255],
+]
+
 function veilOpacity(theme: SchemeTheme, source: SceneSource | undefined, reading: ReadingVeil): number {
   const user = Math.min(1, Math.max(0, reading.tint / 100))
   if (source === undefined) return user
   const colours = theme.colours
   const glass = theme.backdrop?.glass
-  if (source.sample === undefined && source.surround === undefined) return Math.max(UNSAMPLED_VEIL, user)
   const veil = ReadabilityModel.hexToRgb(colours.bg)
   const texts = readabilityTargets(colours)
+  if (source.fullRange) return Math.max(ReadabilityModel.minimumVeil({ sample: RGB_BOUNDS, veil, texts, coverage: 1 }), user)
+  if (source.sample === undefined && source.surround === undefined) return Math.max(UNSAMPLED_VEIL, user)
   // A column can sit anywhere over the picture (a split pane, a wide sidebar), so the veil reads over the whole of it,
   // each pixel under the glass as strong as the glass is there.
   if (source.surround !== undefined) {
@@ -606,7 +614,7 @@ function veilOpacity(theme: SchemeTheme, source: SceneSource | undefined, readin
 function chromeOpacity(theme: SchemeTheme, source: SceneSource | undefined, reading: ReadingVeil): number {
   const user = Math.min(1, Math.max(0, reading.tint / 100))
   if (source === undefined) return user
-  const pixels = source.surround ?? source.sample
+  const pixels = source.fullRange ? RGB_BOUNDS : (source.surround ?? source.sample)
   if (pixels === undefined) return Math.max(UNSAMPLED_VEIL, user)
   const need = ReadabilityModel.minimumVeil({
     sample: pixels,
@@ -642,6 +650,8 @@ export const BUBBLE_RING = 'inset 0 0 0 1px var(--dshx-tone-6)'
 export const RAIL_RING = 'inset 0 0 0 1px color-mix(in srgb, var(--dshx-tone-4) 50%, transparent)'
 /** The composer seat fades the transcript out over its top 36px (ConversationRoot's input mask). */
 const SEAT_FADE = 'linear-gradient(180deg, transparent 0, #000 36px)'
+/** A draft has only a centred title and composer; expose the pond above and below them, even on a narrow phone. */
+const HERO_FADE = 'linear-gradient(180deg, transparent calc(50% - 255px), #000 calc(50% - 155px), #000 calc(50% + 155px), transparent calc(50% + 255px))'
 
 /** A tint over a still of the scene, the still fixed to the viewport like the scene so the two line up. */
 const stillLayers = (tint: string | undefined, still: string): string[] => [
@@ -693,6 +703,8 @@ function readingVeilCss(host: string, gpuHost: string, source: SceneSource | und
       `  -webkit-mask-image: ${VEIL_FADE};`,
       '}',
     )
+  if (source?.fullRange && (tint !== undefined || blurred !== undefined))
+    blocks.push(`${body(host)}[data-content-phase='hero']::before {`, `  mask-image: ${VEIL_FADE}, ${HERO_FADE};`, '  mask-composite: intersect;', '}')
   if (blurred !== undefined)
     blocks.push(
       `${body(gpuHost)}::before {`,
@@ -747,7 +759,7 @@ function backdropCss(scope: string, theme: SchemeTheme, backdrop: Backdrop, scen
     `${host} {`,
     '  isolation: isolate;',
     '  --dv-group-view-background-color: transparent;',
-    '  --dv-tabs-and-actions-container-background-color: transparent;',
+    `  --dv-tabs-and-actions-container-background-color: ${source?.fullRange ? 'var(--dshx-tone-1)' : 'transparent'};`,
     '  --dv-activegroup-visiblepanel-tab-background-color: transparent;',
     '  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;',
     // Chrome that sits on the scene outside the column (the turn rail) lays this under itself.
@@ -783,6 +795,8 @@ function backdropCss(scope: string, theme: SchemeTheme, backdrop: Backdrop, scen
     '  background-color: var(--dshx-tone-0);',
     '}',
   ]
+  // Rich Composer's ConversationMainPanel otherwise paints an opaque base over the stage.
+  if (source?.fullRange) blocks.push(`${host} [data-phase]:has(> [data-conversation-content]) {`, '  background-color: transparent;', '}')
   // Over a scene the conversation's greys lift a little (`backdropGreys`); the veil is computed for these colours. The
   // aliases are redeclared here because the body resolved them from the unlifted steps.
   if (source !== undefined)

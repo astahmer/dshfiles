@@ -170,6 +170,15 @@ describe('saved themes', () => {
     expect(() => ThemeStateModel.removeTheme(lagoon, 'honu-lagoon')).toThrow(/built-in gallery theme/u)
   })
 
+  it('selects Koi Pond as a separate gallery theme in both schemes', () => {
+    const pond = ThemeStateModel.nextAppearance(start, { customTheme: 'koi-pond' })
+    const state = ThemeStateModel.themeState(pond, 'dark')
+    expect(state.customTheme).toBe('koi-pond')
+    expect(state.galleryThemes).toContainEqual(expect.objectContaining({ id: 'koi-pond', label: 'Koi Pond', schemes: ['dark', 'light'], backdrop: true }))
+    expect(state.galleryThemes.map(theme => theme.id)).toContain('koi-mosaic')
+    expect(ThemeStateModel.nextAppearance(pond, { reset: true }).customTheme).toBe('')
+  })
+
   it('keeps the reading veil across theme changes, clamps it, and clears it on reset', () => {
     const veil = ThemeStateModel.nextAppearance(start, { readingBlur: 6, readingTint: 30 })
     const lagoon = ThemeStateModel.nextAppearance(veil, { customTheme: 'honu-lagoon' })

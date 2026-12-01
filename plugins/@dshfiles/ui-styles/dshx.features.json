@@ -41,7 +41,7 @@
         "firstAction": "Open Settings › General › Appearance and pick a preset, or change the accent and the interface font.",
         "doneWhen": "The whole app takes the new colours and fonts at once, light and dark."
       },
-      "reach": ["click button \"Settings\"", "click button \"Appearance\"", "expect text \"Colour preset for every surface*\""],
+      "reach": ["click button \"Account menu\"", "click menuitem \"Settings*\"", "click button \"Appearance\"", "expect text \"Colour preset for every surface*\""],
       "surfaces": ["client", "host", "settings", "tool"],
       "surface": "settingsSection",
       "destination": "settings",
@@ -123,7 +123,7 @@
       "id": "saved-themes",
       "title": "Saved and gallery themes",
       "summary": "Save any theme you ask the agent for, or pick one from the gallery such as Dracula.",
-      "details": "A theme is data: exact colours per scheme (eleven neutral steps, accent and status colours), optional syntax colours and an optional animated backdrop behind the conversation. The agent saves any theme the user asks for with theme_define and it applies live, no restart; theme_set customTheme switches between saved themes and presets; theme_remove deletes one. The built-in Dracula preset uses the same format: official Dracula Classic in dark with a night sky (twinkling stars, a violet moon), official Alucard Classic in light. Sixteen built-in gallery themes paint the twenty animated scenes of Claude Code’s theme-examples plugin (Apache-2.0, vendored, built on the Host and served to the client by the scene method), each under its glass in the scheme it is drawn for. Under the conversation column each theme lays the least veil its primary, secondary and tertiary text and icons need anywhere over its scene; readingBlur and readingTint add a blur (live over the moving scene where the browser composites on a GPU, a pre-blurred still without one) and more tint. The scene is one picture fixed behind the whole workbench, shown only behind conversation panes; the composer seat continues the veil, the turn rail and the user bubble get readable surfaces over the scene.",
+      "details": "A theme is data: exact colours per scheme (eleven neutral steps, accent and status colours), optional syntax colours and an optional animated backdrop behind the conversation. The agent saves any theme the user asks for with theme_define and it applies live, no restart; theme_set customTheme switches between saved themes and presets; theme_remove deletes one. The built-in Dracula preset uses the same format: official Dracula Classic in dark with a night sky (twinkling stars, a violet moon), official Alucard Classic in light. Sixteen built-in gallery themes paint the twenty animated scenes of Claude Code’s theme-examples plugin (Apache-2.0, vendored, built on the Host and served to the client by the scene method), each under its glass in the scheme it is drawn for. Koi Pond adds the original WebGL koi and water as a passive backdrop in light and dark (Custom theme: koi-pond), with a still for reduced motion, zero rate or unavailable WebGL. Under the conversation column each theme lays the least veil its primary, secondary and tertiary text and icons need anywhere over its scene; readingBlur and readingTint add a blur (live over the moving scene where the browser composites on a GPU, a pre-blurred still without one) and more tint. The scene is one picture fixed behind the whole workbench, shown only behind conversation panes; the composer seat continues the veil, the turn rail and the user bubble get readable surfaces over the scene.",
       "onboarding": {
         "firstAction": "Ask the agent for a theme, for example “make DSH look like Nord”, or pick the Dracula preset in Settings › Appearance.",
         "doneWhen": "The app takes the theme's exact colours at once, with its backdrop behind the conversation if it has one."
@@ -136,7 +136,7 @@
         {
           "key": "customTheme",
           "defaultValue": "empty (the preset)",
-          "constraints": "the id of a saved theme; theme_set refuses an unknown id.",
+          "constraints": "the id of a saved or gallery theme, such as koi-pond; theme_set refuses an unknown id.",
           "coveredBy": ["ui-styles.saved-theme-lifecycle"]
         },
         {
@@ -153,8 +153,8 @@
         },
         {
           "key": "sceneFrameRate",
-          "defaultValue": "12",
-          "constraints": "0–120 most frames per second a scene is drawn at on its canvas (the display caps it); 0 shows its resting picture. Only the focused tab moves its backdrop; other tabs hold their frame and pause animated layers. Kept across theme changes, 60 after reset.",
+          "defaultValue": "60",
+          "constraints": "0–120 most frames per second a scene is drawn at on its canvas (the display caps it; Koi Pond is capped at 30); 0 shows its resting picture. Only the focused tab moves its backdrop; other tabs hold their frame and pause animated layers. Kept across theme changes, 60 after reset.",
           "coveredBy": ["ui-styles.scene-frame-rate", "ui-styles.scene-canvas-track", "ui-styles.scene-canvas-view"]
         }
       ],
@@ -175,6 +175,11 @@
         {
           "kind": "gherkin",
           "id": "ui-styles.gallery-theme-agent",
+          "featureFile": "tooling/dshx/e2e/features/ui-styles.feature"
+        },
+        {
+          "kind": "gherkin",
+          "id": "ui-styles.koi-pond",
           "featureFile": "tooling/dshx/e2e/features/ui-styles.feature"
         },
         {

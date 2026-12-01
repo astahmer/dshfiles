@@ -30338,10 +30338,17 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "currentSurface": "Settings › General › Appearance; agent tools theme_get / theme_set",
       "reach": [
         {
-          "text": "click button \"Settings\"",
+          "text": "click button \"Account menu\"",
           "action": "click",
           "by": "button",
-          "name": "Settings",
+          "name": "Account menu",
+          "value": null
+        },
+        {
+          "text": "click menuitem \"Settings*\"",
+          "action": "click",
+          "by": "menuitem",
+          "name": "Settings*",
           "value": null
         },
         {

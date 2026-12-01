@@ -54,6 +54,23 @@ Feature: One shared plugin stylesheet
     Then theme_set answered with the default theme
     And the static default theme is the whole theme
 
+  @scenario:ui-styles.koi-pond
+  Scenario: Koi Pond is a passive backdrop with reduced-motion and still options
+    Given the isolated plugin composition of "@dshfiles/ui-styles,@dshfiles/frame-layout,@dshfiles/sidebar-right,@dshfiles/workbench,@dshfiles/settings-shell" is booted
+    When reduced motion is requested in the browser
+    And the Custom theme in Appearance is set to "koi-pond"
+    Then Koi Pond shows its still image without intercepting input for "reduced-motion"
+    When the browser permits animation
+    Then Koi Pond moves only while focused if the browser has accelerated WebGL2
+    When the Scene frame rate in Appearance is set to 0
+    Then Koi Pond shows its still image without intercepting input for "zero-rate"
+    When the Web UI is reloaded with the theme saved
+    Then Koi Pond shows its still image without intercepting input for "reload"
+    When the Custom theme in Appearance is set to ""
+    Then the Koi Pond stage is removed
+    When the Scene frame rate in Appearance is set to 60
+    Then the static default theme is the whole theme
+
   @scenario:ui-styles.touch-baseline
   Scenario: The touch baseline leaves dshx utilities in charge of touch-action
     Given the isolated plugin composition of "@dshfiles/thread-sidebar, @dshfiles/session-controller, @dshfiles/rich-composer, @dshfiles/chat" is booted

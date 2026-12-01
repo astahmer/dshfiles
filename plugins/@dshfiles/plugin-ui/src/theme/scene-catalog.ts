@@ -1,7 +1,6 @@
 /**
- * The built-in backdrop scenes: the twenty animated SVG scenes of Claude Code's `theme-examples` plugin (Apache-2.0,
- * vendored in `@dshfiles/ui-styles/src/vendor/theme-examples`). Only their metadata lives here, so the browser bundle
- * stays small: the Host builds a scene's SVG and the client asks for it once it is shown.
+ * Built-in backdrop metadata. The Host builds the Claude Code SVG scenes on request; the client supplies Koi Pond's
+ * still image and worker.
  *
  * `glass` is the tint Claude Code lays between a scene and the conversation, with its opacity. Claude Code also blurs
  * through it; here the blur lives in the reading veil, painted from a pre-blurred still of the scene (see `blurred`).
@@ -19,9 +18,11 @@ export interface SceneInfo {
   readonly title: string
   readonly blurb: string
   /** The window the scene is painted for: its text reads on it only in that scheme. */
-  readonly window: 'light' | 'dark'
+  readonly window: 'light' | 'dark' | 'both'
   readonly glass: SceneGlass
 }
+
+export const KOI_POND_SCENE = 'koi-pond'
 
 export const SCENES = [
   {
@@ -37,6 +38,13 @@ export const SCENES = [
     blurb: 'A tiled koi pond from above: two koi, lily pads, slow ripples.',
     window: 'light',
     glass: { tint: '#eef8f1', opacity: 0.36 },
+  },
+  {
+    id: KOI_POND_SCENE,
+    title: 'Koi Pond',
+    blurb: 'Koi swim under rippling teal water, with lily pads and drifting petals.',
+    window: 'both',
+    glass: { tint: '#176068', opacity: 0.1 },
   },
   {
     id: 'halftone-dawn',

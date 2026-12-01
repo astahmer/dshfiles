@@ -4,6 +4,8 @@
 
 ![The Dracula preset's night sky behind a conversation](docs/screenshots/dracula-night-sky.png)
 
+![The Koi Pond gallery theme in dark](docs/screenshots/gallery-koi-pond.png)
+
 ![The Koi Mosaic gallery theme in light](docs/screenshots/gallery-koi-mosaic.png)
 
 ![The Night Reef gallery theme in dark](docs/screenshots/gallery-night-reef.png)
@@ -60,6 +62,13 @@ plugin's classes), and the owner of the theme.
   only shows in the scheme it is drawn for; the colours are the generated palette retuned to the scene (WCAG AA).
   `theme_set { customTheme: "night-reef" }` picks one; `theme_get` lists them in `galleryThemes`. A saved theme can
   paint a scene too (`backdrop.scene`).
+- **Koi Pond.** Enter `koi-pond` in **Settings › General › Appearance › Custom theme**, or use
+  `theme_set { customTheme: "koi-pond" }`. This distinct light-and-dark theme ports the Natural look from
+  [koipond](https://github.com/Himanshu-Sangshetti/koipond): the original procedural fish and water, without pointer or
+  scroll interactions. The renderer starts only when shown and runs on a worker, capped at 30 fps. It holds its frame
+  outside the focused conversation and uses the project's still image at 0 fps, with reduced motion, or without
+  accelerated WebGL2. Clear the custom theme to return to the preset. The port keeps the upstream
+  [MIT license and provenance](src/vendor/koipond/NOTICE.md).
 - **Scenes on a canvas.** An animated SVG (as an image or inline) makes Chrome re-style, re-paint and re-rasterise the
   whole viewport-sized picture on every display frame, on the CPU. So the client compiles each scene once
   (`src/scene-canvas/compile.ts`): it mounts the SVG hidden, samples every CSS animation from the computed style (so

@@ -6,7 +6,8 @@
   "license": "MIT",
   "files": [
     "dist",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "src/vendor/koipond/LICENSE"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -30,7 +31,8 @@
     "@deepseek-ai/schemastery": "catalog:",
     "@dshfiles/plugin-ui": "workspace:*",
     "@dshfiles/shared-runtime": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:",
@@ -39,6 +41,7 @@
     "@deepseek-ai/dsh-client-ui-settings": "catalog:",
     "@dshfiles/dshx": "workspace:*",
     "@types/node": "22.20.5",
+    "@types/three": "0.170.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

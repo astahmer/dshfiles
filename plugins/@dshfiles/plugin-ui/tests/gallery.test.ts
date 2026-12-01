@@ -22,7 +22,8 @@ describe('gallery themes', () => {
         return scene === undefined ? [] : [`${scene}:${scheme}`]
       }),
     )
-    expect(painted.sort()).toEqual(SCENES.map(scene => `${scene.id}:${scene.window}`).sort())
+    const available = SCENES.flatMap(({ id, window }) => (window === 'both' ? [`${id}:light`, `${id}:dark`] : [`${id}:${window}`]))
+    expect(painted.sort()).toEqual(available.sort())
   })
 
   it('are valid definitions whose text keeps WCAG AA', () => {

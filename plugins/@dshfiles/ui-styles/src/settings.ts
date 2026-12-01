@@ -52,7 +52,9 @@ export const appearanceSettings = defineSettings({
       .max(SCENE_FRAME_RATE.max)
       .default(SCENE_FRAME_RATE.default)
       .description(`Most frames per second for an animated backdrop, from ${SCENE_FRAME_RATE.min} to ${SCENE_FRAME_RATE.max} (0 shows a still picture).`),
-    customTheme: Schema.string().default('').description('Id of a saved theme to use instead of the preset (ask the agent to make one).'),
+    customTheme: Schema.string()
+      .default('')
+      .description('Use a saved or gallery theme instead of the preset. Enter koi-pond for Koi Pond, or leave empty to use the preset.'),
     customThemes: Schema.array(Schema.any())
       .default([])
       .hidden()

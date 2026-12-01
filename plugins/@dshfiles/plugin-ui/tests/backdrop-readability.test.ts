@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { DRACULA_THEME } from '../src/theme/dracula.ts'
 import { GALLERY_THEMES } from '../src/theme/gallery.ts'
 import { ReadabilityModel, type Rgb } from '../src/theme/readability.ts'
-import { SCENES } from '../src/theme/scene-catalog.ts'
+import { KOI_POND_SCENE, SCENES } from '../src/theme/scene-catalog.ts'
 import {
   BUBBLE_RING,
   GPU_ATTRIBUTE,
@@ -37,7 +37,7 @@ interface Case {
 const CASES: readonly Case[] = [...GALLERY_THEMES, MISMATCHED].flatMap(theme =>
   (['light', 'dark'] as const).flatMap(scheme => {
     const value = theme[scheme]
-    return value?.backdrop?.scene === undefined ? [] : [{ name: `${theme.id}/${scheme}`, scheme: value }]
+    return value?.backdrop?.scene === undefined || value.backdrop.scene === KOI_POND_SCENE ? [] : [{ name: `${theme.id}/${scheme}`, scheme: value }]
   }),
 )
 
@@ -58,8 +58,9 @@ const shareReading = (backgrounds: readonly Rgb[], colour: string, min: number) 
 
 describe('every theme reads over its scene', () => {
   it('covers every built-in scene, sampled from a real raster', () => {
-    expect([...SAMPLED_SCENES.keys()].sort()).toEqual(SCENES.map(scene => scene.id).sort())
-    expect(CASES.length).toBe(SCENES.length + 1)
+    const sampled = SCENES.filter(scene => scene.id !== KOI_POND_SCENE)
+    expect([...SAMPLED_SCENES.keys()].sort()).toEqual(sampled.map(scene => scene.id).sort())
+    expect(CASES.length).toBe(sampled.length + 1)
   })
 
   for (const { name, scheme } of CASES) {
@@ -114,6 +115,31 @@ describe('every theme reads over its scene', () => {
       expect(separation).toBeGreaterThanOrEqual(1.25)
     })
   }
+})
+
+describe('Koi Pond', () => {
+  it.each(['light', 'dark'] as const)('keeps text and chrome readable over even the darkest and brightest pond pixels (%s)', mode => {
+    const scheme = GALLERY_THEMES.find(theme => theme.id === KOI_POND_SCENE)?.[mode]
+    expect(scheme).toBeDefined()
+    if (scheme === undefined) return
+    const { opacity, chrome, greys } = ThemeDefinitionModel.veilMaterial(scheme, { svg: '', fullRange: true })
+    const c = scheme.colours
+    for (const pixel of [
+      [0, 0, 0],
+      [255, 255, 255],
+    ] as const) {
+      const under = ReadabilityModel.composite(pixel, hex(c.bg), opacity)
+      const rail = ReadabilityModel.composite(pixel, hex(c.bg), chrome)
+      expect(shareReading([under], c.text, 4.5)).toBe(1)
+      for (const [lifted, original] of [
+        [greys.muted, c.muted],
+        [greys.faint, c.faint],
+      ] as const) {
+        expect(shareReading([under, rail], lifted, floor(original, c.bg, Infinity))).toBe(1)
+      }
+      expect(shareReading([rail], c.borderStrong, floor(c.borderStrong, c.bg, 3))).toBe(1)
+    }
+  })
 })
 
 describe('the backdrop stack', () => {

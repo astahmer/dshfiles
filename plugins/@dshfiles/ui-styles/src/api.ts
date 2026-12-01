@@ -57,7 +57,7 @@ const themeStateSchema = Schema.Struct({
   isDefault: Schema.Boolean,
   presets: Schema.Array(presetSchema),
   savedThemes: Schema.Array(savedThemeSchema),
-  /** Built-in themes painting one of Claude Code's animated scenes; choose one with theme_set customTheme. */
+  /** Built-in themes with animated backdrops; choose one with theme_set customTheme. */
   galleryThemes: Schema.Array(savedThemeSchema),
   /** Text pairs of the active theme under WCAG AA; tell the user, who may keep them (an official palette) or ask for a fix. */
   contrastWarnings: Schema.Array(Schema.String),

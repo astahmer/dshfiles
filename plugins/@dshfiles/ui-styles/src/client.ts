@@ -2,11 +2,13 @@ import { createApiClient, defineClient } from '@dshfiles/dshx/client'
 import { installSheetDrag } from '@dshfiles/plugin-ui/hooks/sheet-drag'
 import { AppearanceModel, type AppearanceSettings } from '@dshfiles/plugin-ui/theme/appearance'
 import type { Rgb } from '@dshfiles/plugin-ui/theme/readability'
-import { SceneCatalog } from '@dshfiles/plugin-ui/theme/scenes'
+import { KOI_POND_SCENE, SceneCatalog } from '@dshfiles/plugin-ui/theme/scenes'
 import { columnOfSample, GPU_ATTRIBUTE, SCENE_SAMPLE, type SceneSource } from '@dshfiles/plugin-ui/theme/definition'
 import { PALETTE_NAMES_ATTRIBUTE } from '@dshfiles/plugin-ui/theme/identity'
 import { themeApi } from './api.js'
 import './client.css'
+import { hardwareRenderer } from './graphics.js'
+import { pondStill } from './pond-still.js'
 import { RuntimeTheme, RUNTIME_STYLE_ID } from './runtime-theme.js'
 import { SceneStage } from './scene-stage.js'
 import { UI_STYLES_SETTINGS_NAMESPACE } from './settings-namespace.js'
@@ -33,9 +35,6 @@ async function sampleScene(svg: string): Promise<Pick<SceneSource, 'sample' | 's
   return { sample: columnOfSample(pixels), surround: pixels }
 }
 
-/** Renderers that rasterise on the CPU: a WebGL context on one of them means the page is not composited on a GPU. */
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/iu
-
 /**
  * Whether the browser composites on a GPU, so a live `backdrop-filter` over the moving scene is cheap. A heuristic:
  * Chrome with hardware acceleration off (or blocklisted) has no WebGL, or only a software one, and refuses a context
@@ -46,10 +45,9 @@ function compositesOnGpu(): boolean {
     const canvas = document.createElement('canvas')
     const gl = canvas.getContext('webgl', { failIfMajorPerformanceCaveat: true })
     if (gl === null) return false
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const renderer = String(info === null ? gl.getParameter(gl.RENDERER) : gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    const hardware = hardwareRenderer(gl)
     gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return !SOFTWARE_RENDERER.test(renderer)
+    return hardware
   } catch {
     return false
   }
@@ -64,8 +62,8 @@ export default defineClient({
     RuntimeTheme.applyThemeCss<HTMLElement>(document, cached)
     const form = ctx.configForms.get<Partial<AppearanceSettings>>(UI_STYLES_SETTINGS_NAMESPACE)
     const theme = createApiClient(ctx, themeApi)
-    // Built-in scene SVGs come from the Host on first use, so the browser bundle never carries their builders.
-    const scenes = new Map<string, SceneSource>()
+    // Gallery SVGs come from the Host on first use; Koi Pond's still is part of the client bundle.
+    const scenes = new Map<string, SceneSource>([[KOI_POND_SCENE, pondStill]])
     const loading = new Set<string>()
     const failed = new Set<string>()
     // The scenes themselves: inline and stepped at the chosen frame rate, never an animated image (scene-stage.ts).
@@ -82,11 +80,11 @@ export default defineClient({
       for (const id of missing) {
         if (loading.has(id)) continue
         loading.add(id)
-        theme.scene({ id }).then(
+        void theme.scene({ id }).then(
           async ({ svg }) => {
             // The sample decides the readability veil; without it the theme falls back to a safe one.
             const sampled = await sampleScene(svg).catch(() => undefined)
-            scenes.set(id, sampled === undefined ? { svg } : { svg, ...sampled })
+            scenes.set(id, { svg, ...sampled })
             loading.delete(id)
             if (!disposed) sync()
           },
@@ -103,12 +101,16 @@ export default defineClient({
         const source = scenes.get(id)
         return source === undefined ? [] : [{ id, svg: source.svg }]
       })
-      stage.update(painted, AppearanceModel.sceneFrameRate(value))
       // Keep the cached sheet (which holds the scene's stills) until the scene arrives, instead of flashing a bare theme.
-      if (missing.length > 0 && applied !== '') return
+      if (missing.length > 0 && applied !== '') {
+        stage.update(painted, AppearanceModel.sceneFrameRate(value))
+        return
+      }
       // `unavailable` is a Host that predates the Appearance settings (or has none): the static default applies.
       const css = value === undefined ? '' : AppearanceModel.runtimeThemeCss(value, scenes)
       RuntimeTheme.applyThemeCss<HTMLElement>(document, css)
+      // The stage can now measure whether the active scheme actually shows it.
+      stage.update(painted, AppearanceModel.sceneFrameRate(value))
       RuntimeTheme.writeCachedThemeCss(css)
       applied = css
     }

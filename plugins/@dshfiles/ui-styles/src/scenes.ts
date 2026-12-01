@@ -3,7 +3,7 @@
  * that paints it. Built on first request and kept, so a Host pays only for the scenes someone shows. The browser bundle
  * never carries the builders; the client asks for a scene's SVG through the `scene` method of the theme API.
  */
-import type { SceneId } from '@dshfiles/plugin-ui/theme/scenes'
+import type { KOI_POND_SCENE, SceneId } from '@dshfiles/plugin-ui/theme/scenes'
 import { blueprintSvg } from './vendor/theme-examples/blueprint.js'
 import { brailleStarsSvg } from './vendor/theme-examples/braille-stars.js'
 import { auroraSvg, deepWaterSvg, emberSvg } from './vendor/theme-examples/classic.js'
@@ -40,11 +40,11 @@ const BUILDERS = {
   'deep-water': deepWaterSvg,
   aurora: auroraSvg,
   ember: emberSvg,
-} as const satisfies Record<SceneId, () => string>
+} as const satisfies Record<Exclude<SceneId, typeof KOI_POND_SCENE>, () => string>
 
 const built = new Map<string, string>()
 
-const isSceneId = (id: string): id is SceneId => Object.hasOwn(BUILDERS, id)
+const isSceneId = (id: string): id is keyof typeof BUILDERS => Object.hasOwn(BUILDERS, id)
 
 /** The SVG of a built-in scene, or undefined for an unknown id. */
 function sceneSvg(id: string): string | undefined {
