@@ -30,6 +30,32 @@ describe('Claude Code login', () => {
     await expect(claudeAccountService.resolveInferenceToken(request)).rejects.toThrow('Claude Code is signed out on this machine')
     expect(await claudeAccountService.describeAuth(request)).toMatchObject({ signedIn: false, detail: expect.stringContaining('claude auth login') })
   })
+
+  it('keeps an idle account signed in while Claude Code can still renew its lapsed access token', async () => {
+    const now = 10_000_000
+    const stored = (oauth: object): void => writeFileSync(join(configDir, '.credentials.json'), JSON.stringify({ claudeAiOauth: oauth }))
+    const service = createClaudeAccountService({
+      readFile,
+      readKeyFromEnv: CredentialModel.readKeyFromEnv,
+      readKeychainSecret: async () => undefined,
+      now: () => now,
+      fetch: async () => {
+        throw new Error('a lapsed access token must not be sent')
+      },
+    })
+    const request = { configDir, keyEnv: '', now, resolveCredential: async () => '' }
+
+    stored({ accessToken: 'sk-ant-oat-test', refreshToken: 'r', expiresAt: now - 1, refreshTokenExpiresAt: now + 1 })
+    expect(await service.describeAuth(request)).toMatchObject({ signedIn: true, detail: undefined })
+    expect(await service.readUsage(configDir)).toMatchObject({ status: 'error', message: expect.stringContaining('next Claude Code turn') })
+
+    stored({ accessToken: 'sk-ant-oat-test', refreshToken: 'r', expiresAt: now - 1, refreshTokenExpiresAt: now - 1 })
+    expect(await service.describeAuth(request)).toMatchObject({ signedIn: false, detail: expect.stringContaining('has expired') })
+    expect(await service.readUsage(configDir)).toMatchObject({ status: 'unauthenticated' })
+
+    stored({ accessToken: 'sk-ant-oat-test', expiresAt: now - 1 })
+    expect(await service.describeAuth(request)).toMatchObject({ signedIn: false })
+  })
 })
 
 describe('Claude usage reads', () => {

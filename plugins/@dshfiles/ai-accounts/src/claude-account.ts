@@ -48,6 +48,8 @@ const oauthSchema = Schema.Struct({
   claudeAiOauth: Schema.Struct({
     accessToken: Schema.String.check(Schema.isMinLength(1)),
     expiresAt: Schema.optional(Schema.Number.check(Schema.isFinite())),
+    refreshToken: Schema.optional(Schema.NullOr(Schema.String)),
+    refreshTokenExpiresAt: Schema.optional(Schema.NullOr(Schema.Number.check(Schema.isFinite()))),
     subscriptionType: Schema.optional(Schema.NullOr(Schema.String)),
   }),
 })
@@ -55,8 +57,23 @@ const oauthSchema = Schema.Struct({
 interface ClaudeCredential {
   readonly accessToken: string
   readonly expiresAt: number | undefined
+  /** Whether a refresh token is stored; its value never leaves the file, because only Claude Code may spend it. */
+  readonly hasRefreshToken: boolean
+  readonly refreshExpiresAt: number | undefined
   readonly plan: string | undefined
 }
+
+const accessExpired = (credential: ClaudeCredential, now: number): boolean => credential.expiresAt !== undefined && credential.expiresAt <= now
+
+/**
+ * The access token lasts about eight hours and Claude Code renews it on its next run. An account that sat idle past
+ * that is still signed in while its refresh token stands; only Claude Code may renew it (see the module note).
+ */
+const renewsOnNextRun = (credential: ClaudeCredential, now: number): boolean =>
+  credential.hasRefreshToken && (credential.refreshExpiresAt === undefined || credential.refreshExpiresAt > now)
+
+const IDLE_QUOTA_MESSAGE =
+  'Quota is read again after this account’s next Claude Code turn: its access token lapsed while the account was idle, and Claude Code renews it when it runs.'
 
 const parseCredential = (raw: string): ClaudeCredential | undefined => {
   let json: unknown
@@ -70,6 +87,8 @@ const parseCredential = (raw: string): ClaudeCredential | undefined => {
   return {
     accessToken: parsed.success.claudeAiOauth.accessToken,
     expiresAt: parsed.success.claudeAiOauth.expiresAt,
+    hasRefreshToken: (parsed.success.claudeAiOauth.refreshToken ?? '').length > 0,
+    refreshExpiresAt: parsed.success.claudeAiOauth.refreshTokenExpiresAt ?? undefined,
     plan: parsed.success.claudeAiOauth.subscriptionType ?? undefined,
   }
 }
@@ -347,7 +366,9 @@ const fetchUsage = async (
   if (login.kind === 'missing')
     return { card: ProviderUsageModel.emptyUsage('unauthenticated', 'Quota needs the Claude Code login; a setup-token cannot read it.') }
   const credential = login.credential
-  if (credential.expiresAt !== undefined && credential.expiresAt <= dependencies.now()) {
+  if (accessExpired(credential, dependencies.now())) {
+    // An idle account is not a rejected sign-in: say when the quota comes back instead of reporting it signed out.
+    if (renewsOnNextRun(credential, dependencies.now())) return { card: ProviderUsageModel.emptyUsage('error', IDLE_QUOTA_MESSAGE) }
     return { card: ProviderUsageModel.emptyUsage('unauthenticated', 'The Claude Code login has expired. Run Claude Code once to refresh it.') }
   }
   try {
@@ -403,7 +424,7 @@ export const createClaudeAccountService = (dependencies: ClaudeAccountServiceDep
       ])
       const hasKey = named.length > 0
       const credential = login.kind === 'signed-in' ? login.credential : undefined
-      const expired = credential?.expiresAt !== undefined && credential.expiresAt <= input.now
+      const expired = credential !== undefined && accessExpired(credential, input.now) && !renewsOnNextRun(credential, input.now)
       const signedOutDetail = login.kind === 'signed-out' ? signedOutMessage(input.configDir) : undefined
       const loginDetail = expired ? 'The Claude Code login has expired. Run Claude Code once on this account to refresh it.' : signedOutDetail
       const detail = hasKey ? undefined : loginDetail
