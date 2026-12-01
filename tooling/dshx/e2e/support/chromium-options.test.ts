@@ -40,16 +40,17 @@ describe('shared system Chromium selection', () => {
     expect(captures[1]).toContain('--remote-debugging-port=0')
   })
 
-  it('configures the actual Chromium E2E project with the same validated executable', async () => {
+  it('configures the Chromium E2E project with the validated executable and default locale', async () => {
     const root = await mkdtemp(join(tmpdir(), 'dshx-chromium-config-'))
     roots.push(root)
     const fakeChrome = join(root, 'fake-chrome')
     await writeFile(fakeChrome, `#!${process.execPath}\n`)
     await chmod(fakeChrome, 0o700)
     vi.stubEnv('DSHX_CHROMIUM_EXECUTABLE', fakeChrome)
+    vi.stubEnv('DSHX_LOCALE', undefined)
     const { default: config } = await import('../../playwright.e2e.config.js')
     const project = config.projects?.find(candidate => candidate.name === 'chromium')
-    expect(project?.use?.launchOptions).toEqual({ executablePath: fakeChrome })
+    expect(project?.use?.launchOptions).toEqual({ executablePath: fakeChrome, locale: 'en-US' })
     expect(project?.use?.browserName).toBe('chromium')
   })
 })
