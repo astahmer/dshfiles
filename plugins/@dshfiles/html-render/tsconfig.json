@@ -7,6 +7,8 @@
     "jsx": "react-jsx",
     "outDir": "dist",
     "rootDir": "src",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "types": ["node", "@dshfiles/dshx/client/env"]
   },
   "include": ["src"]
