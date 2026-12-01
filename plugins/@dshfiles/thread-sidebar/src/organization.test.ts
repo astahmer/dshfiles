@@ -408,6 +408,20 @@ test('a fork continued in another project gets its own row; subagents and same-p
   assert.equal(SidebarOrganization.withoutParent(byId.root), byId.root)
 })
 
+test('the project filter answers every No folder scratch workspace as No project', () => {
+  const project = workspaceView({ id: 'project', path: '/Users/me/dev/sonar' })
+  const scratch = { ...workspaceView({ id: 'scratch', path: '/Users/me/.dsh/no-folder/2026-11-24-f2e542' }), title: 'No folder' }
+  const otherScratch = { ...workspaceView({ id: 'other-scratch', path: '/Users/me/.dsh/no-folder/2026-11-26-f11572' }), title: 'No project' }
+  const promoted = { ...workspaceView({ id: 'promoted', path: '/Users/me/.dsh/no-folder/2026-11-27-440df4' }), title: 'spike' }
+  const scratchIds = SidebarOrganization.scratchWorkspaceIds([project, scratch, otherScratch, promoted])
+  assert.deepEqual([...scratchIds], ['scratch', 'other-scratch'])
+  assert.equal(SidebarOrganization.projectFilterKey('scratch', scratchIds), '')
+  assert.equal(SidebarOrganization.projectFilterKey('other-scratch', scratchIds), '')
+  assert.equal(SidebarOrganization.projectFilterKey(undefined, scratchIds), '')
+  assert.equal(SidebarOrganization.projectFilterKey('project', scratchIds), 'project')
+  assert.equal(SidebarOrganization.projectFilterKey('promoted', scratchIds), 'promoted')
+})
+
 test('a session without a workspace falls back to the project its recorded cwd belongs to', () => {
   const project = workspaceView({ id: 'project', path: '/dev/dshfiles' })
   const thread = workspaceView({ id: 'thread', path: '/dev/dshfiles-threads/thread-a', sessionIds: ['accounted'] })

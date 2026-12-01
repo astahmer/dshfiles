@@ -2600,7 +2600,13 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   // Filter presets (b:xpvk): the list shows the active preset's filters, or the draft once the user changed one.
   const listThreadFilters = useMemo(() => ThreadViewPreferencesModel.currentThreadViewFilters(threadViewSettings), [threadViewSettings])
   const threadView = isBoard ? ThreadBoardViewModel.columnsOf(boardViewSettings) : listThreadFilters
-  const activeWorkspaceFilter = isBoard ? boardViewSettings.projectFilter : preferences.workspaceFilter
+  // Every No folder thread runs in its own scratch workspace: the filter lists them once, as No project.
+  const scratchWorkspaceIds = useStableValue(
+    useMemo(() => SidebarOrganization.scratchWorkspaceIds(workspaceItems), [workspaceItems]),
+    StableValueModel.sameSet,
+  )
+  const storedWorkspaceFilter = isBoard ? boardViewSettings.projectFilter : preferences.workspaceFilter
+  const activeWorkspaceFilter = storedWorkspaceFilter === null ? null : SidebarOrganization.projectFilterKey(storedWorkspaceFilter, scratchWorkspaceIds)
   const localProjectsForRemoteThreads = useMemo(
     () =>
       SidebarOrganization.projectWorkspaces({ workspaces: workspaceItems, threadDirectories }).map(workspace => ({
@@ -2969,13 +2975,15 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       settledSessionIds,
       matchesWorkspace: (session: SessionSummary) =>
         activeWorkspaceFilter === null ||
-        (SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession) ?? '') === activeWorkspaceFilter,
+        SidebarOrganization.projectFilterKey(SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession), scratchWorkspaceIds) ===
+          activeWorkspaceFilter,
     }),
     [
       archivedSessionIds,
       settledSessionIds,
       mutedSessionIds,
       activeWorkspaceFilter,
+      scratchWorkspaceIds,
       recoveryReasonFor,
       recoverySessionIds,
       sessionState.byId,
@@ -3002,7 +3010,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         settledSessionIds,
         matchesWorkspace: session =>
           activeWorkspaceFilter === null ||
-          (SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession) ?? '') === activeWorkspaceFilter,
+          SidebarOrganization.projectFilterKey(SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession), scratchWorkspaceIds) ===
+            activeWorkspaceFilter,
         matchesSource: () => true,
       }),
     [
@@ -3010,6 +3019,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       settledSessionIds,
       mutedSessionIds,
       activeWorkspaceFilter,
+      scratchWorkspaceIds,
       sessionState.byId,
       sessions,
       usageLimitQuery.data?.continuations,
@@ -4149,12 +4159,12 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       )
         continue
       const workspaceId = SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession)
-      if (activeWorkspaceFilter !== null && (workspaceId ?? '') !== activeWorkspaceFilter) continue
+      if (activeWorkspaceFilter !== null && SidebarOrganization.projectFilterKey(workspaceId, scratchWorkspaceIds) !== activeWorkspaceFilter) continue
       const ownRow = session.parentId !== undefined && !SidebarOrganization.foldsUnderParent(session, sessionState.byId, workspaceBySession)
       listed.push(ownRow ? SidebarOrganization.withoutParent(session) : session)
     }
     return groupThreadChildren({ threads: listed })
-  }, [draftSessionIds, activeWorkspaceFilter, sessionState.byId, localSessionIds, workspaceBySession, selectedSessionId, unsentDrafts])
+  }, [draftSessionIds, activeWorkspaceFilter, scratchWorkspaceIds, sessionState.byId, localSessionIds, workspaceBySession, selectedSessionId, unsentDrafts])
 
   // The selected row is never drawn under the list's bottom fade (round nine B6): a New thread lands in Drafts, at the
   // list's end. When the selected row reaches into the fade zone the fade turns off for it; nothing scrolls, so no row
@@ -4353,7 +4363,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         settledSessionIds,
         matchesWorkspace: session =>
           activeWorkspaceFilter === null ||
-          (SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession) ?? '') === activeWorkspaceFilter,
+          SidebarOrganization.projectFilterKey(SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession), scratchWorkspaceIds) ===
+            activeWorkspaceFilter,
       }),
     [
       archivedSessionIds,
@@ -4362,6 +4373,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       continuedQuestionSessionIds,
       mutedSessionIds,
       activeWorkspaceFilter,
+      scratchWorkspaceIds,
       sessionState.byId,
       sessionStatus,
       workspaceBySession,
@@ -4382,9 +4394,20 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         settledSessionIds,
         matchesWorkspace: session =>
           activeWorkspaceFilter === null ||
-          (SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession) ?? '') === activeWorkspaceFilter,
+          SidebarOrganization.projectFilterKey(SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession), scratchWorkspaceIds) ===
+            activeWorkspaceFilter,
       }),
-    [archivedSessionIds, settledSessionIds, attentionSessions, mutedSessionIds, activeWorkspaceFilter, sessionState.byId, sessionStatus, workspaceBySession],
+    [
+      archivedSessionIds,
+      settledSessionIds,
+      attentionSessions,
+      mutedSessionIds,
+      activeWorkspaceFilter,
+      scratchWorkspaceIds,
+      sessionState.byId,
+      sessionStatus,
+      workspaceBySession,
+    ],
   )
   const approvalNeededIds = useStableValue(
     useMemo(() => new Set(approvalNeededRows.map(session => session.id)), [approvalNeededRows]),
@@ -4404,7 +4427,8 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
         excludedSessionIds: allUsageLimitSessionIds,
         matchesWorkspace: session =>
           activeWorkspaceFilter === null ||
-          (SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession) ?? '') === activeWorkspaceFilter,
+          SidebarOrganization.projectFilterKey(SidebarOrganization.workspaceForLineage(session, sessionState.byId, workspaceBySession), scratchWorkspaceIds) ===
+            activeWorkspaceFilter,
       }),
     [
       approvalNeededIds,
@@ -4415,6 +4439,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
       mutedSessionIds,
       needsInputIds,
       activeWorkspaceFilter,
+      scratchWorkspaceIds,
       selectedSession?.id,
       sessionState.byId,
       allUsageLimitSessionIds,
@@ -5416,7 +5441,7 @@ const ThreadSidebarContent = (props: ThreadSidebarProps): JSX.Element => {
   const projectOptions: readonly ComboboxOption[] = [
     { value: ALL_PROJECTS, label: props.tSidebar('threadSidebarAllProjects') },
     { value: UNASSIGNED_PROJECT, label: props.tSidebar('threadSidebarUnassigned') },
-    ...displayWorkspaces.map(workspace => ({ value: workspace.id, label: workspace.title })),
+    ...displayWorkspaces.filter(workspace => !scratchWorkspaceIds.has(workspace.id)).map(workspace => ({ value: workspace.id, label: workspace.title })),
     ...(projectAddAvailable
       ? [
           {
