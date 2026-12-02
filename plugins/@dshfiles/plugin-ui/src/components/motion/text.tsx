@@ -89,36 +89,87 @@ export interface ShimmerTextProps extends React.HTMLAttributes<HTMLSpanElement> 
   readonly duration?: number
 }
 
+/** The highlight window's width, as a fraction of the label's. */
+const SHIMMER_BAND = 0.4
+const SHIMMER_MASK = 'linear-gradient(90deg, transparent, #000 50%, transparent)'
+
+/** The window crossing the label, and the bright copy moving the other way so its glyphs stay over the label's. */
+const shimmerSweep = {
+  band: [{ transform: 'translateX(-100%)' }, { transform: `translateX(${100 / SHIMMER_BAND}%)` }],
+  copy: [{ transform: `translateX(${SHIMMER_BAND * 100}%)` }, { transform: 'translateX(-100%)' }],
+} as const satisfies Record<string, readonly Keyframe[]>
+
 /**
  * Text with a highlight band sweeping through it: the in-progress step label ("Searching for …"), a live status.
  * Falls back to plain muted text under reduced motion.
+ *
+ * The sweep animates only `transform`, which the compositor runs off the main thread. Sweeping the label's own
+ * `background-position` instead repainted the page and wrote its inline style on every frame for as long as an Agent
+ * worked, also in threads kept mounted behind a tab, and every style observer on the page woke with it. A highlighted
+ * copy of the label, hidden from assistive technology, shows through a masked window moving across it.
  */
 export function ShimmerText({ active = true, duration = 1.6, className, style, children, ...props }: ShimmerTextProps) {
-  const ref = React.useRef<HTMLSpanElement>(null)
+  const bandRef = React.useRef<HTMLSpanElement>(null)
+  const copyRef = React.useRef<HTMLSpanElement>(null)
   const reduced = usePrefersReducedMotion()
   const on = active && !reduced
   React.useEffect(() => {
-    if (!on || ref.current == null) return
-    const controls = animate(ref.current, { backgroundPositionX: ['100%', '0%'] }, { duration, ease: 'linear', repeat: Infinity })
-    return () => controls.stop()
+    const band = bandRef.current
+    const copy = copyRef.current
+    if (!on || band == null || copy == null || typeof band.animate !== 'function') return
+    const timing: KeyframeAnimationOptions = { duration: duration * 1000, easing: 'linear', iterations: Infinity }
+    const sweeps = [band.animate([...shimmerSweep.band], timing), copy.animate([...shimmerSweep.copy], timing)]
+    // One start time keeps the window and its counter-moving copy in step.
+    const start = band.ownerDocument.timeline?.currentTime ?? null
+    if (start !== null) for (const sweep of sweeps) sweep.startTime = start
+    return () => {
+      for (const sweep of sweeps) sweep.cancel()
+    }
   }, [on, duration])
+  if (!on) {
+    return (
+      <span className={cn('dshx:text-muted-foreground', className)} style={style} {...props}>
+        {children}
+      </span>
+    )
+  }
   return (
-    <span
-      ref={ref}
-      className={cn(on ? 'dshx:bg-clip-text dshx:text-transparent' : 'dshx:text-muted-foreground', className)}
-      style={
-        on
-          ? {
-              backgroundImage:
-                'linear-gradient(90deg, var(--dsw-alias-label-secondary) 0%, var(--dsw-alias-label-secondary) 40%, var(--dsw-alias-label-primary) 50%, var(--dsw-alias-label-secondary) 60%, var(--dsw-alias-label-secondary) 100%)',
-              backgroundSize: '250% 100%',
-              ...style,
-            }
-          : style
-      }
-      {...props}
-    >
+    <span className={cn('dshx:relative dshx:text-muted-foreground', className)} style={style} {...props}>
       {children}
+      <span aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', userSelect: 'none' }}>
+        <span
+          ref={bandRef}
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: 0,
+            width: `${SHIMMER_BAND * 100}%`,
+            overflow: 'hidden',
+            maskImage: SHIMMER_MASK,
+            WebkitMaskImage: SHIMMER_MASK,
+            transform: 'translateX(-100%)',
+            willChange: 'transform',
+          }}
+        >
+          <span
+            ref={copyRef}
+            className="dshx:text-foreground"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: `${100 / SHIMMER_BAND}%`,
+              whiteSpace: 'inherit',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              willChange: 'transform',
+            }}
+          >
+            {children}
+          </span>
+        </span>
+      </span>
     </span>
   )
 }

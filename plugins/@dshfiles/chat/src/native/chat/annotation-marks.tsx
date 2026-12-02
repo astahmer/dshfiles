@@ -40,6 +40,20 @@ const emptyLayout: Layout = { anchors: [], column: EMPTY_LAYOUT_COLUMN, band: { 
 
 const boxOf = (rect: DOMRect): Box => ({ left: rect.left, top: rect.top, right: rect.left + rect.width, bottom: rect.top + rect.height })
 
+const sameBox = (a: Box, b: Box): boolean => a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom
+
+const sameAnchor = (a: AnnotationAnchor, b: AnnotationAnchor): boolean =>
+  a.annotation === b.annotation && a.block === b.block && sameBox(a.bounds, b.bounds) && sameBox(a.text, b.text)
+  && sameBox(a.marker, b.marker)
+
+/**
+ * Whether a measure moved nothing. Each mounted thread measures on every style write under the main slot, which an
+ * animation makes once per frame; handing React an equal layout as a new object re-rendered every thread each frame.
+ */
+const sameLayout = (a: Layout, b: Layout): boolean =>
+  a.paneRight === b.paneRight && a.band.top === b.band.top && a.band.bottom === b.band.bottom && sameBox(a.column, b.column)
+  && a.anchors.length === b.anchors.length && a.anchors.every((anchor, index) => sameAnchor(anchor, b.anchors[index]!))
+
 const scrollportOf = (container: Element): Element =>
   container.closest('[data-conversation-scroll]') ?? container
 
@@ -70,7 +84,8 @@ const useAnnotationLayout = (input: {
   const { containerRef, annotations, mode } = input
   useEffect(() => {
     const container = containerRef.current
-    if (container === null || mode === 'off') {
+    // No annotation, nothing to place: watching the page would measure each mounted thread on every animation frame.
+    if (container === null || mode === 'off' || annotations.length === 0) {
       setLayout(emptyLayout)
       return
     }
@@ -96,7 +111,8 @@ const useAnnotationLayout = (input: {
         top: Math.max(0, scrollport.top),
         bottom: Math.min(window.innerHeight, composerTop > 0 ? composerTop : window.innerHeight),
       }
-      setLayout({ anchors: annotationAnchors({ container, annotations, mode, band }), column, band, paneRight })
+      const measured: Layout = { anchors: annotationAnchors({ container, annotations, mode, band }), column, band, paneRight }
+      setLayout(current => (sameLayout(current, measured) ? current : measured))
     }
     const schedule = (): void => {
       if (frame !== undefined) return
