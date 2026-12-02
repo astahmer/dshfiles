@@ -1,0 +1,316 @@
+{
+  "data": {
+    "viewer": {
+      "login": "octocat"
+    },
+    "repository": {
+      "pullRequest": {
+        "number": 9000,
+        "title": "proof of concept for flag-level disable auth check",
+        "url": "https://github.com/cli/cli/pull/9000",
+        "state": "MERGED",
+        "isDraft": false,
+        "createdAt": "2024-04-25T13:32:21Z",
+        "updatedAt": "2026-11-22T16:13:03Z",
+        "reviewDecision": "REVIEW_REQUIRED",
+        "headRefName": "andyfeller/flag-level-disableauth",
+        "baseRefName": "trunk",
+        "author": {
+          "login": "andyfeller",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+        },
+        "repository": {
+          "nameWithOwner": "cli/cli",
+          "isPrivate": false
+        },
+        "labels": {
+          "nodes": [
+            {
+              "name": "external",
+              "color": "2700AF"
+            }
+          ]
+        },
+        "commits": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": null
+              }
+            }
+          ]
+        },
+        "body": "Relates #8995 \r\n\r\nBuilding upon the existing command-level disable auth check logic, this commit adds flag-level disable auth check logic for any flag set with `-b,--bundle` flag of `gh attestation verify` being the first use case.\r\n\r\nSubsequent commit to build out testing is needed as IsAuthCheckEnabled does not have tests.\r\n\r\n### Testing\r\n\r\n1. **Build changes and setup temporary working directory**\r\n   \r\n   ```shell\r\n   andyfeller@Andys-MBP:cli/cli ‹andyfeller/flag-level-disableauth›$ make\r\n   go build -trimpath -ldflags \"-X github.com/cli/cli/v2/internal/build.Date=2024-04-25 -X github.com/cli/cli/v2/internal/build.Version=v2.48.0-9-g2d910406 \" -o bin/gh ./cmd/gh\r\n   \r\n   andyfeller@Andys-MBP:cli/cli ‹andyfeller/flag-level-disableauth›$ mkdir tmp\r\n   andyfeller@Andys-MBP:cli/cli ‹andyfeller/flag-level-disableauth›$ cd tmp \r\n   ```\r\n\r\n1. **Download release artifact(s) built with attestation signatures captured**\r\n   \r\n   ```shell\r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth›$ ../bin/gh release download v0.0.10 --repo advanced-security/gh-sbom\r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth*›$ ll\r\n   total 152360\r\n   -rw-r--r--  1 andyfeller  staff   5.8M Apr 25 09:41 android-amd64\r\n   -rw-r--r--  1 andyfeller  staff   5.6M Apr 25 09:41 android-arm64\r\n   -rw-r--r--  1 andyfeller  staff   5.6M Apr 25 09:41 darwin-amd64\r\n   -rw-r--r--  1 andyfeller  staff   5.5M Apr 25 09:41 darwin-arm64\r\n   -rw-r--r--  1 andyfeller  staff   5.0M Apr 25 09:41 freebsd-386\r\n   -rw-r--r--  1 andyfeller  staff   5.3M Apr 25 09:41 freebsd-amd64\r\n   -rw-r--r--  1 andyfeller  staff   5.1M Apr 25 09:41 freebsd-arm64\r\n   -rw-r--r--  1 andyfeller  staff   5.1M Apr 25 09:41 linux-386\r\n   -rw-r--r--  1 andyfeller  staff   5.3M Apr 25 09:41 linux-amd64\r\n   -rw-r--r--  1 andyfeller  staff   5.2M Apr 25 09:41 linux-arm\r\n   -rw-r--r--  1 andyfeller  staff   5.1M Apr 25 09:41 linux-arm64\r\n   -rw-r--r--  1 andyfeller  staff   5.3M Apr 25 09:41 windows-386.exe\r\n   -rw-r--r--  1 andyfeller  staff   5.5M Apr 25 09:41 windows-amd64.exe\r\n   -rw-r--r--  1 andyfeller  staff   5.2M Apr 25 09:41 windows-arm64.exe\r\n   ```\r\n\r\n1. **Download artifact attestation bundle for artifact and verify**\r\n   \r\n   ```shell\r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth*›$ ../bin/gh attestation download darwin-amd64 --repo advanced-security/gh-sbom\r\n   Wrote attestations to file sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437.jsonl.\r\n   Any previous content has been overwritten\r\n   \r\n   The trusted metadata is now available at sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437.jsonl\r\n\r\n\r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth*›$ ../bin/gh attestation verify darwin-amd64 --bundle sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437.jsonl --repo advanced-security/gh-sbom\r\n   Loaded digest sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437 for file://darwin-amd64\r\n   Loaded 2 attestations from sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437.jsonl\r\n   ✓ Verification succeeded!\r\n   \r\n   sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437 was attested by:\r\n   REPO                       PREDICATE_TYPE                  WORKFLOW                                        \r\n   advanced-security/gh-sbom  https://slsa.dev/provenance/v1  .github/workflows/release.yml@refs/tags/v0.0.10\r\n   advanced-security/gh-sbom  https://slsa.dev/provenance/v1  .github/workflows/release.yml@refs/tags/vtesting\r\n   ```\r\n\r\n1. **Logout of `github.com`**\r\n\r\n   ```shell\r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth*›$ ../bin/gh auth status\r\n   staffship-01.ghe.com\r\n     ✓ Logged in to staffship-01.ghe.com account andyfeller (keyring)\r\n     - Active account: true\r\n     - Git operations protocol: https\r\n     - Token: gho_************************************\r\n     - Token scopes: 'gist', 'read:org', 'repo', 'workflow'\r\n   \r\n   github.ghe.com\r\n     ✓ Logged in to github.ghe.com account andyfeller (keyring)\r\n     - Active account: true\r\n     - Git operations protocol: https\r\n     - Token: gho_************************************\r\n     - Token scopes: 'gist', 'read:org', 'repo', 'workflow'\r\n   \r\n   github.com\r\n     ✓ Logged in to github.com account andyfeller (keyring)\r\n     - Active account: true\r\n     - Git operations protocol: ssh\r\n     - Token: gho_************************************\r\n     - Token scopes: 'admin:public_key', 'gist', 'read:org', 'repo'\r\n   \r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth*›$ ../bin/gh auth logout\r\n   ? What account do you want to log out of? andyfeller (github.com)\r\n   ✓ Logged out of github.com account andyfeller\r\n   \r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth*›$ ../bin/gh auth status\r\n   staffship-01.ghe.com\r\n     ✓ Logged in to staffship-01.ghe.com account andyfeller (keyring)\r\n     - Active account: true\r\n     - Git operations protocol: https\r\n     - Token: gho_************************************\r\n     - Token scopes: 'gist', 'read:org', 'repo', 'workflow'\r\n   \r\n   github.ghe.com\r\n     ✓ Logged in to github.ghe.com account andyfeller (keyring)\r\n     - Active account: true\r\n     - Git operations protocol: https\r\n     - Token: gho_************************************\r\n     - Token scopes: 'gist', 'read:org', 'repo', 'workflow'\r\n   ```\r\n\r\n1. **Verify that `gh attestation verify -b` does not require auth with flag**\r\n   \r\n   ```shell\r\n   andyfeller@Andys-MBP:cli/tmp ‹andyfeller/flag-level-disableauth*›$ ../bin/gh attestation verify darwin-amd64 --bundle sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437.jsonl --repo advanced-security/gh-sbom\r\n   Loaded digest sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437 for file://darwin-amd64\r\n   Loaded 2 attestations from sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437.jsonl\r\n   ✓ Verification succeeded!\r\n   \r\n   sha256:ab1bae8f19e92e1dce879373194627c1b322575618d13dd635572777d6df2437 was attested by:\r\n   REPO                       PREDICATE_TYPE                  WORKFLOW                                        \r\n   advanced-security/gh-sbom  https://slsa.dev/provenance/v1  .github/workflows/release.yml@refs/tags/v0.0.10\r\n   advanced-security/gh-sbom  https://slsa.dev/provenance/v1  .github/workflows/release.yml@refs/tags/vtesting\r\n   ```\r\n\r\n<!--\r\n  Thank you for contributing to GitHub CLI!\r\n  To reference an open issue, please write this in your description: `Fixes #NUMBER`\r\n-->\r\n",
+        "mergedAt": "2024-04-29T16:15:49Z",
+        "closedAt": "2024-04-29T16:15:49Z",
+        "mergedBy": {
+          "login": "andyfeller",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+        },
+        "headRefOid": "cc36d32a212a2b8b6611fb73549fe6d04fb6ec38",
+        "isCrossRepository": false,
+        "headRepository": {
+          "nameWithOwner": "cli/cli"
+        },
+        "additions": 123,
+        "deletions": 2,
+        "changedFiles": 4,
+        "mergeable": "UNKNOWN",
+        "mergeStateStatus": "UNKNOWN",
+        "assignees": {
+          "nodes": []
+        },
+        "reviewRequests": {
+          "nodes": [
+            {
+              "requestedReviewer": null
+            }
+          ]
+        },
+        "latestReviews": {
+          "nodes": [
+            {
+              "author": {
+                "login": "steiza",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/167759?u=abcc2840cccd26a1f83f40fff7314a36552e4f65&v=4"
+              },
+              "state": "APPROVED",
+              "commit": {
+                "oid": "2d910406c690af0ce2ad39f79f948a713321c2b1"
+              }
+            },
+            {
+              "author": {
+                "login": "williammartin",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/1611510?u=1208184deacce6d59b31fb28f8464688c577ffdf&v=4"
+              },
+              "state": "APPROVED",
+              "commit": {
+                "oid": "cc36d32a212a2b8b6611fb73549fe6d04fb6ec38"
+              }
+            }
+          ]
+        },
+        "reviewThreads": {
+          "totalCount": 2,
+          "nodes": [
+            {
+              "isResolved": true
+            },
+            {
+              "isResolved": false
+            }
+          ]
+        },
+        "allCommits": {
+          "totalCount": 3,
+          "nodes": [
+            {
+              "commit": {
+                "oid": "2d910406c690af0ce2ad39f79f948a713321c2b1",
+                "abbreviatedOid": "2d91040",
+                "messageHeadline": "proof of concept for flag-level disable auth check",
+                "committedDate": "2024-04-25T13:28:49Z",
+                "additions": 28,
+                "deletions": 2,
+                "author": {
+                  "name": "Andy Feller",
+                  "user": {
+                    "login": "andyfeller",
+                    "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+                  }
+                },
+                "statusCheckRollup": null
+              }
+            },
+            {
+              "commit": {
+                "oid": "8e3afe55df03749343d3771c804106dc2a476f2a",
+                "abbreviatedOid": "8e3afe5",
+                "messageHeadline": "Test cmdutil.IsAuthCheckEnabled cases",
+                "committedDate": "2024-04-29T14:02:01Z",
+                "additions": 64,
+                "deletions": 0,
+                "author": {
+                  "name": "Andy Feller",
+                  "user": {
+                    "login": "andyfeller",
+                    "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+                  }
+                },
+                "statusCheckRollup": null
+              }
+            },
+            {
+              "commit": {
+                "oid": "cc36d32a212a2b8b6611fb73549fe6d04fb6ec38",
+                "abbreviatedOid": "cc36d32",
+                "messageHeadline": "Test `gh at verify -b` does not require auth",
+                "committedDate": "2024-04-29T16:02:41Z",
+                "additions": 31,
+                "deletions": 0,
+                "author": {
+                  "name": "Andy Feller",
+                  "user": {
+                    "login": "andyfeller",
+                    "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+                  }
+                },
+                "statusCheckRollup": null
+              }
+            }
+          ]
+        },
+        "timelineItems": {
+          "filteredCount": 12,
+          "nodes": [
+            {
+              "__typename": "PullRequestReview",
+              "id": "PRR_kwDODKw3uc54m4Eg",
+              "author": {
+                "login": "steiza",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/167759?u=abcc2840cccd26a1f83f40fff7314a36552e4f65&v=4"
+              },
+              "state": "APPROVED",
+              "body": "This looks like a workable alternative to #8995 to me!",
+              "submittedAt": "2024-04-25T19:55:42Z",
+              "createdAt": "2024-04-25T19:55:42Z",
+              "url": "https://github.com/cli/cli/pull/9000#pullrequestreview-2023457056",
+              "comments": {
+                "totalCount": 0
+              }
+            },
+            {
+              "__typename": "IssueComment",
+              "id": "IC_kwDODKw3uc57_LKj",
+              "author": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "body": "@steiza @phillmv : is the manual process I listed above how you would test the feature?\r\n\r\n@williammartin : is there anything about these changes you'd like to see beyond adding tests around the various auth check annotation use cases?",
+              "createdAt": "2024-04-26T21:44:55Z",
+              "url": "https://github.com/cli/cli/pull/9000#issuecomment-2080158371"
+            },
+            {
+              "__typename": "IssueComment",
+              "id": "IC_kwDODKw3uc58HP2A",
+              "author": {
+                "login": "williammartin",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/1611510?u=1208184deacce6d59b31fb28f8464688c577ffdf&v=4"
+              },
+              "body": "### TL;DR\r\n\r\nLet's move forward with this PR, thanks!\r\n\r\n### Design thoughts\r\n\r\nI appreciate the work you've done here and I think it's pretty clever. That said, for a few reasons I prefer a less abstracted approach as in #8995. I've mentioned this elsewhere but I think that tying the authentication check logic into the cobra lifecycle takes us in a less maintainable direction in the long run. Copying and slightly modifying parts of a comment I made elsewhere so that it's in our public record:\r\n\r\n---\r\n\r\nI think the auth checks are too tightly coupled to Cobra configuration and that the responsibility to make this decision should be owned closer to the business logic. From an architecture astronauting point of view, it's a leaky abstraction and though I don't expect we'll ever swap out cobra, that all the auth checks that the business logic depends upon would no longer be validated preconditions if we did, should give us a hint that it's not where it belongs. Furthermore we see that the root command has become [knowledgable about `gh codespaces` with some hard to understand logic](https://github.com/cli/cli/blob/c465d465a5c60dae4e4759b4383292dab3f77504/pkg/cmd/root/root.go#L77) which should be suspicious.\r\n\r\nFrom a less theoretical point of view, this knowledge living in Cobra configuration makes it hard for the business logic to be specific about when it matters, as we've discovered with this offline verification issue. Additionally, the current situation causes spooky action at a distance and I would argue the situation that `attestation` is facing right now is a direct result of that. Had we looked at another command and seen something like:\r\n\r\n```go\r\nfunc (c MyCommand) Run() error {\r\n    if err := c.SharedActor.EnsureAuthenticated(); err != nil {\r\n       return err\r\n    }\r\n}\r\n```\r\n\r\nWe probably would have realised pretty quickly that authed / not authed was something to look at more closely. I'm not suggesting ^ is the solution, just an indication of code that would have acted as a beacon.\r\n\r\n---\r\n\r\nTo call out a specific example, imagine a command that doesn't know whether authentication is required until some state has been evaluated.\r\n\r\nAll that said, I'm happy to move forward with this PR (plus tests) since you are keen on this approach and the risk is low. Really I just wanted a place to capture thoughts should we run into a situation where we wanted to revisit this decision, and to serve as a mental trigger when we come to thinking about other places where command level auth checks are not sufficient (e.g. `extension install` of public extensions).",
+              "createdAt": "2024-04-29T09:32:46Z",
+              "url": "https://github.com/cli/cli/pull/9000#issuecomment-2082274688"
+            },
+            {
+              "__typename": "IssueComment",
+              "id": "IC_kwDODKw3uc58ItIR",
+              "author": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "body": "**Firstly, I want to say I completely agree with you:**\r\n\r\n> I think the auth checks are too tightly coupled to Cobra configuration and that the responsibility to make this decision should be owned closer to the business logic.\r\n\r\nCobra is / should be merely an invocation layer handling flags and arguments to application code while whether authentication is necessary is an application concern.  From a long term goal, I think refactoring the code to ensure application code is responsible for whether authentication is required makes sense.\r\n\r\n**Secondly, I don't think that work is trivial in the short term, necessitating a now solution until we get to the later solution**\r\n\r\nThis draft was only intended as a now solution because authentication is tightly coupled to Cobra event hooks and I couldn't think of a simpler way to add support without significantly refactoring commands and the logic around Cobra event hooks:\r\n\r\nhttps://github.com/cli/cli/blob/7d432bcd3aade1d3e06837052fe7d228138f60cb/pkg/cmd/root/root.go#L73-L86",
+              "createdAt": "2024-04-29T12:56:41Z",
+              "url": "https://github.com/cli/cli/pull/9000#issuecomment-2082656785"
+            },
+            {
+              "__typename": "ReadyForReviewEvent",
+              "actor": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "createdAt": "2024-04-29T14:03:20Z"
+            },
+            {
+              "__typename": "ReviewRequestedEvent",
+              "actor": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "createdAt": "2024-04-29T14:03:20Z",
+              "requestedReviewer": null
+            },
+            {
+              "__typename": "ReviewRequestedEvent",
+              "actor": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "createdAt": "2024-04-29T14:03:21Z",
+              "requestedReviewer": null
+            },
+            {
+              "__typename": "ReviewRequestedEvent",
+              "actor": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "createdAt": "2024-04-29T14:03:22Z",
+              "requestedReviewer": {
+                "__typename": "User",
+                "login": "williammartin"
+              }
+            },
+            {
+              "__typename": "PullRequestReview",
+              "id": "PRR_kwDODKw3uc546mgq",
+              "author": {
+                "login": "williammartin",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/1611510?u=1208184deacce6d59b31fb28f8464688c577ffdf&v=4"
+              },
+              "state": "COMMENTED",
+              "body": "One test addition I think would be useful",
+              "submittedAt": "2024-04-29T15:00:09Z",
+              "createdAt": "2024-04-29T14:06:54Z",
+              "url": "https://github.com/cli/cli/pull/9000#pullrequestreview-2028628010",
+              "comments": {
+                "totalCount": 2
+              }
+            },
+            {
+              "__typename": "PullRequestReview",
+              "id": "PRR_kwDODKw3uc5470tb",
+              "author": {
+                "login": "williammartin",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/1611510?u=1208184deacce6d59b31fb28f8464688c577ffdf&v=4"
+              },
+              "state": "APPROVED",
+              "body": "### Before (without `--bundle`)\r\n\r\n```\r\nGH_CONFIG_DIR=/tmp/test/gh gh attestation verify oci://ghcr.io/phillmv/arquivo -o phillmv                     \r\nTo get started with GitHub CLI, please run:  gh auth login\r\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\r\n```\r\n\r\n### After (without `--bundle`)\r\n\r\n```\r\nGH_CONFIG_DIR=/tmp/test/gh ~/workspace/cli/bin/gh attestation verify oci://ghcr.io/phillmv/arquivo -o phillmv \r\nTo get started with GitHub CLI, please run:  gh auth login\r\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\r\n```\r\n\r\n### Before (with `--bundle`)\r\n\r\n```\r\nGH_CONFIG_DIR=/tmp/test/gh gh attestation verify oci://ghcr.io/phillmv/arquivo -o phillmv --bundle bundle.json \r\nTo get started with GitHub CLI, please run:  gh auth login\r\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\r\n```\r\n\r\n### After (with `--bundle`)\r\n\r\n```\r\nGH_CONFIG_DIR=/tmp/test/gh ~/workspace/cli/bin/gh attestation verify oci://ghcr.io/phillmv/arquivo -o phillmv --bundle bundle.json\r\nLoaded digest sha256:5936c74c8999e9fd50ca0658f378a5d3f8492fb04bd77b952942fdbba4d038bb for oci://ghcr.io/phillmv/arquivo\r\n✗ Loading attestations from oci://ghcr.io/phillmv/arquivo failed\r\n\r\nError: bundle could not be loaded from JSON file: open bundle.json: no such file or directory\r\n```\r\n\r\nWe can see in this last case that although the bundle didn't exist (expected error) we did not have the auth check.\r\n\r\nLGTM!",
+              "submittedAt": "2024-04-29T16:07:45Z",
+              "createdAt": "2024-04-29T16:07:45Z",
+              "url": "https://github.com/cli/cli/pull/9000#pullrequestreview-2028948315",
+              "comments": {
+                "totalCount": 0
+              }
+            },
+            {
+              "__typename": "MergedEvent",
+              "actor": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "createdAt": "2024-04-29T16:15:49Z"
+            },
+            {
+              "__typename": "ClosedEvent",
+              "actor": {
+                "login": "andyfeller",
+                "avatarUrl": "https://avatars.githubusercontent.com/u/2089743?u=9bfb41dc48321cdf872336340b0769283953fe50&v=4"
+              },
+              "createdAt": "2024-04-29T16:15:50Z"
+            }
+          ]
+        },
+        "head": {
+          "nodes": [
+            {
+              "commit": {
+                "statusCheckRollup": null
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

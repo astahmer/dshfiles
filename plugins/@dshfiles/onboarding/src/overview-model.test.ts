@@ -96,6 +96,7 @@ describe('packs view', () => {
     const github = packs.find(pack => pack.id === 'github')
     expect(github?.plugins.map(plugin => [plugin.name, plugin.state])).toEqual([
       ['pull-requests', 'enabled'],
+      ['pull-request-viewer', 'not-installed'],
       ['diffs-review', 'disabled'],
       ['project-automations', 'not-installed'],
     ])

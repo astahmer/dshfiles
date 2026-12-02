@@ -453,6 +453,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 1
     },
     {
+      "name": "pull-request-viewer",
+      "description": "Browse every GitHub pull request involving you, read one in a Summary, Timeline and Code view, and open a thread's linked pull request in the same view.",
+      "ui": true,
+      "features": 5
+    },
+    {
       "name": "pull-requests",
       "description": "Link GitHub pull requests to DSH threads, watch status transitions, and settle terminal threads.",
       "ui": true,
@@ -22115,6 +22121,140 @@ export const FEATURE_CATALOG: FeatureCatalog = {
           }
         }
       }
+    },
+    {
+      "key": "pull-request-viewer#pull-request-inbox",
+      "plugin": "pull-request-viewer",
+      "id": "pull-request-inbox",
+      "title": "Browse every pull request involving you",
+      "summary": "See every GitHub pull request you wrote, were asked to review or take part in, grouped by your role, and read one beside the list.",
+      "destination": "land",
+      "currentSurface": "Land › Pull requests; command palette and New tab › Pull requests",
+      "reach": [
+        {
+          "text": "click button \"Open command palette\"",
+          "action": "click",
+          "by": "button",
+          "name": "Open command palette",
+          "value": null
+        },
+        {
+          "text": "fill combobox \"Search the command palette\" \"Pull requests\"",
+          "action": "fill",
+          "by": "combobox",
+          "name": "Search the command palette",
+          "value": "Pull requests"
+        },
+        {
+          "text": "click option \"Pull requests*\"",
+          "action": "click",
+          "by": "option",
+          "name": "Pull requests*",
+          "value": null
+        },
+        {
+          "text": "expect heading \"Pull requests\"",
+          "action": "expect",
+          "by": "heading",
+          "name": "Pull requests",
+          "value": null
+        }
+      ],
+      "reachNarrow": [
+        {
+          "text": "click button \"More\"",
+          "action": "click",
+          "by": "button",
+          "name": "More",
+          "value": null
+        },
+        {
+          "text": "click button \"Land*\"",
+          "action": "click",
+          "by": "button",
+          "name": "Land*",
+          "value": null
+        },
+        {
+          "text": "click button \"Pull requests\"",
+          "action": "click",
+          "by": "button",
+          "name": "Pull requests",
+          "value": null
+        },
+        {
+          "text": "expect heading \"Pull requests\"",
+          "action": "expect",
+          "by": "heading",
+          "name": "Pull requests",
+          "value": null
+        }
+      ],
+      "onboarding": {
+        "prerequisites": [
+          "github"
+        ],
+        "firstAction": "Open Pull requests from the command palette and pick one to read it beside the list.",
+        "doneWhen": "A pull request's Summary shows its description, reviewers and checks.",
+        "open": {
+          "command": "@dshfiles/pull-request-viewer.open"
+        }
+      }
+    },
+    {
+      "key": "pull-request-viewer#thread-pull-request-view",
+      "plugin": "pull-request-viewer",
+      "id": "thread-pull-request-view",
+      "title": "Read a thread's pull request in the thread",
+      "summary": "Link a thread to a pull request and read it in the thread panel, in the same view as the Pull requests page.",
+      "destination": "thread-panel",
+      "currentSurface": "thread panel › Pull request; palette: Show this thread's pull request; Pull requests › Link to thread",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": {
+        "prerequisites": [
+          "github",
+          "repository"
+        ],
+        "firstAction": "In a thread, run Show this thread's pull request from the command palette and link the suggested pull request.",
+        "doneWhen": "The thread's Pull request view shows the linked pull request's Summary."
+      }
+    },
+    {
+      "key": "pull-request-viewer#pull-request-start-thread",
+      "plugin": "pull-request-viewer",
+      "id": "pull-request-start-thread",
+      "title": "Start a thread on a pull request's branch",
+      "summary": "Start a new thread in a new jj workspace or git worktree checked out at a pull request's branch, from the pull request's header.",
+      "destination": "land",
+      "currentSurface": "Pull request header › Start thread ▾ (Pull requests page and thread panel › Pull request)",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "pull-request-viewer#branch-pull-request-auto-link",
+      "plugin": "pull-request-viewer",
+      "id": "branch-pull-request-auto-link",
+      "title": "Link a thread to its branch's pull request automatically",
+      "summary": "When a thread's turn ends, link the open pull request of its bookmark or branch to the thread (off by default).",
+      "destination": "settings",
+      "currentSurface": "Settings › Plugins › Pull request viewer › autoLinkBranchPullRequests",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
+    },
+    {
+      "key": "pull-request-viewer#pull-request-agent-reads",
+      "plugin": "pull-request-viewer",
+      "id": "pull-request-agent-reads",
+      "title": "Let agents read pull requests",
+      "summary": "Agents list the pull requests involving you, read one with its reviews and checks, read its diff, and find the one for a branch.",
+      "destination": "none",
+      "currentSurface": "agent tools: pull_request_inbox, pull_request_view, pull_request_files, pull_request_for_branch",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
     },
     {
       "key": "pull-requests#github-pull-request-links",

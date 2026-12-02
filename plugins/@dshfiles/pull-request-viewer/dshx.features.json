@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "pull-request-inbox",
+      "title": "Browse every pull request involving you",
+      "summary": "See every GitHub pull request you wrote, were asked to review or take part in, grouped by your role, and read one beside the list.",
+      "details": "Land › Pull requests (also the command palette and the New tab view chooser). The list is two gh api graphql searches run concurrently (involves:@me and review-requested:@me, open by default), merged by URL and grouped Authored, Review requested, Others; State, involvement (All, Reviewing, Authored), repository and sort (merge readiness or recently updated) filters persist per browser, and the search passes GitHub qualifiers (label:, author:, review:, draft:) through while dropping the ones the filters own. Sizes and mergeability load afterwards in one aliased query for the rows on screen, since asking for them in the search timed GitHub out (502 after 10 s, measured 2026-12-01). The Host keeps a list 30 s and a detail 60 s; Refresh reads again. Selecting a row opens the detail beside the list (below 42rem the two take the pane in turn); Escape closes it.",
+      "reach": [
+        "click button \"Open command palette\"",
+        "fill combobox \"Search the command palette\" \"Pull requests\"",
+        "click option \"Pull requests*\"",
+        "expect heading \"Pull requests\""
+      ],
+      "reachNarrow": ["click button \"More\"", "click button \"Land*\"", "click button \"Pull requests\"", "expect heading \"Pull requests\""],
+      "surfaces": ["client", "host", "api", "tool", "settings"],
+      "surface": "destinationSection",
+      "destination": "land",
+      "currentSurface": "Land › Pull requests; command palette and New tab › Pull requests",
+      "onboarding": {
+        "prerequisites": ["github"],
+        "firstAction": "Open Pull requests from the command palette and pick one to read it beside the list.",
+        "doneWhen": "A pull request's Summary shows its description, reviewers and checks.",
+        "open": {
+          "command": "@dshfiles/pull-request-viewer.open"
+        }
+      },
+      "configuration": [
+        {
+          "key": "listRefreshMinutes",
+          "defaultValue": "5",
+          "constraints": "Whole minutes from 0 to 60; 0 reads only on open and Refresh.",
+          "coveredBy": ["pull-request-viewer.inbox-cache"]
+        }
+      ],
+      "states": ["loading", "listed", "empty", "filtered-empty", "partial", "truncated", "signed-out", "gh-missing", "failed"],
+      "failureModes": [
+        "gh missing or signed out shows the install or `gh auth login` recovery with Retry instead of an error; agents get the same sentence from pull_request_inbox.",
+        "When one of the two searches fails (a GitHub 502) the rows of the other stay and a banner names the failure with its recovery.",
+        "A failed refresh keeps the last list on screen with a banner; a list that never loaded shows Retry.",
+        "A pull request whose detail cannot load shows Retry and Open on GitHub."
+      ],
+      "externalDependencies": [
+        {
+          "id": "github-cli",
+          "boundary": "gh api graphql for the searches (search(type: ISSUE) with list fields and the head commit's rollup state), the aliased size read and one pull request's detail (description, reviewers, labels, checks, the last 100 commits and timeline items), and gh api repos/<owner>/<name>/pulls/<n>/files for the diff, paged 100 at a time up to 1,000 files or 4 MB; the CLI's own login, never a token. GitHub.com only.",
+          "deterministicFake": "tests/reads.test.ts puts a shell-script gh on PATH that replays answers captured from public cli/cli pull requests (tests/capture-fixtures.test.ts refreshes them) and logs every argv."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "pull-request-viewer.inbox-and-detail",
+          "featureFile": "tooling/dshx/e2e/features/pull-request-viewer.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.inbox-searches",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/reads.test.ts",
+          "testName": "merges both searches by URL, marks the review-requested rows, and runs them as two gh calls"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.inbox-cache",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/reads.test.ts",
+          "testName": "answers the same list from its short cache, and reads GitHub again on refresh"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.inbox-partial",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/reads.test.ts",
+          "testName": "keeps the rows of the search that answered and names the one that failed"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.inbox-signed-out",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/reads.test.ts",
+          "testName": "says how to sign in when gh is signed out, instead of failing"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.groups",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/logic.test.ts",
+          "testName": "groups Authored, Review requested, then Others, dropping empty groups"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.readiness-sort",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/logic.test.ts",
+          "testName": "orders by merge readiness: approved and passing, passing, other, closed, then conflicting; smaller first on a tie"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.page-journey",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/views.test.tsx",
+          "testName": "groups Authored, Review requested and Others, opens one beside the list, and closes it with Escape"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.detail-decoding",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/github-read.test.ts",
+          "testName": "reads an open pull request: reviewers with verdicts, checks and the rollup, the viewer not requested"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.files-diff",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/github-read.test.ts",
+          "testName": "rebuilds git headers the diff view parses: added, removed, renamed and binary files"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer gh <operation>",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
+          "testName": "records one gh span per run for every operation, with identities and counts only"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer inbox",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
+          "testName": "records one span per read around its gh runs"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer stats",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
+          "testName": "records one span per read around its gh runs"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer detail",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
+          "testName": "records one span per read around its gh runs"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer files",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
+          "testName": "records one span per read around its gh runs"
+        }
+      ]
+    },
+    {
+      "id": "thread-pull-request-view",
+      "title": "Read a thread's pull request in the thread",
+      "summary": "Link a thread to a pull request and read it in the thread panel, in the same view as the Pull requests page.",
+      "details": "A Pull request page of the thread panel (a conversation.view, beside Changes and Traces; also the palette's Show this thread's pull request). It lists the thread's links from @dshfiles/pull-requests (so its watcher, the Land card and pull_request_list see the same ones), opens on the first open one, switches between several, and renders the page's own detail component with Unlink in place of Link to thread. With nothing linked it offers the open pull request of the thread folder's bookmark or branch, a field that takes a github.com URL or #42 in the thread's repository, and the Pull requests page. From the page, Link to thread picks any top-level thread and the Summary lists the threads that link the pull request.",
+      "surfaces": ["client", "host", "api", "tool", "integration"],
+      "surface": "threadFacet",
+      "destination": "thread-panel",
+      "currentSurface": "thread panel › Pull request; palette: Show this thread's pull request; Pull requests › Link to thread",
+      "onboarding": {
+        "prerequisites": ["github", "repository"],
+        "firstAction": "In a thread, run Show this thread's pull request from the command palette and link the suggested pull request.",
+        "doneWhen": "The thread's Pull request view shows the linked pull request's Summary."
+      },
+      "configuration": [],
+      "states": ["no-link", "branch-suggestion", "linked", "several-linked", "links-unavailable"],
+      "failureModes": [
+        "Without @dshfiles/pull-requests the view says linking needs it and keeps the Pull requests page one click away.",
+        "A pasted text that is neither a github.com pull request URL nor a number says what it accepts; #42 in a thread without a folder asks for the full URL.",
+        "A branch lookup that finds nothing explains why (no bookmark above trunk, default branch, no open pull request) and what to do."
+      ],
+      "externalDependencies": [
+        {
+          "id": "pull-requests-links",
+          "boundary": "The @dshfiles/pull-requests API (list, link, unlink) holds every thread link; this plugin keeps none of its own.",
+          "deterministicFake": "tests/views.test.tsx renders the thread view over fake services that record link and unlink calls."
+        },
+        {
+          "id": "vcs-and-gh",
+          "boundary": "jj log -r 'heads((::@ ~ ::trunk()) & bookmarks())' or git symbolic-ref in the thread folder, then gh pr list --head <name> --state open.",
+          "deterministicFake": "tests/logic.test.ts covers the bookmark choice; tests/views.test.tsx answers the lookup from a fake."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "pull-request-viewer.thread-link",
+          "featureFile": "tooling/dshx/e2e/features/pull-request-viewer.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.thread-branch-link",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/views.test.tsx",
+          "testName": "offers the branch’s open pull request, links it, then shows it in the same detail as the page"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.thread-number-link",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/views.test.tsx",
+          "testName": "links by number in the thread’s repository, and unlinks back to the empty view"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.link-reference",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/logic.test.ts",
+          "testName": "reads URLs with a tab or query, and bare or hashed numbers"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer branch",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
+          "testName": "records one span per read around its gh runs"
+        }
+      ]
+    },
+    {
+      "id": "pull-request-start-thread",
+      "title": "Start a thread on a pull request's branch",
+      "summary": "Start a new thread in a new jj workspace or git worktree checked out at a pull request's branch, from the pull request's header.",
+      "details": "Start thread ▾ in every pull request header (the Pull requests page and a thread's Pull request view). Opening it lists each registered project with a remote (read from git's own config, so `insteadOf` rewrites do not hide it) for the repository the branch lives in, a fork included: available ones say what the workspace starts from (`<branch>@<remote>` for jj, `<remote>/<branch>` for git), unavailable ones say why and what to do (add the fork as a remote, turn on a workspace plugin). Choosing one fetches the branch (git; jj-integration fetches a remote bookmark base itself), asks the version-control provider claiming the project (jj-integration, else git-worktrees, through vcs-provider-port) for a workspace of its own from that base, refuses rather than fall back to the project checkout, starts a thread there titled `#<n> <title>` with no prompt (nothing is sent to a model), links the pull request to it and adds one prompt instruction naming the pull request and how to push to it, then opens the thread. Nothing is pushed. The workspace is listed and discarded under Land › Workspaces like any thread workspace; the thread is archived like any other.",
+      "surfaces": ["client", "host", "api", "tool", "integration"],
+      "surface": "detail",
+      "destination": "land",
+      "currentSurface": "Pull request header › Start thread ▾ (Pull requests page and thread panel › Pull request)",
+      "configuration": [],
+      "states": ["listing", "available", "unavailable", "no-project", "starting", "started", "failed"],
+      "failureModes": [
+        "No registered project with a remote for the repository or its fork: the menu names the repository to clone and add as a project.",
+        "A branch in a fork none of the projects has a remote for: the row gives the `git remote add` command.",
+        "A project no plugin makes workspaces for, or git-worktrees with isolation off: the row or the error names the plugin or the setting to turn on; the project checkout is never used instead.",
+        "A branch that cannot be fetched (deleted after merge, offline): the error names the fetch command to try, and no workspace is created.",
+        "A workspace created but no thread started (no session controller): the error names the workspace path and says to start a thread there from New thread or discard it from Land › Workspaces.",
+        "Without @dshfiles/pull-requests the thread starts unlinked and the answer says so."
+      ],
+      "externalDependencies": [
+        {
+          "id": "vcs-providers",
+          "boundary": "vcs-provider-port detect and provision (isolate: true, base) of jj-integration or git-worktrees; git config --local --get-regexp for remotes, else jj git remote list; git fetch --no-tags <remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch> for a git project.",
+          "deterministicFake": "tests/checkout.test.ts drives the start with fake ports that log every call; the start-thread journey runs real jj-integration against a jj clone whose remote fetches from a local bare repository."
+        },
+        {
+          "id": "session-controller",
+          "boundary": "The @dshfiles/session-controller sessions API: create (projectId, title) and setInstruction.",
+          "deterministicFake": "tests/checkout.test.ts records the create and instruct calls; the journey uses the real session controller."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "gherkin",
+          "id": "pull-request-viewer.start-thread",
+          "featureFile": "tooling/dshx/e2e/features/pull-request-viewer.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.checkout-targets",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "lists each project with a remote for the repository, with the base its workspace starts from, and leaves the rest out"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.checkout-fork",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "says to add the fork as a remote when the branch lives in a fork no project has"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-git",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "git: fetches the branch, cuts a worktree from it, starts the thread without a prompt, links it and tells its agent how to push"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-jj",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "jj: starts from the remote bookmark, which jj-integration fetches itself, through origin before upstream"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-not-isolated",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "refuses to start in the project checkout when the provider did not isolate, and starts no thread"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-thread-failed",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "names the workspace it made and how to use or discard it when the thread does not start"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-menu",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/views.test.tsx",
+          "testName": "lists the projects that hold the branch, starts a thread in a new workspace of one, and opens it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.start-menu-error",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/views.test.tsx",
+          "testName": "says why the thread did not start, with what to do, and can be dismissed"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer checkout targets",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "records one span for the targets read and one for a start, with the decision attributes"
+        },
+        {
+          "kind": "custom",
+          "span": "pull request viewer start thread",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/checkout.test.ts",
+          "testName": "records one span for the targets read and one for a start, with the decision attributes"
+        }
+      ]
+    },
+    {
+      "id": "branch-pull-request-auto-link",
+      "title": "Link a thread to its branch's pull request automatically",
+      "summary": "When a thread's turn ends, link the open pull request of its bookmark or branch to the thread (off by default).",
+      "details": "The setting autoLinkBranchPullRequests (namespace dshfiles-pull-request-viewer, applied live) turns on a Host worker: top-level threads with a folder, on each completed turn, debounced 5 s and at most once per thread every five minutes, look up their branch pull request and link it through @dshfiles/pull-requests. A pull request this worker linked and the thread no longer links was unlinked by someone: it is remembered in plugin storage and never linked again. Off by default because each check spends a jj or git run and one gh call.",
+      "surfaces": ["host", "settings", "storage", "integration"],
+      "surface": "settingsSection",
+      "destination": "settings",
+      "currentSurface": "Settings › Plugins › Pull request viewer › autoLinkBranchPullRequests",
+      "configuration": [
+        {
+          "key": "autoLinkBranchPullRequests",
+          "defaultValue": "false",
+          "constraints": "Boolean; on spends one jj or git run and one gh call per thread at most every five minutes.",
+          "coveredBy": ["pull-request-viewer.auto-link"]
+        }
+      ],
+      "states": ["off", "linked", "already-linked", "dismissed", "no-branch-pull-request"],
+      "failureModes": [
+        "A failed lookup or link is logged and the next turn end tries again; nothing is shown in the thread.",
+        "Without @dshfiles/pull-requests the worker stays idle."
+      ],
+      "externalDependencies": [
+        {
+          "id": "pull-requests-links",
+          "boundary": "The @dshfiles/pull-requests Host API (list, link) called in process through HostApis.",
+          "deterministicFake": "tests/logic.test.ts drives the check with fake ports that record link and remember calls."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.auto-link",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/logic.test.ts",
+          "testName": "links the branch pull request and remembers it"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.auto-link-dismissed",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/logic.test.ts",
+          "testName": "never links again a pull request it linked and someone unlinked"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.auto-link-turns",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/logic.test.ts",
+          "testName": "reads a completed top-level turn with a folder, and ignores subagents, folderless threads and shutdown"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "pull-request-viewer.auto-link-browser",
+          "reason": "A Host worker behind a setting that is off by default: it has no screen of its own, and its result shows in the thread's Pull request view, which the thread-link journey covers."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "custom",
+          "span": "pull request viewer auto-link",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/telemetry.test.ts",
+          "testName": "records one auto-link span per thread check with its decision"
+        }
+      ]
+    },
+    {
+      "id": "pull-request-agent-reads",
+      "title": "Let agents read pull requests",
+      "summary": "Agents list the pull requests involving you, read one with its reviews and checks, read its diff, and find the one for a branch.",
+      "details": "Read-only tools bound to the same Host methods the page uses: pull_request_inbox (filters as the page), pull_request_view (description, reviewers, checks, the latest conversation), pull_request_files (file list and up to 60,000 characters of the diff) and pull_request_for_branch (the calling thread's folder by default). Linking stays with pull_request_link and pull_request_unlink from @dshfiles/pull-requests.",
+      "surfaces": ["host", "api", "tool"],
+      "surface": "agentToolOnly",
+      "destination": "none",
+      "currentSurface": "agent tools: pull_request_inbox, pull_request_view, pull_request_files, pull_request_for_branch",
+      "configuration": [],
+      "states": ["answered", "unavailable", "failed"],
+      "failureModes": [
+        "gh missing or signed out answers with the recovery sentence instead of rows.",
+        "pull_request_for_branch without a folder and no calling thread folder fails asking for cwd."
+      ],
+      "externalDependencies": [
+        {
+          "id": "github-cli",
+          "boundary": "The same gh reads as the Pull requests page.",
+          "deterministicFake": "tests/reads.test.ts and tests/github-read.test.ts replay captured cli/cli answers."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.detail-merged",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/github-read.test.ts",
+          "testName": "reads a merged pull request: who merged it, and a timeline oldest first that opens, commits and merges"
+        },
+        {
+          "kind": "unit-test",
+          "id": "pull-request-viewer.detail-and-files",
+          "file": "plugins/@dshfiles/pull-request-viewer/tests/reads.test.ts",
+          "testName": "reads the detail and assembles the changed files into one diff"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "pull-request-viewer.agent-reads-browser",
+          "reason": "Agent tools have no screen: they answer in the transcript, and the reads they bind are the page's, which the inbox journey drives in a browser."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
+        }
+      ]
+    }
+  ]
+}

@@ -45,10 +45,11 @@
     "plugins/@dshfiles/session-persistence-jsonl/src/native/testing/**",
     "tooling/dshx/packages/dshx/bench/**",
     "tooling/antislop/effect/tests/oxlint/**",
-    // Hand-run helpers and a hand-written boot fixture, loaded by path rather than imported: the pull-requests
-    // Host import check (its README), the Strobe bench seeder (bench/strobe/README.md) and the failing-client
-    // bundle the client-boot-failure journey loads.
+    // Hand-run helpers and a hand-written boot fixture, loaded by path rather than imported: the pull-requests and
+    // pull-request-viewer Host import checks (their READMEs), the Strobe bench seeder (bench/strobe/README.md) and the
+    // failing-client bundle the client-boot-failure journey loads.
     "plugins/@dshfiles/pull-requests/scripts/host-import-check.mjs",
+    "plugins/@dshfiles/pull-request-viewer/scripts/host-import-check.mjs",
     "tooling/dshx/bench/**",
     "tooling/dshx/e2e/fixtures/failing-client/**",
   ],

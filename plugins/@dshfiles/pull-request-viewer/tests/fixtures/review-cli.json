@@ -1,0 +1,98 @@
+{
+  "data": {
+    "viewer": {
+      "login": "octocat"
+    },
+    "search": {
+      "issueCount": 58,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 15192,
+          "title": "issue list: allow quoted and negated pull request search qualifiers",
+          "url": "https://github.com/cli/cli/pull/15192",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-11-30T10:02:55Z",
+          "updatedAt": "2026-11-30T10:15:45Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "fix/issue-list-search-quoted-negated-15187",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "keshav-hue",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/183377465?v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "external",
+                "color": "2700AF"
+              },
+              {
+                "name": "unmet-requirements",
+                "color": "ee2329"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 15183,
+          "title": "fix(run/rerun): skip workflow metadata lookup when fetching run to rerun",
+          "url": "https://github.com/cli/cli/pull/15183",
+          "state": "OPEN",
+          "isDraft": false,
+          "createdAt": "2026-11-28T14:20:36Z",
+          "updatedAt": "2026-11-28T14:22:25Z",
+          "reviewDecision": "REVIEW_REQUIRED",
+          "headRefName": "fix/run-rerun-skip-workflow-lookup",
+          "baseRefName": "trunk",
+          "author": {
+            "login": "aloneangel45",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/63845775?u=6fbbb01eb131c70cc6b66b56f974db3f31004901&v=4"
+          },
+          "repository": {
+            "nameWithOwner": "cli/cli",
+            "isPrivate": false
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "external",
+                "color": "2700AF"
+              },
+              {
+                "name": "unmet-requirements",
+                "color": "ee2329"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

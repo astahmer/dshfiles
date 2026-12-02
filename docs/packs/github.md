@@ -2,15 +2,16 @@
 
 # GitHub & review
 
-Open and watch pull requests, review a workspace before landing, and run project automations from GitHub events.
+Open, watch and browse pull requests, read one in the thread it belongs to, review a workspace before landing, and run project automations from GitHub events.
 
 Pack id `github`. Back to [all packs](README.md).
 
 ## Plugins
 
 1. [`@dshfiles/pull-requests`](../../plugins/@dshfiles/pull-requests/README.md) — Link GitHub pull requests to DSH threads, watch status transitions, and settle terminal threads.
-2. [`@dshfiles/diffs-review`](../../plugins/@dshfiles/diffs-review/README.md) — Review this thread's changes in one scrollable diff, grouped by review scope and marked as you read.
-3. [`@dshfiles/project-automations`](../../plugins/@dshfiles/project-automations/README.md) — Per-project automations: cron, daily, weekly or fixed-rate schedules and HMAC-signed webhooks that each start a new thread in a project with a templated prompt, agent preset and model, with a run history.
+2. [`@dshfiles/pull-request-viewer`](../../plugins/@dshfiles/pull-request-viewer/README.md) — Browse every GitHub pull request involving you, read one in a Summary, Timeline and Code view, and open a thread's linked pull request in the same view.
+3. [`@dshfiles/diffs-review`](../../plugins/@dshfiles/diffs-review/README.md) — Review this thread's changes in one scrollable diff, grouped by review scope and marked as you read.
+4. [`@dshfiles/project-automations`](../../plugins/@dshfiles/project-automations/README.md) — Per-project automations: cron, daily, weekly or fixed-rate schedules and HMAC-signed webhooks that each start a new thread in a project with a templated prompt, agent preset and model, with a run history.
 
 ## Prerequisites
 
@@ -23,7 +24,7 @@ Pack id `github`. Back to [all packs](README.md).
 
 ## Features
 
-From the onboarding feature catalog: 15 features, the 11 curated ones first.
+From the onboarding feature catalog: 20 features, the 11 curated ones first.
 
 ### Curated
 
@@ -43,8 +44,13 @@ From the onboarding feature catalog: 15 features, the 11 curated ones first.
 
 1. **Link and watch GitHub pull requests from DSH threads** (`pull-requests`) — Pull requests linked to a thread are watched, and their state changes are reported in the thread.
 2. **Create a GitHub pull request from a thread** (`pull-requests`) — Create a GitHub pull request from a thread after a preview with a drafted title and body.
-3. **Move the Review page's marks into the one viewed-marks store** (`diffs-review`) — Reviewed marks from the old Review page move into the shared viewed marks.
-4. **Start threads from signed webhooks** (`project-automations`) — Start a thread in a project when a signed webhook, such as one from GitHub, arrives.
+3. **Browse every pull request involving you** (`pull-request-viewer`, land) — See every GitHub pull request you wrote, were asked to review or take part in, grouped by your role, and read one beside the list.
+4. **Read a thread's pull request in the thread** (`pull-request-viewer`, thread-panel) — Link a thread to a pull request and read it in the thread panel, in the same view as the Pull requests page.
+5. **Start a thread on a pull request's branch** (`pull-request-viewer`, land) — Start a new thread in a new jj workspace or git worktree checked out at a pull request's branch, from the pull request's header.
+6. **Link a thread to its branch's pull request automatically** (`pull-request-viewer`, settings) — When a thread's turn ends, link the open pull request of its bookmark or branch to the thread (off by default).
+7. **Let agents read pull requests** (`pull-request-viewer`) — Agents list the pull requests involving you, read one with its reviews and checks, read its diff, and find the one for a branch.
+8. **Move the Review page's marks into the one viewed-marks store** (`diffs-review`) — Reviewed marks from the old Review page move into the shared viewed marks.
+9. **Start threads from signed webhooks** (`project-automations`) — Start a thread in a project when a signed webhook, such as one from GitHub, arrives.
 
 ## Enable it
 
