@@ -247,6 +247,30 @@ once. The StateDot arc keeps the length the native reduced-motion rule gives it 
 sheet override of the native module's `_spinnerArc_` class): 21% → 9%. The others are already compositor-only and
 stay.
 
+### Working indicators, held still (2026-12-03)
+
+Complaint: a working thread row with six working subagents (spinner per row, "3 working" shimmer) looked heavy enough
+to slow the tab. **Measured on the live GUI** (headless Chromium 1248, software rendering, 1440 × 900): the sidebar is
+small, 374 DOM nodes in all and 95 for the annotated row with its children, and the idle page fired no long task in
+20 s. Animations: 7 `StatusGlyph` spinners and 3 shimmers (13 running animations). Paused from a probe stylesheet on a
+static copy of that sidebar (all its live CSS, no scripts, 3 × 4 s per variant, CPU of every browser process):
+
+| Variant                                   | Browser CPU | Main thread |
+| ----------------------------------------- | ----------- | ----------- |
+| Current (linear spin + shimmer)           | 15.5–17.8 % | ~1 ms/s     |
+| Spinners `steps(12)`, shimmer `steps(30)` | 10.8–11.3 % | ~0.7 ms/s   |
+| Spinners `steps(8)`, no shimmer           | 7.3–8.5 %   | ~0.4 ms/s   |
+| Nothing animated                          | 0.0–0.3 %   | ~0.1 ms/s   |
+
+The main thread is not the cost (the transforms are compositor animations; no style recalc, no layout): the compositor
+draws a frame per display refresh as long as anything turns. Stepped animations halve that but visibly stutter, so the
+look stays and the user gets the switch: **Animate working indicators** (thread-sidebar `animateWorkingIndicators`, on
+by default; Customize panel or `settings_set`). Off, `html[data-still-indicators]` stops every `StatusGlyph` spinner,
+the native StateDot spinner and the working shimmer on the page (the reduced-motion picture), and the elapsed clocks
+keep ticking. Same static copy, the rule as compiled into `ui-styles/dist`, 3 × 4 s: setting on 23.0–24.5 %, setting
+off 0.0–0.3 % (main thread 1.4 → 0.1 ms/s). Tests: plugin-ui `tests/working-motion.test.tsx`, thread-sidebar
+`src/preferences.test.ts`.
+
 ## Phone list → thread → Back (2026-11-13)
 
 Complaint: on an Android PWA (Tailscale → phone-access → phone-pairing → Host) opening a thread from the Threads list

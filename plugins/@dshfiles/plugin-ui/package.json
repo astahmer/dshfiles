@@ -61,6 +61,10 @@
       "types": "./src/lib/host-connection.ts",
       "default": "./src/lib/host-connection.ts"
     },
+    "./lib/working-motion": {
+      "types": "./src/lib/working-motion.ts",
+      "default": "./src/lib/working-motion.ts"
+    },
     "./motion": {
       "types": "./src/motion/index.ts",
       "default": "./src/motion/index.ts"
