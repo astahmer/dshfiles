@@ -7789,6 +7789,9 @@ importers:
       '@dshfiles/session-log-window':
         specifier: workspace:*
         version: link:../session-log-window
+      '@dshfiles/vcs-provider-port':
+        specifier: workspace:*
+        version: link:../vcs-provider-port
       '@dshfiles/shared-runtime':
         specifier: workspace:*
         version: link:../shared-runtime

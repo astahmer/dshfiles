@@ -15,6 +15,7 @@ import type { SessionRequestId } from './native/types.ts'
 import { recentTranscript, recentTranscriptFromTail } from './session-transcript.ts'
 import { TailLog } from './tail-log.ts'
 import { sessionsApi } from './sessions-api.ts'
+import { prepareThreadPlacement } from './thread-placement-host.ts'
 import {
   AgentPresetsUnavailable,
   CommandUnavailable,
@@ -277,30 +278,35 @@ export const sessionsHost = sessionControllerHostApi(sessionsApi, {
   ),
   create: Effect.fn('sessions thread create')(({ input, signal }) =>
     SessionControllerHostRuntime.use(runtime =>
-      trySessionControllerOperation('sessions API operation', async () => {
-        const controller = controllerOf(runtime)
-        const created = await native(() =>
-          controller.create({
-            ...(input.projectId === undefined ? undefined : { workspaceId: WorkspaceId(input.projectId) }),
-            ...(input.cwd === undefined ? undefined : { cwd: input.cwd }),
-            ...(input.agentPreset === undefined ? undefined : { agentPreset: input.agentPreset }),
-          }),
-        )
-        if (input.model !== undefined) {
-          const model = input.model
-          await native(() =>
-            controller.selectModel({
-              sessionId: created.sessionId,
-              provider: model.provider,
-              model: model.model,
-              ...(model.reasoningEffort === undefined ? undefined : { reasoningEffort: ReasoningEffortId(model.reasoningEffort) }),
+      Effect.gen(function* () {
+        const placement = yield* prepareThreadPlacement(runtime.placementPorts, { projectId: input.projectId, placement: input.placement, signal })
+        if (placement.kind === 'blocked') return yield* Effect.fail(new PluginApiError(placement.message, { code: `placement-${placement.reason}` }))
+        return yield* trySessionControllerOperation('sessions API operation', async () => {
+          signal.throwIfAborted()
+          const controller = controllerOf(runtime)
+          const created = await native(() =>
+            controller.create({
+              ...(placement.workspaceId === null ? undefined : { workspaceId: WorkspaceId(placement.workspaceId) }),
+              ...(input.cwd === undefined ? undefined : { cwd: input.cwd }),
+              ...(input.agentPreset === undefined ? undefined : { agentPreset: input.agentPreset }),
             }),
           )
-        }
-        const title = input.title
-        if (title !== undefined) await native(() => controller.rename({ sessionId: created.sessionId, title }))
-        if (input.prompt !== undefined) await sendPrompt(runtime, created.sessionId, input.prompt, 'queue', signal)
-        return { sessionId: created.sessionId }
+          if (input.model !== undefined) {
+            const model = input.model
+            await native(() =>
+              controller.selectModel({
+                sessionId: created.sessionId,
+                provider: model.provider,
+                model: model.model,
+                ...(model.reasoningEffort === undefined ? undefined : { reasoningEffort: ReasoningEffortId(model.reasoningEffort) }),
+              }),
+            )
+          }
+          const title = input.title
+          if (title !== undefined) await native(() => controller.rename({ sessionId: created.sessionId, title }))
+          if (input.prompt !== undefined) await sendPrompt(runtime, created.sessionId, input.prompt, 'queue', signal)
+          return { sessionId: created.sessionId }
+        })
       }),
     ),
   ),

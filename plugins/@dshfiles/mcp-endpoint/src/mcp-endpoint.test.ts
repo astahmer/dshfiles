@@ -9,12 +9,13 @@ import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { defineApi, method } from '@dshfiles/dshx/api'
+import { defineApi, method, PluginApiError } from '@dshfiles/dshx/api'
 import { Schema } from 'effect'
 import { createHostApiClient, defineHost } from '@dshfiles/dshx/host'
 import { createTestHost } from '@dshfiles/dshx/testing'
 import { recordSpans } from '@dshfiles/dshx/tracing'
 import { sessionsApi } from '@dshfiles/session-controller/sessions-api'
+import { ThreadPlacement } from '@dshfiles/session-controller/thread-placement'
 import { afterEach, expect, it } from 'vitest'
 import { clientSetups } from './client-setup.js'
 import { mcpEndpointApi } from './endpoint-api.js'
@@ -30,7 +31,7 @@ afterEach(async () => {
 const unused = () => Promise.reject(new Error('not used by this test'))
 
 /** The sessions owner stands in for session-controller: it records what the MCP tools asked for. */
-const fixture = async () => {
+const fixture = async (options: { readonly isolationUnavailable?: boolean } = {}) => {
   const root = await mkdtemp(join(tmpdir(), 'mcp-endpoint-'))
   const host = await createTestHost()
   cleanups.push(async () => {
@@ -62,6 +63,8 @@ const fixture = async () => {
           list: () => ({ threads: [{ sessionId: 'session-1', title: 'Fix login', running: false, updatedAt: 1 }], total: 1, truncated: false }),
           messages: ({ input }) => ({ sessionId: input.sessionId, running: false, entries: [{ seq: 3, role: 'assistant', text: 'Done.' }], truncated: false }),
           create: ({ input }) => {
+            if (options.isolationUnavailable && input.placement?.kind === 'isolated')
+              throw new PluginApiError('No available workspace provider; retry with a provider.', { code: 'placement-provider-unavailable' })
             created.push(input)
             return { sessionId: 'session-2' }
           },
@@ -185,6 +188,9 @@ it('drives threads through MCP tools backed by the sessions API, one span per re
     type: 'object',
     properties: { query: { type: 'string', maxLength: 200 }, limit: { type: 'integer', minimum: 1, maximum: 200 } },
   })
+  expect(tools.tools.find(tool => tool.name === 'create_thread')?.inputSchema).toMatchObject({
+    properties: { placement: Schema.toJsonSchemaDocument(Schema.optional(ThreadPlacement.intent)).schema },
+  })
   const readThread = tools.tools.find(tool => tool.name === 'read_thread')
   expect(readThread?.inputSchema.required).toEqual(['sessionId'])
 
@@ -202,6 +208,8 @@ it('drives threads through MCP tools backed by the sessions API, one span per re
   const result = await client.callTool({ name: 'create_thread', arguments: { cwd: '/tmp/project', prompt: 'Say hi', model: { provider: 'p', model: 'm' } } })
   expect(JSON.stringify(result.content)).toContain('session-2')
   expect(created).toEqual([{ cwd: '/tmp/project', prompt: 'Say hi', model: { provider: 'p', model: 'm' } }])
+  await client.callTool({ name: 'create_thread', arguments: { projectId: 'project-1', placement: { kind: 'isolated', base: 'exact/base' } } })
+  expect(created[1]).toEqual({ projectId: 'project-1', placement: { kind: 'isolated', base: 'exact/base' } })
   const read = await client.callTool({ name: 'read_thread', arguments: { sessionId: 'session-2' } })
   expect(JSON.stringify(read.content)).toContain('Done.')
   const waited = await client.callTool({ name: 'wait_for_turn', arguments: { sessionId: 'session-2', timeoutMs: 1_000 } })
@@ -209,6 +217,19 @@ it('drives threads through MCP tools backed by the sessions API, one span per re
 
   const refused = await client.callTool({ name: 'send_message', arguments: { sessionId: 'session-2', text: 'x', mode: 'nope' } })
   expect(refused.isError).toBe(true)
+})
+
+it('returns isolated-placement refusals through actual MCP dispatch without creating a thread', async () => {
+  const { url, endpoint, created } = await fixture({ isolationUnavailable: true })
+  const { token } = await endpoint.rotateToken({})
+  const client = await connect({ url, token })
+  const result = await client.callTool({ name: 'create_thread', arguments: { projectId: 'project-1', placement: { kind: 'isolated', base: 'main' } } })
+  expect(result.isError).toBe(true)
+  expect(JSON.stringify(result.content)).toContain('placement-provider-unavailable')
+  expect(created).toEqual([])
+  const invalid = await client.callTool({ name: 'create_thread', arguments: { cwd: '/plain', placement: { kind: 'isolated' } } })
+  expect(invalid.isError).toBe(true)
+  expect(created).toEqual([])
 })
 
 it('gates plugin tools by the current mode and validates writes', async () => {
