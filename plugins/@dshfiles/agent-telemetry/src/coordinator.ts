@@ -88,20 +88,20 @@ interface ToolState {
   ended: boolean
 }
 
+interface LlmCapture {
+  readonly system: string | undefined
+  readonly tools: readonly ToolSchema[] | undefined
+  readonly inputMessages: readonly GenAiMessage[]
+  readonly blocks: LooseBlock[]
+}
+
 interface LlmState {
   readonly span: Span
   readonly provider: string
   readonly model: string
   readonly sessionId: string | undefined
   readonly signal: AbortSignal | undefined
-  readonly capture:
-    | {
-        readonly system: string | undefined
-        readonly tools: readonly ToolSchema[] | undefined
-        readonly inputMessages: readonly GenAiMessage[]
-        readonly blocks: LooseBlock[]
-      }
-    | undefined
+  readonly capture: LlmCapture | undefined
   readonly startedAt: number
   readonly step: StepState | undefined
   usage: TokenUsage | undefined
@@ -126,7 +126,7 @@ interface TurnState {
   step: StepState | undefined
   readonly contextMessages: CapturedMessage[]
   readonly inputs: GenAiMessage[]
-  latestOutput: GenAiMessage | undefined
+  latestOutput: { readonly message: CapturedMessage; readonly reason: string } | undefined
   readonly usage: UsageTotals
   costUsd: number | undefined
   splicedMessages: number
@@ -176,6 +176,18 @@ const toolResultSchema = Schema.Struct({
   step: Schema.Number,
   message: messageSchema,
   error: Schema.optionalKey(looseObject({ name: Schema.String, code: Schema.String })),
+})
+/** The fields a tool span needs from `tool/result`, read without touching the result content when capture is off. */
+const toolOutcomeSchema = Schema.Struct({
+  turn: Schema.Number,
+  step: Schema.Number,
+  message: Schema.Struct({
+    content: Schema.Array(Schema.Struct({ type: Schema.String, isError: Schema.optionalKey(Schema.Unknown) })).pipe(
+      Schema.catchDecoding(() => Effect.succeed(Option.some([]))),
+    ),
+    source: Schema.Struct({ callId: Schema.optionalKey(Schema.String) }).pipe(Schema.catchDecoding(() => Effect.succeed(Option.some({})))),
+  }),
+  error: toolResultSchema.fields.error,
 })
 const assistantMessageSchema = Schema.Struct({ turn: Schema.Number, step: Schema.Number, message: messageSchema })
 const approvalAskedSchema = Schema.Struct({ id: idSchema, toolName: Schema.String, callId: Schema.optionalKey(idSchema) })
@@ -376,24 +388,25 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     if (options.captureContent()) tool.span.setAttribute('gen_ai.tool.call.arguments', GenAi.serializeCaptured(GenAi.parseToolArguments(raw)))
   }
 
-  const endTool = (state: SessionState, data: typeof toolResultSchema.Type): void => {
+  const capturedToolResult = (message: CapturedMessage): string => {
+    const resultBlock = message.content.find(block => block.type === 'tool-result')
+    return GenAi.serializeCaptured(
+      GenAi.mapContent(resultBlock === undefined ? message.content : Schema.decodeUnknownSync(GenAi.contentBlocks)(resultBlock.content)),
+    )
+  }
+
+  const endTool = (state: SessionState, input: { readonly outcome: typeof toolOutcomeSchema.Type; readonly captured: CapturedMessage | undefined }): void => {
+    const data = input.outcome
     const turn = state.turn
     const step = turn?.step
     if (turn?.turn !== data.turn || step?.step !== data.step) return
-    if (options.captureContent()) turn.contextMessages.push(data.message)
+    if (input.captured !== undefined) turn.contextMessages.push(input.captured)
     const callId = data.message.source.callId
     const tool = callId === undefined ? undefined : step.tools.get(callId)
     if (tool === undefined || tool.ended) return
     tool.ended = true
+    if (input.captured !== undefined) tool.span.setAttribute('gen_ai.tool.call.result', capturedToolResult(input.captured))
     const resultBlock = data.message.content.find(block => block.type === 'tool-result')
-    if (options.captureContent()) {
-      tool.span.setAttribute(
-        'gen_ai.tool.call.result',
-        GenAi.serializeCaptured(
-          GenAi.mapContent(resultBlock === undefined ? data.message.content : Schema.decodeUnknownSync(GenAi.contentBlocks)(resultBlock.content)),
-        ),
-      )
-    }
     const isError = data.error !== undefined || resultBlock?.isError === true
     if (isError) {
       tool.span.setAttribute('dsh.tool.error.name', redactIdentifier(data.error?.name))
@@ -445,7 +458,8 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     })
     turn.entry.setAttribute('dsh.turn.end_reason', reason.kind)
     if (options.captureContent()) {
-      const captured = GenAi.capturedConversationAttributes({ inputs: turn.inputs, latestOutput: turn.latestOutput })
+      const latestOutput = turn.latestOutput === undefined ? undefined : GenAi.outputMessage(turn.latestOutput.message, turn.latestOutput.reason)
+      const captured = GenAi.capturedConversationAttributes({ inputs: turn.inputs, latestOutput })
       turn.agent.setAttributes(captured)
       turn.entry.setAttributes(captured)
     }
@@ -469,7 +483,7 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     if (turn?.turn !== data.turn) return
     const reason = turn.step?.step === data.step ? (turn.step.lastFinishReason ?? 'unknown') : 'unknown'
     turn.contextMessages.push(data.message)
-    turn.latestOutput = GenAi.outputMessage(data.message, reason)
+    turn.latestOutput = { message: data.message, reason }
   }
 
   const waitParent = (state: SessionState, callId: string | undefined): SpanContext | null => {
@@ -598,15 +612,18 @@ export const createCoordinator = (options: CoordinatorOptions) => {
           return
         }
         case 'user/message':
-          if (!options.captureContent()) return
-          return captureTurnInput(state, Schema.decodeUnknownSync(messageSchema)(event.data))
+          if (options.captureContent()) captureTurnInput(state, Schema.decodeUnknownSync(messageSchema)(event.data))
+          return
         case 'assistant/message':
-          if (!options.captureContent()) return
-          return captureTurnOutput(state, Schema.decodeUnknownSync(assistantMessageSchema)(event.data))
+          if (options.captureContent()) captureTurnOutput(state, Schema.decodeUnknownSync(assistantMessageSchema)(event.data))
+          return
         case 'tool/call':
           return startTool(state, Schema.decodeUnknownSync(toolCallSchema)(event.data))
         case 'tool/result':
-          return endTool(state, Schema.decodeUnknownSync(toolResultSchema)(event.data))
+          return endTool(state, {
+            outcome: Schema.decodeUnknownSync(toolOutcomeSchema)(event.data),
+            captured: options.captureContent() ? Schema.decodeUnknownSync(toolResultSchema)(event.data).message : undefined,
+          })
         case 'approval/asked':
           return startApproval(state, Schema.decodeUnknownSync(approvalAskedSchema)(event.data))
         case 'approval/decided':
