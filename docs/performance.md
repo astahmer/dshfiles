@@ -3,6 +3,24 @@
 How to measure: the [`live-performance-audit`](../.agents/skills/live-performance-audit/SKILL.md) skill. Budget:
 250 ms per interaction and per request, on a Host whose event loop is not stalled.
 
+## Linked runtimes retained closed loopback sockets (2026-12-04)
+
+[Issue #331](https://github.com/astahmer/dshfiles/issues/331). The multi-host link proxy untracked a request when its
+peer disconnected, but left the native HTTP request running. If the native response arrived after that disconnect,
+the proxy piped it to an already-destroyed response and nothing drained the body. The running Host retained 2,636
+closed loopback sockets for `POST /api/session/list`; 1,285 held 367 MB of unread data. The live pipe destination
+identified the link proxy, not the phone gateway.
+
+| Live DSH, same process and browser tab | Before | After closing 2,620 confirmed orphan sockets |
+| --- | --- | --- |
+| Uncached plugin asset, 10.5 MB decoded, three requests | Three 6 s timeouts | 71, 75 and 112 ms |
+| Network memory in use (`netstat -m`) | 89.5% | 1.5% |
+| Closed sockets to the native listener | 2,636 | 16 |
+
+The proxy now destroys its upstream request on an unfinished downstream close and skips opening it if the peer
+left during cookie lookup. Real TCP tests disconnect before native headers and during the body, and assert that
+the native socket closes. The live recovery above did not restart or reload the Host.
+
 ## Model picker blocked the tab 6–21 s on opening (2026-12-01)
 
 Complaint: DSH froze at 11:03 and 11:06. The `frontend-traces` journal showed four openings of the model picker that

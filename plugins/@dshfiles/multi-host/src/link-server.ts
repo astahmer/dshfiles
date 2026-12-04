@@ -154,6 +154,7 @@ export const createLinkServer = (options: LinkServerOptions) => {
 
     const proxyRequest = async (): Promise<void> => {
       const cookie = await options.nativeCookie()
+      if (response.destroyed) return
       if (cookie === undefined) return json(response, 503, { reason: 'no-runtime', message: 'DSH on this machine is not serving yet.' })
       const outgoing = http.request(
         { hostname: '127.0.0.1', port: options.upstreamPort, method: request.method, path: request.url, headers: rewrite(request.headers, cookie) },
@@ -162,12 +163,17 @@ export const createLinkServer = (options: LinkServerOptions) => {
           const headers = { ...incoming.headers }
           delete headers['set-cookie']
           response.writeHead(incoming.statusCode ?? 502, headers)
+          incoming.on('error', () => response.destroy())
           incoming.pipe(response)
         },
       )
       const untrack = track(credential, outgoing)
-      response.once('close', untrack)
+      response.once('close', () => {
+        untrack()
+        if (!response.writableFinished) outgoing.destroy()
+      })
       outgoing.on('error', () => {
+        if (response.destroyed) return
         if (!response.headersSent) response.writeHead(502, { 'content-type': 'text/plain' })
         response.end('upstream unavailable')
       })
