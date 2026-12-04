@@ -222,10 +222,10 @@ const capturedLlmAttributes = (input: {
     [CONTENT_ATTRIBUTES.toolDefinitions]: serializeCaptured(toolDefinitions(input.tools)),
   }) satisfies Attributes
 
-const capturedConversationAttributes = (input: { readonly inputs: readonly GenAiMessage[]; readonly outputs: readonly GenAiMessage[] }) =>
+const capturedConversationAttributes = (input: { readonly inputs: readonly GenAiMessage[]; readonly latestOutput: GenAiMessage | undefined }) =>
   ({
     [CONTENT_ATTRIBUTES.inputMessages]: serializeCaptured(input.inputs),
-    [CONTENT_ATTRIBUTES.outputMessages]: serializeCaptured(withFinishReason(input.outputs.slice(-1))),
+    [CONTENT_ATTRIBUTES.outputMessages]: serializeCaptured(withFinishReason(input.latestOutput === undefined ? [] : [input.latestOutput])),
   }) satisfies Attributes
 
 const CONTENT_MODES = new Set(['SPAN_ONLY', 'SPAN_AND_EVENT'])

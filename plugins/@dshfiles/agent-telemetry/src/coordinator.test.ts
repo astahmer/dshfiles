@@ -442,6 +442,71 @@ describe('wait spans', () => {
 })
 
 describe('content capture', () => {
+  it.each([false, true])('reads payloads only for capture and exports the last turn reply (capture=%s)', async enabled => {
+    capture = enabled
+    using recorder = recordSpans()
+    const observer = coordinator()
+    const observed = session('multi')
+    const reads = { prompt: 0, reply: 0, block: 0 }
+    const payload = (kind: keyof typeof reads, step: number) => ({
+      type: 'text' as const,
+      get text() {
+        reads[kind]++
+        return `${kind}-${step}:${'x'.repeat(step === 1 ? 8192 : 32)}`
+      },
+    })
+    emit(observer, observed, 'turn/start', { turn: 1 })
+    for (const step of [1, 2]) {
+      emit(observer, observed, 'user/message', { role: 'user', content: [payload('prompt', step)], source: { kind: 'user' } })
+      emit(observer, observed, 'step/start', { turn: 1, step })
+      await drain(
+        observer.interceptLlm(request(observed.id), () => stream([{ type: 'block-end', index: 0, block: payload('block', step) }, ...chunks().slice(2)])),
+      )
+      emit(observer, observed, 'assistant/message', {
+        turn: 1,
+        step,
+        message: { role: 'assistant', content: [payload('reply', step)], source: { kind: 'llm' } },
+      })
+      emit(observer, observed, 'step/end', { turn: 1, step })
+    }
+    if (!enabled) expect(reads).toEqual({ prompt: 0, reply: 0, block: 0 })
+    emit(observer, observed, 'turn/end', { turn: 1, reason: { kind: 'completed' } })
+    const agent = recorder.span('invoke_agent deepseek-harness')
+    expect(agent.attributes['gen_ai.usage.total_tokens']).toBe(40)
+    expect(recorder.named('chat kilo-auto/free')).toHaveLength(2)
+    for (const span of [agent, recorder.span('enter_ai_application_system')]) {
+      const output = span.attributes['gen_ai.output.messages']
+      if (enabled) {
+        expect(output).toContain('reply-2:')
+        expect(output).not.toContain('reply-1:')
+      } else expect(output).toBeUndefined()
+    }
+    expect(warnings).toEqual([])
+  })
+
+  it('cannot recover uncaptured messages or stream blocks when capture is enabled before export', async () => {
+    using recorder = recordSpans()
+    const observer = coordinator()
+    const observed = session('toggle')
+    emit(observer, observed, 'turn/start', { turn: 1 })
+    emit(observer, observed, 'user/message', { role: 'user', content: [{ type: 'text', text: 'uncaptured prompt' }], source: { kind: 'user' } })
+    emit(observer, observed, 'step/start', { turn: 1, step: 1 })
+    for await (const chunk of observer.interceptLlm(request(observed.id), () => stream(chunks()))) {
+      if (chunk.type === 'block-end') capture = true
+    }
+    capture = false
+    emit(observer, observed, 'assistant/message', {
+      turn: 1,
+      step: 1,
+      message: { role: 'assistant', content: [{ type: 'text', text: 'uncaptured output' }], source: { kind: 'llm' } },
+    })
+    capture = true
+    emit(observer, observed, 'step/end', { turn: 1, step: 1 })
+    emit(observer, observed, 'turn/end', { turn: 1, reason: { kind: 'completed' } })
+    expect(recorder.span('chat kilo-auto/free').attributes['gen_ai.output.messages']).toBeUndefined()
+    expect(recorder.span('invoke_agent deepseek-harness').attributes).toMatchObject({ 'gen_ai.input.messages': '[]', 'gen_ai.output.messages': '[]' })
+  })
+
   it('keeps prompts, replies, tool arguments and results off spans by default', async () => {
     using recorder = recordSpans()
     await runTurn(coordinator(), session('s-9'))
