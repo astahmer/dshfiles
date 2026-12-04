@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { GroupKey, NodeKey } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ChatNodeStore } from './native/contract/snapshot.ts'
@@ -12,6 +14,7 @@ import {
   useRunFoldPlacements,
   type RunFoldScope,
 } from './native/chat/RunFold.tsx'
+import { trailingGroupKeys } from './trailing-group-keys.ts'
 import { RunFoldKinds } from './run-fold-kinds.ts'
 import type { RunFoldKind, RunFoldStatus } from './run-folds.ts'
 
@@ -110,6 +113,51 @@ afterEach(() => {
   cleanup()
   unfollow()
   status.clear()
+})
+
+describe('trailing group keys', () => {
+  const group = (key: string) => ({ kind: 'group', key: brandString<GroupKey>(key) }) as const
+  it('only assigns adjacent ungrouped tool calls, preserving unchanged arrays across rebuilds', () => {
+    const node = (key: string) => ({ kind: 'node', key: brandString<NodeKey>(key) }) as const
+    const entries = [
+      group('empty'),
+      group('run'),
+      node('a'),
+      node('b'),
+      node('missing'),
+      node('later'),
+      group('split'),
+      { ...node('part'), groupPart: 'response' },
+      node('later'),
+      group('last'),
+    ] as const
+    const nodeStore = store(['a', 'b', 'later', 'part'], new Set(['a', 'b']))
+    const first = trailingGroupKeys(entries, nodeStore, new Map())
+    expect([...first]).toEqual([['run', ['a', 'b']]])
+    expect(trailingGroupKeys([...entries], nodeStore, first).get('run')).toBe(first.get('run'))
+    expect(
+      trailingGroupKeys(
+        entries.filter(entry => entry.key !== 'a'),
+        nodeStore,
+        first,
+      ).get('run'),
+    ).toEqual(['b'])
+  })
+
+  it('visits at most two rows per group when no tools trail', () => {
+    let reads = 0
+    const entries = Array.from({ length: 64 }, (_, index) => group(String(index)))
+    entries.forEach((entry, index) =>
+      Object.defineProperty(entries, index, {
+        get: () => {
+          reads++
+          return entry
+        },
+      }),
+    )
+    expect(trailingGroupKeys(entries, store([], new Set()), new Map()).size).toBe(0)
+    expect(reads).toBeLessThanOrEqual(2 * entries.length)
+  })
 })
 
 describe('a run beside a failed call kept outside "Worked for" (round 21 D6)', () => {
