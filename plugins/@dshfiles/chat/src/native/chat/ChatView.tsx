@@ -270,17 +270,12 @@ export function ChatView({
     hasMore, loadOlder, loadThrough,
   })
   // The scroll owner measures the rows it can see, so it follows the mounted window, not the whole Chat order.
-  const mountedOrder = useMemo(() => {
-    const firstMounted = transcript.firstSeq
-    const lastMounted = transcript.lastSeq
-    if (transcript.hidden === 0 && transcript.hiddenNewer === 0) return order
-    return order.filter(key => {
-      const seq = nodeStore.get(key)?.anchorSeq
-      if (seq === undefined) return true
-      if (firstMounted !== null && seq < firstMounted) return false
-      return lastMounted === null || seq <= lastMounted
-    })
-  }, [order, nodeStore, transcript.hidden, transcript.hiddenNewer, transcript.firstSeq, transcript.lastSeq])
+  const mountedOrder = useMemo(() => TranscriptWindow.mountedOrder({
+    order,
+    seqOf: key => nodeStore.get(key)?.anchorSeq,
+    firstSeq: transcript.hidden > 0 ? transcript.firstSeq : null,
+    newerSeq: transcript.newerSeq,
+  }), [order, nodeStore, transcript.hidden, transcript.firstSeq, transcript.newerSeq])
   // dshfiles: rows the transcript window keeps unmounted act as an already prepared history page, so mounting them
   // goes through the same anchored consumption as a Host page instead of loading again on every check.
   const historyLoadStatus = useSession(s => s.historyLoadStatus)
@@ -390,7 +385,7 @@ export function ChatView({
     order: mountedOrder, firstSeq, lastKey, running, loadingOlder, historyLoadStatus: windowHistoryStatus,
     hasMore: transcript.hasMore, chatScroll, loadOlder: transcript.loadOlder, consumeOlder: consumeWindowOlder,
     loadThrough: transcript.loadThrough, loadNewer: transcript.loadNewer, returnToTail: transcript.returnToTail,
-    deferCompletedTurns,
+    hasNewer: transcript.hasNewer, deferCompletedTurns,
     lastIsUser: lastKey !== null && nodeStore.get(lastKey)?.kind === 'user',
     steeringId,
     submissionId: visibleSubmissions.at(-1)?.requestId ?? null,
@@ -401,12 +396,11 @@ export function ChatView({
     unread,
   })
   followingTail.current = scroll.followingTail
-  // Back at the newest row (and while new rows stream in), the rows read further up leave the DOM again. A floor that
-  // still hides newer rows is the window's end, not the tail: paging reaches the tail from there.
+  // Back at the newest row (and while new rows stream in), the rows read further up leave the DOM again.
   const keepTail = transcript.keepTail
   useLayoutEffect(() => {
-    if (scroll.followingTail && !transcript.hasNewer) keepTail()
-  }, [scroll.followingTail, transcript.hasNewer, keepTail])
+    if (scroll.followingTail) keepTail()
+  }, [scroll.followingTail, keepTail])
   const interactionSurfaceRef = useRef<HTMLDivElement>(null)
   const interactionIds = useInteractionIds(ids => ids)
   const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds)
@@ -625,12 +619,10 @@ export function ChatView({
   }, [recap, transcript.entries, entryTurn, jumpToTurn, dismissSince, t, railItems, unreadLanding, running])
 
   // dshfiles (unslop r5 C1): on a phone the control takes the dock's trailing seat, looked up each time it appears.
-  // The window floor is not the tail while rows below stay unmounted, so the control stays reachable there.
-  const showJump = !scroll.followingTail || transcript.hasNewer
   const [jumpSeat, setJumpSeat] = useState<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    setJumpSeat(showJump ? dockJumpSeat(frameRef.current) : null)
-  }, [showJump])
+    setJumpSeat(scroll.followingTail ? null : dockJumpSeat(frameRef.current))
+  }, [scroll.followingTail])
   const toBottom = (
     <button
       type="button"
@@ -686,7 +678,7 @@ export function ChatView({
         filter={turnFilter}
         counts={filterCounts}
         onFilterChange={setTurnFilter}
-        onNavigate={item => { jumpToTurn(item.turn) }}
+        onNavigate={navigateTurn}
         seenTurn={seenTurn}
         t={t}
       />}
@@ -741,7 +733,7 @@ export function ChatView({
           <div className={css.turnSpacer} data-chat-turn-spacer aria-hidden="true" />
         </div>
       </div>
-      {showJump && (jumpSeat !== null && jumpSeat.isConnected
+      {!scroll.followingTail && (jumpSeat !== null && jumpSeat.isConnected
         ? createPortal(toBottom, jumpSeat)
         : <div className={css.toBottomSlot}>{toBottom}</div>)}
       {imagePreview.status === 'open' && (

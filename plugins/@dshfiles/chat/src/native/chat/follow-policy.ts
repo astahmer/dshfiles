@@ -12,6 +12,9 @@ export type ReadingPolicy =
 /** Follow intent owned by the Chat reading policy and written through by its scroll controller. */
 export class ReadingFollowIntent implements FollowIntent {
   private policy: ReadingPolicy
+  // dshfiles: the mounted floor of a bounded transcript window is not the thread's tail while newer rows stay
+  // unmounted below it, so reaching it must not follow (nor forget the reading position).
+  private newerHidden = false
 
   constructor(following: boolean) {
     this.policy = { kind: following ? 'following' : 'reading', sample: 'idle' }
@@ -23,7 +26,13 @@ export class ReadingFollowIntent implements FollowIntent {
   get pending(): boolean { return this.policy.sample === 'pending' }
 
   setFollowing(following: boolean): void {
-    this.policy = { kind: following ? 'following' : 'reading', sample: this.policy.sample }
+    this.policy = { kind: following && !this.newerHidden ? 'following' : 'reading', sample: this.policy.sample }
+  }
+
+  /** @param hidden - whether newer rows stay unmounted below the mounted ones. */
+  setNewerHidden(hidden: boolean): void {
+    this.newerHidden = hidden
+    if (hidden) this.setFollowing(false)
   }
 
   /** Reader movement became pending; intake and follow tail stay undecided until it settles. */

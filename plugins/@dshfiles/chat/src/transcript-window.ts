@@ -46,6 +46,14 @@ export class TranscriptWindow {
   }
 
   /**
+   * Index of the first mounted row after a jump to a loaded row: one row of context above it, and a full window even
+   * when the row sits among the newest ones.
+   */
+  static jumpStart(input: { readonly count: number; readonly index: number }): number {
+    return Math.max(0, Math.min(input.index - 1, input.count - TranscriptWindow.pinnedRows))
+  }
+
+  /**
    * Index of the last loaded row that starts at or before `seq`, or null when the jump is beyond the loaded rows.
    * @param seqs - each row's first sequence, in transcript order; undefined when unknown.
    */
@@ -55,6 +63,27 @@ export class TranscriptWindow {
       if (rowSeq !== undefined && rowSeq <= input.seq) return index
     }
     return null
+  }
+
+  /**
+   * The Chat order keys the mounted window renders. A row's first sequence bounds it from above, so a group mounted
+   * last keeps every member: the bound below is the first hidden row's sequence, not the last mounted row's.
+   * @param firstSeq - first sequence of the first mounted row; null when no older row is hidden.
+   * @param newerSeq - first sequence of the first row hidden below the window; null when none is hidden.
+   */
+  static mountedOrder<Key extends string>(input: {
+    readonly order: readonly Key[]
+    readonly seqOf: (key: Key) => number | undefined
+    readonly firstSeq: number | null
+    readonly newerSeq: number | null
+  }): readonly Key[] {
+    const { firstSeq, newerSeq } = input
+    if (firstSeq === null && newerSeq === null) return input.order
+    return input.order.filter(key => {
+      const seq = input.seqOf(key)
+      if (seq === undefined) return true
+      return (firstSeq === null || seq >= firstSeq) && (newerSeq === null || seq < newerSeq)
+    })
   }
 
   /** Whether a saved reading anchor (`data-chat-anchor-key`) belongs to this row. */
@@ -160,15 +189,15 @@ export const useTranscriptWindow = (input: WindowInput) => {
     const index = TranscriptWindow.coveringIndex({ seqs: entries.map(seqOf), seq: pendingJump })
     if (index === null) return
     setPendingJump(null)
-    const row = entries[Math.max(0, index - 1)]
+    const row = entries[TranscriptWindow.jumpStart({ count: entries.length, index })]
     setPin(row === undefined ? { kind: 'head' } : { kind: 'row', key: chatRenderKey(row) })
   }, [pendingJump, entries, seqOf])
 
   const mounted = useMemo(() => (start === 0 && end === entries.length ? entries : entries.slice(start, end)), [entries, start, end])
   const startEntry = mounted[0]
-  const endEntry = mounted[mounted.length - 1]
+  const firstHiddenNewer = entries[end]
   const firstSeq = startEntry === undefined ? null : (seqOf(startEntry) ?? null)
-  const lastSeq = endEntry === undefined ? null : (seqOf(endEntry) ?? null)
+  const newerSeq = firstHiddenNewer === undefined ? null : (seqOf(firstHiddenNewer) ?? null)
   const hiddenNewer = entries.length - end
 
   const pinAt = useCallback(
@@ -190,43 +219,37 @@ export const useTranscriptWindow = (input: WindowInput) => {
     loadOlder()
   }, [start, pinAt, loadOlder])
 
-  const loadNewerRows = useCallback(() => {
+  const loadNewerRows = useCallback((): boolean => {
+    if (hiddenNewer === 0) return false
     setPendingJump(null)
-    if (start + TranscriptWindow.openingRows >= entries.length) {
-      setPin(current =>
-        current?.kind === 'tail' && current.rows === TranscriptWindow.openingRows ? current : { kind: 'tail', rows: TranscriptWindow.openingRows },
-      )
-      return
-    }
     pinAt(TranscriptWindow.pagedStart({ count: entries.length, start }))
-  }, [entries.length, start, pinAt])
+    return true
+  }, [hiddenNewer, entries.length, start, pinAt])
+
+  const pinTail = useCallback((rows: number) => {
+    setPendingJump(null)
+    setPin(current => (current?.kind === 'tail' && current.rows === rows ? current : { kind: 'tail', rows }))
+  }, [])
 
   /** Return to the newest row: the window slides with the tail again and streaming rows mount. */
   const returnToTail = useCallback(() => {
-    if (!ready) return
-    setPendingJump(null)
-    setPin(current =>
-      current?.kind === 'tail' && current.rows === TranscriptWindow.openingRows ? current : { kind: 'tail', rows: TranscriptWindow.openingRows },
-    )
-  }, [ready])
+    if (ready) pinTail(TranscriptWindow.openingRows)
+  }, [ready, pinTail])
 
   /**
    * Drop a reading window once the reader is back on the newest row; the scroll owner calls it while they follow it.
    * The rows already mounted up to the bound stay mounted, so an opening fill is not undone.
    */
   const keepTail = useCallback(() => {
-    if (!ready) return
-    setPendingJump(null)
-    const rows = Math.min(TranscriptWindow.pinnedRows, Math.max(TranscriptWindow.openingRows, end - start))
-    setPin(current => (current?.kind === 'tail' && current.rows === rows ? current : { kind: 'tail', rows }))
-  }, [ready, end, start])
+    if (ready) pinTail(Math.min(TranscriptWindow.pinnedRows, Math.max(TranscriptWindow.openingRows, end - start)))
+  }, [ready, end, start, pinTail])
 
   const loadThroughRows = useCallback(
     (seq: SessionSeq): Promise<void> => {
       const index = TranscriptWindow.coveringIndex({ seqs: entries.map(seqOf), seq })
       if (index !== null) {
         setPendingJump(null)
-        pinAt(Math.max(0, index - 1))
+        pinAt(TranscriptWindow.jumpStart({ count: entries.length, index }))
         return Promise.resolve()
       }
       const restore = entries[start]
@@ -248,10 +271,9 @@ export const useTranscriptWindow = (input: WindowInput) => {
     hiddenNewer,
     hasMore: hasMore || start > 0,
     hasNewer: hiddenNewer > 0,
-    pinned: !followsTail || hiddenNewer > 0,
     firstSeq,
-    lastSeq,
-    // The scroll owner's existing call site reaches the tail this way; it is the same operation after a reading window.
+    /** First sequence of the rows kept unmounted below the window; null when none are hidden. */
+    newerSeq,
     keepTail,
     loadOlder: loadOlderRows,
     loadNewer: loadNewerRows,

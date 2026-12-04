@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 /**
  * Mounts the next newer rows once the reader moves down to the end of the mounted window. It mounts nothing on its own
@@ -13,6 +13,10 @@ export function NewerRowsSentinel({ listRef, hiddenNewer, onVisible }: {
   onVisible: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // Streamed rows hand a new callback on every commit; reading the latest one keeps the observer and the reader's
+  // scroll direction across them.
+  const visible = useRef(onVisible)
+  useLayoutEffect(() => { visible.current = onVisible }, [onVisible])
   useEffect(() => {
     if (hiddenNewer <= 0) return
     const target = ref.current
@@ -27,7 +31,7 @@ export function NewerRowsSentinel({ listRef, hiddenNewer, onVisible }: {
     const take = (): void => {
       if (fired || !near || !asked) return
       fired = true
-      onVisible()
+      visible.current()
     }
     const observer = new IntersectionObserver((records) => {
       near = records.some(record => record.isIntersecting)
@@ -45,7 +49,7 @@ export function NewerRowsSentinel({ listRef, hiddenNewer, onVisible }: {
       take()
     }
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'PageDown' && event.key !== 'ArrowDown' && event.key !== 'End') return
+      if (event.key !== 'PageDown' && event.key !== 'ArrowDown') return
       asked = true
       take()
     }
@@ -74,6 +78,6 @@ export function NewerRowsSentinel({ listRef, hiddenNewer, onVisible }: {
       list.removeEventListener('touchstart', onTouchStart)
       list.removeEventListener('touchmove', onTouchMove)
     }
-  }, [listRef, hiddenNewer, onVisible])
+  }, [listRef, hiddenNewer])
   return <div ref={ref} aria-hidden="true" data-chat-newer-rows="" />
 }

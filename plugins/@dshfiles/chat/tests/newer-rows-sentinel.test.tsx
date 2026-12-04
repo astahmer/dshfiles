@@ -5,8 +5,10 @@ import { NewerRowsSentinel } from '../src/native/chat/newer-rows-sentinel.js'
 
 /** jsdom has no IntersectionObserver; report every observed target in view, as for rows shorter than the viewport. */
 class InViewObserver {
+  static observed = 0
   constructor(private readonly callback: (records: { isIntersecting: boolean }[]) => void) {}
   observe(): void {
+    InViewObserver.observed += 1
     queueMicrotask(() => this.callback([{ isIntersecting: true }]))
   }
   disconnect(): void {}
@@ -28,9 +30,10 @@ const renderSentinel = (hiddenNewer: number) => {
   const onVisible = () => {
     calls += 1
   }
-  const sentinel = (hidden: number) => <NewerRowsSentinel listRef={{ current: list }} hiddenNewer={hidden} onVisible={onVisible} />
+  const listRef = { current: list }
+  const sentinel = (hidden: number) => <NewerRowsSentinel listRef={listRef} hiddenNewer={hidden} onVisible={onVisible} />
   const view = render(sentinel(hiddenNewer), { container: list })
-  return { list, view, sentinel, calls: () => calls }
+  return { list, listRef, view, sentinel, calls: () => calls }
 }
 
 const wheel = (list: HTMLElement) => {
@@ -65,6 +68,34 @@ describe('newer rows of a bounded transcript window', () => {
     await act(async () => {})
     wheel(rendered.list)
     expect(rendered.calls()).toBe(2)
+  })
+
+  it('keeps observing and calls the latest callback when only the callback changes', async () => {
+    const rendered = renderSentinel(48)
+    await act(async () => {})
+    const observed = InViewObserver.observed
+    let latest = 0
+    rendered.view.rerender(
+      <NewerRowsSentinel
+        listRef={rendered.listRef}
+        hiddenNewer={48}
+        onVisible={() => {
+          latest += 1
+        }}
+      />,
+    )
+    await act(async () => {})
+    wheel(rendered.list)
+    expect(InViewObserver.observed).toBe(observed)
+    expect(rendered.calls()).toBe(0)
+    expect(latest).toBe(1)
+  })
+
+  it('leaves End to the jump to the newest row instead of paging one step', async () => {
+    const rendered = renderSentinel(48)
+    await act(async () => {})
+    rendered.list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }))
+    expect(rendered.calls()).toBe(0)
   })
 })
 
