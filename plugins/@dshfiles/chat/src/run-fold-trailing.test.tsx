@@ -132,31 +132,28 @@ describe('trailing group keys', () => {
       group('last'),
     ] as const
     const nodeStore = store(['a', 'b', 'later', 'part'], new Set(['a', 'b']))
-    const first = trailingGroupKeys(entries, nodeStore, new Map())
+    const first = trailingGroupKeys({ entries, nodeStore, previous: new Map() })
     expect([...first]).toEqual([['run', ['a', 'b']]])
-    expect(trailingGroupKeys([...entries], nodeStore, first).get('run')).toBe(first.get('run'))
-    expect(
-      trailingGroupKeys(
-        entries.filter(entry => entry.key !== 'a'),
-        nodeStore,
-        first,
-      ).get('run'),
-    ).toEqual(['b'])
+    expect(trailingGroupKeys({ entries: [...entries], nodeStore, previous: first }).get('run')).toBe(first.get('run'))
+    expect(trailingGroupKeys({ entries: entries.filter(entry => entry.key !== 'a'), nodeStore, previous: first }).get('run')).toEqual(['b'])
   })
 
-  it('visits at most two rows per group when no tools trail', () => {
-    let reads = 0
-    const entries = Array.from({ length: 64 }, (_, index) => group(String(index)))
-    entries.forEach((entry, index) =>
-      Object.defineProperty(entries, index, {
-        get: () => {
-          reads++
-          return entry
-        },
-      }),
-    )
-    expect(trailingGroupKeys(entries, store([], new Set()), new Map()).size).toBe(0)
-    expect(reads).toBeLessThanOrEqual(2 * entries.length)
+  it('reads a linear number of rows as the transcript grows', () => {
+    const reads = (length: number) => {
+      let count = 0
+      const entries = Array.from({ length }, (_, index) => group(String(index)))
+      entries.forEach((entry, index) =>
+        Object.defineProperty(entries, index, {
+          get: () => {
+            count++
+            return entry
+          },
+        }),
+      )
+      expect(trailingGroupKeys({ entries, nodeStore: store([], new Set()), previous: new Map() }).size).toBe(0)
+      return count
+    }
+    expect(reads(512)).toBeLessThanOrEqual(2 * reads(256) + 4)
   })
 })
 

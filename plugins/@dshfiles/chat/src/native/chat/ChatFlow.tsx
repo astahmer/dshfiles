@@ -69,7 +69,7 @@ const ChatFlowRows = memo(function ChatFlowRows({
   // it; the group's run may count them, and then the flow does not fold them a second time.
   const trailingCache = useRef(new Map<string, readonly string[]>())
   const trailingByGroup = useMemo(() => {
-    const trailing = trailingGroupKeys(entries, nodeStore, trailingCache.current)
+    const trailing = trailingGroupKeys({ entries, nodeStore, previous: trailingCache.current })
     trailingCache.current = trailing
     return trailing
   }, [entries, nodeStore])
