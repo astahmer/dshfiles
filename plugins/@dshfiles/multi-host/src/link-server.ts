@@ -174,7 +174,8 @@ export const createLinkServer = (options: LinkServerOptions) => {
       })
       outgoing.on('error', () => {
         if (response.destroyed) return
-        if (!response.headersSent) response.writeHead(502, { 'content-type': 'text/plain' })
+        if (response.headersSent) return response.destroy()
+        response.writeHead(502, { 'content-type': 'text/plain' })
         response.end('upstream unavailable')
       })
       request.pipe(outgoing)

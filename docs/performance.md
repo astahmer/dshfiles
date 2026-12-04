@@ -17,6 +17,9 @@ identified the link proxy, not the phone gateway.
 | Network memory in use (`netstat -m`) | 89.5% | 1.5% |
 | Closed sockets to the native listener | 2,636 | 16 |
 
+The After column measures the same running Host after the orphan sockets were closed by hand, not a Host running
+this fix; it shows what the leak cost, not what the fix measured.
+
 The proxy now destroys its upstream request on an unfinished downstream close and skips opening it if the peer
 left during cookie lookup. Real TCP tests disconnect before native headers and during the body, and assert that
 the native socket closes. The live recovery above did not restart or reload the Host.
