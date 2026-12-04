@@ -300,6 +300,11 @@ moved `vibe_budget` from 0 % to 0.00336 %.
 - **Install and sign in.** Install the CLI on the Host (`vibe --setup` → **Launch browser**). The login lives in the
   account's **VIBE_HOME** (empty means `~/.vibe`), which is also where the CLI keeps its config, catalog cache and logs.
   DSH never reads, copies or prints that credential; the CLI process uses it in place.
+- **Context window.** The route publishes where the CLI compacts its own session
+  (`auto_compact_threshold`, 400 000 tokens for the 1M-token models and the CLI's default elsewhere), not the model's
+  raw window. The CLI drops the span it summarized and keeps going, so a wider window would leave DSH triggering its
+  own checkpoint at 80 % of 1 048 576 — a size a Vibe thread does not reach — while the conversation the model sees has
+  already lost its start. A per-model context window override in Settings still wins.
 - **Headless CLI (default).** Each DSH step spawns one
   `vibe --prompt-file <transcript> --output streaming --output-dir <tmp> --model <id> --system-prompt-file <DSH prompt>`
   process in a private temporary workdir, with `--approval-policy ask` (a headless turn has nobody to approve a tool, so

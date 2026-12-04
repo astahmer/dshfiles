@@ -29,6 +29,11 @@ describe('Vibe account catalog', () => {
     expect(VibeAccountModel.models.find(model => model.id === 'zai-glm-5-3')?.thinking).toEqual(['low', 'high', 'max'])
   })
 
+  it('carries a model its own window only up to the point the CLI compacts the session', () => {
+    expect(VibeAccountModel.usableContextWindow({ contextWindow: 1_048_576 })).toBe(400_000)
+    expect(VibeAccountModel.usableContextWindow({ contextWindow: 262_144 })).toBe(262_144)
+  })
+
   it('resolves an alias to the model id `vibe --model` also accepts', () => {
     expect(VibeAccountModel.canonicalModelId('mistral-vibe-cli-latest')).toBe('mistral-medium-latest')
     expect(VibeAccountModel.canonicalModelId(' glm-5-3 ')).toBe('zai-glm-5-3')
