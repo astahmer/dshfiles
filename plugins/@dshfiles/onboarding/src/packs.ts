@@ -198,4 +198,8 @@ export const PACK_EXEMPTIONS: readonly PackExemption[] = [
     plugin: 'loopback-access',
     reason: 'Network plumbing: its one setting only matters once the Web server binds a LAN address, which no pack does.',
   },
+  {
+    plugin: 'seasonal-theme',
+    reason: 'Seasonal decorations switched on by choosing the christmas Appearance theme, not chosen as a pack.',
+  },
 ]

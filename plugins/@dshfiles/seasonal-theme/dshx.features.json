@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "christmas-decorations",
+      "title": "Discreet Christmas decorations for the christmas theme",
+      "summary": "With the christmas theme, a Santa hat, a garland, snow on the composer and a snowflake spinner decorate DSH without slowing it.",
+      "details": "While the Appearance theme in use is the saved theme `christmas`, the sidebar logo wears a Santa hat, a twinkling garland hangs under the sidebar header, snow rests on the composer's top edge and the working spinner turns as a snowflake; an optional light snowfall covers the window. Every decoration is static CSS switched by one `<html>` attribute, its animations run on opacity or transform only, and they stop for reduced motion and in an unfocused tab. Any other theme, or the plugin switched off, removes them all.",
+      "reach": ["expect button \"Collapse sidebar\""],
+      "surfaces": ["client", "settings"],
+      "surface": "rowDecorator",
+      "destination": "threads",
+      "currentSurface": "threads: sidebar header, composer and working spinner",
+      "configuration": [
+        {
+          "key": "enabled",
+          "defaultValue": "true",
+          "constraints": "Boolean; off removes every decoration whatever the theme.",
+          "choices": ["true", "false"],
+          "coveredBy": ["seasonal-theme.controller-off", "seasonal-theme.decorations"]
+        },
+        {
+          "key": "santaHat",
+          "defaultValue": "true",
+          "constraints": "Boolean; a Santa hat on the brand logo in the sidebar header.",
+          "choices": ["true", "false"],
+          "coveredBy": ["seasonal-theme.attributes", "seasonal-theme.decorations"]
+        },
+        {
+          "key": "composerSnow",
+          "defaultValue": "true",
+          "constraints": "Boolean; a thin cap of snow on the composer's top edge.",
+          "choices": ["true", "false"],
+          "coveredBy": ["seasonal-theme.attributes", "seasonal-theme.decorations"]
+        },
+        {
+          "key": "garland",
+          "defaultValue": "true",
+          "constraints": "Boolean; a twinkling garland under the sidebar header.",
+          "choices": ["true", "false"],
+          "coveredBy": ["seasonal-theme.controller-one-off", "seasonal-theme.decorations"]
+        },
+        {
+          "key": "snowflakeSpinner",
+          "defaultValue": "true",
+          "constraints": "Boolean; the working spinner turns as a snowflake.",
+          "choices": ["true", "false"],
+          "coveredBy": ["seasonal-theme.attributes"]
+        },
+        {
+          "key": "snowfall",
+          "defaultValue": "false",
+          "constraints": "Boolean; light snow over the whole window. Off by default because the Snow Pines scene already snows.",
+          "choices": ["true", "false"],
+          "coveredBy": ["seasonal-theme.attributes"]
+        }
+      ],
+      "states": ["active", "inactive-theme", "disabled", "decoration-off", "reduced-motion", "paused"],
+      "failureModes": [
+        "Another Appearance theme or preset is in use: nothing is decorated. Choose the saved theme `christmas` in Settings › Appearance (or ask the agent to call theme_set with customTheme `christmas`).",
+        "The Appearance settings have not loaded yet: decorations wait for them, so a reload never flashes them over another theme.",
+        "A decoration does not show although its switch is on: the plugin that owns its anchor (thread-sidebar's brand row, rich-composer's card, plugin-ui's working glyph) is not loaded or changed its hook; the other decorations keep working.",
+        "The OS asks for reduced motion: the garland glow and the snowfall hold still; the decorations stay."
+      ],
+      "externalDependencies": [],
+      "onboarding": {
+        "firstAction": "Choose the saved theme christmas in Settings › Appearance.",
+        "doneWhen": "The sidebar logo wears a Santa hat and snow rests on the composer."
+      },
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.activation",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/activation.test.ts",
+          "testName": "is active only for the saved theme christmas with the plugin on"
+        },
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.attributes",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/activation.test.ts",
+          "testName": "writes the theme and one flag per decoration that is on"
+        },
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.controller-one-off",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/controller.test.ts",
+          "testName": "turns one decoration off without touching the others, live"
+        },
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.controller-off",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/controller.test.ts",
+          "testName": "removes every decoration when the plugin is switched off"
+        },
+        {
+          "kind": "gherkin",
+          "id": "seasonal-theme.decorations",
+          "featureFile": "tooling/dshx/e2e/features/seasonal-theme.feature"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "not-applicable",
+          "reason": "Client-only: the decorations are CSS switched by root attributes in the browser; the Host half only registers the settings namespace and starts no work."
+        }
+      ]
+    },
+    {
+      "id": "christmas-countdown",
+      "title": "Days left until Christmas in the status strip",
+      "summary": "With the christmas theme, the status strip counts the days to Christmas from November 24 to December 25.",
+      "details": "While the christmas theme is active, the status strip reads \"12 days to Christmas\" from November 24 and \"Merry Christmas\" on December 25; the rest of the year it hides. One timeout to the next local midnight moves it on; nothing else runs.",
+      "surfaces": ["client", "settings"],
+      "surface": "statusItem",
+      "destination": "none",
+      "currentSurface": "status strip: Christmas countdown",
+      "configuration": [
+        {
+          "key": "countdown",
+          "defaultValue": "true",
+          "constraints": "Boolean; show the countdown item while the theme is active.",
+          "choices": ["true", "false"],
+          "coveredBy": ["seasonal-theme.countdown-hidden"]
+        }
+      ],
+      "states": ["counting", "christmas-day", "past-christmas", "hidden"],
+      "failureModes": [
+        "Outside November 24 – December 25 the item hides and arms no timer; it shows again on the next render inside the window (a reload, a settings change).",
+        "Without @dshfiles/frame-layout as the layout owner there is no status strip, so the item does not show; the decorations are unaffected."
+      ],
+      "externalDependencies": [],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.countdown-days",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/countdown.test.tsx",
+          "testName": "says how many days are left while the theme is active"
+        },
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.countdown-past",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/countdown.test.tsx",
+          "testName": "hides after December 25"
+        },
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.countdown-hidden",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/countdown.test.tsx",
+          "testName": "hides while the theme is inactive or the countdown is off"
+        },
+        {
+          "kind": "unit-test",
+          "id": "seasonal-theme.countdown-midnight",
+          "file": "plugins/@dshfiles/seasonal-theme/tests/countdown.test.tsx",
+          "testName": "arms one timer to the next midnight and moves on to the next day there"
+        },
+        {
+          "kind": "gherkin",
+          "id": "seasonal-theme.countdown",
+          "featureFile": "tooling/dshx/e2e/features/seasonal-theme.feature"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "not-applicable",
+          "reason": "Client-only: the countdown reads the browser clock and starts no Host work."
+        }
+      ]
+    }
+  ]
+}

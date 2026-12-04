@@ -507,6 +507,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 1
     },
     {
+      "name": "seasonal-theme",
+      "description": "Discreet Christmas decorations (Santa hat, composer snow, garland, snowflake spinner, countdown) while the saved Appearance theme `christmas` is in use. Static CSS and compositor-only animations.",
+      "ui": true,
+      "features": 2
+    },
+    {
       "name": "secret-catalog",
       "description": "Browse and manage secret CLI aliases for the selected project, without values crossing to the Client.",
       "ui": true,
@@ -23145,6 +23151,41 @@ export const FEATURE_CATALOG: FeatureCatalog = {
         "firstAction": "Open the Tasks page from the sidebar.",
         "doneWhen": "Your scheduled tasks and reminders show in one list."
       }
+    },
+    {
+      "key": "seasonal-theme#christmas-decorations",
+      "plugin": "seasonal-theme",
+      "id": "christmas-decorations",
+      "title": "Discreet Christmas decorations for the christmas theme",
+      "summary": "With the christmas theme, a Santa hat, a garland, snow on the composer and a snowflake spinner decorate DSH without slowing it.",
+      "destination": "threads",
+      "currentSurface": "threads: sidebar header, composer and working spinner",
+      "reach": [
+        {
+          "text": "expect button \"Collapse sidebar\"",
+          "action": "expect",
+          "by": "button",
+          "name": "Collapse sidebar",
+          "value": null
+        }
+      ],
+      "reachNarrow": null,
+      "onboarding": {
+        "firstAction": "Choose the saved theme christmas in Settings › Appearance.",
+        "doneWhen": "The sidebar logo wears a Santa hat and snow rests on the composer."
+      }
+    },
+    {
+      "key": "seasonal-theme#christmas-countdown",
+      "plugin": "seasonal-theme",
+      "id": "christmas-countdown",
+      "title": "Days left until Christmas in the status strip",
+      "summary": "With the christmas theme, the status strip counts the days to Christmas from November 24 to December 25.",
+      "destination": "none",
+      "currentSurface": "status strip: Christmas countdown",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
     },
     {
       "key": "secret-catalog#scoped-alias-catalog",
