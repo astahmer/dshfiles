@@ -62,8 +62,21 @@ const decodeChunk = (input: { readonly path: string; readonly fromOffset: number
   return { records, endOffset: input.fromOffset + start }
 }
 
+/** Yield the byte length needed to find the end of the first line; resume with the extended prefix. */
+function* lineEnd(buffer: Buffer): Generator<number, number, Buffer> {
+  let scanned = 0
+  while (true) {
+    const newline = buffer.indexOf(0x0a, scanned)
+    if (newline >= 0) return newline + 1
+    scanned = buffer.length
+    buffer = yield buffer.length + 1
+  }
+}
+
 /**
- * Read complete records up to `size`. With a window, stop at its last frame/newline, or finish just the first oversized record batch.
+ * Read the complete records between `fromOffset` and `size`; a torn final frame or a partial line stays unread.
+ * With `windowBytes`, read one window at a time and stop at its last complete frame or line. When the first frame or
+ * line is larger than one window, keep reading window by window until that one record batch is complete, and return it.
  * Untraced: one index pass reads thousands of files and owns the span.
  */
 export const readLogFrom = Effect.fnUntraced(function* (input: {
@@ -72,45 +85,49 @@ export const readLogFrom = Effect.fnUntraced(function* (input: {
   readonly size: number
   readonly windowBytes?: number
 }) {
+  if (input.windowBytes !== undefined && (!Number.isSafeInteger(input.windowBytes) || input.windowBytes <= 0)) {
+    return yield* Effect.die(new RangeError(`windowBytes must be a positive integer, got ${String(input.windowBytes)}`))
+  }
   if (input.size <= input.fromOffset) return { records: [], endOffset: input.fromOffset } satisfies LogChunk
   const fileSystem = yield* FileSystem.FileSystem
   const failed = (cause: unknown) => new SessionLogReadFailed({ path: input.path, fromOffset: input.fromOffset, cause })
+  const attempt = <A>(evaluate: () => A) => Effect.try({ try: evaluate, catch: failed })
   return yield* Effect.gen(function* () {
     const file = yield* fileSystem.open(input.path, { flag: 'r' }).pipe(Effect.mapError(failed))
     const remaining = input.size - input.fromOffset
     const window = input.windowBytes ?? remaining
     const read = (offset: number, length: number) =>
       file.readAlloc(length, { position: BigInt(input.fromOffset + offset) }).pipe(
-        Effect.map(result => Option.match(result, { onNone: () => Buffer.alloc(0), onSome: b => Buffer.from(b.buffer, b.byteOffset, b.byteLength) })),
+        Effect.map(result =>
+          Option.match(result, {
+            onNone: () => Buffer.alloc(0),
+            onSome: bytes => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+          }),
+        ),
         Effect.mapError(failed),
       )
+    const decode = (bytes: Buffer) => attempt(() => decodeChunk({ ...input, bytes }))
     let buffer = yield* read(0, Math.min(window, remaining))
     let length = buffer.length
-    const decode = (bytes: Buffer) => Effect.try({ try: () => decodeChunk({ ...input, bytes }), catch: failed })
     const initial = yield* decode(buffer)
     if (initial.endOffset !== input.fromOffset || length === remaining || length === 0) return initial
 
-    const frame = input.path.endsWith('.zstd') ? zstdFrameEnd(buffer, 0) : undefined
-    let step = frame?.next()
-    while (length < remaining) {
-      const needed = step === undefined ? window : step.value - length
-      if (step !== undefined && step.value > remaining) break
-      const part = yield* read(length, Math.min(window, needed, remaining - length))
-      if (part.length === 0) break
-      const newline = frame === undefined ? part.indexOf(0x0a) : -1
-      const added = newline < 0 ? part.length : newline + 1
-      if (length + added > buffer.length) {
-        const grown = Buffer.allocUnsafe(Math.min(remaining, Math.max(buffer.length * 2, length + added)))
+    const firstRecord = input.path.endsWith('.zstd') ? zstdFrameEnd(buffer, 0) : lineEnd(buffer)
+    let step = yield* attempt(() => firstRecord.next())
+    while (!step.done) {
+      if (step.value > remaining) return initial
+      const part = yield* read(length, Math.min(window, remaining - length))
+      if (part.length === 0) return initial
+      if (length + part.length > buffer.length) {
+        const grown = Buffer.allocUnsafe(Math.min(remaining, Math.max(buffer.length * 2, length + part.length)))
         buffer.copy(grown, 0, 0, length)
         buffer = grown
       }
-      part.copy(buffer, length, 0, added)
-      length += added
+      part.copy(buffer, length)
+      length += part.length
       const prefix = buffer.subarray(0, length)
-      if (newline >= 0) return yield* decode(prefix)
-      step = yield* Effect.try({ try: () => frame?.next(prefix), catch: failed })
-      if (step?.done) return yield* decode(prefix)
+      step = yield* attempt(() => firstRecord.next(prefix))
     }
-    return initial
+    return yield* decode(buffer.subarray(0, step.value))
   }).pipe(Effect.scoped)
 })

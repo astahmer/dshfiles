@@ -27,7 +27,10 @@ export function* zstdFrameEnd(buffer: Buffer, offset: number): Generator<number,
   }
 }
 
-/** End offsets of complete Zstandard frames; a torn final frame is left out. */
+/**
+ * End offsets of the complete Zstandard frames in `buffer`; a torn final frame is left out. Shared with
+ * `scripts/self-improve-log.ts`, so it imports nothing.
+ */
 export const completeZstdFrameEnds = (buffer: Buffer): number[] => {
   const ends: number[] = []
   let offset = 0
