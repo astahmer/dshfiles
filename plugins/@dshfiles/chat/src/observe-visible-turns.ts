@@ -8,7 +8,8 @@ export const observeVisibleTurns = ({
   readonly column: HTMLElement
   readonly scroller: HTMLElement
   readonly onChange: (range: VisibleTurns | null) => void
-}) => {
+}): (() => void) => {
+  if (typeof IntersectionObserver !== 'function' || typeof ResizeObserver !== 'function') return () => {}
   const visible = new Set<Element>()
   const sized = new Set<Element>()
   let previous: VisibleTurns | null | undefined
