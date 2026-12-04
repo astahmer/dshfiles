@@ -12,6 +12,7 @@ import { NodeFileSystem, NodePath } from '@effect/platform-node'
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { ActivityPublisher } from './activity-publisher.js'
+import { AutoDispatchLoop } from './auto-dispatch.js'
 import { RevisionEvents } from './revision-events.js'
 import { AgentConfirmation } from './agent-confirmation.js'
 import { AiActivity } from './ai-activity.js'
@@ -125,6 +126,7 @@ const BacklogLive = Layer.mergeAll(
   LeaseSweep,
   BacklogAttention.layer,
   RemoteSyncLoop,
+  AutoDispatchLoop,
   BacklogPeers.loop,
   StartRecovery.loop,
 ).pipe(Layer.provideMerge(BacklogMainBranch.layer), Layer.provideMerge(backlogServices), Layer.provideMerge(hostEdges))

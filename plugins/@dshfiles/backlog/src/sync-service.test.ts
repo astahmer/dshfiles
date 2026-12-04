@@ -209,6 +209,42 @@ describe('BacklogSync with Linear', () => {
     }).pipe(Effect.provide(syncTestLayer({ client: linear.client, rows: [legacyLinearRow] })))
   })
 
+  it.effect('keeps only the issues assigned to me, and drops and tags an item once its issue is reassigned', () => {
+    const linear = fakeLinear()
+    return Effect.gen(function* () {
+      const store = yield* BacklogStore
+      const sync = yield* BacklogSync
+      const sources = yield* SyncSources
+      yield* sync.saveBinding({ binding: { id: 'linear-eng', direction: 'pull', importNew: true, options: { assignee: 'me' } } })
+      const mine = linear.seed({ title: 'Mine', assignee: linear.users.me })
+      linear.seed({ title: 'Theirs', assignee: linear.users.teammate })
+      linear.seed({ title: 'Nobody' })
+
+      const first = yield* sync.importAll({ binding: 'linear-eng', actor: user })
+      expect(first.created).toBe(1)
+      expect(linear.state.requests.some(request => request.body.includes('"assignee":{"isMe":{"eq":true}}'))).toBe(true)
+      const listed = (yield* store.list({ freshness: 'all', limit: 50 })).items
+      expect(listed.map(item => item.title)).toEqual(['Mine'])
+      const mineId = listed[0]?.id ?? 0
+
+      linear.state.now = 900_000
+      linear.assign(mine, linear.users.teammate)
+      linear.seed({ title: 'Mine later', assignee: linear.users.me })
+      linear.seed({ title: 'Theirs later', assignee: linear.users.teammate })
+      const pass = yield* sync.syncNow({ binding: 'linear-eng' })
+      expect(pass.passes[0]).toMatchObject({ created: 1, removed: 1 })
+
+      const released = yield* store.get(mineId)
+      if (!released.ok) throw new Error('released item missing')
+      expect(released.value.item.status).toBe('dropped')
+      expect(released.value.item.tags).toContain('linear:unassigned')
+      expect(released.value.item.events.some(event => event.kind === 'commented' && event.detail.includes("no longer matches this binding's filter"))).toBe(true)
+      expect(yield* sources.refsOf(mineId).pipe(Effect.orDie)).toEqual([])
+      const after = (yield* store.list({ freshness: 'all', limit: 50 })).items.map(item => item.title).sort()
+      expect(after).toEqual(['Mine', 'Mine later'])
+    }).pipe(Effect.provide(syncTestLayer({ client: linear.client, rows: [legacyLinearRow] })))
+  })
+
   it.effect('imports every open issue of a binding once, with priority, parents and relations, and pulls later changes since its cursor', () => {
     const linear = fakeLinear()
     return Effect.gen(function* () {

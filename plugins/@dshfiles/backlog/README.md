@@ -491,6 +491,43 @@ the same verb as `backlog_regenerate_title` when the user asked. The title write
 item still shows the title the attempt started with, so a title edited by a person or an agent meanwhile always wins.
 Each attempt is one `backlog image title` span with the item id and its outcome.
 
+## Dispatching synced items to an agent
+
+Off by default (Settings → `dshfiles-backlog` → `autoDispatch`): each dispatched item spends a thread's tokens. With it
+on, the tracker is only an input, and the backlog is where agents and you follow the work:
+
+1. A remote sync links an item (a new Linear issue assigned to you, with the binding's **Assigned to** option).
+2. Once a minute the Host looks for open items linked through a dispatched binding that carry no `agent:` tag and no
+   thread. This check reads the store only: when no item waits, nothing starts and no model runs.
+3. Each such item is tagged `agent:triaging` and gets one thread, started like **Start a thread from an item** (its own
+   workspace of the item's project, the item's full context), opening with the routing brief:
+   - a **bug** (kind `bug` or a `bug` label) is investigated in the codebase, and the agent writes and tests a fix in its
+     workspace on its own;
+   - anything else is pre-analysed: a clear, simple task is implemented the same way, and an unclear one becomes a draft
+     `plan` with questions (asked without blocking), then a spec with acceptance criteria and `planApproval: pending`.
+4. The agent replaces `agent:triaging` with its outcome: `agent:investigating`, `agent:proposal-ready`,
+   `agent:needs-spec` or `agent:spec-ready`, and sets attention `needs-input` when it needs you. It never pushes, never
+   lands anything on main and never writes to the tracker: you decide what gets integrated.
+
+Settings:
+
+| Setting                  | Default | Effect                                                                                                              |
+| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `autoDispatch`           | off     | Turns the dispatcher on.                                                                                            |
+| `autoDispatchBindings`   | `[]`    | Binding ids to dispatch (`linear-eng`); empty dispatches every enabled binding that pulls and runs on this Host.    |
+| `autoDispatchMaxRunning` | 3       | At most this many items tagged `agent:triaging` at once; the rest wait until a thread sets its outcome tag.         |
+| `autoDispatchAgent`      | empty   | Agent handle for the threads (its preset and model). Empty uses `autoDispatchProvider` + `autoDispatchModel`, or the Host default. |
+| `autoDispatchPrompt`     | empty   | The routing brief; empty uses the built-in one described above.                                                     |
+
+A thread that cannot start (an unknown or disabled agent, Sessions unavailable) leaves the item tagged
+`agent:dispatch-failed` with a comment naming what to fix; it is not retried on its own. Remove the tag to dispatch it
+again, or start a thread from its menu. Tag an item with any `agent:` tag (for example `agent:skip`) to keep it out of
+dispatch: when you first turn the dispatcher on, every open linked item without one is dispatched, a few at a time.
+
+Recommended binding for this flow: direction **pull**, **Assigned to** `me`, **Import new remote items** on, and the
+labels field off, so the labels arrive once when the item is imported and the agents' tags are never overwritten by
+a later pull. Each dispatched item leaves a `backlog auto dispatch item` span (item id, started thread or error type).
+
 ## Lifecycle signals
 
 On by default (`lifecycleSignals`). Items move without anyone filing them:
@@ -687,6 +724,13 @@ in a note, and loses the ref. Deleting a backlog item keeps its refs as tombston
 item again; a provider whose delete mode is `close` (files) also writes it `status: dropped`, so the file stays in the
 repository's history. A provider whose delete mode is `archive` or `delete` (Notion moves the page to the trash) gets
 `remove` instead, unless the binding only pulls. Linear and GitHub items are left alone.
+
+Only your issues: a Linear binding's **Assigned to** option (`me` for the key's own user, an email or a display name)
+keeps the binding to that person's issues. The first pull asks Linear for them only. Later pulls read every changed
+issue of the team, so an issue reassigned to someone else comes back once: its item is dropped (so it archives with the
+rest of the closed items), tagged `linear:unassigned`, unlinked, and keeps its history and agent work, with a note. An
+issue of someone else is never imported. Nothing is written to Linear. If the issue is assigned to you again, it is
+imported as a new item.
 
 A failing pass never touches the item: the ref records the error with its recovery and the chip shows it until the next
 pass succeeds. Host work leaves a `backlog sync` span per binding pass (records, created, removed, items, errors), a
