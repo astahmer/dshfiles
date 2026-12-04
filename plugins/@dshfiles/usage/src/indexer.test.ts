@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+import { zstdCompressSync } from 'node:zlib'
 import { tracerLayer } from '@dshfiles/dshx/effect'
 import { recordSpans } from '@dshfiles/dshx/tracing'
 import { describe, expect, it } from '@effect/vitest'
@@ -98,8 +100,12 @@ describe('SessionLogIndex', () => {
         const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'usage-indexer-' })
         const target = path.join(root, 'project', 'session-x', 'session.v4.jsonl.zstd')
         yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true })
-        const bytes = yield* fileSystem.readFile(SUBAGENT_LOG)
-        const cut = Math.floor(bytes.length * 0.55)
+        const smallFrames = yield* fileSystem.readFile(SUBAGENT_LOG)
+        const window = 4 * 1024 * 1024
+        const first = zstdCompressSync(Buffer.from(`${JSON.stringify({ type: 'padding', data: randomBytes(window + 65536).toString('base64') })}\n`))
+        expect(first.length).toBeGreaterThan(window)
+        const bytes = Buffer.concat([first, smallFrames])
+        const cut = first.length + Math.floor(smallFrames.length * 0.55)
         yield* fileSystem.writeFile(target, bytes.subarray(0, cut))
 
         const resumed = yield* Effect.gen(function* () {
@@ -113,6 +119,7 @@ describe('SessionLogIndex', () => {
 
           yield* fileSystem.writeFile(target, bytes.subarray(cut), { flag: 'a' })
           yield* indexFile(target)
+          expect(yield* indexFile(target)).toBe(0)
           expect(Option.getOrUndefined(yield* repo.fileCursor(target))?.offset).toBe(bytes.length)
           return yield* snapshot
         }).pipe(Effect.provide(indexTest()))

@@ -1,6 +1,6 @@
 import { zstdDecompressSync } from 'node:zlib'
 import { Effect, FileSystem, Option, Schema } from 'effect'
-import { completeZstdFrameEnds } from './zstd-frames.js'
+import { completeZstdFrameEnds, zstdFrameEnd } from './zstd-frames.js'
 
 /**
  * Reads DSH session logs (`session.v<N>.jsonl.zstd`) from a byte offset. The
@@ -63,18 +63,54 @@ const decodeChunk = (input: { readonly path: string; readonly fromOffset: number
 }
 
 /**
- * Read every complete record between `fromOffset` and `size`; plain `.jsonl` logs resume at the last newline.
+ * Read complete records up to `size`. With a window, stop at its last frame/newline, or finish just the first oversized record batch.
  * Untraced: one index pass reads thousands of files and owns the span.
  */
-export const readLogFrom = Effect.fnUntraced(function* (input: { readonly path: string; readonly fromOffset: number; readonly size: number }) {
+export const readLogFrom = Effect.fnUntraced(function* (input: {
+  readonly path: string
+  readonly fromOffset: number
+  readonly size: number
+  readonly windowBytes?: number
+}) {
   if (input.size <= input.fromOffset) return { records: [], endOffset: input.fromOffset } satisfies LogChunk
   const fileSystem = yield* FileSystem.FileSystem
   const failed = (cause: unknown) => new SessionLogReadFailed({ path: input.path, fromOffset: input.fromOffset, cause })
-  const read = yield* fileSystem.open(input.path, { flag: 'r' }).pipe(
-    Effect.flatMap(file => file.readAlloc(input.size - input.fromOffset, { position: BigInt(input.fromOffset) })),
-    Effect.scoped,
-    Effect.mapError(failed),
-  )
-  const bytes = Option.match(read, { onNone: () => Buffer.alloc(0), onSome: buffer => Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength) })
-  return yield* Effect.try({ try: () => decodeChunk({ path: input.path, fromOffset: input.fromOffset, bytes }), catch: failed })
+  return yield* Effect.gen(function* () {
+    const file = yield* fileSystem.open(input.path, { flag: 'r' }).pipe(Effect.mapError(failed))
+    const remaining = input.size - input.fromOffset
+    const window = input.windowBytes ?? remaining
+    const read = (offset: number, length: number) =>
+      file.readAlloc(length, { position: BigInt(input.fromOffset + offset) }).pipe(
+        Effect.map(result => Option.match(result, { onNone: () => Buffer.alloc(0), onSome: b => Buffer.from(b.buffer, b.byteOffset, b.byteLength) })),
+        Effect.mapError(failed),
+      )
+    let buffer = yield* read(0, Math.min(window, remaining))
+    let length = buffer.length
+    const decode = (bytes: Buffer) => Effect.try({ try: () => decodeChunk({ ...input, bytes }), catch: failed })
+    const initial = yield* decode(buffer)
+    if (initial.endOffset !== input.fromOffset || length === remaining || length === 0) return initial
+
+    const frame = input.path.endsWith('.zstd') ? zstdFrameEnd(buffer, 0) : undefined
+    let step = frame?.next()
+    while (length < remaining) {
+      const needed = step === undefined ? window : step.value - length
+      if (step !== undefined && step.value > remaining) break
+      const part = yield* read(length, Math.min(window, needed, remaining - length))
+      if (part.length === 0) break
+      const newline = frame === undefined ? part.indexOf(0x0a) : -1
+      const added = newline < 0 ? part.length : newline + 1
+      if (length + added > buffer.length) {
+        const grown = Buffer.allocUnsafe(Math.min(remaining, Math.max(buffer.length * 2, length + added)))
+        buffer.copy(grown, 0, 0, length)
+        buffer = grown
+      }
+      part.copy(buffer, length, 0, added)
+      length += added
+      const prefix = buffer.subarray(0, length)
+      if (newline >= 0) return yield* decode(prefix)
+      step = yield* Effect.try({ try: () => frame?.next(prefix), catch: failed })
+      if (step?.done) return yield* decode(prefix)
+    }
+    return initial
+  }).pipe(Effect.scoped)
 })
