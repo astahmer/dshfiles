@@ -24,11 +24,30 @@ export default defineClient({
     const openThread = async (sessionId: string): Promise<void> => {
       try {
         const opened = await api.open({ sessionId })
-        toast?.show({ title: OpenInIdeUi.opened(opened), tone: 'success', duration: 3_000 })
+        const link = opened.link
+        if (link === undefined) {
+          toast?.show({ title: OpenInIdeUi.opened(opened), tone: 'success', duration: 3_000 })
+          return
+        }
+        // A remote Host: the browser hands the link to JetBrains Gateway on this computer, which connects back over SSH.
+        const gateway = OpenInIdeUi.gatewayToast({ ...opened, link })
+        if (!gateway.ok) {
+          toast?.show({ title: gateway.title, description: gateway.description, tone: 'danger' })
+          return
+        }
+        window.location.assign(gateway.link)
+        toast?.show({
+          title: gateway.title,
+          description: gateway.description,
+          tone: 'info',
+          duration: 10_000,
+          // Some browsers ignore a protocol link that no click started; this one is a fresh click.
+          action: { label: 'Open link', run: () => window.location.assign(gateway.link) },
+        })
       } catch (error) {
         toast?.show({
           title: 'The folder did not open',
-          description: errorMessage(error, 'The Host did not answer. Reload the page and try again.'),
+          description: errorMessage(error, 'DSH did not answer. Reload the page and try again.'),
           tone: 'danger',
         })
       }

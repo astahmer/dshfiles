@@ -1,7 +1,8 @@
 Feature: Open in IDE
 
   Each thread's header carries an Open in button that opens the thread's folder
-  in the configured macOS IDE (Rider by default). The journey presses the real
+  in the configured IDE (Rider by default): with open -a on a macOS Host, or
+  through a JetBrains Gateway link on any other Host. The journey presses the real
   button but redirects its open request to the read-only target method of the
   same API, so the Host resolves exactly that request and no IDE starts.
 

@@ -8,6 +8,7 @@ import { multiHostApi } from '@dshfiles/multi-host/api'
 import { Context, Duration, Effect, FileSystem, Layer, Schema, Stream } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 import type { OpenTarget, TargetSource } from './api.js'
+import { GatewayBackendMissing, GatewayBackends, GatewayUserUnknown, gatewayLink, HostMachine, projectPathFor } from './gateway.js'
 import { OpenInIdeSettings } from './settings.js'
 
 const LAUNCH_TIMEOUT = Duration.seconds(15)
@@ -59,7 +60,7 @@ export class UnsupportedHost extends Schema.TaggedError<UnsupportedHost>()(
   { dshxWireCode: 'unsupported-host' },
 ) {
   override get message(): string {
-    return `Open in IDE needs a macOS Host (it runs /usr/bin/open), and this DSH Host runs on ${this.platform}. Open ${this.path} in your IDE yourself, or hide the button in Settings › dshfiles-open-in-ide.`
+    return `Opening with /usr/bin/open needs a macOS Host, and this DSH Host runs on ${this.platform}. Set launch to gateway (or auto) in Settings › dshfiles-open-in-ide to get a JetBrains Gateway link that opens ${this.path} over SSH from your computer, open it in your IDE yourself, or hide the button there.`
   }
 }
 
@@ -250,7 +251,10 @@ export class OpenInIde extends Context.Service<
   {
     readonly settings: Effect.Effect<{ readonly application: string; readonly headerButton: boolean }>
     readonly target: (input: TargetInput, caller: ApiCaller) => Effect.Effect<OpenTarget, NoFolder | RemoteThread | LookupFailed>
-    readonly open: (input: TargetInput, caller: ApiCaller) => Effect.Effect<OpenTarget, NoFolder | RemoteThread | LookupFailed | LaunchFailed | UnsupportedHost>
+    readonly open: (
+      input: TargetInput,
+      caller: ApiCaller,
+    ) => Effect.Effect<OpenTarget, NoFolder | RemoteThread | LookupFailed | LaunchFailed | UnsupportedHost | GatewayBackendMissing | GatewayUserUnknown>
   }
 >()('@dshfiles/open-in-ide/OpenInIde') {
   static readonly layer = Layer.effect(
@@ -259,6 +263,9 @@ export class OpenInIde extends Context.Service<
       const folders = yield* ThreadFolder
       const settings = yield* OpenInIdeSettings
       const launcher = yield* Launcher
+      const machine = yield* HostMachine
+      const backends = yield* GatewayBackends
+      const fs = yield* FileSystem.FileSystem
 
       const target = Effect.fn('open-in-ide target')(function* (input: TargetInput, caller: ApiCaller) {
         const resolved = yield* folders.resolve(input, caller)
@@ -268,9 +275,27 @@ export class OpenInIde extends Context.Service<
 
       const open = Effect.fn('open-in-ide open')(function* (input: TargetInput, caller: ApiCaller) {
         const resolved = yield* target(input, caller)
-        yield* launcher.open({ application: resolved.application, path: resolved.path })
-        yield* Effect.annotateCurrentSpan({ 'open_in_ide.source': resolved.source })
-        return resolved
+        const current = yield* settings.get
+        // Settings apply live: the mode is read on every open.
+        const launch = current.launch === 'gateway' || (current.launch === 'auto' && machine.platform !== 'darwin') ? 'gateway' : 'open'
+        yield* Effect.annotateCurrentSpan({ 'open_in_ide.source': resolved.source, 'open_in_ide.launch': launch })
+        if (launch === 'open') {
+          yield* launcher.open({ application: resolved.application, path: resolved.path })
+          return resolved
+        }
+        // Nothing is spawned: the browser opens the link on the user's computer and Gateway connects back over SSH.
+        const user = current.sshUser.trim() || machine.user
+        if (user === null) return yield* new GatewayUserUnknown()
+        const idePath = yield* backends.find({ application: resolved.application, idePath: current.idePath })
+        const projectPath = yield* projectPathFor(resolved.path).pipe(Effect.provideService(FileSystem.FileSystem, fs))
+        const link = gatewayLink({
+          idePath,
+          projectPath,
+          host: current.sshHost.trim() || machine.hostname,
+          port: current.sshPort,
+          user,
+        })
+        return { ...resolved, link }
       })
 
       return OpenInIde.of({

@@ -2,7 +2,7 @@
   "name": "@dshfiles/open-in-ide",
   "version": "0.1.0",
   "private": true,
-  "description": "Open a thread's folder (its thread workspace when it moved into one) in Rider or another macOS IDE, from a header button, the command palette or an agent tool.",
+  "description": "Open a thread's folder (its thread workspace when it moved into one) in Rider or another IDE, from a header button, the command palette or an agent tool: with open -a on a macOS Host, or a JetBrains Gateway SSH link on a remote one.",
   "license": "MIT",
   "files": [
     "dist",

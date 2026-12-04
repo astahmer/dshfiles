@@ -18,21 +18,27 @@
           "span": "open-in-ide open",
           "file": "tests/host.spec.ts",
           "testName": "records an open-in-ide open span"
+        },
+        {
+          "kind": "custom",
+          "span": "open-in-ide gateway backend",
+          "file": "tests/host.spec.ts",
+          "testName": "records the launch mode and whether a backend was found on the open span"
         }
       ],
       "title": "Open a thread's folder in the IDE",
-      "summary": "A header button, a palette action and an agent tool open the folder a thread works in, in your IDE on the Mac that runs DSH.",
-      "details": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory, both resolved by the Host for that thread) in the configured macOS IDE, Rider by default, with `/usr/bin/open -a`. An IDE that already shows the folder brings that window to the front. A thread another host runs is refused.",
+      "summary": "A header button, a palette action and an agent tool open the folder a thread works in, in your IDE on the Mac that runs DSH or through a JetBrains Gateway link.",
+      "details": "A button in each thread's header, a command palette action and the ide_open agent tool open the folder the thread works in (the thread workspace it moved into, else its working directory, both resolved by the Host for that thread). On a macOS Host the configured IDE, Rider by default, opens it with `/usr/bin/open -a`, and an IDE that already shows the folder brings that window to the front. On any other Host (a Linux VPS) nothing starts on the Host: it returns a `jetbrains-gateway://connect#…` SSH link to the folder's single .sln/.slnx (else the folder) and the Rider backend Gateway installed there; the browser opens it on the user's computer. A thread another host runs is refused.",
       "surfaces": ["client", "host", "tool", "api", "settings"],
       "surface": "command",
       "destination": "none",
-      "currentSurface": "thread header utilities: Open in Rider; palette: Open thread in IDE",
+      "currentSurface": "thread header utilities: Open in Rider; palette: Open thread in IDE; on a remote Host the browser opens a Gateway link and a toast offers Open link",
       "configuration": [
         {
           "key": "application",
           "defaultValue": "Rider",
           "constraints": "Application name or .app path as `open -a` takes it.",
-          "coveredBy": ["open-in-ide.open-working-directory", "open-in-ide.launch-failure"]
+          "coveredBy": ["open-in-ide.open-working-directory", "open-in-ide.launch-failure", "open-in-ide.gateway-no-backend", "open-in-ide.gateway-name-match"]
         },
         {
           "key": "headerButton",
@@ -40,23 +46,63 @@
           "constraints": "Boolean; off hides the header button, the palette action and the tool stay.",
           "choices": ["true", "false"],
           "coveredBy": ["open-in-ide.open-working-directory"]
+        },
+        {
+          "key": "launch",
+          "defaultValue": "auto",
+          "constraints": "auto: open -a on a macOS Host, a Gateway link elsewhere; open: always /usr/bin/open (macOS only); gateway: always a link.",
+          "choices": ["auto", "open", "gateway"],
+          "coveredBy": ["open-in-ide.gateway-auto-linux", "open-in-ide.gateway-auto-macos", "open-in-ide.unsupported-host"]
+        },
+        {
+          "key": "sshHost",
+          "defaultValue": "",
+          "constraints": "Host name the user's computer reaches this Host by over SSH; empty uses os.hostname().",
+          "coveredBy": ["open-in-ide.gateway-auto-linux", "open-in-ide.gateway-explicit-backend"]
+        },
+        {
+          "key": "sshUser",
+          "defaultValue": "",
+          "constraints": "SSH user; empty uses the user running the Host.",
+          "coveredBy": ["open-in-ide.gateway-auto-linux", "open-in-ide.gateway-explicit-backend"]
+        },
+        {
+          "key": "sshPort",
+          "defaultValue": "22",
+          "constraints": "Integer from 1 to 65535.",
+          "coveredBy": ["open-in-ide.gateway-explicit-backend"]
+        },
+        {
+          "key": "idePath",
+          "defaultValue": "",
+          "constraints": "Backend folder on this Host: absolute, or starting with ~/ (expanded to the Host home); must exist. Empty picks the newest ~/.cache/JetBrains/RemoteDev/dist directory whose name contains the application, compared without spaces or punctuation.",
+          "coveredBy": ["open-in-ide.gateway-explicit-backend", "open-in-ide.gateway-newest-backend", "open-in-ide.gateway-home-path"]
         }
       ],
-      "states": ["working-directory", "thread-workspace", "folder", "opening"],
+      "states": ["working-directory", "thread-workspace", "folder", "opening", "gateway-link"],
       "failureModes": [
         "A folder that no longer exists is refused before anything launches, with the reason.",
         "A thread workspace that vanished, or a thread lookup that failed, is refused instead of opening the thread's old project folder.",
         "A thread multi-host mirrors from another runtime is refused, pointing to that host, even when its path also exists on this one.",
         "A thread an agent names is resolved for that thread; the calling agent's folder is used only for its own thread.",
-        "A Host that is not macOS is refused with the folder to open by hand.",
+        "launch: open on a Host that is not macOS is refused, pointing to launch: gateway, with the folder to open by hand.",
         "An application name `open -a` cannot find is reported with the setting to fix.",
-        "A browser on another device than the Host (a phone) opens the IDE on the Host's machine."
+        "With open -a (a macOS Host), a browser on another device than the Host (a phone) opens the IDE on the Host's machine; in Gateway mode the link opens on the device running the browser.",
+        "A Gateway launch with no installed backend for the application is refused, saying to connect once with Gateway (Remote Development › SSH), to set idePath, or to set application to a JetBrains IDE; a configured idePath that does not exist or is not absolute (after expanding ~/) is refused naming that setting.",
+        "A browser that ignores a protocol link no click started gets a toast with an Open link action.",
+        "A Host whose user has no name (no passwd entry, no $USER) still opens with open -a; Gateway mode then asks for sshUser.",
+        "A link that is not jetbrains-gateway:// is not opened by the browser; a danger toast says what to check."
       ],
       "externalDependencies": [
         {
           "id": "macos-open",
           "boundary": "`/usr/bin/open -a <application> <folder>` spawned through the Launcher service on a macOS Host.",
           "deterministicFake": "tests/host.spec.ts replaces the Launcher layer with one that records each launch and the thread lookups with a fake; the browser journey presses the button and redirects its open request to the read-only target method."
+        },
+        {
+          "id": "jetbrains-gateway",
+          "boundary": "A `jetbrains-gateway://connect#…type=ssh&deploy=false` link the browser opens on the user's computer; JetBrains Gateway connects back to the Host over SSH (the user's own keys) and starts the backend Gateway installed under ~/.cache/JetBrains/RemoteDev/dist.",
+          "deterministicFake": "tests/host.spec.ts points the Host's home at a temporary folder holding fake backend directories, records launches to assert none happen, and compares the returned link with gatewayLink."
         }
       ],
       "onboarding": {
@@ -123,6 +169,78 @@
           "id": "open-in-ide.labels",
           "file": "tests/host.spec.ts",
           "testName": "names the application from its name or its .app path, and says when it opened a thread workspace"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-auto-linux",
+          "file": "tests/host.spec.ts",
+          "testName": "returns a Gateway link on a Linux Host by default and launches nothing"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-auto-macos",
+          "file": "tests/host.spec.ts",
+          "testName": "keeps /usr/bin/open on a macOS Host in auto mode, opening the folder rather than its solution"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.gateway-solution",
+          "file": "tests/host.spec.ts",
+          "testName": "opens the single solution at the folder root, else the folder"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-explicit-backend",
+          "file": "tests/host.spec.ts",
+          "testName": "uses the configured backend folder without scanning, and names the setting when it is missing"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-no-backend",
+          "file": "tests/host.spec.ts",
+          "testName": "refuses when no backend for the application is installed, saying how to install one"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-newest-backend",
+          "file": "tests/host.spec.ts",
+          "testName": "picks the most recently modified backend when several are installed"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.gateway-link",
+          "file": "tests/host.spec.ts",
+          "testName": "encodes every link field and carries no secret"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-name-match",
+          "file": "tests/host.spec.ts",
+          "testName": "matches an application name with spaces to a backend directory without them"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-home-path",
+          "file": "tests/host.spec.ts",
+          "testName": "expands a configured backend folder under ~ and refuses a relative one, naming the setting"
+        },
+        {
+          "kind": "host-test",
+          "id": "open-in-ide.gateway-span",
+          "file": "tests/host.spec.ts",
+          "testName": "records the launch mode and whether a backend was found on the open span"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.tool-render",
+          "file": "tests/host.spec.ts",
+          "testName": "shows the link in the ide_open result only when there is one"
+        },
+        {
+          "kind": "unit-test",
+          "id": "open-in-ide.gateway-toast",
+          "file": "tests/host.spec.ts",
+          "testName": "opens only a Gateway link in the browser, naming its SSH target"
         }
       ]
     }

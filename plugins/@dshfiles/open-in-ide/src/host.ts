@@ -6,14 +6,19 @@ import { Settings } from '@dshfiles/dshx/effect/settings'
 import { NodeFileSystem } from '@effect/platform-node'
 import { Layer } from 'effect'
 import { openInIdeApi } from './api.js'
+import { GatewayBackends, HostMachine } from './gateway.js'
 import { Launcher, OpenInIde, ThreadFolder, Threads } from './open-in-ide.js'
-import { openInIdeSettings } from './settings.js'
+import { openInIdeSettings, type OpenInIdeSettingsValue } from './settings.js'
 
 export interface OpenInIdePluginOptions {
   /** Replaces `/usr/bin/open -a`, so a test never launches an application. */
   readonly launcher?: Layer.Layer<Launcher>
-  /** The Host platform the default launcher checks; a test sets it to see the refusal on another platform. */
+  /** The Host platform the launcher and the `auto` launch mode check; a test sets it to see another platform. */
   readonly platform?: string
+  /** The home whose `.cache/JetBrains/RemoteDev/dist` holds Gateway backends; a test points it at a temporary folder. */
+  readonly home?: string
+  /** Replaces the DSH settings form, so a test can pick the launch mode. */
+  readonly settings?: Layer.Layer<Settings.SettingsOf<OpenInIdeSettingsValue>>
   /** Replaces the Host's thread lookups (multi-host, Session controller, jj-integration). */
   readonly threads?: Layer.Layer<Threads>
 }
@@ -25,9 +30,16 @@ export const createOpenInIdePlugin = (options: OpenInIdePluginOptions = {}) =>
     inject: ['subprocess'],
     layer: OpenInIde.layer.pipe(
       Layer.provideMerge(options.launcher ?? Launcher.system(options.platform).pipe(Layer.provide(DshChildProcessSpawner.layer))),
-      Layer.provideMerge(ThreadFolder.layer),
+      Layer.provideMerge(Layer.mergeAll(ThreadFolder.layer, GatewayBackends.layer)),
       Layer.provideMerge(options.threads ?? Threads.host),
-      Layer.provideMerge(Layer.mergeAll(NodeFileSystem.layer, HostApis.layer, Settings.layer(openInIdeSettings))),
+      Layer.provideMerge(
+        Layer.mergeAll(
+          NodeFileSystem.layer,
+          HostApis.layer,
+          options.settings ?? Settings.layer(openInIdeSettings),
+          HostMachine.layer({ platform: options.platform, home: options.home }),
+        ),
+      ),
     ),
     apis: [
       Api.bind(openInIdeApi, {

@@ -26,6 +26,8 @@ export const targetSchema = Schema.Struct({
   path: Schema.String,
   source: Schema.Literals(TARGET_SOURCES),
   application: Schema.String,
+  /** A `jetbrains-gateway://` link to open on the user's computer, when the Host opens through Gateway instead of launching. */
+  link: Schema.optional(Schema.String),
 })
 export type OpenTarget = typeof targetSchema.Type
 
@@ -54,8 +56,15 @@ export const openInIdeApi = defineApi({
       input: targetInput,
       output: targetSchema,
       description:
-        'Open the folder a thread works in (its thread workspace when it moved into one) in the configured IDE on the macOS machine running this DSH Host; an IDE that already has it open comes to the front. A thread that runs on another host is refused. Run only when the user asked to open it.',
-      tool: { name: 'ide_open', readOnly: false, render: output => `Opened ${output.path} in ${output.application}.` },
+        'Open the folder a thread works in (its thread workspace when it moved into one) in the configured IDE. On a macOS Host it opens on that machine; an IDE that already has it open comes to the front. On a remote Host (Linux, or launch set to gateway) nothing starts on the Host: it returns a jetbrains-gateway:// link the user opens on their own computer, so give them that link. A thread that runs on another host is refused. Run only when the user asked to open it.',
+      tool: {
+        name: 'ide_open',
+        readOnly: false,
+        render: output =>
+          output.link === undefined
+            ? `Opened ${output.path} in ${output.application}.`
+            : `Open this link on your computer to open ${output.path} in ${output.application} through JetBrains Gateway: ${output.link}`,
+      },
     }),
   },
 })
