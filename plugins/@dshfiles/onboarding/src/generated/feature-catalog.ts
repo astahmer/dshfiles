@@ -381,6 +381,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 9
     },
     {
+      "name": "open-in-ide",
+      "description": "Open a thread's folder (its thread workspace when it moved into one) in Rider or another IDE, from a header button, the command palette or an agent tool: with open -a on a macOS Host, or a JetBrains Gateway SSH link on a remote one.",
+      "ui": true,
+      "features": 1
+    },
+    {
       "name": "opencode-compat",
       "description": "Load OpenCode v2 server plugins in the DSH Host.",
       "ui": false,
@@ -21323,6 +21329,24 @@ export const FEATURE_CATALOG: FeatureCatalog = {
             ]
           }
         }
+      }
+    },
+    {
+      "key": "open-in-ide#open-thread-in-ide",
+      "plugin": "open-in-ide",
+      "id": "open-thread-in-ide",
+      "title": "Open a thread's folder in the IDE",
+      "summary": "A header button, a palette action and an agent tool open the folder a thread works in, in your IDE on the Mac that runs DSH or through a JetBrains Gateway link.",
+      "destination": "none",
+      "currentSurface": "thread header utilities: Open in Rider; palette: Open thread in IDE; on a remote Host the browser opens a Gateway link and a toast offers Open link",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": {
+        "prerequisites": [
+          "project"
+        ],
+        "firstAction": "Open a thread and click Open in Rider in its header.",
+        "doneWhen": "Rider shows the thread's folder."
       }
     },
     {

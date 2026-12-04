@@ -211,28 +211,3 @@ export class IntegrationRequests extends Context.Service<
     }),
   )
 }
-
-/** Session ids that isolated their working directory into a thread workspace, with that workspace. */
-export class IsolatedSessions extends Context.Service<
-  IsolatedSessions,
-  {
-    readonly get: (sessionId: string) => Effect.Effect<{ readonly name: string; readonly path: string } | undefined>
-    readonly set: (input: { readonly sessionId: string; readonly name: string; readonly path: string }) => Effect.Effect<void>
-    readonly sessionIdsAt: (path: string) => Effect.Effect<readonly string[]>
-    readonly forget: (path: string) => Effect.Effect<void>
-  }
->()('@dshfiles/jj-integration/IsolatedSessions') {
-  static readonly layer = Layer.effect(
-    IsolatedSessions,
-    Effect.gen(function* () {
-      const workspaces = yield* Ref.make<ReadonlyMap<string, { readonly name: string; readonly path: string }>>(new Map())
-      return IsolatedSessions.of({
-        get: sessionId => Effect.map(Ref.get(workspaces), current => current.get(sessionId)),
-        set: input => Ref.update(workspaces, current => new Map([...current, [input.sessionId, { name: input.name, path: input.path }]])),
-        sessionIdsAt: path =>
-          Effect.map(Ref.get(workspaces), current => [...current].flatMap(([sessionId, workspace]) => (workspace.path === path ? [sessionId] : []))),
-        forget: path => Ref.update(workspaces, current => new Map([...current].filter(([, workspace]) => workspace.path !== path))),
-      })
-    }),
-  )
-}

@@ -8,7 +8,8 @@ import { Deferred, Duration, Effect, Layer, References, Ref } from 'effect'
 import { TestClock } from 'effect/testing'
 import { NotARepository } from './errors.js'
 import { SessionReads, WorkspaceRegistry } from './host-edges-promise.js'
-import { IntegrationRequests, IsolatedSessions } from './integration-requests.js'
+import { IntegrationRequests } from './integration-requests.js'
+import { IsolatedSessions } from './isolated-sessions.js'
 import { jjSettingsTest } from './jj-settings.js'
 import { ProjectBookmarks } from './project-bookmarks.js'
 import { RepositoryViews } from './repository-views.js'
@@ -156,7 +157,7 @@ describe('RepositoryViews stale classification', () => {
             Layer.mock(SessionReads, {}),
             Layer.mock(SessionActivity, { display: Effect.succeed(undefined) }),
             Layer.mock(IntegrationRequests, { history: () => Effect.succeed([]), get: () => Effect.succeed(undefined) }),
-            IsolatedSessions.layer,
+            IsolatedSessions.memory,
             jjSettingsTest(),
             NodeServices.layer,
           ),

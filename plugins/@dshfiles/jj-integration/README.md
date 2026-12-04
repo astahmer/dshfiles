@@ -747,7 +747,7 @@ plugin can draw a revision graph without depending on `@dshfiles/jujutsu` (which
 
 ## Agent tools
 
-- `jj_thread_isolate`: before the first code edit, create a dedicated jj workspace for the calling Session from the configured bookmark, even when its cwd is another Session's thread workspace. A repeated call by the same Session returns its own existing workspace. The Session cwd stays unchanged, so use the returned absolute path for all file operations and as shell `workdir`; status and rebase tools follow the isolated workspace automatically.
+- `jj_thread_isolate`: before the first code edit, create a dedicated jj workspace for the calling Session from the configured bookmark, even when its cwd is another Session's thread workspace. A repeated call by the same Session returns its own existing workspace, also after a DSH restart: the Session → workspace binding is kept in plugin storage (namespace `@dshfiles/jj-integration-isolated-sessions`), and a binding whose folder is gone is dropped. With `path`, a Session takes back an existing thread workspace of its own repository that no other Session holds — the recovery when a thread's status, land and Open in no longer find the workspace it worked in. The Session cwd stays unchanged, so use the returned absolute path for all file operations and as shell `workdir`; status and rebase tools follow the isolated workspace automatically.
 
 ### Workspaces subagents work in
 
