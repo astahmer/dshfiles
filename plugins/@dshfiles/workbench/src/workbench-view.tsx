@@ -46,6 +46,7 @@ import { HiddenTabRowRestore, TabRowVoidMenu, type TabRowMenuTarget } from './ta
 import { PanelChromeContext, type PanelChrome } from './header-seat.js'
 import { usePhoneWidth } from './phone-sheet.js'
 import { StripOverhang } from './strip-overhang.js'
+import { FrameBatch } from './frame-batch.js'
 
 /** Variables live in the injected dockview sheet (`dockview-theme.css`), mapped to the Host `--dsw-*` tokens. */
 const workbenchTheme: DockviewTheme = { name: 'dshfiles', className: 'dshfiles-workbench-theme' }
@@ -593,9 +594,12 @@ export const WorkbenchView = (props: WorkbenchViewProps): JSX.Element => {
           .filter(row => row instanceof HTMLElement),
       )
     mark()
-    const layout = api.onDidLayoutChange(mark)
+    // A thread switch changes the layout several times while the DOM is still changing; one read per frame suffices.
+    const marks = new FrameBatch({ view: window, task: mark })
+    const layout = api.onDidLayoutChange(marks.request)
     return () => {
       layout.dispose()
+      marks.dispose()
       release()
     }
   }, [api, region])

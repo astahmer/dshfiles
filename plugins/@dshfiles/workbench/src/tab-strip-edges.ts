@@ -1,4 +1,5 @@
 import type { DockviewApi } from 'dockview-react'
+import { FrameBatch } from './frame-batch.js'
 
 const TABLIST_SELECTOR = '.dv-tabs-container'
 const ACTIVE_TAB_SELECTOR = ':scope > .dv-tab.dv-active-tab'
@@ -50,36 +51,59 @@ export class TabStripEdges {
   }
 
   /** Keep one strip marked while it scrolls; the disposer clears the mark. */
-  static watch(strip: HTMLElement): () => void {
-    const onScroll = (): void => TabStripEdges.mark(strip)
+  static watch(strip: HTMLElement, requestMark: (strip: HTMLElement) => void = TabStripEdges.mark): () => void {
+    const onScroll = (): void => requestMark(strip)
     strip.addEventListener('scroll', onScroll, { passive: true })
-    TabStripEdges.mark(strip)
+    requestMark(strip)
     return () => {
       strip.removeEventListener('scroll', onScroll)
       strip.removeAttribute(CLIPPED_ATTRIBUTE)
     }
   }
 
-  /** Every group's strip, re-marked when it scrolls, when it or a tab resizes, and when tabs come, go or are selected. */
+  /**
+   * Every group's strip, re-marked when it scrolls, when it or a tab resizes, and when tabs come, go or are selected.
+   * A selection scrolls its strip and fires several of these in one thread switch, so a scroll or a dockview event
+   * marks in the next frame, once; a resize marks at once, since the layout it reports is fresh.
+   */
   static retain(api: DockviewApi): () => void {
     const watched = new Map<HTMLElement, () => void>()
+    const observed = new WeakSet<Element>()
+    const pending = new Set<HTMLElement>()
+    const marks = new FrameBatch({
+      view: window,
+      task: () => {
+        for (const strip of pending) if (watched.has(strip)) TabStripEdges.mark(strip)
+        pending.clear()
+      },
+    })
+    const requestMark = (strip: HTMLElement): void => {
+      pending.add(strip)
+      marks.request()
+    }
     const observer = new ResizeObserver(() => {
       for (const strip of watched.keys()) TabStripEdges.mark(strip)
     })
+    const observe = (element: Element): void => {
+      if (observed.has(element)) return
+      observed.add(element)
+      observer.observe(element)
+    }
     const sync = (): void => {
       const strips = new Set(api.groups.flatMap(group => group.element.querySelector<HTMLElement>(TABLIST_SELECTOR) ?? []))
       for (const [strip, release] of watched) {
         if (strips.has(strip) && strip.isConnected) continue
         release()
         observer.unobserve(strip)
+        observed.delete(strip)
         watched.delete(strip)
       }
       for (const strip of strips) {
-        if (!watched.has(strip)) watched.set(strip, TabStripEdges.watch(strip))
+        if (!watched.has(strip)) watched.set(strip, TabStripEdges.watch(strip, requestMark))
         // A title that loads later widens its tab without resizing the strip itself.
-        observer.observe(strip)
-        for (const tab of Array.from(strip.children)) observer.observe(tab)
-        TabStripEdges.mark(strip)
+        observe(strip)
+        for (const tab of Array.from(strip.children)) observe(tab)
+        requestMark(strip)
       }
     }
     sync()
@@ -93,6 +117,8 @@ export class TabStripEdges {
     ]
     return () => {
       for (const subscription of subscriptions) subscription.dispose()
+      marks.dispose()
+      pending.clear()
       observer.disconnect()
       for (const release of watched.values()) release()
       watched.clear()
