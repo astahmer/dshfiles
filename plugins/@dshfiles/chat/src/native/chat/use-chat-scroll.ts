@@ -26,6 +26,10 @@ export interface ChatScrollInput extends ChatNavigationInput {
   readonly deferCompletedTurns: boolean
   /** A changed work-details preference resets fold reservations after the layout settles. */
   readonly transcriptView: TranscriptViewMode
+  /** Mount the newest rows again, so following can reach the live tail. */
+  readonly returnToTail: () => void
+  /** Mount the next rows below the reading window, retaining the reader's screen position across the slide. */
+  readonly loadNewer: () => void
   readonly loadedTurns: ReturnType<ChatSnapshot['navigation']['items']>
   /** Opening at an unseen final answer, and the divider marking it. */
   readonly unread: {
@@ -46,6 +50,7 @@ interface ChatScrollState extends ChatReadingState {
   readonly historyPending: boolean
   readonly historyEdgeRef: (element: HTMLDivElement | null) => void
   readonly returnToBottom: () => void
+  readonly loadNewer: () => void
   readonly motion: FlowMotionRows
 }
 
@@ -60,7 +65,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const {
     isOpen, order, firstSeq, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, pendingInteraction, running,
     deferCompletedTurns, loadedTurns, chatScroll, hasMore, loadingOlder, historyLoadStatus,
-    loadOlder, consumeOlder, loadThrough, transcriptView, unread,
+    loadOlder, consumeOlder, loadThrough, transcriptView, unread, returnToTail, loadNewer,
   } = input
   const { viewport, listRef, columnRef } = useChatViewport()
   const [historyInputHeld, setHistoryInputHeld] = useState(false)
@@ -72,6 +77,15 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const content = useRef<{ input: ChatScrollInput; applied: ChatScrollInput | null; opened: boolean; layoutChanged: boolean }>({
     input, applied: null, opened: false, layoutChanged: false,
   })
+  // Sliding the window down to the newer rows unmounts rows above the viewport, so the reader's row is retained
+  // across the commit the same way a history page retains it.
+  const windowStep = useRef(false)
+  const loadNewerRows = useCallback(() => {
+    if (!content.current.opened) return
+    viewport.beginPreserving()
+    windowStep.current = viewport.preserving
+    loadNewer()
+  }, [viewport, loadNewer])
   // dshfiles (PR #271 review): the waiting question is shared Session status, so only the occurrence whose own answer
   // card sent the answer follows its reply; another window or pane answering leaves this reader in place.
   const [answers] = useState(() => new LocalAnswers())
@@ -203,7 +217,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     const previous = content.current.input
     content.current.input = {
       order, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, pendingInteraction, running, loadedTurns,
-      chatScroll, deferCompletedTurns, transcriptView, unread, ...navigationInput,
+      chatScroll, deferCompletedTurns, transcriptView, unread, returnToTail, loadNewer, ...navigationInput,
     }
     if (!deferCompletedTurns) {
       cancelPendingFollow()
@@ -213,6 +227,11 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     const layoutChanged = previous.order !== order || previous.isOpen !== isOpen
     const historyConsumed = previous.historyLoadStatus === 'pendingConsumption' && historyLoadStatus === 'idle'
     if (!isOpen || historyLoadStatus === 'error') viewport.cancelHistoryPrepend()
+    else if (windowStep.current && (layoutChanged || historyConsumed)) {
+      windowStep.current = false
+      const landing = viewport.preserve()
+      if (landing !== null) reading.preservePosition(landing)
+    }
     else if (layoutChanged || historyConsumed) {
       const landing = viewport.finishHistoryPrepend()
       if (landing !== null) reading.preservePosition(landing)
@@ -247,10 +266,12 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   }, [transcriptView, viewport, reading, cancelPendingFollow])
 
   const returnToBottom = useCallback(() => {
+    // A bounded window keeps the newest rows unmounted; mount them before following their floor.
+    returnToTail()
     cancelPendingFollow()
     navigation.cancel()
     reading.followTail()
-  }, [navigation, reading, cancelPendingFollow])
+  }, [returnToTail, navigation, reading, cancelPendingFollow])
 
   return {
     listRef, columnRef, ...state, busyTurn, motion: viewport.motion,
@@ -261,5 +282,6 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     historyInputHeld,
     historyEdgeRef: viewport.setHistoryEdge,
     returnToBottom,
+    loadNewer: loadNewerRows,
   }
 }

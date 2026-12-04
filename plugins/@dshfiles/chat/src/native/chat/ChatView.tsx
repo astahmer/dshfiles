@@ -28,7 +28,7 @@ import { TranscriptWindow, useTranscriptWindow } from '../../transcript-window.t
 import { chatRenderKey } from './render-entry.ts'
 import { ConversationViewOpenerContext, useChatFocus } from '../../chat-focus-reveal.ts'
 import { InlineReferenceScope } from '../../inline-references.tsx'
-import { mergeTurnRailItems } from './turn-rail-items.ts'
+import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { TurnMarksModel, type TurnMarkFilter } from '../../turn-marks.ts'
 import { SinceYouLeftModel, ThreadToolsModel, type SinceYouLeftNote } from '../../thread-tools.ts'
 import { ChatViewRegistry } from './chat-view-registry.ts'
@@ -39,6 +39,7 @@ import { SinceYouLeftRecapModel } from './since-you-left.ts'
 import { SinceYouLeftCard, SinceYouLeftContext, type SinceYouLeftPlacement } from './SinceYouLeftCard.tsx'
 import { useTextInteraction } from './text-interaction.ts'
 import { useChatScroll } from './use-chat-scroll.ts'
+import { NewerRowsSentinel } from './newer-rows-sentinel.tsx'
 import { OlderRowsSentinel } from './older-rows-sentinel.tsx'
 import { dockJumpSeat } from './dock-jump-seat.ts'
 import { CodeFold } from '../../code-fold.tsx'
@@ -254,14 +255,16 @@ export function ChatView({
   useEffect(() => {
     if (transcriptOpen) endInteractionAfterPaint('thread switch', { 'dshx.chat.entries': entryCount.current })
   }, [sessionId, transcriptOpen])
+  const followingWindow = useCallback(() => followingTail.current, [])
+  const seqOf = useCallback((entry: RenderEntry) => {
+    const key = entry.kind === 'node' ? entry.key : groupMembers(entry.key)[0]
+    return key === undefined ? undefined : nodeStore.get(key as NodeKey)?.anchorSeq
+  }, [groupMembers, nodeStore])
   const transcript = useTranscriptWindow({
     ready: openState === 'open',
-    following: useCallback(() => followingTail.current, []),
+    following: followingWindow,
     entries,
-    seqOf: useCallback((entry: RenderEntry) => {
-      const key = entry.kind === 'node' ? entry.key : groupMembers(entry.key)[0]
-      return key === undefined ? undefined : nodeStore.get(key as NodeKey)?.anchorSeq
-    }, [groupMembers, nodeStore]),
+    seqOf,
     members: groupMembers,
     savedAnchor: useCallback(() => chatScroll.read()?.anchorKey ?? null, [chatScroll]),
     hasMore, loadOlder, loadThrough,
@@ -269,9 +272,15 @@ export function ChatView({
   // The scroll owner measures the rows it can see, so it follows the mounted window, not the whole Chat order.
   const mountedOrder = useMemo(() => {
     const firstMounted = transcript.firstSeq
-    if (transcript.hidden === 0 || firstMounted === null) return order
-    return order.filter(key => (nodeStore.get(key)?.anchorSeq ?? firstMounted) >= firstMounted)
-  }, [order, nodeStore, transcript.hidden, transcript.firstSeq])
+    const lastMounted = transcript.lastSeq
+    if (transcript.hidden === 0 && transcript.hiddenNewer === 0) return order
+    return order.filter(key => {
+      const seq = nodeStore.get(key)?.anchorSeq
+      if (seq === undefined) return true
+      if (firstMounted !== null && seq < firstMounted) return false
+      return lastMounted === null || seq <= lastMounted
+    })
+  }, [order, nodeStore, transcript.hidden, transcript.hiddenNewer, transcript.firstSeq, transcript.lastSeq])
   // dshfiles: rows the transcript window keeps unmounted act as an already prepared history page, so mounting them
   // goes through the same anchored consumption as a Host page instead of loading again on every check.
   const historyLoadStatus = useSession(s => s.historyLoadStatus)
@@ -380,7 +389,8 @@ export function ChatView({
     isOpen: openState === 'open',
     order: mountedOrder, firstSeq, lastKey, running, loadingOlder, historyLoadStatus: windowHistoryStatus,
     hasMore: transcript.hasMore, chatScroll, loadOlder: transcript.loadOlder, consumeOlder: consumeWindowOlder,
-    loadThrough: transcript.loadThrough, deferCompletedTurns,
+    loadThrough: transcript.loadThrough, loadNewer: transcript.loadNewer, returnToTail: transcript.returnToTail,
+    deferCompletedTurns,
     lastIsUser: lastKey !== null && nodeStore.get(lastKey)?.kind === 'user',
     steeringId,
     submissionId: visibleSubmissions.at(-1)?.requestId ?? null,
@@ -391,11 +401,12 @@ export function ChatView({
     unread,
   })
   followingTail.current = scroll.followingTail
-  // Back at the newest row (and while new rows stream in), the rows read further up leave the DOM again.
+  // Back at the newest row (and while new rows stream in), the rows read further up leave the DOM again. A floor that
+  // still hides newer rows is the window's end, not the tail: paging reaches the tail from there.
   const keepTail = transcript.keepTail
   useLayoutEffect(() => {
-    if (scroll.followingTail) keepTail()
-  }, [scroll.followingTail, keepTail])
+    if (scroll.followingTail && !transcript.hasNewer) keepTail()
+  }, [scroll.followingTail, transcript.hasNewer, keepTail])
   const interactionSurfaceRef = useRef<HTMLDivElement>(null)
   const interactionIds = useInteractionIds(ids => ids)
   const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds)
@@ -431,7 +442,7 @@ export function ChatView({
     () => (turnFilter === 'all' ? railItems : railItems.filter(item => TurnMarksModel.matches(turnFilter, item.kind, item.mark))),
     [railItems, turnFilter],
   )
-  /** Jump to a Turn; one the window has not mounted pages in through its `turn/start` sequence. */
+  /** Jump to a Turn; one the mounted window has not rendered reveals or pages in through its `turn/start` sequence. */
   const jumpToTurn = useCallback((turn: number) => {
     const item = railItems.find(candidate => candidate.turn === turn)
     if (item === undefined) return
@@ -509,9 +520,11 @@ export function ChatView({
     if (nodeStore.get(key as NodeKey)?.kind !== 'user') return key
     return rows.find(row => nodeStore.get(row.key as NodeKey)?.kind === 'turn-process')?.key ?? key
   }, [nodeStore])
+  // A jump to a row the bounded window kept unmounted pages it in by its `turn/start` sequence before landing.
+  const navigateTurn = useCallback((item: TurnRailItem) => { jumpToTurn(item.turn) }, [jumpToTurn])
   useChatFocus({
     sessionId, viewRequest, completeViewRequest, ready: scroll.initialized,
-    railItems, navigateToTurn: scroll.navigateToTurn, jumpToTurn, rowFor, listRef: scroll.listRef,
+    railItems, navigateToTurn: navigateTurn, jumpToTurn, rowFor, listRef: scroll.listRef,
   })
   const railRef = useRef(railItems)
   railRef.current = railItems
@@ -612,10 +625,12 @@ export function ChatView({
   }, [recap, transcript.entries, entryTurn, jumpToTurn, dismissSince, t, railItems, unreadLanding, running])
 
   // dshfiles (unslop r5 C1): on a phone the control takes the dock's trailing seat, looked up each time it appears.
+  // The window floor is not the tail while rows below stay unmounted, so the control stays reachable there.
+  const showJump = !scroll.followingTail || transcript.hasNewer
   const [jumpSeat, setJumpSeat] = useState<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    setJumpSeat(scroll.followingTail ? null : dockJumpSeat(frameRef.current))
-  }, [scroll.followingTail])
+    setJumpSeat(showJump ? dockJumpSeat(frameRef.current) : null)
+  }, [showJump])
   const toBottom = (
     <button
       type="button"
@@ -640,7 +655,7 @@ export function ChatView({
           items={shownRailItems}
           activeTurn={scroll.activeTurn}
           busyTurn={scroll.busyTurn}
-          onNavigate={scroll.navigateToTurn}
+          onNavigate={navigateTurn}
           t={t}
           filter={turnFilter}
           filterCounts={filterCounts}
@@ -708,6 +723,9 @@ export function ChatView({
               </ConversationViewOpenerContext.Provider>
               </InlineReferenceScope>
             </MarkdownDelegateProvider>
+            {transcript.hasNewer && (
+              <NewerRowsSentinel listRef={scroll.listRef} hiddenNewer={transcript.hiddenNewer} onVisible={scroll.loadNewer} />
+            )}
             <div ref={interactionSurfaceRef} className={css.textInteraction} data-text-interaction-surface=""
               aria-hidden={textInteraction.active === null}>
               {textInteraction.active !== null && renderSlot('conversation.chat.text-interaction', {
@@ -723,7 +741,7 @@ export function ChatView({
           <div className={css.turnSpacer} data-chat-turn-spacer aria-hidden="true" />
         </div>
       </div>
-      {!scroll.followingTail && (jumpSeat !== null && jumpSeat.isConnected
+      {showJump && (jumpSeat !== null && jumpSeat.isConnected
         ? createPortal(toBottom, jumpSeat)
         : <div className={css.toBottomSlot}>{toBottom}</div>)}
       {imagePreview.status === 'open' && (

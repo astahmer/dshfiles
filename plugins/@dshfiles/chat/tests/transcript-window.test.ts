@@ -2,21 +2,34 @@
 import type { RenderEntry } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { SessionSeq } from '@deepseek-ai/dsh-session'
 import { act, renderHook } from '@testing-library/react'
+import { createElement, StrictMode, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { TranscriptWindow, useTranscriptWindow } from '../src/transcript-window.ts'
 
 // SAFETY: test rows only need the `kind`/`key` shape the window reads; keys are opaque brands at runtime.
-const rows = (count: number): RenderEntry[] => Array.from({ length: count }, (_, index) => ({ kind: 'node', key: `n${index}` }) as RenderEntry)
+const rows = (count: number, offset = 0): RenderEntry[] =>
+  Array.from({ length: count }, (_, index) => ({ kind: 'node', key: `n${index + offset}` }) as RenderEntry)
 const seqOf = (entry: RenderEntry): number => (Number(entry.key.slice(1)) + 1) * 10
 
-const renderWindow = (initial: { entries: RenderEntry[]; anchor?: string | null; hasMore?: boolean; following?: boolean }) => {
+const strict = ({ children }: { readonly children: ReactNode }) => createElement(StrictMode, null, children)
+
+const renderWindow = (initial: {
+  entries: RenderEntry[]
+  anchor?: string | null
+  hasMore?: boolean
+  following?: boolean
+  rejectThrough?: boolean
+  strict?: boolean
+}) => {
   const loadOlder = vi.fn()
-  const loadThrough = vi.fn((_seq: SessionSeq) => Promise.resolve())
+  const following = { current: initial.following ?? false }
+  const loadThrough = vi.fn((_seq: SessionSeq) => (initial.rejectThrough === true ? Promise.reject(new Error('refused')) : Promise.resolve()))
+  const options = initial.strict === true ? { initialProps: { entries: initial.entries }, wrapper: strict } : { initialProps: { entries: initial.entries } }
   const hook = renderHook(
     (props: { entries: RenderEntry[] }) =>
       useTranscriptWindow({
         ready: true,
-        following: () => initial.following ?? false,
+        following: () => following.current,
         entries: props.entries,
         seqOf,
         members: () => [],
@@ -25,9 +38,9 @@ const renderWindow = (initial: { entries: RenderEntry[]; anchor?: string | null;
         loadOlder,
         loadThrough,
       }),
-    { initialProps: { entries: initial.entries } },
+    options,
   )
-  return { ...hook, loadOlder, loadThrough }
+  return { ...hook, following, loadOlder, loadThrough }
 }
 
 describe('TranscriptWindow', () => {
@@ -35,10 +48,13 @@ describe('TranscriptWindow', () => {
     const view = renderWindow({ entries: rows(100) })
     expect(view.result.current.entries[0]?.key).toBe('n76')
     expect(view.result.current.hidden).toBe(76)
+    expect(view.result.current.hiddenNewer).toBe(0)
     expect(view.result.current.hasMore).toBe(true)
+    expect(view.result.current.lastSeq).toBe(1000)
 
     act(() => view.result.current.loadOlder())
     expect(view.result.current.entries[0]?.key).toBe('n52')
+    expect(view.result.current.entries).toHaveLength(48)
     expect(view.loadOlder).not.toHaveBeenCalled()
   })
 
@@ -63,23 +79,137 @@ describe('TranscriptWindow', () => {
     const view = renderWindow({ entries: rows(100), following: true })
     view.rerender({ entries: rows(110) })
     expect(view.result.current.entries[0]?.key).toBe('n86')
-    expect(view.result.current.entries).toHaveLength(24)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.openingRows)
+    expect(view.result.current.hasNewer).toBe(false)
+    expect(view.result.current.pinned).toBe(false)
   })
 
-  it('trims the rows read up the transcript to a bounded tail window, also while new rows stream in', () => {
+  it('bounds the mounted rows around a restored anchor while newer rows stream in', () => {
+    const view = renderWindow({ entries: rows(1000), anchor: '["n10","response"]' })
+    expect(view.result.current.entries[0]?.key).toBe('n0')
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+    expect(view.result.current.entries.at(-1)?.key).toBe('n119')
+    expect(view.result.current.lastSeq).toBe(1200)
+    expect(view.result.current.entries.findIndex(entry => entry.key === 'n10')).toBe(10)
+    expect(view.result.current.hidden).toBe(0)
+    expect(view.result.current.hiddenNewer).toBe(1000 - TranscriptWindow.pinnedRows)
+    expect(view.result.current.pinned).toBe(true)
+
+    view.rerender({ entries: rows(2000) })
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+    expect(view.result.current.entries.findIndex(entry => entry.key === 'n10')).toBe(10)
+    expect(view.result.current.entries[0]?.key).toBe('n0')
+  })
+
+  it('pages newer toward the tail and returns to the newest row', () => {
+    const view = renderWindow({ entries: rows(1000), anchor: '["n10","response"]' })
+    act(() => view.result.current.loadNewer())
+    expect(view.result.current.entries[0]?.key).toBe('n24')
+    expect(view.result.current.hidden).toBe(24)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+
+    act(() => view.result.current.returnToTail())
+    expect(view.result.current.entries[0]?.key).toBe('n976')
+    expect(view.result.current.entries.at(-1)?.key).toBe('n999')
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.openingRows)
+    expect(view.result.current.pinned).toBe(false)
+    expect(view.result.current.lastSeq).toBe(10000)
+    expect(view.result.current.hasNewer).toBe(false)
+    expect(view.result.current.hiddenNewer).toBe(0)
+  })
+
+  it('pages newer until the newest rows mount, then follows them again', () => {
+    const view = renderWindow({ entries: rows(200), anchor: '["n0","response"]' })
+    for (let step = 0; step < 16 && view.result.current.pinned; step++) act(() => view.result.current.loadNewer())
+    expect(view.result.current.pinned).toBe(false)
+    expect(view.result.current.entries.at(-1)?.key).toBe('n199')
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.openingRows)
+    expect(view.result.current.hasNewer).toBe(false)
+  })
+
+  it('keeps the first mounted row when the reader leaves the tail, even if rows arrive in the same commit', () => {
+    const view = renderWindow({ entries: rows(100), following: true })
+    expect(view.result.current.entries[0]?.key).toBe('n76')
+
+    view.following.current = false
+    act(() => view.rerender({ entries: rows(1100) }))
+    expect(view.result.current.entries[0]?.key).toBe('n76')
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+    expect(view.result.current.pinned).toBe(true)
+    expect(view.result.current.hasNewer).toBe(true)
+  })
+
+  it('keeps the pinned tail row when a double-rendered commit reports the reader left', () => {
+    const view = renderWindow({ entries: rows(1000), anchor: '["n10","response"]', strict: true })
+    act(() => view.result.current.returnToTail())
+    expect(view.result.current.entries[0]?.key).toBe('n976')
+
+    view.following.current = true
+    act(() => view.rerender({ entries: rows(1000) }))
+    view.following.current = false
+    act(() => view.rerender({ entries: rows(1400) }))
+    expect(view.result.current.entries[0]?.key).toBe('n976')
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+    expect(view.result.current.pinned).toBe(true)
+  })
+
+  it('holds the reading position after an explicit return to the tail, once the reader scrolls up', () => {
+    const view = renderWindow({ entries: rows(1000), anchor: '["n10","response"]' })
+    act(() => view.result.current.returnToTail())
+    expect(view.result.current.entries[0]?.key).toBe('n976')
+    expect(view.result.current.pinned).toBe(false)
+
+    view.following.current = true
+    act(() => view.rerender({ entries: rows(1000) }))
+    view.following.current = false
+    act(() => view.rerender({ entries: rows(1400) }))
+    expect(view.result.current.entries[0]?.key).toBe('n976')
+    expect(view.result.current.pinned).toBe(true)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+  })
+
+  it('keeps a bounded window after reading up, and drops it when the reader returns to the newest row', () => {
     const view = renderWindow({ entries: rows(400) })
     while (view.result.current.hidden > 0) act(() => view.result.current.loadOlder())
-    expect(view.result.current.entries).toHaveLength(400)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
 
     act(() => view.result.current.keepTail())
-    expect(view.result.current.entries).toHaveLength(TranscriptWindow.followingRows)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
     expect(view.result.current.entries.at(-1)?.key).toBe('n399')
     expect(view.result.current.hasMore).toBe(true)
 
     view.rerender({ entries: rows(430) })
     act(() => view.result.current.keepTail())
-    expect(view.result.current.entries).toHaveLength(TranscriptWindow.followingRows)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
     expect(view.result.current.entries.at(-1)?.key).toBe('n429')
+  })
+
+  it('keeps the rows an opening fill mounted when the reader is back on the newest row', () => {
+    const view = renderWindow({ entries: rows(200), following: true, hasMore: true })
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.openingRows)
+
+    for (let step = 0; step < TranscriptWindow.openingFillSteps; step++) act(() => view.result.current.loadOlder())
+    expect(view.result.current.hidden).toBe(104)
+    expect(view.result.current.entries).toHaveLength(96)
+
+    act(() => view.result.current.keepTail())
+    expect(view.result.current.entries).toHaveLength(96)
+    expect(view.result.current.hidden).toBe(104)
+    expect(view.result.current.entries.at(-1)?.key).toBe('n199')
+  })
+
+  it('keeps the visible rows when a large Host page arrives above them', () => {
+    const view = renderWindow({ entries: rows(200), hasMore: true })
+    while (view.result.current.hidden > 0) act(() => view.result.current.loadOlder())
+    expect(view.result.current.entries[0]?.key).toBe('n0')
+
+    view.rerender({ entries: [...rows(500, -500), ...rows(200)] })
+    expect(view.result.current.entries[0]?.key).toBe('n0')
+    expect(view.result.current.hidden).toBe(500)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+
+    act(() => view.result.current.loadOlder())
+    expect(view.result.current.entries[0]?.key).toBe('n-24')
   })
 
   it('widens to a Turn jump target without asking the Host when the row is loaded', async () => {
@@ -87,10 +217,57 @@ describe('TranscriptWindow', () => {
     await act(() => view.result.current.loadThrough(SessionSeq(205)))
     expect(view.result.current.entries[0]?.key).toBe('n18')
     expect(view.loadThrough).not.toHaveBeenCalled()
+  })
 
+  it('re-pins a bounded window on a loaded Turn that sits outside it', async () => {
+    const view = renderWindow({ entries: rows(1000), anchor: '["n10","response"]' })
+    await act(() => view.result.current.loadThrough(SessionSeq(9950)))
+    expect(view.loadThrough).not.toHaveBeenCalled()
+    expect(view.result.current.entries[0]?.key).toBe('n993')
+    expect(view.result.current.entries.at(-1)?.key).toBe('n999')
+    expect(view.result.current.hidden).toBe(993)
+  })
+
+  it('asks the Host for history beyond the loaded rows without mounting every loaded row', async () => {
+    const view = renderWindow({ entries: rows(1000), anchor: '["n500","response"]', hasMore: true })
     await act(() => view.result.current.loadThrough(SessionSeq(5)))
     expect(view.loadThrough).toHaveBeenCalledWith(5)
     expect(view.result.current.hidden).toBe(0)
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+    expect(view.result.current.entries[0]?.key).toBe('n0')
+
+    act(() => view.rerender({ entries: [...rows(50, -50), ...rows(1000)] }))
+    expect(view.result.current.entries[0]?.key).toBe('n-2')
+    expect(view.result.current.entries).toHaveLength(TranscriptWindow.pinnedRows)
+    expect(view.result.current.hidden).toBe(48)
+  })
+
+  it('drops a pending jump when the reader returns to the tail', async () => {
+    const view = renderWindow({ entries: rows(1000), hasMore: true, following: true })
+    await act(() => view.result.current.loadThrough(SessionSeq(5)))
+    expect(view.loadThrough).toHaveBeenCalledWith(5)
+    expect(view.result.current.hidden).toBe(0)
+
+    act(() => view.result.current.returnToTail())
+    expect(view.result.current.hidden).toBe(976)
+
+    act(() => view.rerender({ entries: [...rows(50, -50), ...rows(1000)] }))
+    expect(view.result.current.entries[0]?.key).toBe('n976')
+    expect(view.result.current.entries.at(-1)?.key).toBe('n999')
+  })
+
+  it('restores the reading window when the Host refuses a jump beyond the loaded rows', async () => {
+    const view = renderWindow({ entries: rows(1000), anchor: '["n500","response"]', hasMore: true, rejectThrough: true })
+    expect(view.result.current.entries[0]?.key).toBe('n476')
+
+    await act(async () => {
+      await view.result.current.loadThrough(SessionSeq(5)).catch(() => undefined)
+    })
+    expect(view.result.current.entries[0]?.key).toBe('n476')
+
+    act(() => view.rerender({ entries: [...rows(50, -50), ...rows(1000)] }))
+    expect(view.result.current.entries[0]?.key).toBe('n476')
+    expect(view.result.current.pinned).toBe(true)
   })
 
   it('opens with a restored reading anchor mounted', () => {
