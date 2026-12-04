@@ -54,6 +54,8 @@ export const VirtualThreadRows = <Entry,>(props: VirtualThreadRowsProps<Entry>):
     )
   })
 
+  // Measuring forces a layout, so it runs when the layout above this list changes, never on a plain re-render: the
+  // sidebar re-renders on every Session list publication, and a thread switch publishes several.
   useLayoutEffect(() => {
     const list = listRef.current
     if (!virtual || list === null || scrollElement === null) return
@@ -62,12 +64,35 @@ export const VirtualThreadRows = <Entry,>(props: VirtualThreadRowsProps<Entry>):
       setScrollMargin(current => (Math.abs(current - next) < 1 ? current : next))
     }
     measure()
-    if (globalThis.ResizeObserver === undefined) return
+    if (globalThis.ResizeObserver === undefined || globalThis.MutationObserver === undefined) return
     // Anything above this list (another section's rows being measured, a hoisted group appearing) moves its offset.
-    const observer = new ResizeObserver(measure)
-    for (const child of Array.from(scrollElement.children)) observer.observe(child)
-    return () => observer.disconnect()
-  })
+    const resizeObserver = new ResizeObserver(measure)
+    const observed = new Set<Element>()
+    const observeChildren = (): void => {
+      const children = new Set(Array.from(scrollElement.children))
+      for (const child of observed) {
+        if (children.has(child)) continue
+        resizeObserver.unobserve(child)
+        observed.delete(child)
+      }
+      for (const child of children) {
+        if (observed.has(child)) continue
+        resizeObserver.observe(child)
+        observed.add(child)
+      }
+    }
+    observeChildren()
+    // A section added, removed or moved shifts this list without resizing any section that stays.
+    const mutationObserver = new MutationObserver(() => {
+      observeChildren()
+      measure()
+    })
+    mutationObserver.observe(scrollElement, { childList: true })
+    return () => {
+      mutationObserver.disconnect()
+      resizeObserver.disconnect()
+    }
+  }, [virtual, scrollElement])
 
   const rangeExtractor = (range: Range): number[] => {
     const indexes = defaultRangeExtractor(range)

@@ -12,7 +12,7 @@ const ids = Array.from({ length: 200 }, (_, index) => `s${index}`)
 
 let selection: ThreadSelectionState = ThreadSelectionModel.empty()
 
-const List = (props: { readonly pinned?: string }): JSX.Element => {
+const List = (props: { readonly pinned?: string; readonly sectionAbove?: boolean }): JSX.Element => {
   const scroller = useRef<HTMLDivElement>(null)
   return (
     <div
@@ -30,6 +30,7 @@ const List = (props: { readonly pinned?: string }): JSX.Element => {
         })
       }
     >
+      {props.sectionAbove === true && <section />}
       <section>
         <VirtualThreadRows
           entries={ids}
@@ -79,12 +80,26 @@ beforeEach(() => {
     return this.hasAttribute('data-virtual-thread-rows') ? new DOMRect(0, -scrollTop, 240, ids.length * ROW_HEIGHT) : rect.call(this)
   })
   vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(ids.length * ROW_HEIGHT)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  )
 })
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
+
+const listMeasurements = (): number =>
+  vi
+    .mocked(Element.prototype.getBoundingClientRect)
+    .mock.contexts.filter(context => context instanceof Element && context.hasAttribute('data-virtual-thread-rows')).length
 
 test('mounts only the rows near the viewport of a long section', () => {
   const view = render(<List />)
@@ -123,6 +138,21 @@ test('select all covers rows that are not mounted', () => {
   act(() => first?.focus())
   fireEvent.keyDown(first ?? document.body, { key: 'a', metaKey: true })
   expect(selection.sessionIds).toHaveLength(200)
+})
+
+test('a re-render does not measure the list offset again', () => {
+  const view = render(<List />)
+  const measured = listMeasurements()
+  expect(measured).toBeGreaterThan(0)
+  for (const pinned of ['s1', 's2', 's3', 's4', 's5']) view.rerender(<List pinned={pinned} />)
+  expect(listMeasurements()).toBe(measured)
+})
+
+test('a section added above the list measures its offset again', async () => {
+  const view = render(<List />)
+  const measured = listMeasurements()
+  view.rerender(<List sectionAbove />)
+  await waitFor(() => expect(listMeasurements()).toBeGreaterThan(measured))
 })
 
 test('sets rows 6px apart, windowed or not (round five T1)', () => {
