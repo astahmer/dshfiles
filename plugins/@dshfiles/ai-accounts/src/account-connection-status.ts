@@ -1,6 +1,6 @@
 import type { Health } from '@dshfiles/plugin-ui/components/ui/status-dot'
 import { formatClockTime } from '@dshfiles/plugin-ui/lib/format-clock-time'
-import type { AccountProfile, AccountsUsage } from './api.js'
+import { AccountsRules, type AccountProfile, type AccountsUsage } from './api.js'
 
 /** Local credentials are not a token-validity probe. Only authenticated provider data earns Connected. */
 const accountConnectionStatus = (account: AccountProfile, usage: AccountsUsage | null) => {
@@ -76,7 +76,7 @@ const accountAuthenticationLabel = (account: Pick<AccountProfile, 'kind' | 'apiK
   if (account.kind === 'codex') return 'ChatGPT (OAuth)'
   if (account.kind === 'github-copilot') return 'GitHub (OAuth)'
   if (account.kind === 'antigravity') return 'Antigravity CLI login'
-  if (account.kind === 'vibe') return 'Vibe CLI login'
+  if (account.kind === 'vibe' || (account.kind === 'mistral' && AccountsRules.mistralUsesCliTransport(account))) return 'Vibe CLI login'
   if (account.authSource === 'cli') return account.kind === 'claude' ? 'Claude Code subscription' : 'CLI login'
   if (account.apiKeyEnv !== '') return 'Credential reference'
   if (account.kind === 'claude') return 'Claude Code subscription'

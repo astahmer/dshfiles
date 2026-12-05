@@ -108,6 +108,16 @@ export class AccountsRules {
     ]
     return ` · context ${AccountsRules.formatTokens(effective)}${details.length === 0 ? '' : ` (${details.join(', ')})`}`
   }
+
+  /**
+   * Whether a `mistral` account uses the official Vibe CLI transport (drawing the Vibe & Studio allowance) instead of
+   * the Mistral HTTP API (which bills API credit / pay-as-you-go).
+   */
+  static mistralUsesCliTransport = (account: { readonly apiKeyEnv: string; readonly authSource?: 'cli' | 'reference' | undefined }): boolean =>
+    account.authSource === 'cli' && account.apiKeyEnv.trim() === ''
+
+  /** The bridge a `mistral` account on its CLI login uses when it never chose one: ACP bridges DSH's tools. */
+  static mistralBridge = (value: VibeBridge | undefined): VibeBridge => value ?? 'acp'
 }
 
 /** A context window in tokens: a positive integer, bounded so a typo cannot ask for an absurd window. */

@@ -105,7 +105,7 @@ The dialog presents only the common sign-in choices. Claude uses **Claude accoun
 - **Claude setup token or API key:** choose **API key**, import a Catalog entry, or select **More options → Use existing credential**. The token path does not require installing Claude Code. Verification sends a fixed synthetic request to Anthropic's official free, nongenerative token-count endpoint—never a paid inference request or another provider origin. Actual setup-token permission for that endpoint remains unverified; denial is not bypassed by switching identities. API keys retain separate API billing.
 - **Codex:** keep official browser/device sign-in or select **Existing login**. **Existing or custom CLI home** restores the shared-home and distinct authentication-overlay fields before saving. Linking verifies the selected existing overlay without copying/deleting user auth. Device sign-in explicitly stages a new login and adopts it only after accepted completion, with replacement consent. Custom equal shared/overlay paths remain rejected; the generated private pair retains its managed policy. DSH does not install the CLI.
 - **Command Code and Cursor:** choose a new key/token, an existing credential reference, or the existing `cmd login` / `cursor-agent login`. An explicit CLI choice remains pinned after saving and ordinary settings edits; it does not become a default environment-key fallback. Command Code base settings remain available in every mode. **Cursor** is still quota-only, never a DSH model route.
-- **Mistral (Le Chat / Vibe plan):** choose **Mistral Vibe login** to reuse the key `vibe --setup` (Launch browser) minted for your plan, or paste/import a key from chat.mistral.ai/code/extensions or console.mistral.ai. See [Mistral subscriptions](#mistral-subscriptions).
+- **Mistral (Le Chat / Vibe plan):** choose **Mistral Vibe login** to run the official Vibe CLI (`vibe-acp` by default, using your `vibe --setup` login) so requests draw your **Vibe & Studio allowance** instead of API credit, or paste/import an API key from chat.mistral.ai/code/extensions or console.mistral.ai to use the Mistral HTTP API. See [Mistral subscriptions](#mistral-subscriptions).
 - **OpenCode Go:** paste/import a key or reuse an existing named credential, including `OPENCODE_API_KEY`. OpenCode CLI OAuth is not a supported path in this integration.
 - **GitHub Copilot:** device OAuth remains provisional in Host memory until checked completion. Unlimited or nondisplayable quota no longer causes a valid authenticated connection to be rejected.
 
@@ -147,7 +147,7 @@ Automated verification uses fake CLI/device responses and a loopback provider. I
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Codex          | **Continue with Codex** in quick setup (official CLI device approval); existing CLI login remains supported                                              | yes         | 5-hour and weekly windows, banked resets                                                                                    |
 | Claude         | `claude auth login` under the account's `CLAUDE_CONFIG_DIR`; an optional `claude setup-token` in DSH credentials or the Host environment serves requests | yes         | 5-hour, weekly, weekly Opus/Sonnet, extra usage spend vs monthly cap (`/api/oauth/usage`)                                   |
-| Mistral        | Mistral Vibe login (`~/.vibe/.env`, macOS Keychain), or a key in DSH credentials or the Host environment                                                 | yes         | monthly API credit and Vibe & Studio allowance from `/v1/billing/budget` (best effort)                                      |
+| Mistral        | Mistral Vibe login (`vibe --setup` in `VIBE_HOME`, runs `vibe-acp` by default), or a key in DSH credentials or the Host environment (HTTP) | yes         | Vibe & Studio allowance on CLI login, or monthly API credit and Vibe & Studio allowance on API key, from `/v1/billing/budget` (best effort) |
 | Vibe CLI       | the `vibe` CLI's own `vibe --setup` login in the account's VIBE_HOME; requests run the CLI, never HTTP                                                   | yes         | Vibe & Studio allowance from `/v1/billing/budget`, read with the CLI login's key                                            |
 | OpenCode Go    | key in DSH credentials or the Host environment                                                                                                           | yes         | rolling, weekly and monthly windows                                                                                         |
 | Command Code   | key in DSH credentials or the Host environment, or `cmd login`                                                                                           | yes         | 5-hour and weekly window limits (`/alpha/billing/credits`)                                                                  |
@@ -255,33 +255,38 @@ allowance or pay-as-you-go credits. This follows Mistral Vibe itself and the com
 [opencode-mistral-vibe](https://github.com/thorstenkramm/opencode-mistral-vibe) plugin; opencode, pi and t3code have no
 other Mistral subscription path (t3code and Zed run Vibe over ACP instead).
 
-- **Login.** **Mistral Vibe login** reads, read-only, the key `vibe --setup` → **Launch browser** stored: `MISTRAL_API_KEY`
-  in `$VIBE_HOME/.env` (default `~/.vibe/.env`), then the macOS Keychain (`ai.mistral.vibe`, legacy `vibe`). Linux and
-  Windows keyrings are not read; use `.env` or a key reference there. A named key reference never falls back to the
-  Vibe login. DSH does not implement Vibe's undocumented browser sign-in or its OIDC client.
-- **Requests.** pi-ai's Mistral transport: `https://api.mistral.ai/v1/chat/completions` with the account's bearer key and
-  `x-affinity` set to the conversation for prompt caching. Every request made this way draws the plan's included **API
-  usage** (the API credit), never the Vibe & Studio allowance: Mistral bills attribution to the client, not the model,
-  so a plain API-key call to `mistral-vibe-cli-latest` still spends the API credit (verified 2026-11-27 against
-  `/v1/billing/budget`). A **Vibe CLI** account is the way to reach the Vibe & Studio allowance: it runs the official
-  CLI itself (see [Mistral Vibe through the Vibe CLI](#mistral-vibe-through-the-vibe-cli)).
-- **Models.** pi-ai's Mistral catalog, including DeepSeek V4.1 Flash 1017 (`deepseek-v4-1-flash-1017`), which pi-ai
-  lists since 1.5; an older pi-ai gets it from our own entry, with the limits and price its model page documents. Then the Vibe plan catalog
-  (`/v1/model-catalog?surface=vibe-code`, e.g. `mistral-vibe-cli-latest`), falling back to the documented `/v1/models`;
-  only tool-capable chat models are offered, each with the context window and image
-  input Mistral reports for it. Large 4, GLM 5.3 Flash and DeepSeek V4.1 Flash always offer image input, as their
-  [model pages](https://docs.mistral.ai/models/) document, even when the catalog leaves it out.
+- **Login.** **Mistral Vibe login** (`authSource: "cli"`) runs the official Vibe CLI with the account's `VIBE_HOME`
+  (default `~/.vibe`), using the login `vibe --setup` → **Launch browser** stored in `$VIBE_HOME/.env` or the macOS
+  Keychain (`ai.mistral.vibe`, legacy `vibe`). A named key reference (`API key` / `Use existing credential`) never falls
+  back to the Vibe login. DSH does not implement Vibe's undocumented browser sign-in or its OIDC client.
+- **Requests.** Like Claude Code accounts, transport follows the login method:
+  - **Mistral Vibe login** (`authSource: "cli"`, empty `apiKeyEnv`) runs the official Vibe CLI (`vibe-acp` by default so
+    DSH tools are bridged over MCP; switchable to **Headless CLI** under **Runtime paths → Bridge**). Requests therefore
+    draw the plan's **Vibe & Studio allowance** (`vibe_budget`), never the API credit.
+  - **API key / credential reference** uses pi-ai's Mistral HTTP transport (`https://api.mistral.ai/v1/chat/completions`
+    with `x-affinity` for prompt caching). Every plain API-key request draws the plan's **API credit** (`api_budget`) or
+    pay-as-you-go, never the Vibe & Studio allowance: Mistral bills attribution to the client, not the model (verified
+    2026-11-27 against `/v1/billing/budget`).
+- **Models.** On **Mistral Vibe login**, the route exposes the Vibe CLI catalog (see [Mistral Vibe through the Vibe CLI](#mistral-vibe-through-the-vibe-cli)).
+  On an **API key / credential reference**, it uses pi-ai's Mistral catalog — including DeepSeek V4.1 Flash 1017
+  (`deepseek-v4-1-flash-1017`), which pi-ai lists since 1.5; an older pi-ai gets it from our own entry, with the limits
+  and price its model page documents — plus the Vibe plan catalog (`/v1/model-catalog?surface=vibe-code`, e.g.
+  `mistral-vibe-cli-latest`), falling back to the documented `/v1/models`; only tool-capable chat models are offered,
+  each with the context window and image input Mistral reports for it. Large 4, GLM 5.3 Flash and DeepSeek V4.1 Flash
+  always offer image input, as their [model pages](https://docs.mistral.ai/models/) document, even when the catalog
+  leaves it out.
 - **Reasoning.** Each model offers the `reasoning_effort` values
   [Mistral accepts](https://docs.mistral.ai/studio/conversations/reasoning): Large 4 low/medium/high; GLM 5.3,
   GLM 5.3 Flash and `zai-glm-latest` low/high/max; DeepSeek V4.1 Flash low/high/max (undocumented, as a live account
   serves it). None of them accepts `none`, so they offer no Off and a request without an effort omits `reasoning_effort`.
   Other models keep pi-ai's catalog levels.
-- **Quota.** Two included buckets, both from `/v1/billing/budget`: the **API credit** (`api_budget`) and the **Vibe &
-  Studio allowance** (`vibe_budget`), each as its own window with the percent left, its money when the bucket reports
-  `initial_budget`/`currency`, and the reset. The plan name comes from `/v1/billing/subscription`. The reads are the
-  ones Mistral Vibe's footer uses and are not in Mistral's public API reference: a key without a plan allowance, or a
-  member without the usage permission, shows **Quota unavailable**, never a guessed percentage. The tightest bucket
-  decides the card's status, so a spent API credit reads rate-limited even while the Vibe allowance is untouched.
+- **Quota.** Read from `/v1/billing/budget` (plan name from `/v1/billing/subscription`, best effort):
+  - On **Mistral Vibe login**, the card tracks only the **Vibe & Studio allowance** (`vibe_budget`), so a spent API
+    credit never marks the CLI route rate-limited.
+  - On an **API key / credential reference**, the card shows both included buckets — **API credit** (`api_budget`) and
+    **Vibe & Studio allowance** (`vibe_budget`) — with the tightest bucket deciding the card's status.
+  A key without a plan allowance, or a member without the usage permission, shows **Quota unavailable**, never a guessed
+  percentage.
 - **Sign out.** Not offered: the key belongs to Mistral Vibe or your credential store. Revoke it in console.mistral.ai.
 
 ## Mistral Vibe through the Vibe CLI

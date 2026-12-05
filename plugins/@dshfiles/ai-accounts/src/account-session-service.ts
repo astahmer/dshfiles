@@ -304,7 +304,7 @@ export const createAccountSessionService = (input: {
     if (account.kind === 'mistral')
       return {
         reason:
-          'Mistral uses a Mistral Vibe login (~/.vibe/.env) or a named key reference that DSH does not own. Revoke the key in console.mistral.ai or remove it from ~/.vibe/.env.',
+          'Mistral uses the Vibe CLI login (VIBE_HOME/.env or macOS Keychain) or a named key reference that DSH does not own. Sign out in Vibe, remove MISTRAL_API_KEY from VIBE_HOME/.env, or revoke the key in console.mistral.ai.',
       }
     if (account.kind === 'vibe')
       return {
