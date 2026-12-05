@@ -85,6 +85,16 @@ test('leaves the developer-only component gallery out of the web seed, as a decl
   assert.deepEqual(webProfileContractErrors(profile, [provider, consumer, { name: gallery, dsh: { bundle: { patch: './cordis.patch.yml' } } }]), [])
 })
 
+for (const bundle of ['backlog-gitea', 'keep-awake']) {
+  test(`keeps ${bundle} installable without enabling it in the shared web seed`, async () => {
+    const seed = JSON.parse(await readFile(new URL('../profiles/web/package.json', import.meta.url), 'utf8'))
+    const manifest = JSON.parse(await readFile(new URL(`../plugins/@dshfiles/${bundle}/package.json`, import.meta.url), 'utf8'))
+    assert.deepEqual(webProfileContractErrors(profile, [provider, consumer, manifest]), [])
+    assert.equal(seed.dependencies[manifest.name], undefined)
+    assert.equal(seed.dsh.profile.bundles.includes(manifest.name), false)
+  })
+}
+
 const disableInsideRegion = `# BEGIN NIX-MANAGED DSH PLUGINS
 - id: session-query-sqlite
   disabled: true
