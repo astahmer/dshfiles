@@ -21,6 +21,12 @@ another sidebar, update mechanism or launcher command.
 
 ## Local adaptations
 
+- Ctrl+C/termination handlers stay installed until the Host exits: a repeated
+  signal is forwarded again (DSH core exits at once on its second interrupt)
+  instead of killing the supervisor and orphaning the Host in its own session,
+  and a Host still alive 10 s after the first signal gets SIGKILL on its
+  process group. See [performance](../docs/performance.md).
+
 - One public command, `dsh`, invokes this supervisor through a machine-local
   Node/core/source/profile configuration. See
   [personal configuration](../docs/personal-configuration.md) for the strict JSON

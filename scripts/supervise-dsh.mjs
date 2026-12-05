@@ -26,6 +26,8 @@ export async function superviseDsh({
   plan = () => ({ args, preparation }),
   stdout = process.stdout,
   stderr = process.stderr,
+  // DSH core force-exits 5 s after a signal; this leaves it that grace plus margin before the supervisor steps in.
+  forceKillAfterMs = 10_000,
 }) {
   const runtime = join(resolve(home), 'runtime')
   await mkdir(runtime, { recursive: true, mode: 0o700 })
@@ -42,17 +44,30 @@ export async function superviseDsh({
       if (error.code !== 'ESRCH') throw error
     }
   }
+  let forceKill
   const stop = signal => {
-    if (stopping) return
+    // A repeated signal goes to the Host again: DSH core exits at once on its second interrupt. The handlers stay
+    // installed, so Node's default never kills the supervisor and orphans a Host in its own session.
+    if (stopping) {
+      warn(`Supervisor received ${signal} again; asking the Host to exit now.`)
+      signalChild(signal)
+      return
+    }
     warn(`Supervisor received ${signal}; stopping the Host and not restarting it.`)
     stopping = true
     stopCode = signal === 'SIGINT' ? 130 : 143
     signalChild(signal)
+    // Core bounds its own teardown, but only while its event loop runs; a blocked Host never would.
+    forceKill = setTimeout(() => {
+      if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return
+      warn(`Host ${child.pid} is still running ${forceKillAfterMs} ms after ${signal}; killing it.`)
+      signalChild('SIGKILL')
+    }, forceKillAfterMs)
   }
   const onInterrupt = () => stop('SIGINT')
   const onTerminate = () => stop('SIGTERM')
-  process.once('SIGINT', onInterrupt)
-  process.once('SIGTERM', onTerminate)
+  process.on('SIGINT', onInterrupt)
+  process.on('SIGTERM', onTerminate)
   try {
     for (;;) {
       const current = plan()
@@ -126,6 +141,7 @@ export async function superviseDsh({
       return exitStatus(result.code, result.signal)
     }
   } finally {
+    clearTimeout(forceKill)
     process.off('SIGINT', onInterrupt)
     process.off('SIGTERM', onTerminate)
     signalChild('SIGTERM')

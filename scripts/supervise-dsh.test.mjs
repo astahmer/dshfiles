@@ -187,6 +187,92 @@ test('termination stops only its child and suppresses restart', async t => {
   assert.ok(warnings.some(line => line.includes('Supervisor received SIGTERM; stopping the Host and not restarting it.')))
 })
 
+/**
+ * Run the supervisor in its own process, as launch-dsh does, so a signal meets Node's real default handler. Its fake
+ * core drains like DSH core: the first SIGINT starts a slow shutdown, a second one exits at once; `ignore` models a
+ * Host whose event loop is blocked and never acts on a signal.
+ */
+async function signalledSupervisor(t, { core, forceKillAfterMs }) {
+  const { spawn } = await import('node:child_process')
+  const home = await mkdtemp(join(tmpdir(), 'dsh-supervisor-test-'))
+  t.after(async () => {
+    assert.ok(home.startsWith(join(resolve(tmpdir()), 'dsh-supervisor-test-')))
+    await rm(home, { recursive: true, force: true })
+  })
+  const program = join(home, 'core.mjs')
+  await writeFile(
+    program,
+    `
+import {writeFileSync} from 'node:fs';
+const mode=${JSON.stringify(core)};
+let interrupts=0;
+process.on('SIGINT',()=>{
+ if(mode==='ignore')return;
+ if(++interrupts>1)process.exit(130);
+ setTimeout(()=>process.exit(130),4000);
+});
+setInterval(()=>{},10000);
+writeFileSync(${JSON.stringify(join(home, 'core.pid'))},String(process.pid));
+`,
+  )
+  const driver = join(home, 'driver.mjs')
+  await writeFile(
+    driver,
+    `
+import {superviseDsh} from ${JSON.stringify(pathToFileURL(join(root, 'scripts/supervise-dsh.mjs')).href)};
+process.exitCode=await superviseDsh({home:${JSON.stringify(home)},command:process.execPath,args:[${JSON.stringify(program)}],cwd:${JSON.stringify(home)},env:{PATH:process.env.PATH,HOME:${JSON.stringify(home)}}${forceKillAfterMs === undefined ? '' : `,forceKillAfterMs:${forceKillAfterMs}`}});
+`,
+  )
+  const supervisor = spawn(process.execPath, [driver], { stdio: ['ignore', 'ignore', 'pipe'] })
+  let stderr = ''
+  supervisor.stderr.on('data', chunk => (stderr += String(chunk)))
+  const exited = new Promise(resolveExit => supervisor.once('exit', (code, signal) => resolveExit({ code, signal, at: Date.now() })))
+  const corePid = await (async () => {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const pid = await readFile(join(home, 'core.pid'), 'utf8').catch(() => '')
+      if (pid !== '') return Number(pid)
+      await new Promise(resolveWait => setTimeout(resolveWait, 25))
+    }
+    throw new Error('fake core never started')
+  })()
+  const alive = pid => {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+  t.after(() => {
+    if (alive(corePid)) process.kill(corePid, 'SIGKILL')
+  })
+  return { supervisor, exited, corePid, alive, stderr: () => stderr }
+}
+
+test('a repeated Ctrl+C escalates to the Host and the supervisor never exits before it', async t => {
+  const run = await signalledSupervisor(t, { core: 'drain' })
+  const start = Date.now()
+  run.supervisor.kill('SIGINT')
+  await new Promise(resolveWait => setTimeout(resolveWait, 200))
+  run.supervisor.kill('SIGINT')
+  const result = await run.exited
+  // Without escalation the second SIGINT killed the supervisor and orphaned a Host still draining.
+  assert.equal(run.alive(run.corePid), false, 'the Host outlived its supervisor')
+  assert.deepEqual({ code: result.code, signal: result.signal }, { code: 130, signal: null })
+  assert.ok(result.at - start < 2000, `exit took ${result.at - start} ms; the second Ctrl+C must not wait out the drain`)
+})
+
+test('a Host that never acts on the signal is force-killed after the grace period', async t => {
+  const run = await signalledSupervisor(t, { core: 'ignore', forceKillAfterMs: 300 })
+  const start = Date.now()
+  run.supervisor.kill('SIGINT')
+  const result = await run.exited
+  assert.equal(run.alive(run.corePid), false, 'the Host outlived its supervisor')
+  assert.equal(result.code, 130)
+  assert.ok(result.at - start < 3000, `exit took ${result.at - start} ms`)
+  assert.match(run.stderr(), /still running 300 ms after SIGINT; killing it/)
+})
+
 test('split launch URL is privately recorded during the run and removed at exit', async t => {
   const f = await fixture(t, 'url')
   assert.equal(await superviseDsh(f.options), 0)

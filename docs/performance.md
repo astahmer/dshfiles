@@ -3,6 +3,42 @@
 How to measure: the [`live-performance-audit`](../.agents/skills/live-performance-audit/SKILL.md) skill. Budget:
 250 ms per interaction and per request, on a Host whose event loop is not stalled.
 
+## Ctrl+C left the Host running behind a returned prompt (2026-12-06)
+
+Symptom: Ctrl+C on `dsh` seemed to take forever and often "never stopped". Users pressed it again, then
+`kill -9`ed the Host.
+
+The Host was fast: on a scratch Host with all 105 owned bundles and one browser tab connected, SIGINT to exit
+took 1004 ms (0.5 s idle). DSH core aborts its teardown and force-exits after 5 s anyway. The launcher chain
+was the cause. The terminal reaches only `launch-dsh.mjs`. It forwards each signal to
+`supervise-dsh.mjs`, which runs in its own session, as does the Host it starts. The supervisor caught SIGINT
+with `process.once` and ignored a repeat. So the second Ctrl+C hit Node's default handler: it killed the
+supervisor, `launch-dsh` returned the prompt, and the Host kept running as an orphan in a session no terminal
+reaches. The next `dsh` refused to start ("already running"), and the Host died by `kill -9`. That skipped
+subprocess-local's exit hook, which is why `dsh-subprocess-<old-host-pid>-*` scopes (cloudflared) outlive
+their Host. A Host whose event loop never acts on SIGINT also kept the supervisor waiting forever.
+
+Fix in `scripts/supervise-dsh.mjs`: the signal handlers stay installed until the Host exits. A repeated
+signal goes to the Host again, and core exits at once on its second interrupt. 10 s after the first signal
+(core's 5 s grace plus margin), a Host still alive gets SIGKILL on its process group. Regression tests:
+`node --test scripts/supervise-dsh.test.mjs`, which covers a repeated Ctrl+C and a Host that ignores the
+signal.
+
+The same scratch home was booted under each supervisor with the real core. Time from the first SIGINT to the
+supervisor's exit:
+
+| Supervisor | 1 × Ctrl+C                  | 2 × Ctrl+C (300 ms apart)                              |
+| ---------- | --------------------------- | ------------------------------------------------------ |
+| before     | 535 ms, Host gone           | 309 ms, **Host still running** (orphan exited at 1315 ms) |
+| after      | 490 ms, Host gone           | 494 ms, Host gone                                       |
+
+In the unit test, a fake Host that ignores SIGINT is killed at its 300 ms grace (394 ms total). Before the fix,
+the same test never finished.
+
+On a scratch Host the orphan still exited by itself. On a loaded live Host, the user no longer sees whether it
+did, and the stale scopes show some did not. The live supervisor picks the fix up only when the user next starts
+`dsh`: the running supervisor process keeps the old code.
+
 ## Git workspace scans forked the Host on a timer (2026-12-05)
 
 Symptoms: laggy keystrokes, "Not connected to DSH", "could not read the project's workspaces", and the
