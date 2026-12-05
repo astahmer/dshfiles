@@ -34,8 +34,25 @@ Fix in `@dshfiles/jj-integration` `repository-views.ts`:
 Regression tests in `repository-views.test.ts` fail on the old code: a git repo is re-listed after 31 s with no ref
 change (`[2, 2]` lists and bookmark reads, expected `[1, 1]`), and one failing repository fails the scan.
 
-Unverified live: the running Host still loads the old bundle until a restart. Repeat `host-lag.mjs 30` and the
-journal scope count after it. Remaining systemic cost: every subprocess still forks the 2 GB Host. A small spawn
+After the restart (22:39, load 8–10):
+
+| Probe | Before | After |
+| --- | --- | --- |
+| `host-lag.mjs 30` | p99 699 ms, max 2,064 ms | p99 91 ms, max 96 ms, no stall over 250 ms |
+| CPU profile, 45 s busy | 36 s (25 s spawning) | 9.7 s (7.5 s spawning) |
+| Host RSS | 1.9 GB | 1.4 GB |
+| Processes per minute | ~170+ | 174 |
+
+The process count did not fall, and two more owners explained why:
+
+- `git status` refreshes a worktree's index and renames a new one into `.git/worktrees/<name>`, which moved the
+  mtime the scan keys on: each scan invalidated the next, so the status/log/log trio still ran 37 times a minute.
+  `git-thread-workspaces.ts` now runs git with `GIT_OPTIONAL_LOCKS=0`, which skips only that optional write.
+- The Ready-to-land inbox item asked `jj diff --stat` for every thread, including git worktrees, where it fails.
+  A failed view read is never cached, so it spawned about 30 jj processes a minute. `attention-provider.ts` now
+  skips the stat for a thread without a `.jj` folder.
+
+Both have regression tests that fail on the old code. Remaining systemic cost: every subprocess still forks the 2 GB Host. A small spawn
 helper process, passing stdio handles back over IPC, would make each spawn cost the helper's size instead.
 
 ## Linked runtimes retained closed loopback sockets (2026-12-04)

@@ -1,3 +1,9 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { JjViewReads } from '@dshfiles/jj-cli'
+import { NodeServices } from '@effect/platform-node'
+import { Effect, Layer, Ref } from 'effect'
 import { describe, expect, it } from 'vitest'
 import type { RepositoryView, ThreadView } from './api.js'
 import { LandAttention } from './attention-provider.js'
@@ -135,5 +141,34 @@ describe('jj-integration inbox drafts', () => {
     expect(LandAttention.draftsOf(repositories(conflicted), new Map(), facts).blocked[0]?.reason).toBe(
       '“Fix login” has 1 conflicted revision; Land is blocked.',
     )
+  })
+})
+
+describe('jj-integration inbox diff stat', () => {
+  it('asks jj for a jj workspace only: a git worktree would fail the read, uncached, on every pass', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'attention-stat-'))
+    const jjThread = join(root, 'jj-thread')
+    const gitThread = join(root, 'git-thread')
+    await Promise.all([mkdir(join(jjThread, '.jj'), { recursive: true }), mkdir(join(gitThread, '.git'), { recursive: true })])
+    try {
+      const reads = await Effect.runPromise(
+        Effect.gen(function* () {
+          const calls = yield* Ref.make<string[]>([])
+          const layer = Layer.merge(
+            Layer.mock(JjViewReads, {
+              read: command =>
+                Effect.as(Ref.update(calls, list => [...list, command.cwd]), { exitCode: 0, stdout: ' a | 2 ++\n1 file changed, 2 insertions(+), 0 deletions(-)\n', stderr: '', stdoutTruncated: false, stderrTruncated: false }),
+            }),
+            NodeServices.layer,
+          )
+          const stats = yield* Effect.forEach([thread({ path: jjThread }), thread({ path: gitThread })], LandAttention.diffStatOf).pipe(Effect.provide(layer))
+          return { stats, calls: yield* Ref.get(calls) }
+        }),
+      )
+      expect(reads.calls).toEqual([jjThread])
+      expect(reads.stats).toEqual([{ files: 1, added: 2, removed: 0 }, undefined])
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

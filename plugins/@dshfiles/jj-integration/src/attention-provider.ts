@@ -2,7 +2,7 @@ import { attentionApi, type AttentionActOutcome, type AttentionActRequest, type 
 import { JjViewReads } from '@dshfiles/jj-cli'
 import { DshxPlugin, HostEvents } from '@dshfiles/dshx/effect'
 import { HostApis } from '@dshfiles/dshx/effect/host-apis'
-import { Clock, Context, Effect, Layer, Option, Queue, Ref, Stream } from 'effect'
+import { Clock, Context, Effect, FileSystem, Layer, Option, Path, Queue, Ref, Stream } from 'effect'
 import type { RepositoryView, ThreadView } from './api.js'
 import { Landing, LandingMessages } from './landing.js'
 import { RepositoryViews } from './repository-views.js'
@@ -189,11 +189,30 @@ const pathOf = (request: AttentionActRequest): string => request.item.dedupeKey.
 /** The workspaces' revisions as one revset of their commits, for a diff over everything landing would bring. */
 const unlandedRevset = (thread: ThreadView): string => thread.unlanded.map(revision => revision.commitId).join(' | ')
 
+/**
+ * One diff stat per workspace; a repeat over the same commit ids is answered from the view-read cache at any operation
+ * head. A git worktree has no jj store: `jj diff` fails there, and a failed read is never cached, so asking would spawn
+ * one jj process per git thread on every reconcile pass (about 30 a minute on 2026-12-05). Its item shows no stat.
+ */
+const diffStatOf = Effect.fnUntraced(function* (thread: ThreadView) {
+  const fileSystem = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const jj = yield* JjViewReads
+  if (!(yield* fileSystem.exists(path.join(thread.path, '.jj')).pipe(Effect.orElseSucceed(() => false)))) return undefined
+  return yield* jj.read({ args: ['--ignore-working-copy', 'diff', '--stat', '-r', unlandedRevset(thread)], cwd: thread.path }).pipe(
+    Effect.map(output => (output.exitCode === 0 ? parseDiffStat(output.stdout) : undefined)),
+    Effect.orElseSucceed(() => undefined),
+  )
+})
+
 const make = Effect.gen(function* () {
   const views = yield* RepositoryViews
   const landing = yield* Landing
   const activities = yield* SessionActivity
-  const jj = yield* JjViewReads
+  const statServices = Context.make(JjViewReads, yield* JjViewReads).pipe(
+    Context.add(FileSystem.FileSystem, yield* FileSystem.FileSystem),
+    Context.add(Path.Path, yield* Path.Path),
+  )
   const apis = yield* HostApis
   const inbox = apis.client(attentionApi)
   const failures = yield* Ref.make<ReadonlyMap<string, QueuedLandFailure>>(new Map())
@@ -203,12 +222,7 @@ const make = Effect.gen(function* () {
   /** The first pass also resolves ready items stored before a restart whose workspace is gone. */
   const firstPass = yield* Ref.make(true)
 
-  /** One diff stat per workspace; a repeat over the same commit ids is answered from the view-read cache at any operation head. */
-  const statOf = (thread: ThreadView) =>
-    jj.read({ args: ['--ignore-working-copy', 'diff', '--stat', '-r', unlandedRevset(thread)], cwd: thread.path }).pipe(
-      Effect.map(output => (output.exitCode === 0 ? parseDiffStat(output.stdout) : undefined)),
-      Effect.orElseSucceed(() => undefined),
-    )
+  const statOf = (thread: ThreadView) => diffStatOf(thread).pipe(Effect.provideContext(statServices))
 
   const factsOf = Effect.fnUntraced(function* (threads: readonly ThreadView[], titledOnly: readonly ThreadView[] = []) {
     // Titles come from the shared display read (at most its TTL stale): a fresh list here read every Session per pass.
@@ -361,4 +375,5 @@ export class LandAttention extends Context.Service<LandAttention, Effect.Success
   static readonly readyDraftOf = readyDraftOf
   static readonly readyFateOf = readyFateOf
   static readonly parseDiffStat = parseDiffStat
+  static readonly diffStatOf = diffStatOf
 }
