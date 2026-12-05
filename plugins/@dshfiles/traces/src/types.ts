@@ -350,3 +350,38 @@ export const receiverStatusSchema = Schema.Struct({
   }),
 })
 export type ReceiverStatus = Schema.Schema.Type<typeof receiverStatusSchema>
+
+export const ATTENTION_WINDOW_MS = 60 * 60_000
+export const ATTENTION_ERROR_LIMIT = 100
+
+export const attentionSnapshotSchema = Schema.Struct({
+  windowStartMs: finiteNumber,
+  observedAtMs: finiteNumber,
+  receiver: Schema.Struct({
+    mode: viewerModeSchema,
+    state: receiverStateSchema,
+    startedAtMs: Schema.NullOr(finiteNumber),
+    lastProcessedRequestAtMs: Schema.NullOr(finiteNumber).annotate({
+      description: 'Any processed OTLP signal in this Host lifetime, even when no items were accepted; not a source heartbeat.',
+    }),
+  }),
+  storage: Schema.Union([
+    Schema.Struct({
+      state: Schema.Literal('available'),
+      latestSpanStartedAtMs: Schema.NullOr(finiteNumber).annotate({ description: 'Newest retained span start at or before observedAtMs.' }),
+      failures: Schema.Union([
+        Schema.Struct({ state: Schema.Literal('no-spans-in-window') }),
+        Schema.Struct({ state: Schema.Literal('none-observed'), errorSpans: Schema.Literal(0) }),
+        Schema.Struct({
+          state: Schema.Literal('observed'),
+          errorSpans: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: ATTENTION_ERROR_LIMIT })),
+          countIsLowerBound: Schema.Boolean,
+          latestErrorStartedAtMs: finiteNumber,
+          sampleTraceId: Schema.String.check(Schema.isPattern(/^[0-9a-fA-F]{32}$/)),
+        }),
+      ]),
+    }),
+    Schema.Struct({ state: Schema.Literal('unavailable'), nextStep: Schema.String }),
+  ]),
+})
+export type AttentionSnapshot = Schema.Schema.Type<typeof attentionSnapshotSchema>

@@ -220,6 +220,7 @@ explicit opt-in, and so does `traces_reclaim_space`, which can block the Host fo
 | `traces_error_groups`    | Error spans grouped by service, operation, error type and message shape, with a sample trace.                                                 |
 | `traces_session_summary` | One thread's spans, errors, turns, model and tool calls, durations, model latency, token totals, cost in total and per turn.                  |
 | `traces_status`          | Receiver mode, address, state, counters, forwarding, store size, exporter targets and a diagnosis.                                            |
+| `traces_attention`       | Recent retained error spans, receiver and span timestamps, and whether the span store could be read.                                          |
 | `traces_clear`           | Deletes every stored trace, log record and metric point; requires `confirm: true`.                                                            |
 | `traces_alerts`          | Alert rules with filter, threshold, state and last value; firing count; the newest firing/resolved events.                                    |
 | `traces_alert_save`      | Creates or replaces a rule (also enables or disables it); only when the user asked.                                                           |
@@ -230,6 +231,18 @@ explicit opt-in, and so does `traces_reclaim_space`, which can block the Host fo
 | `traces_stalls`          | Host event-loop stalls newest first, each with the spans open while it lasted, the work it fills most first.                                  |
 | `traces_store_space`     | The span store's pages, free pages, `auto_vacuum` mode and how a reclaim would run.                                                           |
 | `traces_reclaim_space`   | Gives the store's free pages back and reports the bytes freed; requires `confirm: true`. See [Store space](#store-space).                     |
+
+`traces_attention` is an on-demand check, not a health verdict. It looks at error spans that **started** in the last hour,
+counts up to 100 (marked as a lower bound if there are more), and returns one sample `traceId` for `traces_get`. It reads
+no span names, messages, payloads or attributes. `none-observed` means there were retained spans in the window but none
+with error status. `no-spans-in-window` and a failed store read leave the failure count unknown. Retention, missing
+exporters and sampling can all hide failures. `available` means only that this read worked; if the plugin could not
+activate, the tool itself is absent and the DSH Host startup logs are the place to look.
+
+The timestamp of the latest retained span start is independent of the last processed OTLP request. The latter can be
+from before a receiver rebind, from another OTLP signal, or from a request that accepted no items. Use `traces_status`
+for receiver and exporter diagnosis. The read is timed by `traces/attention` dispatch and `execute_tool traces_attention`
+when called by an agent; as with the other traces reads, the local receiver discards its own dispatch span.
 
 ## Event-loop stalls
 
