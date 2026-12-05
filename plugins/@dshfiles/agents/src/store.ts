@@ -2,12 +2,13 @@ import { defineDomain } from '@deepseek-ai/dsh-storage-domain'
 import { zodSchemaFromEffect } from '@dshfiles/dshx/api'
 import { StorageDomain, type StorageDomainWriteFailed } from '@dshfiles/dshx/effect/storage-domain'
 import { ToolAccess, type ToolAccessEntry, type ToolAccessPolicy, type ToolAccessSubject } from '@dshfiles/tool-search/access'
-import { Clock, Context, Effect, FiberSet, Layer, Ref } from 'effect'
+import { Clock, Context, Effect, FiberSet, Layer, Ref, Schema } from 'effect'
 import {
   agentSchema,
   agentThreadSchema,
   Agents,
   MAX_AGENTS,
+  MAX_COMPOSER_INTRODUCTION_CHARS,
   MAX_THREADS_PER_AGENT,
   type Agent,
   type AgentDraft,
@@ -25,6 +26,21 @@ import {
   type ThreadToolOverrideRequest,
 } from './thread-agents.js'
 
+const composerIntroductionSchema = Schema.Struct({
+  sessionId: Schema.String.check(Schema.isMaxLength(256)),
+  requestId: Schema.String.check(Schema.isMaxLength(36)),
+  sessionCreatedAt: Schema.Number,
+  handle: Schema.String.check(Schema.isMaxLength(32)),
+  text: Schema.String.check(Schema.isMaxLength(MAX_COMPOSER_INTRODUCTION_CHARS)),
+  expiresAt: Schema.Number,
+})
+export type ComposerIntroduction = typeof composerIntroductionSchema.Type
+export type ComposerIntroductionTarget = Pick<ComposerIntroduction, 'sessionId' | 'sessionCreatedAt' | 'requestId'>
+const INTRODUCTION_TTL_MS = 60 * 60 * 1_000
+const NEW_SUBMISSION_WINDOW_MS = 8_000
+// Worst case < 1 MiB of UTF-8 description/instructions across reservations.
+const MAX_INTRODUCTIONS = 64
+
 export const agentsDomain = defineDomain({
   name: 'agents',
   version: 1,
@@ -35,6 +51,7 @@ export const agentsDomain = defineDomain({
     sessions: { valueSchema: zodSchemaFromEffect(threadAgentSchema), __key: 'sessions' },
     /** Each DSH project's default agent, by project workspace id. */
     projects: { valueSchema: zodSchemaFromEffect(projectDefaultSchema), __key: 'projects' },
+    composer_introductions: { valueSchema: zodSchemaFromEffect(composerIntroductionSchema), __key: 'composer_introductions' },
   },
 })
 
@@ -130,6 +147,9 @@ export class AgentsRegistry extends Context.Service<
     readonly setThreadOverride: (sessionId: string, request: ThreadToolOverrideRequest) => Effect.Effect<ThreadOverrideResult>
     /** Sessions whose tool policy changed (an override, or a late explicit record). */
     readonly subscribe: (listener: (sessionId: string) => void) => () => void
+    readonly stageComposerIntroduction: (input: ComposerIntroductionTarget & { readonly handle: string }) => Effect.Effect<'staged' | 'unavailable' | 'busy', StorageDomainWriteFailed>
+    readonly composerIntroduction: (target: ComposerIntroductionTarget) => Effect.Effect<ComposerIntroduction | undefined>
+    readonly retireComposerIntroduction: (target: ComposerIntroductionTarget) => Effect.Effect<void, StorageDomainWriteFailed>
   }
 >()('@dshfiles/agents/AgentsRegistry') {
   static readonly layer = Layer.effect(
@@ -141,6 +161,8 @@ export class AgentsRegistry extends Context.Service<
       const threadRows = domain.table('threads')
       const sessionRows = domain.table('sessions')
       const projectRows = domain.table('projects')
+      const introductionRows = domain.table('composer_introductions')
+      const introductions = new Map(yield* introductionRows.entries)
       const locator = yield* ProjectLocator
       // Pending decision writes belong to the registry's scope: unloading interrupts them.
       const runFork = yield* FiberSet.makeRuntime<never>()
@@ -369,6 +391,29 @@ export class AgentsRegistry extends Context.Service<
         return { kind: 'applied' as const, view: viewOf(next, true) }
       }, domain.withWriteLock)
 
+      const introductionKey = (target: ComposerIntroductionTarget) => JSON.stringify([target.sessionId, target.sessionCreatedAt, target.requestId])
+      const stageComposerIntroduction = Effect.fn('agents composer introduction stage')(function* (input: ComposerIntroductionTarget & { readonly handle: string }) {
+        const now = yield* Clock.currentTimeMillis
+        for (const [key, entry] of introductions) {
+          if (entry.expiresAt > now) continue
+          yield* introductionRows.delete(key)
+          introductions.delete(key)
+        }
+        const key = introductionKey(input)
+        const existing = introductions.get(key)
+        if (existing !== undefined) return existing.handle === input.handle ? 'staged' as const : 'unavailable' as const
+        const agent = Ref.getUnsafe(state).records.get(input.handle)
+        if (agent === undefined || !agent.enabled || agent.builtIn) return 'unavailable' as const
+        if (introductions.size >= MAX_INTRODUCTIONS || [...introductions.values()].some(entry =>
+          entry.sessionId === input.sessionId && entry.sessionCreatedAt === input.sessionCreatedAt
+            && entry.expiresAt - INTRODUCTION_TTL_MS + NEW_SUBMISSION_WINDOW_MS > now,
+        )) return 'busy' as const
+        const record = { ...input, text: Agents.composerIntroduction(agent), expiresAt: now + INTRODUCTION_TTL_MS }
+        yield* introductionRows.put(key, record)
+        introductions.set(key, record)
+        return 'staged' as const
+      }, domain.withWriteLock)
+
       return AgentsRegistry.of({
         snapshot: Effect.map(Ref.get(state), snapshotOf),
         resolve: handle => Effect.map(Ref.get(state), current => current.records.get(handle) ?? null),
@@ -389,6 +434,17 @@ export class AgentsRegistry extends Context.Service<
         threadPolicyNow,
         threadAccess,
         recordThreadAgent,
+        stageComposerIntroduction,
+        composerIntroduction: target => Effect.map(Clock.currentTimeMillis, now => {
+          const entry = introductions.get(introductionKey(target))
+          return entry !== undefined && entry.expiresAt > now ? entry : undefined
+        }),
+        retireComposerIntroduction: target => domain.withWriteLock(Effect.gen(function* () {
+          const key = introductionKey(target)
+          if (!introductions.has(key)) return
+          yield* introductionRows.delete(key)
+          introductions.delete(key)
+        })),
         setThreadOverride,
         subscribe: listener => {
           listeners.add(listener)

@@ -126,14 +126,6 @@ export class AgentDispatch {
     })
   }
 
-  /**
-   * A thread the composer started as this agent: the same opening as a dispatch (identity, instructions, routine), then
-   * the person's message exactly as typed.
-   */
-  static composerMessage(agent: Agent, text: string): string {
-    return Agents.introducedMessage({ agent, text })
-  }
-
   /** The `selectModel` arguments for an agent's pinned route, or null when it follows the harness default. */
   static modelSelection(sessionId: SessionId, route: AgentRoute | null): AgentModelSelection | null {
     if (route === null) return null
