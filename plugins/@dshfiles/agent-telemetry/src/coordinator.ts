@@ -88,11 +88,20 @@ interface ToolState {
   ended: boolean
 }
 
-interface LlmState {
-  readonly span: Span
-  readonly options: ObservedLlmRequest
+interface LlmCapture {
+  readonly system: string | undefined
+  readonly tools: readonly ToolSchema[] | undefined
   readonly inputMessages: readonly GenAiMessage[]
   readonly blocks: LooseBlock[]
+}
+
+interface LlmState {
+  readonly span: Span
+  readonly provider: string
+  readonly model: string
+  readonly sessionId: string | undefined
+  readonly signal: AbortSignal | undefined
+  readonly capture: LlmCapture | undefined
   readonly startedAt: number
   readonly step: StepState | undefined
   usage: TokenUsage | undefined
@@ -117,7 +126,7 @@ interface TurnState {
   step: StepState | undefined
   readonly contextMessages: CapturedMessage[]
   readonly inputs: GenAiMessage[]
-  readonly outputs: GenAiMessage[]
+  latestOutput: { readonly message: CapturedMessage; readonly reason: string } | undefined
   readonly usage: UsageTotals
   costUsd: number | undefined
   splicedMessages: number
@@ -167,6 +176,18 @@ const toolResultSchema = Schema.Struct({
   step: Schema.Number,
   message: messageSchema,
   error: Schema.optionalKey(looseObject({ name: Schema.String, code: Schema.String })),
+})
+/** The fields a tool span needs from `tool/result`, read without touching the result content when capture is off. */
+const toolOutcomeSchema = Schema.Struct({
+  turn: Schema.Number,
+  step: Schema.Number,
+  message: Schema.Struct({
+    content: Schema.Array(Schema.Struct({ type: Schema.String, isError: Schema.optionalKey(Schema.Unknown) })).pipe(
+      Schema.catchDecoding(() => Effect.succeed(Option.some([]))),
+    ),
+    source: Schema.Struct({ callId: Schema.optionalKey(Schema.String) }).pipe(Schema.catchDecoding(() => Effect.succeed(Option.some({})))),
+  }),
+  error: toolResultSchema.fields.error,
 })
 const assistantMessageSchema = Schema.Struct({ turn: Schema.Number, step: Schema.Number, message: messageSchema })
 const approvalAskedSchema = Schema.Struct({ id: idSchema, toolName: Schema.String, callId: Schema.optionalKey(idSchema) })
@@ -312,7 +333,7 @@ export const createCoordinator = (options: CoordinatorOptions) => {
       step: undefined,
       contextMessages: [],
       inputs: [],
-      outputs: [],
+      latestOutput: undefined,
       usage: GenAi.emptyTotals(),
       costUsd: undefined,
       splicedMessages: 0,
@@ -367,24 +388,25 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     if (options.captureContent()) tool.span.setAttribute('gen_ai.tool.call.arguments', GenAi.serializeCaptured(GenAi.parseToolArguments(raw)))
   }
 
-  const endTool = (state: SessionState, data: typeof toolResultSchema.Type): void => {
+  const capturedToolResult = (message: CapturedMessage): string => {
+    const resultBlock = message.content.find(block => block.type === 'tool-result')
+    return GenAi.serializeCaptured(
+      GenAi.mapContent(resultBlock === undefined ? message.content : Schema.decodeUnknownSync(GenAi.contentBlocks)(resultBlock.content)),
+    )
+  }
+
+  const endTool = (state: SessionState, input: { readonly outcome: typeof toolOutcomeSchema.Type; readonly captured: CapturedMessage | undefined }): void => {
+    const data = input.outcome
     const turn = state.turn
     const step = turn?.step
     if (turn?.turn !== data.turn || step?.step !== data.step) return
-    if (options.captureContent()) turn.contextMessages.push(data.message)
+    if (input.captured !== undefined) turn.contextMessages.push(input.captured)
     const callId = data.message.source.callId
     const tool = callId === undefined ? undefined : step.tools.get(callId)
     if (tool === undefined || tool.ended) return
     tool.ended = true
+    if (input.captured !== undefined) tool.span.setAttribute('gen_ai.tool.call.result', capturedToolResult(input.captured))
     const resultBlock = data.message.content.find(block => block.type === 'tool-result')
-    if (options.captureContent()) {
-      tool.span.setAttribute(
-        'gen_ai.tool.call.result',
-        GenAi.serializeCaptured(
-          GenAi.mapContent(resultBlock === undefined ? data.message.content : Schema.decodeUnknownSync(GenAi.contentBlocks)(resultBlock.content)),
-        ),
-      )
-    }
     const isError = data.error !== undefined || resultBlock?.isError === true
     if (isError) {
       tool.span.setAttribute('dsh.tool.error.name', redactIdentifier(data.error?.name))
@@ -436,7 +458,8 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     })
     turn.entry.setAttribute('dsh.turn.end_reason', reason.kind)
     if (options.captureContent()) {
-      const captured = GenAi.capturedConversationAttributes({ inputs: turn.inputs, outputs: turn.outputs })
+      const latestOutput = turn.latestOutput === undefined ? undefined : GenAi.outputMessage(turn.latestOutput.message, turn.latestOutput.reason)
+      const captured = GenAi.capturedConversationAttributes({ inputs: turn.inputs, latestOutput })
       turn.agent.setAttributes(captured)
       turn.entry.setAttributes(captured)
     }
@@ -451,7 +474,7 @@ export const createCoordinator = (options: CoordinatorOptions) => {
 
   const captureTurnInput = (state: SessionState, message: CapturedMessage): void => {
     if (state.turn === undefined) return
-    if (options.captureContent()) state.turn.contextMessages.push(message)
+    state.turn.contextMessages.push(message)
     if (message.source.kind === 'user') state.turn.inputs.push(GenAi.inputMessage(message))
   }
 
@@ -459,8 +482,8 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     const turn = state.turn
     if (turn?.turn !== data.turn) return
     const reason = turn.step?.step === data.step ? (turn.step.lastFinishReason ?? 'unknown') : 'unknown'
-    if (options.captureContent()) turn.contextMessages.push(data.message)
-    turn.outputs.push(GenAi.outputMessage(data.message, reason))
+    turn.contextMessages.push(data.message)
+    turn.latestOutput = { message: data.message, reason }
   }
 
   const waitParent = (state: SessionState, callId: string | undefined): SpanContext | null => {
@@ -589,13 +612,18 @@ export const createCoordinator = (options: CoordinatorOptions) => {
           return
         }
         case 'user/message':
-          return captureTurnInput(state, Schema.decodeUnknownSync(messageSchema)(event.data))
+          if (options.captureContent()) captureTurnInput(state, Schema.decodeUnknownSync(messageSchema)(event.data))
+          return
         case 'assistant/message':
-          return captureTurnOutput(state, Schema.decodeUnknownSync(assistantMessageSchema)(event.data))
+          if (options.captureContent()) captureTurnOutput(state, Schema.decodeUnknownSync(assistantMessageSchema)(event.data))
+          return
         case 'tool/call':
           return startTool(state, Schema.decodeUnknownSync(toolCallSchema)(event.data))
         case 'tool/result':
-          return endTool(state, Schema.decodeUnknownSync(toolResultSchema)(event.data))
+          return endTool(state, {
+            outcome: Schema.decodeUnknownSync(toolOutcomeSchema)(event.data),
+            captured: options.captureContent() ? Schema.decodeUnknownSync(toolResultSchema)(event.data).message : undefined,
+          })
         case 'approval/asked':
           return startApproval(state, Schema.decodeUnknownSync(approvalAskedSchema)(event.data))
         case 'approval/decided':
@@ -736,9 +764,11 @@ export const createCoordinator = (options: CoordinatorOptions) => {
       })
       return {
         span,
-        options: request,
-        inputMessages: [],
-        blocks: [],
+        provider: request.provider,
+        model: request.model,
+        sessionId: request.sessionId,
+        signal: request.signal,
+        capture: undefined,
         startedAt: performance.now(),
         step: undefined,
         usage: undefined,
@@ -749,7 +779,8 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     const attempt = step.nextAttempt
     step.nextAttempt += 1
     const capture = options.captureContent()
-    const inputMessages = capture ? turn.contextMessages.map(mappedInput) : []
+      ? { system: request.system, tools: request.tools, inputMessages: turn.contextMessages.map(mappedInput), blocks: [] }
+      : undefined
     const span = startSpan(GenAiNames.chatSpan(request.model), {
       kind: 'client',
       parent: contextOf(step.span),
@@ -757,9 +788,11 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     })
     const llm: LlmState = {
       span,
-      options: request,
-      inputMessages,
-      blocks: [],
+      provider: request.provider,
+      model: request.model,
+      sessionId: request.sessionId,
+      signal: request.signal,
+      capture,
       startedAt: performance.now(),
       step,
       usage: undefined,
@@ -775,7 +808,7 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     const usage = llm.usage
     const priceCall = options.priceCall
     if (usage === undefined || priceCall === undefined) return undefined
-    const price = contained('pricing a model call', undefined, () => priceCall({ provider: llm.options.provider, model: llm.options.model, usage }))
+    const price = contained('pricing a model call', undefined, () => priceCall({ provider: llm.provider, model: llm.model, usage }))
     if (price === undefined) return undefined
     llm.span.setAttributes({ [CostAttributes.usd]: price.usd, [CostAttributes.priceId]: price.priceId ?? undefined })
     return price.usd
@@ -785,19 +818,19 @@ export const createCoordinator = (options: CoordinatorOptions) => {
     llm.span.setAttribute('gen_ai.response.finish_reasons', [reason])
     if (llm.usage !== undefined) llm.span.setAttributes(GenAi.usageAttributes(llm.usage))
     const costUsd = priceOf(llm)
-    if (llm.step !== undefined && options.captureContent()) {
+    if (llm.capture !== undefined && options.captureContent()) {
       llm.span.setAttributes(
         GenAi.capturedLlmAttributes({
-          system: llm.options.system,
-          tools: llm.options.tools,
-          inputMessages: llm.inputMessages,
-          outputMessages: [{ role: 'assistant', parts: GenAi.mapContent(llm.blocks), finishReason: reason }],
+          system: llm.capture.system,
+          tools: llm.capture.tools,
+          inputMessages: llm.capture.inputMessages,
+          outputMessages: [{ role: 'assistant', parts: GenAi.mapContent(llm.capture.blocks), finishReason: reason }],
         }),
       )
     }
     const step = llm.step
-    const turn = step === undefined || llm.options.sessionId === undefined ? undefined : sessions.get(llm.options.sessionId)?.turn
-    if (step === undefined || turn?.step !== step || !step.llms.has(llm)) return
+    const turn = step === undefined || llm.sessionId === undefined ? undefined : sessions.get(llm.sessionId)?.turn
+    if (step === undefined || turn?.step !== step || !step.llms.delete(llm)) return
     if (llm.usage !== undefined) GenAi.addUsage(turn.usage, llm.usage)
     if (costUsd !== undefined) turn.costUsd = (turn.costUsd ?? 0) + costUsd
     step.lastFinishReason = reason
@@ -816,7 +849,7 @@ export const createCoordinator = (options: CoordinatorOptions) => {
   const failLlm = (llm: LlmState, type: string): void => {
     if (llm.ended) return
     llm.ended = true
-    settleLlm(llm, llm.options.signal?.aborted === true ? 'cancelled' : 'error')
+    settleLlm(llm, llm.signal?.aborted === true ? 'cancelled' : 'error')
     fail(llm.span, type)
     llm.span.end()
   }
@@ -830,9 +863,9 @@ export const createCoordinator = (options: CoordinatorOptions) => {
         'langfuse.observation.completion_start_time': new Date().toISOString(),
       })
     }
-    if (chunk.type === 'block-end') {
+    if (chunk.type === 'block-end' && llm.capture !== undefined && options.captureContent()) {
       const block = Schema.decodeUnknownOption(GenAi.contentBlock)(chunk.block)
-      if (Option.isSome(block)) llm.blocks.push(block.value)
+      if (Option.isSome(block)) llm.capture.blocks.push(block.value)
     } else if (chunk.type === 'usage') llm.usage = chunk.usage
     else if (chunk.type === 'finish') finishLlm(llm, chunk)
   }
@@ -857,11 +890,11 @@ export const createCoordinator = (options: CoordinatorOptions) => {
       contained('closing a model stream', undefined, () => failLlm(llm, 'STREAM_ENDED_WITHOUT_FINISH'))
     } catch (error) {
       done = true
-      contained('failing a model stream', undefined, () => failLlm(llm, errorName(error, llm.options.signal?.aborted === true ? 'AbortError' : 'Error')))
+      contained('failing a model stream', undefined, () => failLlm(llm, errorName(error, llm.signal?.aborted === true ? 'AbortError' : 'Error')))
       throw error
     } finally {
       if (!done) {
-        contained('stopping a model stream', undefined, () => failLlm(llm, llm.options.signal?.aborted === true ? 'ABORTED' : 'CONSUMER_STOPPED'))
+        contained('stopping a model stream', undefined, () => failLlm(llm, llm.signal?.aborted === true ? 'ABORTED' : 'CONSUMER_STOPPED'))
         await iterator.return?.()
       }
     }
