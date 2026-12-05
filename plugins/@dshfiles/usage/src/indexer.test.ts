@@ -1,10 +1,12 @@
+import { randomBytes } from 'node:crypto'
+import { zstdCompressSync } from 'node:zlib'
 import { tracerLayer } from '@dshfiles/dshx/effect'
 import { recordSpans } from '@dshfiles/dshx/tracing'
 import { describe, expect, it } from '@effect/vitest'
 import { Effect, FileSystem, Layer, Option, Path } from 'effect'
 import { SessionLogFiles, SessionLogIndex } from './indexer.js'
 import { UsageRepo } from './store.js'
-import { PlatformTest, usageRepoTest } from './test-layers.js'
+import { MeasuredFileSystemTest, PlatformTest, usageRepoTest } from './test-layers.js'
 
 const FIXTURES = new URL('../fixtures/sessions', import.meta.url).pathname
 const SUBAGENT_LOG = `${FIXTURES}/-home-user-dev-sample/557dd85e-cb22-4b10-a70e-39dabec1bfde/session.v4.jsonl.zstd`
@@ -91,16 +93,21 @@ describe('SessionLogIndex', () => {
       }).pipe(Effect.provide(indexTest())),
     )
 
-    it.effect('resumes from the stored offset, reads only what the log gained, and leaves a torn frame for later', () =>
+    it.effect('resumes from the stored offset, reads only what the log gained in bounded slices, and leaves a torn frame for later', () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'usage-indexer-' })
         const target = path.join(root, 'project', 'session-x', 'session.v4.jsonl.zstd')
         yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true })
-        const bytes = yield* fileSystem.readFile(SUBAGENT_LOG)
-        const cut = Math.floor(bytes.length * 0.55)
+        const smallFrames = yield* fileSystem.readFile(SUBAGENT_LOG)
+        const window = 4 * 1024 * 1024
+        const first = zstdCompressSync(Buffer.from(`${JSON.stringify({ type: 'padding', data: randomBytes(window + 65536).toString('base64') })}\n`))
+        expect(first.length).toBeGreaterThan(window)
+        const bytes = Buffer.concat([first, smallFrames])
+        const cut = first.length + Math.floor(smallFrames.length * 0.55)
         yield* fileSystem.writeFile(target, bytes.subarray(0, cut))
+        const requests: number[] = []
 
         const resumed = yield* Effect.gen(function* () {
           const repo = yield* UsageRepo
@@ -113,9 +120,11 @@ describe('SessionLogIndex', () => {
 
           yield* fileSystem.writeFile(target, bytes.subarray(cut), { flag: 'a' })
           yield* indexFile(target)
+          expect(yield* indexFile(target)).toBe(0)
           expect(Option.getOrUndefined(yield* repo.fileCursor(target))?.offset).toBe(bytes.length)
+          expect(Math.max(...requests)).toBeLessThanOrEqual(window)
           return yield* snapshot
-        }).pipe(Effect.provide(indexTest()))
+        }).pipe(Effect.provide(indexTest()), Effect.provide(MeasuredFileSystemTest(requests)))
 
         const oneShotTarget = path.join(root, 'copy', 'session-x', 'session.v4.jsonl.zstd')
         yield* fileSystem.makeDirectory(path.dirname(oneShotTarget), { recursive: true })

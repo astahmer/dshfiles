@@ -1,11 +1,32 @@
 import { SqliteStore } from '@dshfiles/sqlite-store'
 import { NodeFileSystem, NodePath } from '@effect/platform-node'
-import { Effect, Layer } from 'effect'
+import { Effect, FileSystem, Layer } from 'effect'
 import { LEGACY_USER_VERSION, usageMigrations } from './migrations.js'
 import { AccountKinds } from './pricing.js'
 import { UsageRepo } from './store.js'
 
 export const PlatformTest = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)
+
+/** The ambient file system, recording the byte length of every `readAlloc` request into `requests`. */
+export const MeasuredFileSystemTest = (requests: number[]) =>
+  Layer.effect(
+    FileSystem.FileSystem,
+    Effect.map(FileSystem.FileSystem, fileSystem =>
+      FileSystem.make({
+        ...fileSystem,
+        open: (...openArgs) =>
+          fileSystem.open(...openArgs).pipe(
+            Effect.map(file => ({
+              ...file,
+              readAlloc: (...readArgs: Parameters<typeof file.readAlloc>) => {
+                requests.push(Number(readArgs[0]))
+                return file.readAlloc(...readArgs)
+              },
+            })),
+          ),
+      }),
+    ),
+  )
 
 /** The production repo layer, opening a fresh `:memory:` database on its first read, or `filename` when given. */
 export const usageRepoTest = (filename = ':memory:') => UsageRepo.layerAt(filename)

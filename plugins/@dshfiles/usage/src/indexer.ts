@@ -66,7 +66,7 @@ export class SessionLogFiles extends Context.Service<
             ),
             Effect.orElseSucceed(() => Option.none<LogFileInfo>()),
           ),
-        read: input => readLogFrom(input).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem)),
+        read: input => readLogFrom({ ...input, windowBytes: SLICE_BYTES }).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem)),
       })
     }),
   )
@@ -108,11 +108,7 @@ export class SessionLogIndex extends Context.Service<
         let offset = resumed === undefined || cursor === undefined ? 0 : cursor.offset
         let rows = 0
         while (offset < info.size) {
-          const window = Math.min(info.size, offset + SLICE_BYTES)
-          const sliced = yield* files.read({ path: input.path, fromOffset: offset, size: window })
-          // A frame larger than one slice: read through to the end of the file instead of stalling on it.
-          const chunk =
-            sliced.endOffset === offset && window < info.size ? yield* files.read({ path: input.path, fromOffset: offset, size: info.size }) : sliced
+          const chunk = yield* files.read({ path: input.path, fromOffset: offset, size: info.size })
           if (chunk.endOffset === offset) break
           const folded = UsageFoldModel.foldRecords({
             state,
