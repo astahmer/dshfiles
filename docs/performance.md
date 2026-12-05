@@ -88,7 +88,26 @@ The process count did not fall, and two more owners explained why:
   A failed view read is never cached, so it spawned about 30 jj processes a minute. `attention-provider.ts` now
   skips the stat for a thread without a `.jj` folder.
 
-Both have regression tests that fail on the old code. Remaining systemic cost: every subprocess still forks the 2 GB Host. A small spawn
+Both have regression tests that fail on the old code.
+
+After the second restart (2026-12-06 00:11, load 5–8):
+
+| Probe | First restart | Second restart |
+| --- | --- | --- |
+| `host-lag.mjs` | p99 91 ms, max 96 ms | p99 55–78 ms, max 60–106 ms, no stall over 250 ms |
+| Host RSS | 1.4 GB | 1.0–1.1 GB |
+| `git status` per idle minute | 37 | 0–1 |
+| Processes per idle minute | 174 | 13–67 |
+
+The rest was `jj diff --stat` again (~25 a minute) in jj workspaces: the unlanded list leaves out empty revisions, so
+its revset has gaps and jj refuses it ("Cannot diff revsets with gaps in"), uncached, every pass. The stat reader now
+remembers a refused commit set per workspace (`diffStatReader`, regression test in `attention-provider.test.ts`).
+
+What still spawns at idle is by design: the preview dev-server discovery poll (`ss`, and `ps` only when a socket
+listens) once per 9 s for every thread on screen, shared by one TTL cache, and the bursts after boot and after each land
+onto `main`, which drop the caches.
+
+Remaining systemic cost: every subprocess still forks the 2 GB Host. A small spawn
 helper process, passing stdio handles back over IPC, would make each spawn cost the helper's size instead.
 
 ## Linked runtimes retained closed loopback sockets (2026-12-04)
