@@ -7,6 +7,7 @@ import type { ChatNodeStore } from '../contract/snapshot.ts'
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
 import { ChatGroupSeat } from './ChatGroupSeat.tsx'
 import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.tsx'
+import { trailingGroupKeys } from '../../trailing-group-keys.ts'
 import { chatRenderKey } from './render-entry.ts'
 import { RunningStatus } from './RunningStatus.tsx'
 import { RunFoldContext, useRunFoldAbsorbed, useRunFoldPlacements, type RunFoldScope } from './RunFold.tsx'
@@ -68,19 +69,7 @@ const ChatFlowRows = memo(function ChatFlowRows({
   // it; the group's run may count them, and then the flow does not fold them a second time.
   const trailingCache = useRef(new Map<string, readonly string[]>())
   const trailingByGroup = useMemo(() => {
-    const trailing = new Map<string, readonly string[]>()
-    entries.forEach((entry, index) => {
-      if (entry.kind !== 'group') return
-      const keys: string[] = []
-      for (const next of entries.slice(index + 1)) {
-        if (next.kind !== 'node' || next.groupPart !== undefined || nodeStore.get(next.key)?.kind !== 'tool-call') break
-        keys.push(next.key)
-      }
-      if (keys.length === 0) return
-      // The same rows keep the same array, so a group seat re-renders only when its trailing rows change.
-      const previous = trailingCache.current.get(entry.key)
-      trailing.set(entry.key, previous !== undefined && previous.length === keys.length && previous.every((key, at) => key === keys[at]) ? previous : keys)
-    })
+    const trailing = trailingGroupKeys({ entries, nodeStore, previous: trailingCache.current })
     trailingCache.current = trailing
     return trailing
   }, [entries, nodeStore])
