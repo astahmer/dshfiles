@@ -145,28 +145,51 @@ describe('jj-integration inbox drafts', () => {
 })
 
 describe('jj-integration inbox diff stat', () => {
-  it('asks jj for a jj workspace only: a git worktree would fail the read, uncached, on every pass', async () => {
+  const readStats = async (threads: readonly ThreadView[], exitCodeAt: (cwd: string) => number) => {
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        const calls = yield* Ref.make<string[]>([])
+        const layer = Layer.merge(
+          Layer.mock(JjViewReads, {
+            read: command =>
+              Effect.as(Ref.update(calls, list => [...list, command.cwd]), {
+                exitCode: exitCodeAt(command.cwd),
+                stdout: ' a | 2 ++\n1 file changed, 2 insertions(+), 0 deletions(-)\n',
+                stderr: '',
+                stdoutTruncated: false,
+                stderrTruncated: false,
+              }),
+          }),
+          NodeServices.layer,
+        )
+        const stats = yield* Effect.gen(function* () {
+          const statOf = yield* LandAttention.diffStatReader
+          // Two reconcile passes over the same threads.
+          yield* Effect.forEach(threads, statOf)
+          return yield* Effect.forEach(threads, statOf)
+        }).pipe(Effect.provide(layer))
+        return { stats, calls: yield* Ref.get(calls) }
+      }),
+    )
+  }
+
+  it('asks jj for a jj workspace only, and once for a set of commits jj refused', async () => {
     const root = await mkdtemp(join(tmpdir(), 'attention-stat-'))
     const jjThread = join(root, 'jj-thread')
+    const gappedThread = join(root, 'gapped-thread')
     const gitThread = join(root, 'git-thread')
-    await Promise.all([mkdir(join(jjThread, '.jj'), { recursive: true }), mkdir(join(gitThread, '.git'), { recursive: true })])
+    await Promise.all([
+      mkdir(join(jjThread, '.jj'), { recursive: true }),
+      mkdir(join(gappedThread, '.jj'), { recursive: true }),
+      mkdir(join(gitThread, '.git'), { recursive: true }),
+    ])
     try {
-      const reads = await Effect.runPromise(
-        Effect.gen(function* () {
-          const calls = yield* Ref.make<string[]>([])
-          const layer = Layer.merge(
-            Layer.mock(JjViewReads, {
-              read: command =>
-                Effect.as(Ref.update(calls, list => [...list, command.cwd]), { exitCode: 0, stdout: ' a | 2 ++\n1 file changed, 2 insertions(+), 0 deletions(-)\n', stderr: '', stdoutTruncated: false, stderrTruncated: false }),
-            }),
-            NodeServices.layer,
-          )
-          const stats = yield* Effect.forEach([thread({ path: jjThread }), thread({ path: gitThread })], LandAttention.diffStatOf).pipe(Effect.provide(layer))
-          return { stats, calls: yield* Ref.get(calls) }
-        }),
+      // jj refuses a revset with gaps ("Cannot diff revsets with gaps in") the same way every time.
+      const reads = await readStats([thread({ path: jjThread }), thread({ path: gappedThread }), thread({ path: gitThread })], cwd =>
+        cwd === gappedThread ? 1 : 0,
       )
-      expect(reads.calls).toEqual([jjThread])
-      expect(reads.stats).toEqual([{ files: 1, added: 2, removed: 0 }, undefined])
+      expect(reads.calls).toEqual([jjThread, gappedThread, jjThread])
+      expect(reads.stats).toEqual([{ files: 1, added: 2, removed: 0 }, undefined, undefined])
     } finally {
       await rm(root, { recursive: true, force: true })
     }

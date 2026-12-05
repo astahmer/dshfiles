@@ -189,30 +189,42 @@ const pathOf = (request: AttentionActRequest): string => request.item.dedupeKey.
 /** The workspaces' revisions as one revset of their commits, for a diff over everything landing would bring. */
 const unlandedRevset = (thread: ThreadView): string => thread.unlanded.map(revision => revision.commitId).join(' | ')
 
+/** Failed stats remembered at most; one entry per workspace and unlanded set, so far above the live thread count. */
+const MAX_FAILED_STATS = 1_024
+
 /**
  * One diff stat per workspace; a repeat over the same commit ids is answered from the view-read cache at any operation
  * head. A git worktree has no jj store: `jj diff` fails there, and a failed read is never cached, so asking would spawn
  * one jj process per git thread on every reconcile pass (about 30 a minute on 2026-12-05). Its item shows no stat.
+ *
+ * A jj workspace's stat can fail too: the unlanded list leaves out empty revisions, and `jj diff` refuses a set with
+ * gaps. Commit ids never change, so the same set fails again: the reader remembers it per workspace instead of
+ * spawning one failing jj process per workspace per pass (about 25 a minute on 2026-12-06).
  */
-const diffStatOf = Effect.fnUntraced(function* (thread: ThreadView) {
+const diffStatReader = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const jj = yield* JjViewReads
-  if (!(yield* fileSystem.exists(path.join(thread.path, '.jj')).pipe(Effect.orElseSucceed(() => false)))) return undefined
-  return yield* jj.read({ args: ['--ignore-working-copy', 'diff', '--stat', '-r', unlandedRevset(thread)], cwd: thread.path }).pipe(
-    Effect.map(output => (output.exitCode === 0 ? parseDiffStat(output.stdout) : undefined)),
-    Effect.orElseSucceed(() => undefined),
-  )
+  const failed = yield* Ref.make<ReadonlySet<string>>(new Set())
+  return Effect.fnUntraced(function* (thread: ThreadView) {
+    if (!(yield* fileSystem.exists(path.join(thread.path, '.jj')).pipe(Effect.orElseSucceed(() => false)))) return undefined
+    const revset = unlandedRevset(thread)
+    const key = `${thread.path}\n${revset}`
+    if ((yield* Ref.get(failed)).has(key)) return undefined
+    const output = yield* jj.read({ args: ['--ignore-working-copy', 'diff', '--stat', '-r', revset], cwd: thread.path }).pipe(Effect.option)
+    if (Option.isSome(output) && output.value.exitCode === 0) return parseDiffStat(output.value.stdout)
+    // A spawn error or timeout may pass; a jj refusal of these commit ids will not.
+    if (Option.isSome(output))
+      yield* Ref.update(failed, current => new Set([...(current.size >= MAX_FAILED_STATS ? [] : current), key]))
+    return undefined
+  })
 })
 
 const make = Effect.gen(function* () {
   const views = yield* RepositoryViews
   const landing = yield* Landing
   const activities = yield* SessionActivity
-  const statServices = Context.make(JjViewReads, yield* JjViewReads).pipe(
-    Context.add(FileSystem.FileSystem, yield* FileSystem.FileSystem),
-    Context.add(Path.Path, yield* Path.Path),
-  )
+  const statOf = yield* diffStatReader
   const apis = yield* HostApis
   const inbox = apis.client(attentionApi)
   const failures = yield* Ref.make<ReadonlyMap<string, QueuedLandFailure>>(new Map())
@@ -221,8 +233,6 @@ const make = Effect.gen(function* () {
   const stated = yield* Ref.make<ReadonlySet<string>>(new Set())
   /** The first pass also resolves ready items stored before a restart whose workspace is gone. */
   const firstPass = yield* Ref.make(true)
-
-  const statOf = (thread: ThreadView) => diffStatOf(thread).pipe(Effect.provideContext(statServices))
 
   const factsOf = Effect.fnUntraced(function* (threads: readonly ThreadView[], titledOnly: readonly ThreadView[] = []) {
     // Titles come from the shared display read (at most its TTL stale): a fresh list here read every Session per pass.
@@ -375,5 +385,5 @@ export class LandAttention extends Context.Service<LandAttention, Effect.Success
   static readonly readyDraftOf = readyDraftOf
   static readonly readyFateOf = readyFateOf
   static readonly parseDiffStat = parseDiffStat
-  static readonly diffStatOf = diffStatOf
+  static readonly diffStatReader = diffStatReader
 }
