@@ -2741,6 +2741,9 @@ importers:
       jsdom:
         specifier: 'catalog:'
         version: 26.1.0
+      playwright-core:
+        specifier: 1.56.1
+        version: 1.56.1
       react:
         specifier: 'catalog:'
         version: 18.3.1

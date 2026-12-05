@@ -77,7 +77,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:boot": "node ../../../tooling/dshx/scripts/boot-check-web.mjs --plugin",
-    "test:e2e": "node ../../../tooling/dshx/scripts/run-e2e.mjs"
+    "test:e2e": "node ../../../tooling/dshx/scripts/run-e2e.mjs",
+    "test:browser": "node tests/browser/observe-visible-turns.mjs"
   },
   "dependencies": {
     "@dshfiles/shared-runtime": "workspace:*",
@@ -136,6 +137,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",
+    "playwright-core": "1.56.1",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",

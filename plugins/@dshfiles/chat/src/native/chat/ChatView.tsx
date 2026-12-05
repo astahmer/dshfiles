@@ -25,6 +25,7 @@ import { TurnNavigator } from './TurnNavigator.tsx'
 import { AnnotateSelection } from './AnnotateSelection.tsx'
 import { AnnotationMarks } from './annotation-marks.tsx'
 import { TranscriptWindow, useTranscriptWindow } from '../../transcript-window.ts'
+import { observeVisibleTurns, type VisibleTurns } from '../../observe-visible-turns.ts'
 import { chatRenderKey } from './render-entry.ts'
 import { ConversationViewOpenerContext, useChatFocus } from '../../chat-focus-reveal.ts'
 import { InlineReferenceScope } from '../../inline-references.tsx'
@@ -446,42 +447,13 @@ export function ChatView({
     jumpToTurn(target.turn)
     return true
   }, [shownRailItems, activeTurn, jumpToTurn])
-  // The Turns on screen, for the rail's band; read from the top-level rows after each scroll frame.
-  const [inView, setInView] = useState<{ readonly first: number; readonly last: number } | null>(null)
+  const [inView, setInView] = useState<VisibleTurns | null>(null)
   useEffect(() => {
     const column = scroll.columnRef.current
     const list = scroll.listRef.current
     if (column === null || list === null) return
-    let frame = 0
-    const measure = (): void => {
-      frame = 0
-      const scroller = list.closest<HTMLElement>('[data-conversation-scroll]') ?? list
-      const bounds = scroller.getBoundingClientRect()
-      let first = Number.POSITIVE_INFINITY
-      let last = Number.NEGATIVE_INFINITY
-      for (const row of column.querySelectorAll<HTMLElement>(':scope > [data-chat-turn]')) {
-        const rect = row.getBoundingClientRect()
-        if (rect.height === 0 || rect.bottom <= bounds.top || rect.top >= bounds.bottom) continue
-        const turn = Number(row.dataset.chatTurn)
-        if (!Number.isFinite(turn)) continue
-        first = Math.min(first, turn)
-        last = Math.max(last, turn)
-      }
-      const next = Number.isFinite(first) ? { first, last } : null
-      setInView(current => (current?.first === next?.first && current?.last === next?.last ? current : next))
-    }
-    const schedule = (): void => {
-      if (frame === 0) frame = requestAnimationFrame(measure)
-    }
-    schedule()
-    document.addEventListener('scroll', schedule, { capture: true, passive: true })
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
-    observer?.observe(column)
-    return () => {
-      if (frame !== 0) cancelAnimationFrame(frame)
-      document.removeEventListener('scroll', schedule, { capture: true })
-      observer?.disconnect()
-    }
+    const scroller = list.closest<HTMLElement>('[data-conversation-scroll]') ?? list
+    return observeVisibleTurns({ column, scroller, onChange: setInView })
   }, [scroll.columnRef, scroll.listRef, sessionId, scroll.initialized])
 
   // Find: rows of each loaded Turn with their first sequence, so a hit maps to the row that renders it.
