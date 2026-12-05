@@ -45,6 +45,7 @@ const descriptor: ProviderDescriptor = {
     changeFeed: 'since-cursor',
     rateLimit: { requestsPerHour: 1_500 },
   },
+  bindingOptions: [{ key: 'assignee', label: 'Assigned to', placeholder: 'me, an email or a display name; empty keeps every issue' }],
 }
 
 const baseFields = `id identifier url title description updatedAt priority state { type name }
@@ -53,6 +54,7 @@ const baseFields = `id identifier url title description updatedAt priority state
 const relationFields = `relations(first: 50) { nodes { id type relatedIssue { id } } }
   inverseRelations(first: 50) { nodes { id type issue { id } } }`
 const commentFields = `comments(first: 100) { nodes { id body createdAt user { name } } }`
+const assigneeFields = `assignee { isMe email displayName }`
 
 const nodes = <S extends Schema.Top>(item: S) => Schema.Struct({ nodes: Schema.Array(item) })
 const commentSchema = Schema.Struct({
@@ -78,8 +80,38 @@ const issueSchema = Schema.Struct({
   relations: Schema.optionalKey(nodes(relationSchema)),
   inverseRelations: Schema.optionalKey(nodes(inverseRelationSchema)),
   comments: Schema.optionalKey(nodes(commentSchema)),
+  assignee: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        isMe: Schema.optionalKey(Schema.Boolean),
+        email: Schema.optionalKey(Schema.NullOr(Schema.String)),
+        displayName: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      }),
+    ),
+  ),
 })
 type LinearIssue = typeof issueSchema.Type
+
+/**
+ * A binding's `assignee` option: `me` is the key's own user, anything else an email or display name (case-insensitive).
+ * Empty keeps every issue of the team.
+ */
+const assigneeOf = (options: ProviderScope['options']): string => (options?.['assignee'] ?? '').trim()
+
+/** The `IssueFilter.assignee` clause a first pull sends, so it only downloads the issues it keeps. */
+const assigneeFilter = (assignee: string): object =>
+  assignee.toLowerCase() === 'me'
+    ? { isMe: { eq: true } }
+    : { or: [{ email: { eqIgnoreCase: assignee } }, { displayName: { eqIgnoreCase: assignee } }] }
+
+/** Whether an issue is assigned to whom a binding's `assignee` option names. */
+const matchesAssignee = (issue: Pick<LinearIssue, 'assignee'>, assignee: string): boolean => {
+  const user = issue.assignee
+  if (user === undefined || user === null) return false
+  if (assignee.toLowerCase() === 'me') return user.isMe === true
+  const wanted = assignee.toLowerCase()
+  return user.email?.toLowerCase() === wanted || user.displayName?.toLowerCase() === wanted
+}
 
 const teamSchema = Schema.Struct({
   id: Schema.String,
@@ -336,8 +368,8 @@ export const makeLinearProvider = Effect.fn('backlog linear provider')(function*
     return labels.filter(label => wanted.has(label.name.toLowerCase())).map(label => label.id)
   }
 
-  const fieldsFor = (fields: readonly ProviderField[], withComments: boolean) =>
-    [baseFields, fields.includes('links') ? relationFields : '', withComments ? commentFields : ''].join('\n')
+  const fieldsFor = (fields: readonly ProviderField[], withComments: boolean, withAssignee = false) =>
+    [baseFields, fields.includes('links') ? relationFields : '', withComments ? commentFields : '', withAssignee ? assigneeFields : ''].join('\n')
 
   const issueById = (connection: ProviderConnection, id: string, fields: readonly ProviderField[]) =>
     Effect.flatMap(
@@ -482,17 +514,21 @@ export const makeLinearProvider = Effect.fn('backlog linear provider')(function*
       const page = pullInput.page === null ? undefined : Schema.decodeUnknownOption(pageTokenSchema)(pullInput.page)
       const after = page === undefined || page._tag === 'None' ? null : page.value.after
       const newestSoFar = page === undefined || page._tag === 'None' ? (pullInput.cursor ?? '') : page.value.newest
+      const assignee = assigneeOf(pullInput.options)
+      // A first pull asks Linear for the assignee's issues only. Later pulls read every changed issue of the team, so an
+      // issue reassigned to someone else comes back once, marked out of scope, and its linked item is released.
       const filter = {
         team: { key: { eq: key } },
         ...(pullInput.cursor !== null && { updatedAt: { gt: pullInput.cursor } }),
         ...(pullInput.openOnly && { state: { type: { nin: ['completed', 'canceled'] } } }),
+        ...(assignee !== '' && pullInput.cursor === null && { assignee: assigneeFilter(assignee) }),
       }
       const data = yield* request(
         pullInput.connection,
         'BacklogPull',
         `query BacklogPull($filter: IssueFilter, $after: String) {
           issues(filter: $filter, first: ${String(PAGE_SIZE)}, after: $after, orderBy: updatedAt) {
-            nodes { ${fieldsFor(pullInput.fields, false)} }
+            nodes { ${fieldsFor(pullInput.fields, false, assignee !== '')} }
             pageInfo { hasNextPage endCursor }
           }
         }`,
@@ -510,7 +546,9 @@ export const makeLinearProvider = Effect.fn('backlog linear provider')(function*
           ? yield* Schema.encodeEffect(pageTokenSchema)({ after: data.issues.pageInfo.endCursor, newest }).pipe(Effect.orDie)
           : null
       return {
-        records: data.issues.nodes.map(toCanonical),
+        records: data.issues.nodes.map(issue =>
+          assignee === '' || matchesAssignee(issue, assignee) ? toCanonical(issue) : { ...toCanonical(issue), outOfScope: 'unassigned' },
+        ),
         nextPage,
         checkpoint: nextPage === null ? (newest === '' ? pullInput.cursor : newest) : null,
         complete: false,
@@ -575,4 +613,6 @@ export class LinearMapping {
   static readonly priorityOf = priorityOf
   static readonly relationsOf = relationsOf
   static readonly toCanonical = toCanonical
+  static readonly assigneeFilter = assigneeFilter
+  static readonly matchesAssignee = matchesAssignee
 }

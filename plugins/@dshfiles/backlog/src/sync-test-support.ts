@@ -60,6 +60,8 @@ export const syncTestLayer = (input: {
   readonly external?: readonly ExternalProviderEndpoint[]
   /** Serve `rows` only once the plugin is active, as DSH does, instead of from the first read. */
   readonly rowsAfterActivation?: boolean
+  /** Other backlog settings than the legacy rows. */
+  readonly settings?: Partial<BacklogSettings>
 }) =>
   BacklogSync.layer.pipe(
     input.rowsAfterActivation === true ? Layer.provide(activatingSettings(input.rows ?? [])) : layer => layer,
@@ -69,7 +71,7 @@ export const syncTestLayer = (input: {
     Layer.provideMerge(Layer.mergeAll(ProviderCredentials.layer, ExternalProviderEndpoints.layerTest(input.external ?? []))),
     Layer.provideMerge(
       Layer.mergeAll(
-        BacklogTestStore.layer({ rows: input.storage, settings: { syncBackends: [...(input.rows ?? [])] } }),
+        BacklogTestStore.layer({ rows: input.storage, settings: { ...input.settings, syncBackends: [...(input.rows ?? [])] } }),
         Layer.succeed(HttpClient.HttpClient, input.client),
         SecretReferenceResolver.layerTest({
           resolve: async request =>
