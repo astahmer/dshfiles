@@ -42,6 +42,14 @@ const LOCATION_TTL = Duration.minutes(30)
  */
 const LOCATION_TTL_SPREAD_SECONDS = 15 * 60
 const THREAD_STATUS_TTL = Duration.seconds(30)
+/**
+ * A git repository has no operation log, so its reads are keyed on the mtimes of the directories git renames refs, HEADs
+ * and indexes into (see `gitRevision`). That key moves on every commit, checkout, branch update, fetch and `git add`;
+ * unstaged edits move nothing, exactly like a jj working copy that no command has snapshotted. The TTL only bounds how
+ * long such an edit can go unseen. A short one re-ran four git processes per thread worktree per scan: 33 worktrees
+ * made about 130 Host forks a minute (2026-12-05, 2 GB Host, each fork blocking the event loop 100-250 ms).
+ */
+const GIT_THREAD_STATUS_TTL = Duration.minutes(5)
 const REPOSITORY_VIEW_TTL_MS = 60_000
 /** A few `jj` reads per repository, so repositories are scanned a bounded few at a time. */
 const REPOSITORY_SCAN_CONCURRENCY = 4
@@ -177,17 +185,47 @@ export class RepositoryViews extends Context.Service<
        * later. Re-listing an unchanged repository after the TTL spawns nothing, since its jj reads are view reads cached
        * per operation head; the TTL only bounds how stale its files (rebase records, spares, deleted folders) can be.
        */
-      const statuses = yield* Cache.make({
-        lookup: (key: string) => threads.list(key.slice(key.indexOf('\n') + 1)),
+      const repoRootOf = (key: string) => key.slice(key.indexOf('\n') + 1)
+      const statusTtl = (_exit: unknown, key: string) => (key.startsWith('git:') ? GIT_THREAD_STATUS_TTL : THREAD_STATUS_TTL)
+      const statuses = yield* Cache.makeWith((key: string) => threads.list(repoRootOf(key)), {
         capacity: MAX_STATUS_REPOSITORIES,
-        timeToLive: THREAD_STATUS_TTL,
+        timeToLive: statusTtl,
       })
-      const operationHeads = (repoRoot: string) =>
+      const repositoryBookmarks = yield* Cache.makeWith((key: string) => threads.bookmarks(repoRootOf(key)), {
+        capacity: MAX_STATUS_REPOSITORIES,
+        timeToLive: statusTtl,
+      })
+      const repositoryRevisionOf = (repoRoot: string) =>
         fileSystem.readDirectory(path.join(repoRoot, '.jj', 'repo', 'op_heads', 'heads')).pipe(
-          Effect.map(heads => [...heads].sort().join(',')),
-          Effect.orElseSucceed(() => ''),
+          Effect.map(heads => `jj:${[...heads].sort().join(',')}`),
+          Effect.catch(() => gitRevision(repoRoot)),
         )
-      const threadStatusesOf = (repoRoot: string) => Effect.flatMap(operationHeads(repoRoot), heads => Cache.get(statuses, `${heads}\n${repoRoot}`))
+      /** Where git renames HEAD, packed-refs, branch refs and each worktree's HEAD and index into place. */
+      const gitRevision = Effect.fnUntraced(function* (repoRoot: string) {
+        const common = path.join(repoRoot, '.git')
+        const worktreeNames = yield* fileSystem.readDirectory(path.join(common, 'worktrees')).pipe(Effect.orElseSucceed(() => []))
+        const watched = [
+          common,
+          path.join(common, 'refs', 'heads'),
+          path.join(common, 'refs', 'heads', 'dsh'),
+          path.join(common, 'refs', 'remotes', 'origin'),
+          path.join(common, 'worktrees'),
+          ...[...worktreeNames].sort().map(name => path.join(common, 'worktrees', name)),
+        ]
+        const stamps = yield* Effect.forEach(
+          watched,
+          target =>
+            fileSystem.stat(target).pipe(
+              Effect.map(info => String(Option.getOrElse(info.mtime, () => new Date(0)).getTime())),
+              Effect.orElseSucceed(() => '-'),
+            ),
+          { concurrency: LOCATE_CONCURRENCY },
+        )
+        return `git:${stamps.join(',')}`
+      })
+      const repositoryKey = (repoRoot: string) => Effect.map(repositoryRevisionOf(repoRoot), revision => `${revision}\n${repoRoot}`)
+      const threadStatusesOf = (repoRoot: string) => Effect.flatMap(repositoryKey(repoRoot), key => Cache.get(statuses, key))
+      const bookmarksOf = (repoRoot: string) => Effect.flatMap(repositoryKey(repoRoot), key => Cache.get(repositoryBookmarks, key))
 
       const location = (target: string) => Cache.get(locations, target)
       const bestEffortLocation = (target: string) => location(target).pipe(Effect.orElseSucceed(() => Option.none<ThreadLocation>()))
@@ -264,12 +302,13 @@ export class RepositoryViews extends Context.Service<
         const currentActivity = yield* activity.display
         const located = yield* locatedWorkspaces
         const repoRoots = [...new Set(located.flatMap(entry => (Option.isSome(entry.location) ? [entry.location.value.repoRoot] : [])))]
+        const previous = new Map((yield* SynchronizedRef.get(views)).cached?.value.map(repository => [repository.repoRoot, repository]) ?? [])
         const repositories = yield* Effect.forEach(
           repoRoots,
           repoRoot =>
             Effect.gen(function* () {
               const threadStatuses = yield* threadStatusesOf(repoRoot)
-              const bookmarks = yield* threads.bookmarks(repoRoot)
+              const bookmarks = yield* bookmarksOf(repoRoot)
               const owner = byPath.get(repoRoot)
               return {
                 repoRoot,
@@ -281,10 +320,21 @@ export class RepositoryViews extends Context.Service<
                   threadView({ status, workspace: byPath.get(status.path), archived, activity: currentActivity }),
                 ),
               } satisfies RepositoryView
-            }),
+            }).pipe(
+              // One repository that cannot be read (a main branch that no longer exists, a corrupt index) must not fail
+              // every other project's workspace list: it keeps its last good view, or is left out until it reads again.
+              Effect.catch(error =>
+                Effect.as(
+                  Effect.logWarning(
+                    `Could not read the thread workspaces of ${repoRoot}: ${error.message} Its last listing is kept; fix the error there, then refresh.`,
+                  ),
+                  previous.get(repoRoot),
+                ),
+              ),
+            ),
           { concurrency: REPOSITORY_SCAN_CONCURRENCY },
         )
-        return repositories
+        return repositories.filter((repository): repository is RepositoryView => repository !== undefined)
       }).pipe(Effect.withSpan('repository views scan'))
 
       const views = yield* SynchronizedRef.make<ViewsState>({ cached: undefined, invalidated: false, failedAt: undefined, generation: 0, scan: undefined })
@@ -349,7 +399,7 @@ export class RepositoryViews extends Context.Service<
         startRefresh: Effect.flatMap(Cache.invalidateAll(locations), () => Effect.map(startScan, started => started.started)),
         list: Effect.flatMap(startScan, started => Fiber.join(started.fiber)),
         invalidateViews,
-        invalidate: Effect.all([invalidateViews, Cache.invalidateAll(statuses), activity.reset], { discard: true }),
+        invalidate: Effect.all([invalidateViews, Cache.invalidateAll(statuses), Cache.invalidateAll(repositoryBookmarks), activity.reset], { discard: true }),
         scanned: SubscriptionRef.changes(scannedRepositories),
         replaceThread: thread =>
           SynchronizedRef.update(views, state =>

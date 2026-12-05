@@ -3,6 +3,41 @@
 How to measure: the [`live-performance-audit`](../.agents/skills/live-performance-audit/SKILL.md) skill. Budget:
 250 ms per interaction and per request, on a Host whose event loop is not stalled.
 
+## Git workspace scans forked the Host on a timer (2026-12-05)
+
+Symptoms: laggy keystrokes, "Not connected to DSH", "could not read the project's workspaces", and the
+"Slow jj commands" alert. The live Host (1.9 GB RSS, 46 MB of page tables, load 14 on 12 cores) measured:
+
+| Probe | Result |
+| --- | --- |
+| `host-lag.mjs 30` | p50 12 ms, p90 168 ms, p99 699 ms, max 2,064 ms |
+| CPU profile, 45 s | 36 s busy; 25 s under subprocess-local `launchLinuxScope`, 14 s of it in the native `spawn` (fork) |
+| `spawn()` microbenchmark | 3 ms in a 50 MB process, 37 ms (p90 76 ms) in a 1.1 GB one: the fork copies the parent's page tables |
+| User journal, 2 min | 173 `systemd-run` scopes, each running a Node runner before git or jj |
+| Traces, 30 min | 9 `repository views scan`, all failed with `GitFailed`, p50 51 s, max 240 s |
+
+Each git or jj read blocks the Host event loop for one fork of a 2 GB process, about 100–250 ms under that load. Most
+of the forks came from the repository scan of git projects. jj repositories key their thread statuses on
+`op_heads`, so an unchanged store costs nothing. A git repository had no such key, so every scan after the 30 s TTL
+re-ran four git processes per thread worktree (`rev-parse` on the branch, two `log`s, `status`), plus two
+`for-each-ref`s and a `rev-parse` for its bookmarks. nixfiles alone has 33 worktrees. One project whose main branch
+no longer resolved failed the whole scan, so every project showed the workspace error.
+
+Fix in `@dshfiles/jj-integration` `repository-views.ts`:
+
+- A git repository's statuses and bookmarks are keyed on the mtimes of the directories git renames HEAD,
+  `packed-refs`, branch refs and each worktree's HEAD and index into. A 5 min TTL bounds unstaged edits, which
+  nothing records, just as a jj working copy goes unseen until a snapshot.
+- A repository that fails keeps its last listing, or is left out with a warning; the others still list.
+- A thread with its worktree present no longer checks for its branch (one git process less per thread).
+
+Regression tests in `repository-views.test.ts` fail on the old code: a git repo is re-listed after 31 s with no ref
+change (`[2, 2]` lists and bookmark reads, expected `[1, 1]`), and one failing repository fails the scan.
+
+Unverified live: the running Host still loads the old bundle until a restart. Repeat `host-lag.mjs 30` and the
+journal scope count after it. Remaining systemic cost: every subprocess still forks the 2 GB Host. A small spawn
+helper process, passing stdio handles back over IPC, would make each spawn cost the helper's size instead.
+
 ## Linked runtimes retained closed loopback sockets (2026-12-04)
 
 [Issue #331](https://github.com/astahmer/dshfiles/issues/331). The multi-host link proxy untracked a request when its

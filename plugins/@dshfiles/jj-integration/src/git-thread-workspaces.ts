@@ -251,7 +251,8 @@ const make = Effect.gen(function* () {
     readonly entry: RebaseMetadataEntry | undefined
   }) {
     const present = yield* exists(path.join(input.workspacePath, '.git'))
-    const hasBranch = yield* branchExists(input.repoRoot, input.name)
+    // A present worktree is read at HEAD; its branch only matters once the folder is gone (one git process per thread).
+    const hasBranch = !present && (yield* branchExists(input.repoRoot, input.name))
     const tip = present ? 'HEAD' : threadBranch(input.name)
     const cwd = present ? input.workspacePath : input.repoRoot
     const [unlanded, behind] =
