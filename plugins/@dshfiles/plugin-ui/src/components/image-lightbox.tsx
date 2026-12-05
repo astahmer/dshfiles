@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from '../icons.js'
 import { cn } from '../lib/utils.js'
@@ -40,10 +40,13 @@ export const ImageLightbox = (props: {
   readonly images: readonly LightboxImage[]
   readonly initialIndex: number
   readonly labels?: ImageLightboxLabels
+  /** Optional controls for the currently selected image; file identity stays with the caller. */
+  readonly renderActions?: (index: number) => ReactNode
   readonly onClose: () => void
 }): JSX.Element | null => {
   const { images, onClose } = props
   const labels = props.labels ?? englishLabels
+  const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
   const restoreRef = useRef<HTMLElement | null>(null)
   const [activeIndex, setActiveIndex] = useState(props.initialIndex)
@@ -54,14 +57,19 @@ export const ImageLightbox = (props: {
     restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     closeRef.current?.focus()
     const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+      // A portalled toolbar menu owns its own Escape, arrows, and focus return.
+      if (event.target instanceof Element && event.target.closest('[role="menu"]') !== null) return
       if (event.key === 'Escape') {
         event.stopPropagation()
         onClose()
         return
       }
       if (event.key === 'Tab') {
+        const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
+        const current = controls.findIndex(control => control === document.activeElement)
+        const next = current + (event.shiftKey ? -1 : 1)
         event.preventDefault()
-        closeRef.current?.focus()
+        controls[(next + controls.length) % controls.length]?.focus()
         return
       }
       if (!hasGallery || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
@@ -84,6 +92,7 @@ export const ImageLightbox = (props: {
 
   return createPortal(
     <div
+      ref={dialogRef}
       className="dshx-root dshx:fixed dshx:inset-0 dshx:z-[1150] dshx:grid dshx:place-items-center dshx:p-10"
       role="dialog"
       aria-modal="true"
@@ -136,6 +145,7 @@ export const ImageLightbox = (props: {
           ))}
         </div>
       )}
+      {props.renderActions?.(activeIndex)}
       <Button
         ref={closeRef}
         type="button"

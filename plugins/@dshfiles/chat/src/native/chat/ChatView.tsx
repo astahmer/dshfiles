@@ -17,8 +17,11 @@ import { ImageLightbox, type ImageLightboxLabels, type LightboxImage } from '@ds
 import { endInteractionAfterPaint } from '@dshfiles/dshx/tracing/client'
 import { isAtOrOutside } from '../contract/group-tree.ts'
 import type { ChatFlowHookContext, ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
-import type { ImageGalleryNode } from './image-gallery.ts'
-import { collectChatGalleryImages, selectChatImageGallery } from './image-gallery.ts'
+import type { ChatLightboxImage, ImageGalleryNode, ImageGalleryOrigin } from './image-gallery.ts'
+import { useApi } from '@dshfiles/dshx/client'
+import { ImageDesktopActions } from '../../image-desktop-actions.tsx'
+import { imageDesktopApi, type CurrentImagePreview } from '../../image-desktop-api.ts'
+import { applyCurrentPreview, collectChatGalleryImages, selectChatImageGallery } from './image-gallery.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { markdownLabels } from '../markdown-labels.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
@@ -169,8 +172,8 @@ export function ChatView({
       />
     ),
   }), [renderSlot, codeLabels])
-  const [imagePreview, setImagePreview] = useState<ImagePreview<LightboxImage>>(() =>
-    ImagePreviewRequestModel.imagePreviewClosed<LightboxImage>(),
+  const [imagePreview, setImagePreview] = useState<ImagePreview<ChatLightboxImage>>(() =>
+    ImagePreviewRequestModel.imagePreviewClosed<ChatLightboxImage>(),
   )
   useEffect(() => { setImagePreview(ImagePreviewRequestModel.imagePreviewClosed<LightboxImage>()) }, [sessionId])
   const imageLightboxLabels = useMemo<ImageLightboxLabels>(() => ({
@@ -181,14 +184,19 @@ export function ChatView({
     thumbnail: (position, total) => t('image.thumbnail', { position, total }),
     loading: t('image.loading'),
   }), [t])
-  const openImagePreview = useCallback((image: LightboxImage, path?: string) => {
+  const desktopApi = useApi(imageDesktopApi)
+  const openImagePreview = useCallback((image: ChatLightboxImage, origin?: ImageGalleryOrigin) => {
     const request = ImagePreviewRequestModel.beginImagePreview()
     setImagePreview(ImagePreviewRequestModel.imagePreviewOpening(request))
+    const current = image.currentSource?.kind === 'file-link'
+      ? desktopApi.previewCurrent({ sessionId, source: image.currentSource }).catch((): CurrentImagePreview => ({ status: 'no-original' }))
+      : undefined
     const open = async (): Promise<void> => {
       const firstTurn = railItems[0]
       if (imageGalleryScope === 'thread' && firstTurn?.anchor.kind === 'unloaded') {
         await loadThrough(firstTurn.anchor.seq).catch(() => {})
       }
+      const prepared = await current
       if (!ImagePreviewRequestModel.imagePreviewRequestIsCurrent(request)) return
       const nodes: ImageGalleryNode[] = []
       for (const { turn } of railItems) {
@@ -204,9 +212,8 @@ export function ChatView({
       const selection = selectChatImageGallery({
         images: collectChatGalleryImages({ nodes, loadImage, resolveImage: fileImages.resolve }),
         scope: imageGalleryScope,
-        ...(path === undefined ? {} : { selectedPath: path }),
-        resolvePath: imagePath => resolveWorkspacePath(cwd, imagePath),
-        fallbackImage: image,
+        ...(origin === undefined ? {} : { origin }),
+        fallbackImage: prepared === undefined ? image : applyCurrentPreview(image, prepared),
       })
       const preview = { images: selection.images, initialIndex: selection.initialIndex }
       setImagePreview(current => ImagePreviewRequestModel.imagePreviewOpened(current, { request, ...preview }))
@@ -215,17 +222,26 @@ export function ChatView({
         const load = selection.loaders[index]
         return load === undefined ? Promise.resolve(undefined) : load().catch(() => undefined)
       })).then(sources => {
-        setImagePreview(current => ImagePreviewRequestModel.imagePreviewLoaded(current, {
-          request,
-          images: preview.images.map((candidate, index) => {
+        setImagePreview(current => current.status !== 'open' || current.request !== request ? current : {
+          ...current, images: current.images.map((candidate, index) => {
             const src = sources[index]
             return src === undefined ? candidate : { ...candidate, src }
           }),
-        }))
+        })
       })
     }
     void open()
-  }, [cwd, fileImages, imageGalleryScope, loadImage, loadThrough, nodeStore, railItems])
+  }, [desktopApi, fileImages, imageGalleryScope, loadImage, loadThrough, nodeStore, railItems, sessionId])
+  const updateCurrentPreview = useCallback((request: number, index: number, result: CurrentImagePreview | undefined) => {
+    setImagePreview(current => current.status !== 'open' || current.request !== request ? current : {
+      ...current, images: current.images.map((image, at) => {
+        if (at !== index) return image
+        if (result !== undefined) return applyCurrentPreview(image, result)
+        const { current: _, currentFailure: __, ...saved } = image
+        return saved
+      }),
+    })
+  }, [])
   const closeImagePreview = useCallback(() => { setImagePreview(ImagePreviewRequestModel.imagePreviewClosed<LightboxImage>()) }, [])
   const running = useSession(s => s.running)
   // Fold transitions run while a Turn is live, while an input is pending, and briefly after settling.
@@ -319,7 +335,12 @@ export function ChatView({
       kind: classifyLinkPath(path),
       options,
       resolveImage: fileImages.resolve,
-      openImage: openImagePreview,
+      openImage: (image, imagePath) => {
+        const origin = options?.imageOrigin
+        openImagePreview(origin?.kind === 'link'
+          ? { ...image, currentSource: { kind: 'file-link', path: imagePath } }
+          : image, origin)
+      },
       openFile: requestOpenFile,
     })
   }, [fileImages, openImagePreview, requestOpenFile])
@@ -727,7 +748,17 @@ export function ChatView({
         ? createPortal(toBottom, jumpSeat)
         : <div className={css.toBottomSlot}>{toBottom}</div>)}
       {imagePreview.status === 'open' && (
-        <ImageLightbox images={imagePreview.images} initialIndex={imagePreview.initialIndex} labels={imageLightboxLabels} onClose={closeImagePreview} />
+        <ImageLightbox
+          key={`${sessionId}:${imagePreview.request}`}
+          images={imagePreview.images.map(image => image.current === undefined ? image : { ...image, src: image.current.src })}
+          initialIndex={imagePreview.initialIndex} labels={imageLightboxLabels} onClose={closeImagePreview}
+          renderActions={index => (
+            <ImageDesktopActions
+              sessionId={sessionId} image={imagePreview.images[index]} selection={`${imagePreview.request}:${index}`}
+              onPreview={result => updateCurrentPreview(imagePreview.request, index, result)} t={t}
+            />
+          )}
+        />
       )}
       {fileOpenFailure !== null && (
         <FileOpenErrorDialog
