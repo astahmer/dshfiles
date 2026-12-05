@@ -54,6 +54,7 @@ export const VirtualThreadRows = <Entry,>(props: VirtualThreadRowsProps<Entry>):
     )
   })
 
+  // Measuring forces a layout; the sidebar re-renders on every Session list publication.
   useLayoutEffect(() => {
     const list = listRef.current
     if (!virtual || list === null || scrollElement === null) return
@@ -63,11 +64,40 @@ export const VirtualThreadRows = <Entry,>(props: VirtualThreadRowsProps<Entry>):
     }
     measure()
     if (globalThis.ResizeObserver === undefined) return
+    // Sections and project groups sit in wrappers, so every level between this list and the viewport can move it.
+    const levels: Element[] = []
+    for (let level = list.parentElement; level !== null && level !== scrollElement; level = level.parentElement) levels.push(level)
+    levels.push(scrollElement)
     // Anything above this list (another section's rows being measured, a hoisted group appearing) moves its offset.
-    const observer = new ResizeObserver(measure)
-    for (const child of Array.from(scrollElement.children)) observer.observe(child)
-    return () => observer.disconnect()
-  })
+    const resizeObserver = new ResizeObserver(measure)
+    const observed = new Set<Element>()
+    const observeSiblings = (): void => {
+      const siblings = new Set(levels.flatMap(level => Array.from(level.children)))
+      for (const sibling of observed) {
+        if (siblings.has(sibling)) continue
+        resizeObserver.unobserve(sibling)
+        observed.delete(sibling)
+      }
+      for (const sibling of siblings) {
+        if (observed.has(sibling)) continue
+        resizeObserver.observe(sibling)
+        observed.add(sibling)
+      }
+    }
+    observeSiblings()
+    if (globalThis.MutationObserver === undefined) return () => resizeObserver.disconnect()
+    // A section added, removed or moved shifts this list without resizing any section that stays. Not subtree: that
+    // would fire on every row mount.
+    const mutationObserver = new MutationObserver(() => {
+      observeSiblings()
+      measure()
+    })
+    for (const level of levels) mutationObserver.observe(level, { childList: true })
+    return () => {
+      mutationObserver.disconnect()
+      resizeObserver.disconnect()
+    }
+  }, [virtual, scrollElement])
 
   const rangeExtractor = (range: Range): number[] => {
     const indexes = defaultRangeExtractor(range)
