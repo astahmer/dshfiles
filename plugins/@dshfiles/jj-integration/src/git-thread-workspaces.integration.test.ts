@@ -286,6 +286,31 @@ describe.skipIf(!gitAvailable)('thread workspaces in a git-only repository', () 
     expect(stamps()).toEqual(before)
   })
 
+  it('lists an unchanged thread again without re-reading its logs, and reads them again once a ref moves', async () => {
+    const logs: string[] = []
+    const observed = ThreadWorkspacesTestSupport.promiseThreads({
+      onSpawn: input => {
+        if (input.args.includes('log') && input.args.some(arg => arg.startsWith('--max-count='))) logs.push(input.args.at(-2) ?? '')
+      },
+    })
+    try {
+      const thread = await observed.provision(repo)
+      await observed.list(repo)
+      const first = logs.length
+      expect(first).toBe(2)
+      await observed.list(repo)
+      expect(logs).toHaveLength(first)
+
+      commit(thread.path, 'feature.txt', 'feature\n', 'feat: thread work')
+      expect((await observed.list(repo)).map(entry => entry.unlanded.map(revision => revision.description))).toEqual([['feat: thread work']])
+      commit(repo, 'other.txt', 'other\n', 'chore: main moved')
+      expect((await observed.list(repo)).map(entry => entry.behindCount)).toEqual([1])
+      expect(logs.length).toBe(first + 4)
+    } finally {
+      await observed.dispose()
+    }
+  })
+
   it('keeps listing the other threads when one cannot be read, and never shows the unreadable one as clean', async () => {
     const good = await threads.provision(repo)
     const bad = await threads.provision(repo)

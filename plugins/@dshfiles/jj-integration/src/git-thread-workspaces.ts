@@ -38,6 +38,8 @@ const SNAPSHOT_PRUNE_BATCH = 20
 const SNAPSHOT_REFS = 'refs/dsh/snapshots/'
 /** Enough of `for-each-ref` to see far past the kept snapshots; a longer listing converges over later snapshots. */
 const SNAPSHOT_LISTING_BYTES = 128 * 1024
+/** Bounded log reads remembered at most: two per thread worktree, far above any live count. */
+const MAX_REMEMBERED_LOGS = 4_096
 const MAX_CONFLICT_FILES = 50
 const GRAPH_REVISIONS = 20
 const SNAPSHOT_AUTHOR = { GIT_AUTHOR_NAME: 'dsh', GIT_AUTHOR_EMAIL: 'dsh@localhost', GIT_COMMITTER_NAME: 'dsh', GIT_COMMITTER_EMAIL: 'dsh@localhost' }
@@ -152,7 +154,56 @@ const make = Effect.gen(function* () {
   const revisions = (range: string, cwd: string, maxCount?: number) =>
     maxCount === undefined
       ? Effect.map(git(['log', REVISION_FORMAT, range, '--'], cwd), parseRevisions)
-      : Effect.map(gitHead(['log', `--max-count=${String(maxCount)}`, REVISION_FORMAT, range, '--'], cwd), parseRevisions)
+      : rememberedLog(range, cwd, maxCount)
+
+  /**
+   * A bounded `git log a..b` is a function of the two commits its ends name. The repository scan re-lists every thread
+   * when its 5 min bound for unstaged edits passes, with no ref moved: two logs per worktree for the same answer
+   * (68 of the ~100 git processes of each idle round on 2026-12-06). The read is kept under a stamp of every file the
+   * ends resolve through (the worktree's HEAD, the loose ref it names, each end's loose ref, packed-refs); git renames a
+   * new file into place on each update, so any move changes the stamp. Landing reads unbounded and never uses it.
+   */
+  const logs = new Map<string, readonly ThreadRevision[]>()
+  const rememberedLog = Effect.fnUntraced(function* (range: string, cwd: string, maxCount: number) {
+    const stamp = yield* refStamp(range, cwd)
+    const key = `${cwd}\n${range}\n${String(maxCount)}\n${stamp ?? ''}`
+    const known = stamp === undefined ? undefined : logs.get(key)
+    if (known !== undefined) return known
+    const read = parseRevisions(yield* gitHead(['log', `--max-count=${String(maxCount)}`, REVISION_FORMAT, range, '--'], cwd))
+    if (stamp !== undefined) {
+      if (logs.size >= MAX_REMEMBERED_LOGS) logs.clear()
+      logs.set(key, read)
+    }
+    return read
+  })
+  const fileStamp = (target: string) =>
+    fileSystem.stat(target).pipe(
+      Effect.map(info => `${String(Option.getOrElse(info.ino, () => 0))}:${String(Option.getOrElse(info.mtime, () => new Date(0)).getTime())}`),
+      Effect.orElseSucceed(() => '-'),
+    )
+  /** The stamp of the files `range` resolves through, or undefined when its git directories cannot be found. */
+  const refStamp = Effect.fnUntraced(function* (range: string, cwd: string) {
+    const dotGit = path.join(cwd, '.git')
+    const pointer = yield* fileSystem.readFileString(dotGit).pipe(Effect.option)
+    const gitDir = Option.isSome(pointer) ? pointer.value.match(/^gitdir: (.+)$/mu)?.[1]?.trim() : dotGit
+    if (gitDir === undefined) return undefined
+    const absoluteGitDir = path.resolve(cwd, gitDir)
+    const commonPointer = yield* fileSystem.readFileString(path.join(absoluteGitDir, 'commondir')).pipe(Effect.option)
+    const common = Option.isSome(commonPointer) ? path.resolve(absoluteGitDir, commonPointer.value.trim()) : absoluteGitDir
+    const files = [path.join(common, 'packed-refs')]
+    for (const end of range.split('..')) {
+      if (end === 'HEAD') {
+        const head = yield* fileSystem.readFileString(path.join(absoluteGitDir, 'HEAD')).pipe(Effect.option)
+        if (Option.isNone(head)) return undefined
+        const symbolic = head.value.match(/^ref: (.+)$/mu)?.[1]?.trim()
+        // A detached HEAD names its commit: the content is the stamp.
+        files.push(symbolic === undefined ? `#${head.value.trim()}` : path.join(common, symbolic))
+      } else if (isObjectId(end)) files.push(`#${end}`)
+      else files.push(path.join(common, 'refs', 'heads', end), path.join(common, 'refs', 'remotes', end))
+    }
+    const stamps = yield* Effect.forEach(files, file => (file.startsWith('#') ? Effect.succeed(file) : fileStamp(file)))
+    return stamps.join(',')
+  })
 
   const headOf = Effect.fnUntraced(function* (cwd: string) {
     const head = (yield* git(['rev-parse', '--verify', 'HEAD^{commit}'], cwd)).trim()

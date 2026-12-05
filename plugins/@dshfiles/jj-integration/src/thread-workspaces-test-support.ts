@@ -63,12 +63,16 @@ class UnsupportedPipeline extends Schema.TaggedError<UnsupportedPipeline>()('Uns
 
 const encoder = new TextEncoder()
 
-const spawnerFrom = (executor: JjExecutor) =>
+/** Sees every command the layer spawns, before it runs. */
+export type SpawnObserver = (input: { readonly executable: string; readonly args: readonly string[]; readonly cwd: string }) => void
+
+const spawnerFrom = (executor: JjExecutor, onSpawn?: SpawnObserver) =>
   ChildProcessSpawner.make(command =>
     Effect.gen(function* () {
       if (command._tag !== 'StandardCommand') return yield* Effect.die(new UnsupportedPipeline())
       const args = command.args.map(String)
       const cwd = command.options.cwd ?? process.cwd()
+      onSpawn?.({ executable: command.command, args, cwd })
       const result = yield* Effect.promise(() =>
         command.command === jjExecutable
           ? executor({ args: args.slice(2), cwd })
@@ -93,7 +97,9 @@ const spawnerFrom = (executor: JjExecutor) =>
     }),
   )
 
-const threadWorkspacesLayer = (input: { readonly executor?: JjExecutor; readonly settings?: Partial<JjIntegrationSettings> } = {}) =>
+const threadWorkspacesLayer = (
+  input: { readonly executor?: JjExecutor; readonly settings?: Partial<JjIntegrationSettings>; readonly onSpawn?: SpawnObserver } = {},
+) =>
   ThreadWorkspaces.layer.pipe(
     Layer.provideMerge(ProjectBookmarks.layer),
     Layer.provideMerge(JjViewReads.layer),
@@ -103,7 +109,7 @@ const threadWorkspacesLayer = (input: { readonly executor?: JjExecutor; readonly
         RepoLocks.layer,
         Executables.layerAsGiven,
         jjSettingsTest(input.settings),
-        Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawnerFrom(input.executor ?? spawnJj)),
+        Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawnerFrom(input.executor ?? spawnJj, input.onSpawn)),
         NodeFileSystem.layer,
         NodePath.layer,
       ),
@@ -111,7 +117,9 @@ const threadWorkspacesLayer = (input: { readonly executor?: JjExecutor; readonly
   )
 
 /** The service as Promises, for tests written against the Promise API; `dispose` releases its scope. */
-const createTestThreads = (input: { readonly executor?: JjExecutor; readonly settings?: Partial<JjIntegrationSettings> } = {}) => {
+const createTestThreads = (
+  input: { readonly executor?: JjExecutor; readonly settings?: Partial<JjIntegrationSettings>; readonly onSpawn?: SpawnObserver } = {},
+) => {
   const runtime = ManagedRuntime.make(threadWorkspacesLayer(input))
   const service = runtime.runSync(
     Effect.gen(function* () {

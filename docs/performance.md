@@ -103,6 +103,13 @@ The rest was `jj diff --stat` again (~25 a minute) in jj workspaces: the unlande
 its revset has gaps and jj refuses it ("Cannot diff revsets with gaps in"), uncached, every pass. The stat reader now
 remembers a refused commit set per workspace (`diffStatReader`, regression test in `attention-provider.test.ts`).
 
+A smaller loop followed: every ~6 min about 30 `git status` and 60 `git log` ran together, the 5 min bound for
+unstaged edits re-listing every git worktree with no ref moved. A bounded `git log a..b` depends only on its two ends,
+so `git-thread-workspaces.ts` now keeps it under a stamp of the files those ends resolve through (worktree HEAD, the
+loose ref it names, each end's loose ref, `packed-refs`): each idle round keeps one `git status` per worktree instead
+of three processes. Regression test: `lists an unchanged thread again without re-reading its logs` (4 logs before,
+2 after; a commit on either side still re-reads).
+
 What still spawns at idle is by design: the preview dev-server discovery poll (`ss`, and `ps` only when a socket
 listens) once per 9 s for every thread on screen, shared by one TTL cache, and the bursts after boot and after each land
 onto `main`, which drop the caches.
