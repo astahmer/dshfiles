@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -270,6 +270,20 @@ describe.skipIf(!gitAvailable)('thread workspaces in a git-only repository', () 
     await expect(linked.removeUntrackedEntry({ repoRoot: repo, name: thread.name })).rejects.toThrow()
     expect(readFileSync(join(real, 'repo', thread.name, 'unsaved.txt'), 'utf8')).toBe('work in progress\n')
     await expect(linked.discard({ repoRoot: repo, name: '../repo', force: true })).rejects.toThrow()
+  })
+
+  it('reads a thread without rewriting its index, so the folder mtime the repository scan keys on stays put', async () => {
+    const thread = await threads.provision(repo)
+    // Same content, new mtime: a plain `git status` would refresh the stat cache and rename a new index into place.
+    const later = new Date(Date.now() + 60_000)
+    utimesSync(join(thread.path, 'shared.txt'), later, later)
+    const gitDir = git(thread.path, 'rev-parse', '--absolute-git-dir')
+    const stamps = () => [statSync(gitDir).mtimeMs, statSync(join(gitDir, 'index')).mtimeMs]
+    const before = stamps()
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect((await threads.list(repo)).map(entry => [entry.name, entry.unlanded.length])).toEqual([[thread.name, 0]])
+    expect(stamps()).toEqual(before)
   })
 
   it('keeps listing the other threads when one cannot be read, and never shows the unreadable one as clean', async () => {

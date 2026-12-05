@@ -130,11 +130,19 @@ const make = Effect.gen(function* () {
 
   /** The library's failures become this plugin's `git-failed` wire code, with the redacted detail as the message. */
   const asGitFailed = (cause: GitRunFailed | GitCommandFailed) => new GitFailed({ detail: cause.message, cause })
-  const git = (args: readonly string[], cwd: string, env?: Readonly<Record<string, string>>) => cli.exec({ args, cwd, env }).pipe(Effect.mapError(asGitFailed))
+  /**
+   * `git status` otherwise rewrites a worktree's index to refresh its stat cache, which moves the mtime the repository
+   * scan keys on (`repository-views.ts`) and made every scan invalidate the next. Only optional locks are skipped: a
+   * write still takes the locks it needs.
+   */
+  const withoutOptionalLocks = (env?: Readonly<Record<string, string>>) => ({ GIT_OPTIONAL_LOCKS: '0', ...env })
+  const git = (args: readonly string[], cwd: string, env?: Readonly<Record<string, string>>) =>
+    cli.exec({ args, cwd, env: withoutOptionalLocks(env) }).pipe(Effect.mapError(asGitFailed))
   /** Keeps the first `maxStdoutBytes` of a long listing instead of failing it as `output-truncated`. */
   const gitHead = (args: readonly string[], cwd: string, maxStdoutBytes?: number) =>
-    cli.exec({ args, cwd, maxStdoutBytes, onStdoutLimit: 'truncate' }).pipe(Effect.mapError(asGitFailed))
-  const run = (args: readonly string[], cwd: string, env?: Readonly<Record<string, string>>) => cli.run({ args, cwd, env }).pipe(Effect.mapError(asGitFailed))
+    cli.exec({ args, cwd, env: withoutOptionalLocks(), maxStdoutBytes, onStdoutLimit: 'truncate' }).pipe(Effect.mapError(asGitFailed))
+  const run = (args: readonly string[], cwd: string, env?: Readonly<Record<string, string>>) =>
+    cli.run({ args, cwd, env: withoutOptionalLocks(env) }).pipe(Effect.mapError(asGitFailed))
   const lines = (stdout: string): readonly string[] => stdout.split('\n').filter(line => line.length > 0)
 
   /**
