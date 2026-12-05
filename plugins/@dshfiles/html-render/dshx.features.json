@@ -6,10 +6,10 @@
       "id": "html-page-card",
       "title": "HTML page from the agent as a card",
       "summary": "The agent can publish an HTML page, such as a chart or mockup, as a card in the thread.",
-      "details": "The html_render agent tool publishes a self-contained HTML page (chart, mockup, table) that the chat transcript shows as a card: a sandboxed iframe themed with the DSH light/dark tokens, resizable, with Copy HTML, Open in new tab and Expand to full screen. The card stays visible after the Turn completes (Chat's PinnedToolCalls keeps it outside the \"Worked for\" fold). The page is persisted in the tool result's presentation metadata, so a reload shows it again; the model gets only a one-line summary.",
+      "details": "The html_render agent tool publishes a self-contained HTML page (chart, mockup, table) that the chat transcript shows as a card: a sandboxed iframe themed with the DSH light/dark tokens, resizable, with Copy HTML, Open in new tab and Expand to full screen. The card stays visible after the Turn completes (Chat's PinnedToolCalls keeps it outside the \"Worked for\" fold). The page is persisted in the tool result's presentation metadata, so a reload shows it again; the model gets only a one-line summary. Code blocks that name their language (<pre><code class=\"language-ts\">) are syntax-highlighted on the Host with the theme colours.",
       "reach": [
         "seed tool-call-thread",
-        "fill textbox \"Message or run a task, / commands, @ files or threads\" \"[[call html_render {\\\"title\\\":\\\"Sales dashboard\\\",\\\"html\\\":\\\"<style>body{display:grid;gap:12px}.bars{display:flex;align-items:end;gap:8px;height:140px}.bars div{flex:1;background:var(--dsh-accent);border-radius:4px 4px 0 0}</style><h2>Q3 revenue</h2><div class='bars'><div style='height:40%'></div><div style='height:65%'></div><div style='height:52%'></div><div style='height:90%'></div></div><p id='status' style='color:var(--dsh-muted)'>Script blocked</p><script>document.getElementById('status').textContent='Rendered by an inline script'</script>\\\",\\\"height\\\":300}]]\"",
+        "fill textbox \"Message or run a task, / commands, @ files or threads\" \"[[call html_render {\\\"title\\\":\\\"Sales dashboard\\\",\\\"html\\\":\\\"<style>body{display:grid;gap:12px}.bars{display:flex;align-items:end;gap:8px;height:90px}.bars div{flex:1;background:var(--dsh-accent);border-radius:4px 4px 0 0}</style><h2>Q3 revenue</h2><pre style='background:var(--dsh-surface);padding:8px;border-radius:6px'><code class='language-ts'>// Revenue by quarter\\\\nconst total = (rows: number[]): number =&gt; rows.reduce((a, b) =&gt; a + b, 0)\\\\nconsole.log(`Q3: ${total([40, 65])}`)</code></pre><div class='bars'><div style='height:40%'></div><div style='height:65%'></div><div style='height:52%'></div><div style='height:90%'></div></div><p id='status' style='color:var(--dsh-muted)'>Script blocked</p><script>document.getElementById('status').textContent='Rendered by an inline script'</script>\\\",\\\"height\\\":420}]]\"",
         "press Enter",
         "expect region \"Sales dashboard\""
       ],
@@ -17,13 +17,21 @@
       "surface": "transcriptCard",
       "destination": "transcript",
       "currentSurface": "transcript: html_render card",
-      "configuration": [],
+      "configuration": [
+        {
+          "key": "highlightCode",
+          "defaultValue": "true",
+          "constraints": "Boolean. Off publishes the next html_render and html_preview pages with their code blocks as written.",
+          "coveredBy": ["html-render.highlight-off"]
+        }
+      ],
       "states": ["preparing", "running", "published", "refused"],
       "failureModes": [
         "HTML above 512 KB (UTF-8) is refused with an error that names the size and how to shrink or split the page.",
         "The page has no network: external scripts, stylesheets, images, fonts, fetch and form posts are blocked by its Content-Security-Policy; only inline code and data:/blob: media load.",
         "The frame runs scripts without same-origin, so the page cannot read DSH cookies, storage or the Host API; it can still navigate its own frame when the user clicks a link.",
-        "Open in new tab is blocked by a browser that refuses pop-ups; Copy HTML and Expand still work."
+        "Open in new tab is blocked by a browser that refuses pop-ups; Copy HTML and Expand still work.",
+        "A code block with no or an unknown language, with markup inside, or over the highlighting limits stays uncoloured; a highlighting failure publishes the page as written."
       ],
       "externalDependencies": [],
       "onboarding": {
@@ -66,6 +74,18 @@
           "id": "html-render.standalone-shell",
           "file": "plugins/@dshfiles/html-render/src/sandboxed-document.test.ts",
           "testName": "keeps the page inside a sandboxed srcdoc frame whatever its markup contains"
+        },
+        {
+          "kind": "unit-test",
+          "id": "html-render.highlight",
+          "file": "plugins/@dshfiles/html-render/src/code-highlighter-promise.test.ts",
+          "testName": "colours a block that names its language and keeps its text"
+        },
+        {
+          "kind": "unit-test",
+          "id": "html-render.highlight-off",
+          "file": "plugins/@dshfiles/html-render/src/code-highlighter-promise.test.ts",
+          "testName": "publishes the page as written while the setting is off"
         }
       ],
       "telemetry": [
@@ -79,7 +99,7 @@
       "id": "html-preview-card",
       "title": "Workspace HTML file shown as a sandboxed card",
       "summary": "The agent can show an HTML file from the workspace as a card in the thread.",
-      "details": "The html_preview agent tool shows an HTML file from the calling thread's workspace in the same sandboxed, themed card as html_render. The path is relative to the thread working directory and must resolve (symlinks followed) inside the thread workspace. Relative <link rel=\"stylesheet\">, <script src> and <img src> files inside the workspace are inlined; other references stay as written and are blocked by the card's no-network policy. The page is persisted in the tool result's presentation metadata; the model gets a one-line summary naming what was not inlined.",
+      "details": "The html_preview agent tool shows an HTML file from the calling thread's workspace in the same sandboxed, themed card as html_render. The path is relative to the thread working directory and must resolve (symlinks followed) inside the thread workspace. Relative <link rel=\"stylesheet\">, <script src> and <img src> files inside the workspace are inlined; other references stay as written and are blocked by the card's no-network policy. The page is persisted in the tool result's presentation metadata; the model gets a one-line summary naming what was not inlined. Code blocks that name their language (<pre><code class=\"language-ts\">) are syntax-highlighted on the Host with the theme colours.",
       "reach": [
         "seed tool-call-thread",
         "fill textbox \"Message or run a task, / commands, @ files or threads\" \"[[call write {\\\"file_path\\\":\\\"index.html\\\",\\\"content\\\":\\\"<h2>Workspace page</h2><p style='color:var(--dsh-accent)'>Shown from the thread workspace</p>\\\"}]]\"",

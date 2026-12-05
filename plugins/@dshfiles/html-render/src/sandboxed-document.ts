@@ -1,4 +1,5 @@
-import { PaletteMath } from '@dshfiles/plugin-ui/theme/palette'
+import { ThemeCss } from '@dshfiles/plugin-ui/theme/css'
+import { PaletteMath, WARM_STONE } from '@dshfiles/plugin-ui/theme/palette'
 import type { HtmlPageTheme } from './html-page.js'
 
 /**
@@ -14,11 +15,49 @@ const STRIPPED_SELECTOR = 'base, meta[http-equiv]'
 
 const themeTokenNames = ['bg', 'surface', 'fg', 'muted', 'border', 'accent', 'success', 'warning', 'danger', 'font', 'mono-font'] as const
 type ThemeTokenName = (typeof themeTokenNames)[number]
-export type ThemeTokens = Readonly<Record<ThemeTokenName, string>>
 export type ColorScheme = 'light' | 'dark'
+
+/** The `--shiki-token-*` variables the highlighted code blocks of a page read. */
+const syntaxTokenNames = [
+  'comment',
+  'punctuation',
+  'constant',
+  'keyword',
+  'parameter',
+  'function',
+  'string',
+  'string-expression',
+  'link',
+  'inserted',
+  'deleted',
+  'changed',
+] as const
+type SyntaxTokenName = (typeof syntaxTokenNames)[number]
+export type SyntaxTokens = Readonly<Record<SyntaxTokenName, string>>
+export type ThemeTokens = Readonly<Record<ThemeTokenName, string>> & { readonly syntax: SyntaxTokens }
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+
+const generatedSyntax = (scheme: ColorScheme) => {
+  const palette = PaletteMath.palette({ ...WARM_STONE, scheme })
+  const roles = ThemeCss.syntaxColors(palette)
+  const standalone = PaletteMath.standaloneColours(scheme)
+  return {
+    comment: PaletteMath.toCss(ThemeCss.commentColor(palette)),
+    punctuation: standalone.muted,
+    constant: PaletteMath.toCss(roles.constant),
+    keyword: PaletteMath.toCss(roles.keyword),
+    parameter: PaletteMath.toCss(roles.parameter),
+    function: PaletteMath.toCss(roles.function),
+    string: PaletteMath.toCss(roles.string),
+    'string-expression': PaletteMath.toCss(roles.string),
+    link: standalone.accent,
+    inserted: standalone.success,
+    deleted: standalone.danger,
+    changed: standalone.warning,
+  } satisfies SyntaxTokens
+}
 
 /** A pinned theme, or a Host token the page cannot read: the generated default palette (DESIGN.md › Colors). */
 const generatedTokens = (scheme: ColorScheme) => {
@@ -35,6 +74,7 @@ const generatedTokens = (scheme: ColorScheme) => {
     danger: colours.danger,
     font: SANS,
     'mono-font': MONO,
+    syntax: generatedSyntax(scheme),
   } satisfies ThemeTokens
 }
 
@@ -73,6 +113,15 @@ interface ResolvedTheme {
   readonly tokens: ThemeTokens
 }
 
+const hostSyntax = (readHostToken: ThemeInput['readHostToken'], fallback: SyntaxTokens): SyntaxTokens => {
+  const entries = syntaxTokenNames.map(name => {
+    const value = readHostToken(`--shiki-token-${name}`).trim()
+    return [name, SAFE_TOKEN_VALUE.test(value) ? value : fallback[name]] as const
+  })
+  // SAFETY: built from every name of syntaxTokenNames.
+  return Object.fromEntries(entries) as SyntaxTokens
+}
+
 const resolveThemeTokens = (input: ThemeInput): ResolvedTheme => {
   if (input.theme !== 'auto') return { scheme: input.theme, tokens: fallbackTokens[input.theme] }
   const fallback = fallbackTokens[input.hostScheme]
@@ -92,6 +141,7 @@ const resolveThemeTokens = (input: ThemeInput): ResolvedTheme => {
       danger: token('danger'),
       font: token('font'),
       'mono-font': token('mono-font'),
+      syntax: hostSyntax(input.readHostToken, fallback.syntax),
     },
   }
 }
@@ -99,6 +149,7 @@ const resolveThemeTokens = (input: ThemeInput): ResolvedTheme => {
 const themeStylesheet = (scheme: ColorScheme, tokens: ThemeTokens): string =>
   [
     `:root{color-scheme:${scheme};${themeTokenNames.map(name => `--dsh-${name}:${tokens[name]};`).join('')}}`,
+    `:root{--shiki-foreground:inherit;${syntaxTokenNames.map(name => `--shiki-token-${name}:${tokens.syntax[name]};`).join('')}}`,
     ':where(html){background:var(--dsh-bg);color:var(--dsh-fg);font-family:var(--dsh-font);font-size:14px;line-height:1.5}',
     ':where(body){margin:12px}',
     ':where(code,pre,kbd,samp){font-family:var(--dsh-mono-font)}',

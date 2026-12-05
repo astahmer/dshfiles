@@ -206,6 +206,7 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   'dshfiles-turn-summary': { group: 'general', label: 'Turn summary', order: 0, entry: 'transcript' },
   'dshfiles-tool-meta': { group: 'general', label: 'Tool details', order: 1, entry: 'transcript' },
   'dshfiles-agent-plan': { group: 'general', label: 'Agent plan', order: 2, entry: 'transcript' },
+  'dshfiles-html-render': { group: 'general', label: 'HTML pages', order: 3, entry: 'transcript' },
   'dshfiles-editor': { group: 'general', label: 'Editor', order: 40 },
   // Models & accounts
   'ai-accounts': { group: 'models', entry: 'ai-accounts' },
