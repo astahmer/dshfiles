@@ -227,6 +227,13 @@ test('a Host namespace from before the brand-logo setting keeps the logo shown',
   assert.equal(SidebarPreferencesModel.decode({ ...older, hideBrandLogo: true })?.hideBrandLogo, true)
 })
 
+test('a Host namespace from before the working-motion setting keeps the indicators moving', () => {
+  const { animateWorkingIndicators, ...older } = DEFAULT_PREFERENCES
+  assert.equal(animateWorkingIndicators, true)
+  assert.equal(SidebarPreferencesModel.decode(older)?.animateWorkingIndicators, true)
+  assert.equal(SidebarPreferencesModel.decode({ ...older, animateWorkingIndicators: false })?.animateWorkingIndicators, false)
+})
+
 test('a Host namespace from before the rail actions setting shows the DSH actions on the rail (b:kgcc)', () => {
   const { showRailActions, ...older } = DEFAULT_PREFERENCES
   assert.equal(showRailActions, true)

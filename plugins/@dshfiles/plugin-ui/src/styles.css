@@ -994,6 +994,19 @@ html[data-host-connection] :where([data-glyph-spinner], .dshx-live-shimmer-sweep
 }
 
 /*
+ * The "Animate working indicators" setting off (thread-sidebar writes `html[data-still-indicators]` through
+ * lib/working-motion): the spinners keep their resting arc and the shimmer leaves the plain step, as under reduced
+ * motion, so the compositor stops drawing a frame per display refresh for them.
+ */
+html[data-still-indicators] :where([data-glyph-spinner], .dshx-live-shimmer-copy, [class*='_spinnerMotion_']) {
+  animation: none !important;
+}
+
+html[data-still-indicators] .dshx-live-shimmer-sweep {
+  display: none !important;
+}
+
+/*
  * The native StateDot "ongoing" spinner (@deepseek-ai/dsh-client-ui-primitives StateDot.module.css) rotates its glyph
  * and also breathes its arc's `stroke-dasharray`: that second animation repaints the SVG on every display frame, in
  * every working row, header and subagent lineage. The arc keeps the length the native reduced-motion rule gives it and
