@@ -110,6 +110,13 @@ loose ref it names, each end's loose ref, `packed-refs`): each idle round keeps 
 of three processes. Regression test: `lists an unchanged thread again without re-reading its logs` (4 logs before,
 2 after; a commit on either side still re-reads).
 
+After the third restart (2026-12-06 00:44), a 4 min idle probe: p99 49 ms, no `jj diff` after the boot pass, and the
+5 min git round down to its 33 `git status` (no logs). That round still froze the Host once, 472 ms at 00:49:31: eight
+status reads resumed together and their fibers started the next processes in one event-loop turn, fork after fork. The
+dshx `ChildProcessSpawner` now starts each process on its own turn (`pacedStart`, one `setImmediate` after the previous
+start, shared across plugin bundles through `globalThis`); regression test `tests/child-process-spawner-pacing.spec.ts`
+fails without it (`[true, false, false, …]`).
+
 What still spawns at idle is by design: the preview dev-server discovery poll (`ss`, and `ps` only when a socket
 listens) once per 9 s for every thread on screen, shared by one TTL cache, and the bursts after boot and after each land
 onto `main`, which drop the caches.

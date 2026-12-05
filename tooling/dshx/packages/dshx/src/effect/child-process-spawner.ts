@@ -14,6 +14,44 @@ export const unknownProcessId = ChildProcessSpawner.ProcessId(-1)
 
 const DEFAULT_GRACE_MS = 1_000
 
+/**
+ * Starting a process forks the Host synchronously: about 40 ms per start for a 1 GB Host on a loaded machine. Fibers that
+ * resume together (a repository scan's eight status reads finishing at once) used to start their next processes in one
+ * event-loop turn, back to back: 33 `git status` in a row blocked the live Host 472 ms (2026-12-06). Every start now
+ * waits for the previous one and one `setImmediate`, so requests, timers and I/O run between any two forks. The queue
+ * lives on `globalThis` because each plugin bundle carries its own copy of this module.
+ */
+const PACER = Symbol.for('@dshfiles/dshx/spawn-pacer')
+interface SpawnPacer {
+  tail: Promise<void>
+}
+const pacer = ((globalThis as { [PACER]?: SpawnPacer })[PACER] ??= { tail: Promise.resolve() })
+
+/** Run `start` on its own event-loop turn, after every start queued before it. */
+export const pacedStart = <A>(start: () => A): Promise<A> => {
+  const run = pacer.tail.then(
+    () =>
+      new Promise<A>((resolve, reject) =>
+        setImmediate(() => {
+          try {
+            resolve(start())
+          } catch (error) {
+            reject(error)
+          }
+        }),
+      ),
+  )
+  pacer.tail = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
+
+class SpawnAborted extends Error {
+  override readonly name = 'SpawnAborted'
+}
+
 const SystemErrorCause = Schema.Struct({ code: Schema.String })
 const ExecutableNotFound = Schema.Struct({ name: Schema.Literal('SubprocessExecutableNotFoundError') })
 const isExecutableNotFound = Schema.is(ExecutableNotFound)
@@ -143,7 +181,17 @@ export const layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner, HostSer
       const prepared = yield* specOf(command)
       const stdin = prepared.stdin
       const spec = yield* resolved(command, prepared.spec)
-      const handle = yield* Effect.acquireRelease(Effect.try({ try: () => subprocess.spawn(spec), catch: failure(command, 'spawn') }), spawned =>
+      const handle = yield* Effect.acquireRelease(
+        Effect.tryPromise({
+          // An interrupted wait must not fork later with nobody left to release the process.
+          try: signal =>
+            pacedStart(() => {
+              if (signal.aborted) throw new SpawnAborted('The spawn was interrupted before it started.')
+              return subprocess.spawn(spec)
+            }),
+          catch: failure(command, 'spawn'),
+        }),
+        spawned =>
         terminate(command, spawned).pipe(Effect.ignore({ log: 'Warn', message: `DSH subprocess ${describeCommand(command)} did not stop cleanly` })),
       )
       const outcome = yield* Deferred.make<SubprocessOutcome, PlatformError.PlatformError>()
