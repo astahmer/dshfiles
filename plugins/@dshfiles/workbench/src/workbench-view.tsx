@@ -594,7 +594,7 @@ export const WorkbenchView = (props: WorkbenchViewProps): JSX.Element => {
           .filter(row => row instanceof HTMLElement),
       )
     mark()
-    // A thread switch changes the layout several times while the DOM is still changing; one read per frame suffices.
+    // dockview already batches layout changes per microtask; this moves the read out of the click handler into the frame.
     const marks = new FrameBatch({ view: window, task: mark })
     const layout = api.onDidLayoutChange(marks.request)
     return () => {
