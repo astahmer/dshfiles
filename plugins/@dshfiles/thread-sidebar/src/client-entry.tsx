@@ -41,6 +41,7 @@ import { ArchivedThreadDock } from './archived-thread-dock.js'
 import { SettledThreadDock } from './settled-thread-dock.js'
 import { requestSettings, SidebarRoot, type FooterSnapshot, type SidebarShellBaseProps } from './sidebar-shell.js'
 import { SidebarStateProvider } from './sidebar-state.js'
+import { NewThreadTargetModel } from './new-thread-target.js'
 import { workbenchPanels } from '@dshfiles/workbench/registry'
 import { registerSidebarWorkbenchPanels } from './workbench-panels.js'
 import { ThreadAsideOpenProvider, ThreadSidebar, type ThreadSidebarStandardProps } from './client.js'
@@ -745,6 +746,14 @@ export default defineClient({
       if (target === undefined) return ctx.uiWorkspace.startSession()
       ctx.uiWorkspace.startSession(target)
     }
+    /** The sidebar's New thread: in the project the thread list is narrowed to, else where `startSession` starts. */
+    const startSessionInProject = (projectFilter: string | null): void =>
+      startSession(
+        NewThreadTargetModel.scopedWorkspace(
+          projectFilter,
+          ctx.workspaces.list.getSnapshot().items.map(item => item.workspaceId),
+        ),
+      )
     const rootProps = (): SidebarRootInjected => ({
       startSession,
       toggleSidebar: () => ctx.layout.toggleSidebar(),
@@ -854,7 +863,7 @@ export default defineClient({
             expandSidebar: () => {
               if (current.current.collapsed) current.current.toggleSidebar()
             },
-            startSession: () => current.current.startSession(),
+            startSession: startSessionInProject,
             searchThreads: () => PaletteBridge.open('threads'),
             newThreadLabel: translate('threadSidebarNewThread'),
             searchThreadsLabel: translate('threadSidebarSearch'),
@@ -892,6 +901,7 @@ export default defineClient({
             subscribeStageSession={subscribeStageSession}
             subscribeClientRevisions={subscribeClientRevisions}
             openSession={openSessionRestoringArchived}
+            startSessionInProject={startSessionInProject}
             runCommand={runCommand}
             loadModelCatalog={loadModelCatalog}
           />
