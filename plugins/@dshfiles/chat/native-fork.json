@@ -123,6 +123,7 @@
     "src/native/chat/follow-policy.ts",
     "src/native/chat/image-gallery.ts",
     "src/native/chat/markdown-image-links.ts",
+    "src/native/chat/newer-rows-sentinel.tsx",
     "src/native/chat/older-rows-sentinel.tsx",
     "src/native/chat/prompt-fold.ts",
     "src/native/chat/selection-action-placement.test.ts",

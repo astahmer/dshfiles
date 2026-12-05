@@ -83,6 +83,19 @@ describe('scroll follow', () => {
     follow.sample(metrics(596), true)
     expect(intent.following).toBe(true)
   })
+
+  it('keeps reading at the floor of a transcript window that hides newer rows below it', () => {
+    const intent = new ReadingFollowIntent(true)
+    const follow = new ScrollFollow(intent, 4)
+    intent.setNewerHidden(true)
+    expect(intent.following).toBe(false)
+    expect(follow.sample(metrics(600), true)).toBe(false)
+    follow.toBottom(document.createElement('div'), { top: 600, height: 400, floor: 600 }, 'instant')
+    expect(intent.following).toBe(false)
+
+    intent.setNewerHidden(false)
+    expect(follow.sample(metrics(599), true)).toBe(true)
+  })
 })
 
 describe("what counts as the reader's own input", () => {

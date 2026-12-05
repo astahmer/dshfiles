@@ -57,6 +57,15 @@ export class ChatReading {
   setStore(store: PositionStore): void { this.store = store }
 
   /**
+   * Keep reading while a bounded transcript window hides newer rows below its floor.
+   * @param hidden - whether newer rows stay unmounted below the mounted ones.
+   */
+  setNewerHidden(hidden: boolean): void {
+    this.intent.setNewerHidden(hidden)
+    this.publish(this.state)
+  }
+
+  /**
    * Connect history policy to settled reading observations.
    * @param sampled - receives settled reader positions.
    * @returns a disposer that disconnects only this listener.
@@ -88,6 +97,7 @@ export class ChatReading {
     if (landing === null) return
     this.cancelPending()
     this.commit(landing, true, this.viewport.latestTurn)
+    if (!this.intent.following) this.refreshActiveTurn()
   }
 
   /**
@@ -165,7 +175,7 @@ export class ChatReading {
     if ((!scroll.movedByReader && this.state.followingTail)
       || (scroll.movedByReader && Math.abs(scroll.metrics.top - scroll.metrics.floor) < 1)) {
       this.followTail()
-      this.sampled?.({ position: null, movedByReader: scroll.movedByReader, followingTail: true })
+      this.sampled?.({ position: null, movedByReader: scroll.movedByReader, followingTail: this.intent.following })
       return
     }
     this.beginSample()
@@ -216,8 +226,9 @@ export class ChatReading {
     landing: ViewportLanding, followingTail: boolean, activeTurn: number | null, initialized = true,
   ): void {
     this.intent.setFollowing(followingTail)
-    if (followingTail) this.store.save(null)
-    else if (landing.position !== null) this.store.save(landing.position)
+    const following = this.intent.following
+    const position = following ? null : landing.position ?? (followingTail ? this.viewport.capturePosition() : null)
+    if (following || position !== null) this.store.save(position)
     this.publish({ initialized, activeTurn })
   }
 

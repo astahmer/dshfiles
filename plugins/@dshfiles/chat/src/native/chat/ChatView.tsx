@@ -29,7 +29,7 @@ import { observeVisibleTurns, type VisibleTurns } from '../../observe-visible-tu
 import { chatRenderKey } from './render-entry.ts'
 import { ConversationViewOpenerContext, useChatFocus } from '../../chat-focus-reveal.ts'
 import { InlineReferenceScope } from '../../inline-references.tsx'
-import { mergeTurnRailItems } from './turn-rail-items.ts'
+import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { TurnMarksModel, type TurnMarkFilter } from '../../turn-marks.ts'
 import { SinceYouLeftModel, ThreadToolsModel, type SinceYouLeftNote } from '../../thread-tools.ts'
 import { ChatViewRegistry } from './chat-view-registry.ts'
@@ -40,6 +40,7 @@ import { SinceYouLeftRecapModel } from './since-you-left.ts'
 import { SinceYouLeftCard, SinceYouLeftContext, type SinceYouLeftPlacement } from './SinceYouLeftCard.tsx'
 import { useTextInteraction } from './text-interaction.ts'
 import { useChatScroll } from './use-chat-scroll.ts'
+import { NewerRowsSentinel } from './newer-rows-sentinel.tsx'
 import { OlderRowsSentinel } from './older-rows-sentinel.tsx'
 import { dockJumpSeat } from './dock-jump-seat.ts'
 import { CodeFold } from '../../code-fold.tsx'
@@ -255,24 +256,27 @@ export function ChatView({
   useEffect(() => {
     if (transcriptOpen) endInteractionAfterPaint('thread switch', { 'dshx.chat.entries': entryCount.current })
   }, [sessionId, transcriptOpen])
+  const followingWindow = useCallback(() => followingTail.current, [])
+  const seqOf = useCallback((entry: RenderEntry) => {
+    const key = entry.kind === 'node' ? entry.key : groupMembers(entry.key)[0]
+    return key === undefined ? undefined : nodeStore.get(key as NodeKey)?.anchorSeq
+  }, [groupMembers, nodeStore])
   const transcript = useTranscriptWindow({
     ready: openState === 'open',
-    following: useCallback(() => followingTail.current, []),
+    following: followingWindow,
     entries,
-    seqOf: useCallback((entry: RenderEntry) => {
-      const key = entry.kind === 'node' ? entry.key : groupMembers(entry.key)[0]
-      return key === undefined ? undefined : nodeStore.get(key as NodeKey)?.anchorSeq
-    }, [groupMembers, nodeStore]),
+    seqOf,
     members: groupMembers,
     savedAnchor: useCallback(() => chatScroll.read()?.anchorKey ?? null, [chatScroll]),
     hasMore, loadOlder, loadThrough,
   })
   // The scroll owner measures the rows it can see, so it follows the mounted window, not the whole Chat order.
-  const mountedOrder = useMemo(() => {
-    const firstMounted = transcript.firstSeq
-    if (transcript.hidden === 0 || firstMounted === null) return order
-    return order.filter(key => (nodeStore.get(key)?.anchorSeq ?? firstMounted) >= firstMounted)
-  }, [order, nodeStore, transcript.hidden, transcript.firstSeq])
+  const mountedOrder = useMemo(() => TranscriptWindow.mountedOrder({
+    order,
+    seqOf: key => nodeStore.get(key)?.anchorSeq,
+    firstSeq: transcript.hidden > 0 ? transcript.firstSeq : null,
+    newerSeq: transcript.newerSeq,
+  }), [order, nodeStore, transcript.hidden, transcript.firstSeq, transcript.newerSeq])
   // dshfiles: rows the transcript window keeps unmounted act as an already prepared history page, so mounting them
   // goes through the same anchored consumption as a Host page instead of loading again on every check.
   const historyLoadStatus = useSession(s => s.historyLoadStatus)
@@ -381,7 +385,8 @@ export function ChatView({
     isOpen: openState === 'open',
     order: mountedOrder, firstSeq, lastKey, running, loadingOlder, historyLoadStatus: windowHistoryStatus,
     hasMore: transcript.hasMore, chatScroll, loadOlder: transcript.loadOlder, consumeOlder: consumeWindowOlder,
-    loadThrough: transcript.loadThrough, deferCompletedTurns,
+    loadThrough: transcript.loadThrough, loadNewer: transcript.loadNewer, returnToTail: transcript.returnToTail,
+    hasNewer: transcript.hasNewer, deferCompletedTurns,
     lastIsUser: lastKey !== null && nodeStore.get(lastKey)?.kind === 'user',
     steeringId,
     submissionId: visibleSubmissions.at(-1)?.requestId ?? null,
@@ -432,7 +437,7 @@ export function ChatView({
     () => (turnFilter === 'all' ? railItems : railItems.filter(item => TurnMarksModel.matches(turnFilter, item.kind, item.mark))),
     [railItems, turnFilter],
   )
-  /** Jump to a Turn; one the window has not mounted pages in through its `turn/start` sequence. */
+  /** Jump to a Turn; one the mounted window has not rendered reveals or pages in through its `turn/start` sequence. */
   const jumpToTurn = useCallback((turn: number) => {
     const item = railItems.find(candidate => candidate.turn === turn)
     if (item === undefined) return
@@ -481,9 +486,11 @@ export function ChatView({
     if (nodeStore.get(key as NodeKey)?.kind !== 'user') return key
     return rows.find(row => nodeStore.get(row.key as NodeKey)?.kind === 'turn-process')?.key ?? key
   }, [nodeStore])
+  // A jump to a row the bounded window kept unmounted pages it in by its `turn/start` sequence before landing.
+  const navigateTurn = useCallback((item: TurnRailItem) => { jumpToTurn(item.turn) }, [jumpToTurn])
   useChatFocus({
     sessionId, viewRequest, completeViewRequest, ready: scroll.initialized,
-    railItems, navigateToTurn: scroll.navigateToTurn, jumpToTurn, rowFor, listRef: scroll.listRef,
+    railItems, navigateToTurn: navigateTurn, jumpToTurn, rowFor, listRef: scroll.listRef,
   })
   const railRef = useRef(railItems)
   railRef.current = railItems
@@ -612,7 +619,7 @@ export function ChatView({
           items={shownRailItems}
           activeTurn={scroll.activeTurn}
           busyTurn={scroll.busyTurn}
-          onNavigate={scroll.navigateToTurn}
+          onNavigate={navigateTurn}
           t={t}
           filter={turnFilter}
           filterCounts={filterCounts}
@@ -643,7 +650,7 @@ export function ChatView({
         filter={turnFilter}
         counts={filterCounts}
         onFilterChange={setTurnFilter}
-        onNavigate={item => { jumpToTurn(item.turn) }}
+        onNavigate={navigateTurn}
         seenTurn={seenTurn}
         t={t}
       />}
@@ -680,6 +687,9 @@ export function ChatView({
               </ConversationViewOpenerContext.Provider>
               </InlineReferenceScope>
             </MarkdownDelegateProvider>
+            {transcript.hasNewer && (
+              <NewerRowsSentinel listRef={scroll.listRef} hiddenNewer={transcript.hiddenNewer} onVisible={scroll.loadNewer} />
+            )}
             <div ref={interactionSurfaceRef} className={css.textInteraction} data-text-interaction-surface=""
               aria-hidden={textInteraction.active === null}>
               {textInteraction.active !== null && renderSlot('conversation.chat.text-interaction', {
