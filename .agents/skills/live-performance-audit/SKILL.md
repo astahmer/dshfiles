@@ -11,46 +11,49 @@ plugins, "core fork needed"). Start from the live GUI, attribute every milliseco
 
 ## 1. Measure the live instance (read-only, no restart)
 
+Start with stored `host event-loop stall` spans from the Host's timer-drift probe and a cheap loopback HTTP
+baseline. `host-lag.mjs` measures RPC round-trip time, not Node event-loop delay; a slow handler or transport
+can produce a slow round trip on an otherwise responsive loop. Use the span's actual drift and time overlap to
+separate them. Check machine headroom and postpone measurements when a build or E2E run is active.
+
 ```sh
 S=.agents/skills/live-performance-audit/scripts
-node $S/host-lag.mjs 60                       # is the Host event loop itself blocked?
-node $S/switch-probe.mjs 10                   # per sidebar click: composer, history, long tasks, DOM, bytes, requests
-RTT=100 CPU=4 ROWS=6 node $S/phone-switch-probe.mjs   # phone: list tap -> title, first message; Back -> list; PROFILE_DIR=… adds profiles
-REQUESTS=1 node $S/switch-probe.mjs 5         # every request a click fires, with its time
-MATCH='^Exact thread title' DUMP=snap.json node $S/switch-probe.mjs 1 && node $S/snapshot-bytes.mjs snap.json
-# Resolve and verify exactly one Host PID from the current runtime first:
-node $S/host-cpu-profile.mjs "${DSH_HOST_PID:?set the verified Host PID}" 60   # SIGUSR1 inspector, closed afterwards
+node $S/host-lag.mjs 60
+# On Linux only, after notifying the user, verifying the exact live PID and listener, and checking headroom:
+node $S/host-cpu-profile.mjs --pid "$DSH_HOST_PID" --web-port "$DSH_WEB_PORT" --seconds 60
 ```
 
-For a page load, record the HAR yourself instead of asking the user for one. `har-capture.mjs` loads the live GUI
-read-only in a headless Chromium (the same `~/.dsh/runtime/web-url` entry the probes read) and writes a redacted HAR:
-no headers, cookies, query strings or response bodies, request bodies replaced by digests, mode 600. A
-`/api/dshx-batch` POST keeps each call's endpoint (`dshx-<channel hash>/<method>`), an envelope digest and the size of
-its answer line, never the payload or the answer:
+The CPU probe refuses configured or occupied inspectors. It pins the process identity across the signal, checks
+loopback socket ownership and confirms the PID through CDP before sampling. It prints aggregate package time
+and sampler delay, not raw frames or a `.cpuprofile`. Never attach to a different or already-open inspector to
+work around a refusal. If another client appears during sampling, the probe detaches instead of closing their inspector.
+
+For a browser load, use the guarded metadata census on Linux. It uses isolated headless Chrome and a tmpfs
+browser profile, not the user's desktop or browser profile. It retains no URLs, headers, bodies, DOM text,
+WebSocket frames, screenshots or raw profiles. It denies unlisted routes, external requests and WebSockets in the
+measured page. For each `--read-api`, verify the *served* contract is read-only. Never enable routes that restore
+private Threads, acknowledge attention, write state, reach paid services, or submit input. Don't run a live browser
+scenario if it can't be kept within that scope. Thread switches can acknowledge attention; test them on synthetic data.
 
 ```sh
-node $S/har-capture.mjs --seconds 60 --summary                 # one fresh load, summarized
-node $S/har-capture.mjs --tabs 3 --seconds 60 --out $SCRATCH/three-tabs.har   # three pages share one socket pool
-node $S/har-summary.mjs <capture>.har                        # --json for the raw summary, --top N for more methods
-# Per-plugin request census, same workload before and after a fix: idle, thread switches, then panels by role:name.
-node $S/har-capture.mjs --seconds 15 --switches 6 --visit 'tab:Work>button:Backlog' --visit 'tab:Land>button:History' --initiators
-MATCH='^Thread title' node $S/reload-probe.mjs 3              # reload to interactive, cold and warm HTTP cache (PROFILE_DIR=… adds CPU profiles)
-node --test $S/har-capture.test.mjs $S/har-summary.test.mjs
+# Keep the launch URL in LAUNCH_URL or the verified runtime file; never put it on the command line.
+node $S/har-capture.mjs --origin "$DSH_ORIGIN" --chrome "$CHROME" --seconds 10 --out "$SCRATCH/census.json"
+node $S/reload-probe.mjs --origin "$DSH_ORIGIN" --chrome "$CHROME" --count 2
+# Synthetic scratch only; repeat --read-api for each verified read route required by the fixture.
+node $S/switch-probe.mjs --origin "$SCRATCH_ORIGIN" --chrome "$CHROME" --count 3 --read-api /api/session/page
+PERF_TEST_CHROME="$CHROME" PERF_TEST_INSPECTOR=1 node --test $S/har-capture.test.mjs $S/har-summary.test.mjs
 ```
 
-A headless capture has no other user tabs or their event streams, so it measures the page itself; `--tabs N`
-reproduces several tabs. The user's own browser state (extensions, every open tab) still needs their DevTools export
-when the two disagree. Status `-1` marks reads still open when the capture ended.
+The historical `har-capture.mjs` entry point now emits `dsh-browser-census/v1` JSON, not HAR. Read `phases` in
+that JSON directly; `har-summary.mjs` is only for existing, sanitized `.har` inputs. Use `forwardedCalls` for counts
+by declared API route, including permitted batch entries, and `api` for HTTP-level timing and sizes. There are no
+per-call response bytes, body-level duplicate counts, initiator stacks or raw snapshots in the new schema. A
+reload under interception is not a warm-cache benchmark, and a blocked required route makes the result a partial
+load, not a production interactive baseline. Compare the same allowlist, browser build and workload in both runs.
 
-It prints requests, how long until the first request left the browser queue, `blocked` (queue) and `wait` (server)
-p50/p95, requests aborted before being sent, duplicate method + body calls, bytes, and the top methods with the plugin
-that owns each dshx channel (every `@dshfiles/*` package × API id in the repository, hashed with dshx's
-`ApiChannelModel.apiChannel`). A batch counts as one request in the totals and expands into its calls in the method
-table (`batched`, `maxKB`, and `every·s`, the median interval between calls, which names a repeating poll or event
-re-read). It never prints headers, cookies, bodies, query strings or the page URL. Request time far
-above `wait` means the browser queue: what holds the six HTTP/1.1 sockets (other tabs, the `shared-streams` worker's
-EventSources, slow reads) is only visible in the user's browser, through `chrome://net-export` with the tab count noted.
-The HAR's `_initiator.stack` names the calling function when a core method has several possible owners.
+Use the pinned [Strobe bench](../../../tooling/dshx/bench/strobe/README.md) for frontend interaction timings on
+synthetic scratch data. The older `phone-switch-probe.mjs`, raw frame decoder and probes below are **scratch-only**;
+do not run them against private histories.
 
 The residency probe is scratch-only (it snapshots the page heap and refuses the live origin): it visits sidebar threads
 like a long-lived tab, then reports the Session Controller's resident instances by retain source, open `session/follow`
@@ -88,9 +91,9 @@ above the core count (leaked `dshx-boot` scratch Hosts, editor jj servers) infla
 
 | Signal                         | Meaning                                                        | Where to look                                              |
 | ------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| `host-lag` p99 or max ≫ 250 ms | Host event loop blocked; every request queues                  | CPU profile, inclusive frames                              |
-| request time ≫ its server time | browser queue (six HTTP/1.1 connections) behind other requests | count requests per interaction                             |
-| large `ws=`/HTTP bytes         | payload                                                        | `snapshot-bytes.mjs` on the dumped frame                   |
+| Host timer drift ≫ 250 ms      | Host callback execution delayed (also check machine load)      | stored stall overlaps, then verified CPU package totals   |
+| HTTP pre-send ≫ TTFB           | possible queue or connection setup delay                      | compare same browser workload, connection and trace data  |
+| large counts of HTTP bytes     | payload                                                        | bytes per method; synthetic fixture for deeper inspection |
 | long tasks, large `dom=`       | rendering on the main thread                                   | DOM nodes per row (`row.getElementsByTagName('*').length`) |
 
 ## 3. Fix at the owner
