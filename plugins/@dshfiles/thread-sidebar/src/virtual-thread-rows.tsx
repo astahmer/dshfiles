@@ -54,8 +54,7 @@ export const VirtualThreadRows = <Entry,>(props: VirtualThreadRowsProps<Entry>):
     )
   })
 
-  // Measuring forces a layout, so it runs when the layout above this list changes, never on a plain re-render: the
-  // sidebar re-renders on every Session list publication, and a thread switch publishes several.
+  // Measuring forces a layout; the sidebar re-renders on every Session list publication.
   useLayoutEffect(() => {
     const list = listRef.current
     if (!virtual || list === null || scrollElement === null) return
@@ -64,30 +63,36 @@ export const VirtualThreadRows = <Entry,>(props: VirtualThreadRowsProps<Entry>):
       setScrollMargin(current => (Math.abs(current - next) < 1 ? current : next))
     }
     measure()
-    if (globalThis.ResizeObserver === undefined || globalThis.MutationObserver === undefined) return
+    if (globalThis.ResizeObserver === undefined) return
+    // Sections and project groups sit in wrappers, so every level between this list and the viewport can move it.
+    const levels: Element[] = []
+    for (let level = list.parentElement; level !== null && level !== scrollElement; level = level.parentElement) levels.push(level)
+    levels.push(scrollElement)
     // Anything above this list (another section's rows being measured, a hoisted group appearing) moves its offset.
     const resizeObserver = new ResizeObserver(measure)
     const observed = new Set<Element>()
-    const observeChildren = (): void => {
-      const children = new Set(Array.from(scrollElement.children))
-      for (const child of observed) {
-        if (children.has(child)) continue
-        resizeObserver.unobserve(child)
-        observed.delete(child)
+    const observeSiblings = (): void => {
+      const siblings = new Set(levels.flatMap(level => Array.from(level.children)))
+      for (const sibling of observed) {
+        if (siblings.has(sibling)) continue
+        resizeObserver.unobserve(sibling)
+        observed.delete(sibling)
       }
-      for (const child of children) {
-        if (observed.has(child)) continue
-        resizeObserver.observe(child)
-        observed.add(child)
+      for (const sibling of siblings) {
+        if (observed.has(sibling)) continue
+        resizeObserver.observe(sibling)
+        observed.add(sibling)
       }
     }
-    observeChildren()
-    // A section added, removed or moved shifts this list without resizing any section that stays.
+    observeSiblings()
+    if (globalThis.MutationObserver === undefined) return () => resizeObserver.disconnect()
+    // A section added, removed or moved shifts this list without resizing any section that stays. Not subtree: that
+    // would fire on every row mount.
     const mutationObserver = new MutationObserver(() => {
-      observeChildren()
+      observeSiblings()
       measure()
     })
-    mutationObserver.observe(scrollElement, { childList: true })
+    for (const level of levels) mutationObserver.observe(level, { childList: true })
     return () => {
       mutationObserver.disconnect()
       resizeObserver.disconnect()

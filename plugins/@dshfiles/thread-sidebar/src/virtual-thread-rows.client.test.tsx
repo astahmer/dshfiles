@@ -12,8 +12,31 @@ const ids = Array.from({ length: 200 }, (_, index) => `s${index}`)
 
 let selection: ThreadSelectionState = ThreadSelectionModel.empty()
 
-const List = (props: { readonly pinned?: string; readonly sectionAbove?: boolean }): JSX.Element => {
+const List = (props: { readonly pinned?: string; readonly otherSection?: 'above' | 'below' }): JSX.Element => {
   const scroller = useRef<HTMLDivElement>(null)
+  const listSection = (
+    <section key="list">
+      <VirtualThreadRows
+        entries={ids}
+        keyOf={id => id}
+        threadIdOf={id => id}
+        render={id => (
+          <article data-thread-id={id}>
+            <button type="button" data-thread-main-action="" data-thread-id={id}>
+              {id}
+            </button>
+          </article>
+        )}
+        scrollElement={scroller}
+        pinnedThreadIds={[props.pinned]}
+        revealThreadId={undefined}
+        estimateSize={ROW_HEIGHT}
+        enabled
+      />
+    </section>
+  )
+  const otherSection = <section key="other" />
+  const sections = props.otherSection === undefined ? [listSection] : props.otherSection === 'above' ? [otherSection, listSection] : [listSection, otherSection]
   return (
     <div
       ref={scroller}
@@ -30,26 +53,7 @@ const List = (props: { readonly pinned?: string; readonly sectionAbove?: boolean
         })
       }
     >
-      {props.sectionAbove === true && <section />}
-      <section>
-        <VirtualThreadRows
-          entries={ids}
-          keyOf={id => id}
-          threadIdOf={id => id}
-          render={id => (
-            <article data-thread-id={id}>
-              <button type="button" data-thread-main-action="" data-thread-id={id}>
-                {id}
-              </button>
-            </article>
-          )}
-          scrollElement={scroller}
-          pinnedThreadIds={[props.pinned]}
-          revealThreadId={undefined}
-          estimateSize={ROW_HEIGHT}
-          enabled
-        />
-      </section>
+      <div data-thread-board-columns="">{sections}</div>
     </div>
   )
 }
@@ -151,8 +155,37 @@ test('a re-render does not measure the list offset again', () => {
 test('a section added above the list measures its offset again', async () => {
   const view = render(<List />)
   const measured = listMeasurements()
-  view.rerender(<List sectionAbove />)
+  view.rerender(<List otherSection="above" />)
   await waitFor(() => expect(listMeasurements()).toBeGreaterThan(measured))
+})
+
+test('a section moved above the list at the same height measures its offset again', async () => {
+  const view = render(<List otherSection="below" />)
+  const measured = listMeasurements()
+  view.rerender(<List otherSection="above" />)
+  await waitFor(() => expect(listMeasurements()).toBeGreaterThan(measured))
+})
+
+test('a resize above the list measures its offset again without MutationObserver', () => {
+  const resizeCallbacks: ((entries: readonly ResizeObserverEntry[]) => void)[] = []
+  vi.stubGlobal('MutationObserver', undefined)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: (entries: readonly ResizeObserverEntry[]) => void) {
+        resizeCallbacks.push(callback)
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  )
+  render(<List otherSection="above" />)
+  const measured = listMeasurements()
+  act(() => {
+    for (const callback of resizeCallbacks) callback([])
+  })
+  expect(listMeasurements()).toBeGreaterThan(measured)
 })
 
 test('sets rows 6px apart, windowed or not (round five T1)', () => {
