@@ -117,6 +117,15 @@ dshx `ChildProcessSpawner` now starts each process on its own turn (`pacedStart`
 start, shared across plugin bundles through `globalThis`); regression test `tests/child-process-spawner-pacing.spec.ts`
 fails without it (`[true, false, false, …]`).
 
+After the fourth restart (2026-12-06 01:08, pacing live), a 5.5 min idle probe covering a git round: p99 59 ms, max
+205 ms, no stall over 250 ms, RSS 1.06 GB. `jj diff` ran only in the boot pass and `git log` not at all.
+
+| Probe, live Host | 2026-12-05 21:12 | 2026-12-06 01:10 |
+| --- | --- | --- |
+| `host-lag.mjs` | p99 699 ms, max 2,064 ms, 11 stalls in 30 s | p99 59 ms, max 205 ms, none in 330 s |
+| Host RSS | 1.9 GB | 1.06 GB |
+| Processes per idle minute | ~170 | 1–23, plus one ~33-process `git status` round per 5 min |
+
 What still spawns at idle is by design: the preview dev-server discovery poll (`ss`, and `ps` only when a socket
 listens) once per 9 s for every thread on screen, shared by one TTL cache, and the bursts after boot and after each land
 onto `main`, which drop the caches.
