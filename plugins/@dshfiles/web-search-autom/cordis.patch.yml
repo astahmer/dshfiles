@@ -1,0 +1,3 @@
+- insert:
+    - id: dshfiles-web-search-autom
+      name: '@dshfiles/web-search-autom'

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "kind": "bundle",
+  "features": [
+    {
+      "id": "autom-web-search",
+      "title": "Search the web with Autom",
+      "summary": "Web searches use Autom, which tries Google, Brave, Bing and more until one answers, with a key kept in your secrets.",
+      "details": "An Autom /v1/search backend for the web search seam: the API key setting holds a Secret Catalog reference resolved on the Host per search (falling back to AUTOM_API_KEY); the engine order, country and language are settings; organic results are stripped of markup, deduplicated by URL and mapped to sources.",
+      "surfaces": ["host", "settings", "integration"],
+      "surface": "settingsSection",
+      "destination": "settings",
+      "currentSurface": "settings: Autom search",
+      "configuration": [],
+      "states": ["searching", "answered", "credential-missing", "rejected", "out-of-credits", "no-results", "aborted"],
+      "failureModes": [
+        "No resolvable key fails with WEB_PROVIDER_CREDENTIAL_MISSING.",
+        "An HTTP error (rejected key, exhausted credits, refused IP, unavailable service), invalid JSON, an unexpected shape, a 404 from every engine missing or no results fail with WEB_PROVIDER_ERROR and a recovery hint instead of returning nothing.",
+        "A caller abort is reported as WEB_ABORTED."
+      ],
+      "externalDependencies": [
+        {
+          "id": "autom-search-api",
+          "boundary": "GET https://api.autom.dev/v1/search with the resolved key in the x-api-key header, 30 s timeout.",
+          "deterministicFake": "tests/autom.test.ts injects a fetch that answers fixed Autom-shaped responses and status codes."
+        }
+      ],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.plain-text",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "removes tags, decodes entities and collapses whitespace"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.map-sources",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "maps organic results, strips markup and dedupes by URL"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.unexpected-shape",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "refuses an unexpected shape instead of returning nothing"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.request-url",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "sends engines always and gl/hl only when set, never the key"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.endpoint",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "calls the Autom search endpoint with the key header and maps the response"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.rejected-key",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "surfaces a rejected key with guidance"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.no-credits",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "names exhausted credits on a 402"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.no-results",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "fails when every engine misses (404) or Autom returns no results"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.abort",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "reports a caller abort as WEB_ABORTED"
+        },
+        {
+          "kind": "unit-test",
+          "id": "web-search-autom.host-registration",
+          "file": "plugins/@dshfiles/web-search-autom/tests/host.test.ts",
+          "testName": "registers the autom provider for the plugin lifetime and asks for a key when none is bound"
+        },
+        {
+          "kind": "not-applicable",
+          "id": "web-search-autom.no-browser-journey",
+          "reason": "The backend calls the fixed public Autom endpoint from the Host with no base-URL override, so a browser journey would need a real key and the live network; the request, mapping and failure paths run against an injected fetch in tests/autom.test.ts."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "automatic",
+          "source": "secret"
+        },
+        {
+          "kind": "custom",
+          "span": "autom search",
+          "file": "plugins/@dshfiles/web-search-autom/tests/autom.test.ts",
+          "testName": "records an autom search span with the engine order, answering engine and result count, never the query or key"
+        }
+      ]
+    }
+  ]
+}

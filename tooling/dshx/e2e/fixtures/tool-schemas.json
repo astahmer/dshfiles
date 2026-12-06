@@ -1,5 +1,5 @@
 {
-  "hostBundles": 95,
+  "hostBundles": 96,
   "hostPackages": [
     "@dshfiles/activity-timeline",
     "@dshfiles/agent-communication",
@@ -91,6 +91,7 @@
     "@dshfiles/ui-styles",
     "@dshfiles/usage",
     "@dshfiles/web-fetch-readable",
+    "@dshfiles/web-search-autom",
     "@dshfiles/web-search-brave",
     "@dshfiles/whiteboard",
     "@dshfiles/workbench",

@@ -81,6 +81,7 @@ const DSHFILES_CATEGORY = new Map<string, BundleCategoryId>([
   ['mcp-endpoint', 'tools'],
   ['mcp-events', 'tools'],
   ['web-search-brave', 'tools'],
+  ['web-search-autom', 'tools'],
   ['settings-web-search', 'tools'],
   ['web-fetch-readable', 'tools'],
   ['browse', 'tools'],
