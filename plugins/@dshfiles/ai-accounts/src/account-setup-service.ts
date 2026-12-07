@@ -346,6 +346,7 @@ export const createAccountSetupService = (input: {
         operation.draft.kind !== 'codex' &&
         operation.draft.kind !== 'claude' &&
         operation.draft.kind !== 'antigravity' &&
+        operation.draft.kind !== 'mistral' &&
         operation.draft.kind !== 'vibe'
       )
         throw new Error('This provider does not use a configured CLI home.')

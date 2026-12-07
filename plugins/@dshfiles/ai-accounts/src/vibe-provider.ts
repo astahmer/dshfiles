@@ -13,9 +13,9 @@ const TEXT_AND_IMAGE = ['text', 'image'] as const
 
 /**
  * The pi-ai models every Vibe account publishes, under the API id of the transport that serves it. The CLI's own
- * catalog decides which models exist and which thinking levels each offers; the limits and prices are Mistral's
- * published model figures from pi-ai's Mistral catalog, since a plan draws an included allowance rather than
- * per-token billing.
+ * catalog decides which models exist, which thinking levels each offers and how much context the route carries; the
+ * prices are Mistral's published model figures from pi-ai's Mistral catalog, since a plan draws an included allowance
+ * rather than per-token billing.
  */
 const vibeModels = (input: { readonly upstream: ReturnType<typeof createMistralProvider>; readonly api: string }): Model<string>[] => {
   const catalog = input.upstream.getModels()
@@ -34,7 +34,7 @@ const vibeModels = (input: { readonly upstream: ReturnType<typeof createMistralP
         baseUrl: '',
         input: entry.vision ? [...TEXT_AND_IMAGE] : ['text'],
         cost: template.cost,
-        contextWindow: entry.contextWindow,
+        contextWindow: VibeAccountModel.usableContextWindow(entry),
         maxTokens: template.maxTokens,
         reasoning: true,
         thinkingLevelMap: VibeAccountModel.thinkingLevelMap(entry.thinking),

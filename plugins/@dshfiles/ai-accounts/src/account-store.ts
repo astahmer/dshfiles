@@ -132,6 +132,18 @@ const observe = async (
     })
   }
   if (draft.kind === 'mistral') {
+    if (MistralAccountModel.usesCliTransport(draft)) {
+      const home = VibeAccountModel.resolveHome(draft.homePath)
+      const signedIn = await VibeAccountModel.signedIn(home)
+      return observed(draft, {
+        pool,
+        signedIn,
+        identity: null,
+        plan: null,
+        loginHint: draft.homePath.trim() === '' ? MISTRAL_LOGIN_HINT : VibeAccountModel.command(draft.homePath),
+        detail: null,
+      })
+    }
     const hasKey = (await MistralAccountModel.readKey(draft.apiKeyEnv, resolveCredential, draft.authSource)).length > 0
     return observed(draft, {
       pool,
@@ -279,6 +291,9 @@ const connectionMetadata = (draft: AccountDraft, shadowRoot: string): Pick<Accou
   if (draft.kind === 'claude')
     return { mode: 'direct', loginHint: ClaudeAccountModel.claudeLoginHint(ClaudeAccountModel.resolveClaudeConfigDir(draft.homePath)) }
   if (draft.kind === 'antigravity') return { mode: 'direct', loginHint: AntigravityAccountModel.loginHint(AntigravityAccountModel.resolveHome(draft.homePath)) }
+  if (draft.kind === 'mistral' && MistralAccountModel.usesCliTransport(draft) && draft.homePath.trim() !== '')
+    return { mode: 'direct', loginHint: VibeAccountModel.command(draft.homePath) }
+  if (draft.kind === 'vibe') return { mode: 'direct', loginHint: VibeAccountModel.command(draft.homePath) }
   return {
     mode: 'direct',
     loginHint: directLoginHint(draft.kind),

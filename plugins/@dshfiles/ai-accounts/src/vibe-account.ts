@@ -31,6 +31,17 @@ interface VibeModelEntry {
   readonly vision: boolean
 }
 
+/**
+ * Where the CLI compacts a session on its own: `parameters.auto_compact_threshold` in
+ * `$VIBE_HOME/model_catalog_cache.json`, which reads 400 000 for every 1M-token model and `null` for the 262k ones, and
+ * which `vibe/core/config/vibe_schema.py` defaults to 400 000. Past that point the CLI replaces the span it summarized
+ * and carries on with the rest, so a Vibe route cannot promise DSH more context than this. DSH triggers its own
+ * compaction at 80 % of the window it is given: 80 % of 1 048 576 is 838 860 tokens, a size a thread only reaches long
+ * after the CLI compacted the same conversation, and one it usually stops short of, so no checkpoint is ever written.
+ * Publishing the CLI's compaction point as the window moves DSH's trigger to 320 000 tokens, ahead of the CLI.
+ */
+const VIBE_AUTO_COMPACT_TOKENS = 400_000
+
 const VIBE_CATALOG: readonly VibeModelEntry[] = [
   {
     id: 'mistral-large-4-0',
@@ -136,6 +147,8 @@ export class VibeAccountModel {
     delete env['VIBE_CWD']
     return Object.fromEntries(Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])))
   }
+  /** The window a Vibe route carries: the model's own window, capped where the CLI compacts its session. */
+  static readonly usableContextWindow = (entry: { readonly contextWindow: number }): number => Math.min(entry.contextWindow, VIBE_AUTO_COMPACT_TOKENS)
   static readonly models = VIBE_CATALOG
   static readonly resolveHome = resolveHome
   static readonly canonicalModelId = canonicalModelId
