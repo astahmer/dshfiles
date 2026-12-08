@@ -153,7 +153,7 @@ export const PACKS: readonly Pack[] = [
     title: 'Editor, boards & sharing',
     summary: 'A file editor, whiteboards per project, and threads you can share by link, move to another machine or clean up.',
     core: false,
-    plugins: ['editor', 'whiteboard', 'thread-share', 'thread-transfer', 'conversation-cleanup'],
+    plugins: ['editor', 'whiteboard', 'thread-share', 'thread-transfer', 'conversation-cleanup', 'open-in-ide'],
     prerequisites: ['project'],
     keySettings: [],
   },
