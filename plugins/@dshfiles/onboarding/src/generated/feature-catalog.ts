@@ -741,6 +741,12 @@ export const FEATURE_CATALOG: FeatureCatalog = {
       "features": 2
     },
     {
+      "name": "web-search-autom",
+      "description": "Autom /v1/search provider for ctx.web (Google, Brave, Bing, DuckDuckGo, Yahoo, Baidu fallback), with the key bound as a Secret Catalog reference.",
+      "ui": false,
+      "features": 1
+    },
+    {
       "name": "web-search-brave",
       "description": "Brave Web Search provider for ctx.web, with the key bound as a Secret Catalog reference.",
       "ui": false,
@@ -31152,6 +31158,18 @@ export const FEATURE_CATALOG: FeatureCatalog = {
         "firstAction": "Ask the agent to read a web page.",
         "doneWhen": "A chip with the page's host and title shows under the web_fetch call."
       }
+    },
+    {
+      "key": "web-search-autom#autom-web-search",
+      "plugin": "web-search-autom",
+      "id": "autom-web-search",
+      "title": "Search the web with Autom",
+      "summary": "Web searches use Autom, which tries Google, Brave, Bing and more until one answers, with a key kept in your secrets.",
+      "destination": "settings",
+      "currentSurface": "settings: Autom search",
+      "reach": [],
+      "reachNarrow": null,
+      "onboarding": null
     },
     {
       "key": "web-search-brave#brave-web-search",

@@ -34,7 +34,10 @@ const packageIdFromExternal = external => /^@dshfiles\/[^/]+/.exec(external)?.[0
 // opencode-compat loads third-party OpenCode plugin code into the Host, so a profile owner selects it deliberately.
 // component-gallery is a plugin author's reference page; its ~0.5 MB client was parsed on every page load for users
 // who never open it, so plugin authors add it to their own profile.
+// web-search-autom is a second search backend beside web-search-brave and needs a paid Autom key, so a profile owner
+// installs it and selects `searchProvider: autom` deliberately.
 const optInWebBundles = new Set([
+  '@dshfiles/web-search-autom',
   '@dshfiles/tool-search',
   '@dshfiles/resource-packs',
   '@dshfiles/thread-share',
