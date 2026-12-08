@@ -1,8 +1,10 @@
+/// <reference lib="esnext.disposable" />
+
 import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { access, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -59,22 +61,40 @@ const normalize = (value: unknown): unknown => {
 const boundary = (request: GenerateOptions) => ({ messages: request.messages, tools: request.tools ?? [], system: request.system ?? '' })
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8')
 
-// Explicit invocation keeps this research fixture out of plugin src/ and ordinary typechecking.
-test('offline request-shape preflight: fresh/forked threads and subagents', async () => {
+const withPreflight = async (
+  run: (fixture: { root: string; ctx: Context; track: (handle: { dispose(): Promise<void> }) => void; networkCalls: () => number }) => Promise<void>,
+): Promise<void> => {
+  await using cleanup = new AsyncDisposableStack()
+  const prefix = join(tmpdir(), 'context-preflight-')
+  const root = await mkdtemp(prefix)
+  if (!root.startsWith(prefix)) throw new Error('Unexpected scratch path')
+  cleanup.defer(() => rm(root, { recursive: true, force: true }))
+
   // Freeze Date only; real scheduling remains enabled. Hash assertions compare repeats within this run.
   vi.useFakeTimers({ toFake: ['Date'] })
+  cleanup.defer(() => {
+    vi.useRealTimers()
+  })
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
-  const network = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+  const network = vi.spyOn(globalThis, 'fetch')
+  cleanup.defer(() => {
+    network.mockRestore()
+  })
+  network.mockImplementation(async () => {
     throw new Error('Network forbidden in offline preflight')
   })
-  const root = await mkdtemp(join(tmpdir(), 'context-preflight-'))
-  // Load the pinned DSH dev dependency's own fork backend, without adding another plugin dependency.
-  const core = createRequire(realpathSync(new URL('../node_modules/@deepseek-ai/dsh/package.json', import.meta.url)))
-  const Fork: typeof Spawn = await import(pathToFileURL(core.resolve('@deepseek-ai/dsh-subagent-fork-in-process')).href)
   const ctx = new Context()
-  const handles: { dispose(): Promise<void> }[] = []
-  const adapter = new Capture()
-  try {
+  cleanup.defer(() => ctx.fiber.dispose())
+  await run({ root, ctx, track: handle => cleanup.defer(() => handle.dispose()), networkCalls: () => network.mock.calls.length })
+}
+
+// Explicit invocation keeps this research fixture out of plugin src/ and ordinary typechecking.
+test('offline request-shape preflight: fresh/forked threads and subagents', async () => {
+  await withPreflight(async ({ root, ctx, track, networkCalls }) => {
+    // Load the pinned DSH dev dependency's own fork backend, without adding another plugin dependency.
+    const core = createRequire(realpathSync(new URL('../node_modules/@deepseek-ai/dsh/package.json', import.meta.url)))
+    const Fork: typeof Spawn = await import(pathToFileURL(core.resolve('@deepseek-ai/dsh-subagent-fork-in-process')).href)
+    const adapter = new Capture()
     for (const plugin of [SessionStore, SessionProjectionRegistry, LlmRuntime, ToolRuntime, SystemPrompt, LocalFileSystem]) await ctx.plugin(plugin)
     await ctx.plugin(WorkingDirectoryService, { defaultDirectory: root })
     await ctx.plugin(AgentRegistry)
@@ -97,7 +117,7 @@ test('offline request-shape preflight: fresh/forked threads and subagents', asyn
     )
     const options = { provider: 'offline-preflight', model: 'scripted' }
     const parent = await ctx.agents.create({ sessionId: SessionId('preflight-parent'), agentOptions: options })
-    handles.push(parent)
+    track(parent)
     parent.agent.followup(message(DATA))
     await parent.agent.whenIdle()
     const events = parent.agent.session.snapshotEvents()
@@ -119,12 +139,12 @@ test('offline request-shape preflight: fresh/forked threads and subagents', asyn
       for (let repeat = 0; repeat < 2; repeat++) {
         const before = adapter.requests.length
         if (arm.endsWith('thread')) {
-          const handle = await ctx.agents.create({
+          const input: Parameters<typeof ctx.agents.create>[0] = {
             sessionId: SessionId(`preflight-${arm}-${repeat}`),
             agentOptions: options,
-            ...(arm === 'fork-thread' ? { seed } : {}),
-          })
-          handles.push(handle)
+          }
+          const handle = await ctx.agents.create(arm === 'fork-thread' ? { ...input, seed } : input)
+          track(handle)
           handle.agent.followup(message(arm === 'fresh-thread' ? `${DATA}\n\n${TASK}` : TASK))
           await handle.agent.whenIdle()
         } else {
@@ -167,7 +187,7 @@ test('offline request-shape preflight: fresh/forked threads and subagents', asyn
       }
     }
     expect(adapter.requests).toHaveLength(9)
-    expect(network).not.toHaveBeenCalled()
+    expect(networkCalls()).toBe(0)
     expect(new Set(rows.map(row => row.schemaSha256)).size).toBe(1)
     for (const arm of new Set(rows.map(row => row.arm))) {
       expect(new Set(rows.filter(row => row.arm === arm).map(row => row.inputSha256)).size).toBe(1)
@@ -178,7 +198,7 @@ test('offline request-shape preflight: fresh/forked threads and subagents', asyn
         {
           boundary: 'owned agent-loop -> local LlmAdapter (not provider HTTP)',
           externalModelCalls: 0,
-          fetchCalls: network.mock.calls.length,
+          fetchCalls: networkCalls(),
           scriptedCompletions: adapter.requests.length,
           reportedUsage: null,
           estimatedCost: null,
@@ -189,12 +209,42 @@ test('offline request-shape preflight: fresh/forked threads and subagents', asyn
         2,
       ),
     )
-  } finally {
-    for (const handle of handles.reverse()) await handle.dispose()
-    await ctx.fiber.dispose()
-    network.mockRestore()
-    vi.useRealTimers()
-    if (!root.startsWith(join(tmpdir(), 'context-preflight-'))) throw new Error('Unexpected scratch path')
-    await rm(root, { recursive: true, force: true })
-  }
+  })
 }, 15_000)
+
+test.each([true, false])('cleans up after a disposer rejects (body rejected: %s)', async bodyRejected => {
+  const originalFetch = globalThis.fetch
+  const timeout = new Error('Preflight operation timed out')
+  const disposeFailure = new Error('Handle disposal failed')
+  const disposeEarlierHandle = vi.fn(async () => {})
+  const disposeContext = vi.fn()
+  let scratch: string | undefined
+  try {
+    const run = withPreflight(async ({ root, ctx, track }) => {
+      scratch = root
+      ctx.effect(() => disposeContext, 'preflight cleanup probe')
+      track({ dispose: disposeEarlierHandle })
+      track({
+        dispose: async () => {
+          throw disposeFailure
+        },
+      })
+      if (bodyRejected) throw timeout
+    })
+    if (bodyRejected) {
+      await expect(run).rejects.toMatchObject({ name: 'SuppressedError', error: disposeFailure, suppressed: timeout })
+    } else {
+      await expect(run).rejects.toBe(disposeFailure)
+    }
+    expect(disposeEarlierHandle).toHaveBeenCalledOnce()
+    expect(disposeContext).toHaveBeenCalledOnce()
+    expect(vi.isFakeTimers()).toBe(false)
+    expect(globalThis.fetch).toBe(originalFetch)
+    if (scratch === undefined) throw new Error('Fixture never acquired its scratch directory')
+    await expect(access(scratch)).rejects.toMatchObject({ code: 'ENOENT' })
+  } finally {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+    if (scratch !== undefined && scratch.startsWith(join(tmpdir(), 'context-preflight-'))) await rm(scratch, { recursive: true, force: true })
+  }
+})
