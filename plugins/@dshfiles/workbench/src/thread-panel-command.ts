@@ -9,17 +9,16 @@ export const THREAD_PANEL_TOGGLE_ID = 'workbench.toggleSidePanel'
  */
 export const LEGACY_TOGGLE_ID = 'sidebar.right.toggle'
 
-const desktop: ShortcutBinding = { code: 'KeyB', modifiers: ['primary', 'alt'] }
-// The original toggle's web chord: primary+shift+B.
-const web: ShortcutBinding = { code: 'KeyB', modifiers: ['primary', 'shift'] }
+// VS Code's "Toggle Secondary Side Bar" (primary+alt+B) everywhere, beside frame-layout's primary+B for the left one.
+const chord: ShortcutBinding = { code: 'KeyB', modifiers: ['primary', 'alt'] }
 
-/** The original toggle's chord, profile for profile. */
+/** VS Code's secondary side bar chord, on every profile. */
 export const THREAD_PANEL_TOGGLE_DEFAULTS: ShortcutCommand['defaults'] = {
-  'desktop:macos': desktop,
-  'desktop:windows': desktop,
-  'desktop:linux': desktop,
-  'web:macos': web,
-  'web:windows': web,
+  'desktop:macos': chord,
+  'desktop:windows': chord,
+  'desktop:linux': chord,
+  'web:macos': chord,
+  'web:windows': chord,
 }
 
 /** "Toggle thread panel": the one command that shows or hides the thread panel while Workbench owns it. */

@@ -109,6 +109,58 @@
       ]
     },
     {
+      "id": "right-pane-per-thread",
+      "title": "Keep the right pane open per thread",
+      "summary": "The right pane reopens only on the threads where you left it open, and Cmd+Option+B toggles it.",
+      "details": "Like VS Code's secondary side bar, Toggle thread panel (Cmd+Option+B, Ctrl+Alt+B outside macOS, on desktop and the web; Cmd+B stays the left sidebar) opens or closes the right pane for the thread on screen only. A thread left with its pane open shows it again when it returns; a thread where it was never opened, including a new one, starts without it. A New-thread draft keeps its state once sent. Open threads are remembered in this browser (newest 500). The rightPaneScope setting set to window restores one shared state.",
+      "reach": [
+        "click button \"Search threads\"",
+        "click tab \"Everything\"",
+        "fill combobox \"Search the command palette\" \"Toggle thread panel\"",
+        "click option \"Toggle thread panel*\"",
+        "expect tab \"New tab\""
+      ],
+      "surfaces": ["client", "storage"],
+      "surface": "infrastructure",
+      "destination": "none",
+      "currentSurface": "workbench: right pane",
+      "configuration": [
+        {
+          "key": "rightPaneScope",
+          "defaultValue": "thread",
+          "constraints": "thread keys the open state by the on-screen Session id in this browser; window keeps one shared value. Applies live.",
+          "choices": ["thread", "window"],
+          "coveredBy": ["workbench.right-pane-per-thread", "workbench.right-pane-window-scope"]
+        }
+      ],
+      "states": ["never-opened", "left-open", "left-closed", "no-thread", "window-scope"],
+      "failureModes": [
+        "Visibility is browser-local: another browser or a cleared localStorage starts every thread closed.",
+        "With no thread on screen the state is in memory only and resets on reload."
+      ],
+      "externalDependencies": [],
+      "verification": [
+        {
+          "kind": "unit-test",
+          "id": "workbench.right-pane-per-thread",
+          "file": "plugins/@dshfiles/workbench/src/thread-pane-visibility.test.ts",
+          "testName": "reopens on a thread left open and stays closed on one left closed"
+        },
+        {
+          "kind": "unit-test",
+          "id": "workbench.right-pane-window-scope",
+          "file": "plugins/@dshfiles/workbench/src/thread-pane-visibility.test.ts",
+          "testName": "window scope restores the single shared state"
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "not-applicable",
+          "reason": "Client-only localStorage presentation state keyed by the on-screen Session id; no Host work."
+        }
+      ]
+    },
+    {
       "id": "single-tab-rows",
       "title": "Hide a single tab row without hiding its view",
       "summary": "Hide the tab row of a pane with one tab, and bring it back from a control or command.",
