@@ -19,6 +19,8 @@ export interface ComposerAgentPorts {
   readonly applyModel: (selection: AgentModelSelection) => Promise<string | null>
   /** Record the thread's agent on the Host, so its first request already has that agent's tools. */
   readonly recordAgent: (sessionId: string, handle: string) => Promise<void>
+  /** Stage a Host-owned introduction for only this native prompt request. */
+  readonly stageIntroduction: (input: { readonly sessionId: string; readonly requestId: string; readonly handle: string }, signal?: AbortSignal) => Promise<void>
   /** Title the thread from the request, as a dispatch does; resolves to an error message, or null once renamed. */
   readonly rename: (sessionId: string, title: string) => Promise<string | null>
 }
@@ -33,8 +35,8 @@ const attempt = (step: () => Promise<string | null>): Promise<string | null> =>
 
 /**
  * The composer's first-send step: start the thread as its agent (a leading mention, the chip's pick, else the project
- * default) the way a dispatch does — its Agent preset, model route, recorded agent and an opening message with its
- * instructions. Each Host step that fails is logged and skipped, so the message still goes out.
+ * default). Apply the Agent preset and model route as before. Its instructions are separately admitted by the Host;
+ * an introduction that cannot be staged leaves the draft available to retry.
  */
 export const createComposerAgentPreparer = (ports: ComposerAgentPorts): ComposerSendPreparer => ({
   id: '@dshfiles/agents.thread-agent',
@@ -43,7 +45,10 @@ export const createComposerAgentPreparer = (ports: ComposerAgentPorts): Composer
     const [agents, host] = await Promise.all([ports.listAgents(signal), ports.hostAgentOf(sessionId, signal)])
     const plan = ComposerAgent.plan({ agents, projectDefault: host.projectDefault, decided: host.decided, choice: ports.choiceOf(sessionId), text })
     if (plan === null) return undefined
-    ports.clearChoice(sessionId)
+    const choice = ports.choiceOf(sessionId)
+    const afterAccept = () => {
+      if (ports.choiceOf(sessionId) === choice) ports.clearChoice(sessionId)
+    }
     // SAFETY: the composer passes the Host Session id it is about to prompt.
     const selection = ports.modelPicked(sessionId) ? null : AgentDispatch.modelSelection(sessionId as SessionId, plan.agent.route)
     const record = plan.record
@@ -53,10 +58,13 @@ export const createComposerAgentPreparer = (ports: ComposerAgentPorts): Composer
     if (preset !== null) warn(sessionId, `kept its Agent preset instead of ${preset}`, await attempt(() => ports.applyPreset(sessionId, preset)))
     if (selection !== null) warn(sessionId, 'kept its model', await attempt(() => ports.applyModel(selection)))
     await record
-    if (!plan.introduce) return undefined
-    // The opening message starts with the agent's identity, so the thread is titled from the request instead.
+    if (!plan.introduce) return { afterAccept }
     const title = AgentDispatch.title({ agent: plan.agent, prompt: text, target: { kind: 'default' } })
     warn(sessionId, 'kept its title', await attempt(() => ports.rename(sessionId, title)))
-    return { text: AgentDispatch.composerMessage(plan.agent, text) }
+    return {
+      afterAccept,
+      beforePrompt: ({ requestId, signal: admissionSignal }) =>
+        ports.stageIntroduction({ sessionId, requestId, handle: plan.agent.handle }, admissionSignal),
+    }
   },
 })

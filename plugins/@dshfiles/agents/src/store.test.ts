@@ -10,7 +10,7 @@ import { createTestHost } from '@dshfiles/dshx/testing'
 import { describe, expect, it } from '@effect/vitest'
 import { Context, Effect, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
-import type { AgentDraft } from './agent.js'
+import { agentLimits, MAX_COMPOSER_INTRODUCTION_CHARS, type AgentDraft } from './agent.js'
 import { ProjectLocator } from './project-locator.js'
 import { AgentsRegistry } from './store.js'
 import { SubagentAgentsProviderLayer } from './subagent-agents-promise.js'
@@ -73,6 +73,73 @@ const draftOf = (handle: string): AgentDraft => ({
 const handlesOf = (snapshot: { readonly agents: readonly { readonly handle: string }[] }) => snapshot.agents.map(agent => agent.handle)
 
 describe('AgentsRegistry', () => {
+  it.layer(storageHost)(it => {
+    it.effect('restores the exact staged introduction after restart and ignores another request', () =>
+      Effect.gen(function* () {
+        const input = { sessionId: 'session-a', sessionCreatedAt: 100, requestId: 'request-a', handle: 'reviewer' }
+        yield* TestClock.setTime(1_000)
+        yield* Effect.scoped(Effect.gen(function* () {
+          const registry = yield* openRegistry
+          expect(yield* registry.stageComposerIntroduction(input)).toBe('unavailable')
+          yield* registry.save({ ...draftOf('reviewer'), description: 'Original description', instructions: 'Original instructions' })
+          expect(yield* registry.stageComposerIntroduction(input)).toBe('staged')
+          expect(yield* registry.stageComposerIntroduction({ ...input, requestId: 'other-tab' })).toBe('busy')
+          yield* registry.save({ ...draftOf('reviewer'), description: 'Edited', instructions: 'Edited' })
+        }))
+        yield* Effect.scoped(Effect.gen(function* () {
+          const reopened = yield* openRegistry
+          expect(yield* reopened.composerIntroduction({ ...input, requestId: 'other-request' })).toBeUndefined()
+          expect(yield* reopened.composerIntroduction({ ...input, sessionId: 'other-session' })).toBeUndefined()
+          expect((yield* reopened.composerIntroduction(input))?.text).toContain('Original description\n\nOriginal instructions')
+          yield* TestClock.adjust('61 minutes')
+          expect(yield* reopened.composerIntroduction(input)).toBeUndefined()
+        }))
+      }),
+    )
+  })
+  it.layer(storageHost)(it => {
+    it.effect('stages an introduction from a maximum-sized configured agent', () =>
+      Effect.gen(function* () {
+        const handle = 'a'.repeat(agentLimits.handle)
+        const target = { sessionId: 'max', sessionCreatedAt: 100, requestId: 'request', handle }
+        yield* Effect.scoped(Effect.gen(function* () {
+          const registry = yield* openRegistry
+          const saved = yield* registry.save({
+            ...draftOf(handle), name: 'n'.repeat(agentLimits.name), description: 'd'.repeat(agentLimits.description),
+            instructions: 'i'.repeat(agentLimits.instructions), routine: 'r'.repeat(agentLimits.routine),
+          })
+          expect(saved.kind).toBe('applied')
+          expect(yield* registry.stageComposerIntroduction(target)).toBe('staged')
+          expect((yield* registry.composerIntroduction(target))?.text.length).toBe(MAX_COMPOSER_INTRODUCTION_CHARS)
+        }))
+        yield* Effect.scoped(Effect.gen(function* () {
+          const reopened = yield* openRegistry
+          expect((yield* reopened.resolve(handle))?.instructions.length).toBe(agentLimits.instructions)
+          expect((yield* reopened.composerIntroduction(target))?.text.length).toBe(MAX_COMPOSER_INTRODUCTION_CHARS)
+        }))
+      }),
+    )
+  })
+  it.layer(storageHost)(it => {
+    it.effect('bounds only pending introductions and reclaims capacity after exact committed requests', () =>
+      Effect.scoped(Effect.gen(function* () {
+        yield* TestClock.setTime(1_000)
+        const registry = yield* openRegistry
+        yield* registry.save(draftOf('reviewer'))
+        const target = (index: number) => ({ sessionId: `session-${String(index)}`, sessionCreatedAt: 100, requestId: 'request', handle: 'reviewer' })
+        for (let index = 0; index < 64; index++) expect(yield* registry.stageComposerIntroduction(target(index))).toBe('staged')
+        expect(yield* registry.stageComposerIntroduction(target(64))).toBe('busy')
+        yield* registry.retireComposerIntroduction({ ...target(0), sessionCreatedAt: 99 })
+        expect(yield* registry.stageComposerIntroduction(target(64))).toBe('busy')
+        for (let index = 0; index < 64; index++) yield* registry.retireComposerIntroduction(target(index))
+        for (let index = 64; index < 129; index++) {
+          expect(yield* registry.stageComposerIntroduction(target(index))).toBe('staged')
+          yield* registry.retireComposerIntroduction(target(index))
+          expect(yield* registry.composerIntroduction(target(index))).toBeUndefined()
+        }
+      })),
+    )
+  })
   it.layer(storageHost)(it => {
     it.effect('seeds the built-in agent and keeps it out of deletion', () =>
       Effect.scoped(

@@ -172,11 +172,11 @@ The fork provides dshx's `Composer` contract (`src/composer-service.ts`) over it
 
 `@dshfiles/rich-composer/composer-send` publishes the `ComposerSendPreparers` registry. When the composer sends the
 first message of a blank Session, after the Host created it and before the prompt, it runs each preparer in `order`
-(`src/composer-send-pipeline.ts`): a preparer may set the thread up and return the text to send instead.
-`@dshfiles/agents` uses it to start a new thread as the project's default agent (preset, model, record and the agent's
-instructions ahead of the request). The draft stays as typed; only the sent text changes. A preparer that throws or
-takes longer than 8 s is skipped and the message goes out as typed, so a missing or failing provider never blocks a
-send. Messages of a started thread never pass through it.
+(`src/composer-send-pipeline.ts`): a preparer may set the thread up and return new outgoing text. It can also return a
+`beforePrompt` action tied to the native request ID; the composer runs it after serializing attachments. If the action
+fails, sending stops and the draft stays. `afterAccept` runs only after the Host accepts the prompt.
+`@dshfiles/agents` uses this to stage separate model context for the chosen agent, without rewriting the human message.
+An initial preparer that throws or exceeds 8 s is skipped. Messages of a started thread never pass through the pipeline.
 
 ## Agent mention colours
 

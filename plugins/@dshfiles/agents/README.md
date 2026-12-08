@@ -206,12 +206,14 @@ using @x as this project's default** set or clear the default (`setProjectDefaul
 
 The first send applies it the way a dispatch does, through rich-composer's `composer-send` registry
 (`src/composer-agent-preparer.ts`): the agent's Agent preset (staged on a local draft, else `agentPresets.select` on
-the blank Session), its model route unless the person picked a model for the draft, a thread title from the request,
-and an opening message from `AgentDispatch.composerMessage` (identity, instructions and routine, then the text exactly
-as typed). The Host decides the project default (or `@dsh`) itself when the thread's agent attaches, so the thread's
-agent is recorded (`recordThreadAgent`) only when it differs from that decision — a pick, a mention, or a blank Session
-the Host already decided before the project got its default. A slash command as the first message is sent as typed. A
-Host step that fails is logged and skipped; the message still goes out. The pick is page state of one draft (no tool).
+the blank Session), its model route unless the person picked a model for the draft, and a thread title from the request.
+For configured agents, the owner browser stages an immutable introduction from the Host registry for the exact native
+prompt request. The model sees that introduction as separate context before the ordinary prompt; chat history retains
+just the person's text and attachments in their message. Existing history is not rewritten. The Host normally decides
+the project default (or `@dsh`) when the thread's agent attaches, so `recordThreadAgent` runs only when it differs.
+A slash command as the first message is sent as typed. A failed introduction preflight leaves the draft and pick to retry.
+If another native prompt wins between preflight and admission, the configured instructions are not attached to either
+prompt; a separate notice in Context explains how to start a new thread. The accepted message is not discarded.
 
 **A running thread shows its tools.** The Tools control names the thread's agent and how it was decided (agent,
 project default, override, default; "decided at its next request" while the Host has not recorded it yet). Its menu
