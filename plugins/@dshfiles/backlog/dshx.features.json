@@ -2523,7 +2523,7 @@
       "id": "remote-sync",
       "title": "Sync items with Linear, GitHub Issues or Markdown files",
       "summary": "Link items to Linear, GitHub Issues or Markdown files and keep the fields you choose in sync both ways.",
-      "details": "Link an item to a remote item through any binding that serves its project, create one from it, or create one for each of several selected items at once, or unlink it from its row menu or its sync chips in the item detail; an item may be linked through several bindings, one chip each. Each binding's field map decides which of title, description, status, labels, priority, parent and relations flow which way, with remote status names mapped per status; a field both sides changed is settled by the binding's conflict policy (last change wins, backlog wins, remote wins, or flag) with a conflict note on the item. Statuses compare by equivalence so an item in progress stays in progress against an open GitHub issue. A binding pass pulls what changed since its cursor (Linear updatedAt pages, GitHub since= with ETags, a full scan of a markdown folder), writes remote changes as remote:<bindingId> ops, pushes local changes, carries new comments once each way when the provider supports them, drops items whose remote file is gone, and can import every open remote item. Agents read the same state with backlog_sync_status and act with backlog_sync_now, backlog_link_remote and backlog_sync_import_all when the user asked. Comments agents write stay local unless the binding pushes them.",
+      "details": "Link an item to a remote item through any binding that serves its project, create one from it, or create one for each of several selected items at once, or unlink it from its row menu or its sync chips in the item detail; an item may be linked through several bindings, one chip each. Each binding's field map decides which of title, description, status, labels, priority, parent and relations flow which way, with remote status names mapped per status; a field both sides changed is settled by the binding's conflict policy (last change wins, backlog wins, remote wins, or flag) with a conflict note on the item. Statuses compare by equivalence so an item in progress stays in progress against an open GitHub issue. A binding pass pulls what changed since its cursor (Linear updatedAt pages, GitHub since= with ETags, a full scan of a markdown folder), writes remote changes as remote:<bindingId> ops, pushes local changes, carries new comments once each way when the provider supports them, drops items whose remote file is gone, and can import every open remote item. A Linear binding's Assigned to option (me, an email or a display name) keeps only the issues assigned to that person: the first pull asks Linear for them only, later pulls notice an issue reassigned to someone else and release its item (dropped, tagged linear:unassigned, unlinked, history kept). Agents read the same state with backlog_sync_status and act with backlog_sync_now, backlog_link_remote and backlog_sync_import_all when the user asked. Comments agents write stay local unless the binding pushes them.",
       "reach": [
         "click tab \"Work\"",
         "click button \"Backlog\"",
@@ -4378,6 +4378,68 @@
           "id": "backlog.schedule-rule-tool",
           "file": "plugins/@dshfiles/backlog/src/api-tools.test.ts",
           "testName": "every panel verb a human can take is a named tool"
+        }
+      ]
+    },
+    {
+      "id": "auto-dispatch",
+      "title": "Dispatch synced items to an agent automatically",
+      "surface": "infrastructure",
+      "surfaces": ["host", "settings"],
+      "destination": "none",
+      "currentSurface": "Settings › Backlog › autoDispatch",
+      "summary": "Start one agent thread for each new synced item, which triages it: fix a bug, implement a simple task, or ask questions for a spec.",
+      "details": "With autoDispatch on, each open item a remote sync linked that no agent has taken yet (no agent: tag, no thread) starts one thread with a routing brief: a bug is investigated and a fix proposed in the thread's own workspace, a clear simple task implemented, an unclear one turned into questions and a spec the user approves. The item is tagged agent:triaging, and the agent replaces it with its outcome tag (agent:investigating, agent:proposal-ready, agent:needs-spec, agent:spec-ready). The Host checks once a minute without any model call; at most autoDispatchMaxRunning items are in triage at once, and a start that fails tags the item agent:dispatch-failed with how to retry. The agent, or provider and model, the bindings and the brief are settings. Nothing is pushed, merged or written to the tracker.",
+      "states": ["off", "waiting", "triaging", "dispatch-failed"],
+      "failureModes": [
+        "A thread that cannot start (unknown or disabled agent, Sessions unavailable) leaves the item tagged agent:dispatch-failed with a comment naming the setting to fix; removing the tag dispatches it again."
+      ],
+      "configuration": [
+        {
+          "key": "dshfiles-backlog.autoDispatch",
+          "defaultValue": "false",
+          "constraints": "Boolean; each dispatched item spends a thread's tokens, so it is off until enabled.",
+          "coveredBy": ["backlog.auto-dispatch"]
+        },
+        {
+          "key": "dshfiles-backlog.autoDispatchMaxRunning",
+          "defaultValue": "3",
+          "constraints": "1 to 10 items tagged agent:triaging at once; further items wait.",
+          "coveredBy": ["backlog.auto-dispatch"]
+        }
+      ],
+      "externalDependencies": [
+        {
+          "id": "thread-start",
+          "boundary": "The backlog's ThreadStart (DSH sessions API, the agents plugin and the version-control provider for the thread workspace), the same path as Start a thread from an item.",
+          "deterministicFake": "src/auto-dispatch.test.ts replaces ThreadStart with a recording fake that succeeds or fails; the items come from fakeLinear through the real sync stack."
+        }
+      ],
+      "telemetry": [
+        {
+          "kind": "custom",
+          "span": "backlog auto dispatch item",
+          "file": "plugins/@dshfiles/backlog/src/auto-dispatch.test.ts",
+          "testName": "tags an item whose thread cannot start, says how to retry, does not retry on its own, and records its span"
+        }
+      ],
+      "verification": [
+        {
+          "kind": "not-applicable",
+          "id": "backlog.auto-dispatch-browser",
+          "reason": "A Host loop with no UI of its own: its only controls are settings rows, and its effects (tags, comments, a started thread) show in the existing item views. A browser scenario would need a live tracker and a model."
+        },
+        {
+          "kind": "host-test",
+          "id": "backlog.auto-dispatch",
+          "file": "plugins/@dshfiles/backlog/src/auto-dispatch.test.ts",
+          "testName": "starts one thread per new linked item, holds while the limit is in triage, and never twice"
+        },
+        {
+          "kind": "host-test",
+          "id": "backlog.remote-sync-linear-assignee",
+          "file": "plugins/@dshfiles/backlog/src/sync-service.test.ts",
+          "testName": "keeps only the issues assigned to me, and drops and tags an item once its issue is reassigned"
         }
       ]
     },

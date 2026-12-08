@@ -140,6 +140,11 @@ const recordSchema = Schema.Struct({
   version: shortText(200),
   /** The remote item is gone or closed for good (a deleted file, a deleted issue). */
   deleted: Schema.optionalKey(Schema.Boolean),
+  /**
+   * The item still exists but no longer matches the binding's filter (a Linear `assignee` option): why, as a short slug
+   * such as `unassigned`. A pull never imports it, and a linked item is released and tagged `<provider>:<reason>`.
+   */
+  outOfScope: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{0,39}$/))),
 })
 
 /** The fields a sync may ask a provider to read or write. */
