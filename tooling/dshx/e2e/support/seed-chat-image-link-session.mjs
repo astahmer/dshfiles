@@ -1,3 +1,4 @@
+import { copyFile, mkdir, realpath } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -8,7 +9,7 @@ const scrollFixture = Array.from(
   (_, index) => `Transcript row ${String(index + 1)} keeps the image preview above floating chat controls.`,
 ).join('\n\n')
 
-export const seedChatImageLinkSession = async ({ homeRoot }) => {
+export const seedChatImageLinkSession = async ({ homeRoot, withOriginalFiles = false }) => {
   const projectRequire = createRequire(new URL('../../../../plugins/@dshfiles/session-controller/package.json', import.meta.url))
   const require = createRequire(projectRequire.resolve('@deepseek-ai/dsh/package.json'))
   const { Context } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')).href)
@@ -18,10 +19,46 @@ export const seedChatImageLinkSession = async ({ homeRoot }) => {
   const context = new Context()
   try {
     await context.plugin(persistence, { root: join(homeRoot, 'sessions') })
+    const root = withOriginalFiles ? join(await realpath(homeRoot), 'gallery-source') : attachmentFixtures
+    let runReadImage
+    if (withOriginalFiles) {
+      await mkdir(join(root, 'nested'), { recursive: true, mode: 0o700 })
+      const load = name => import(pathToFileURL(require.resolve(`@deepseek-ai/${name}`)).href)
+      const [{ default: LocalAttachmentStore }, { default: LocalFileSystem }, { default: ToolRuntime }, executor, { default: SystemPrompt }, toolFs] = await Promise.all([
+        load('dsh-attachment-local'), load('dsh-fs-local'), load('dsh-tools'), load('dsh-tool-executor-native'), load('dsh-system-prompt'), load('dsh-tool-fs'),
+      ])
+      await context.plugin(LocalAttachmentStore, { dshHome: homeRoot })
+      await context.plugin(LocalFileSystem, { cwd: root })
+      await context.plugin(SystemPrompt)
+      await context.plugin(ToolRuntime)
+      await context.plugin(executor)
+      // Resolve only fixture metadata; never contact a provider.
+      context.provide('llm', { resolveModelInfo: async () => ({ inputModalities: ['image'] }) })
+      const agent = { id: SessionId('session-chat-image-link-fixture'), session: { requestHeader: () => ({ config: { provider: 'fixture', model: 'fixture' } }) } }
+      context.provide('workingDirectory', { ensure: async () => root })
+      await context.plugin(toolFs, { read: false, write: false, edit: false, applyPatch: false })
+      await copyFile(join(attachmentFixtures, 'red.png'), join(root, 'red.png'))
+      await copyFile(join(attachmentFixtures, 'blue.png'), join(root, 'nested', 'blue.png'))
+      runReadImage = async (callId, name) => {
+        const path = name === 'blue.png' ? 'nested/blue.png' : name
+        const { results } = await context.tools.execute({
+          agent, signal: new AbortController().signal,
+          calls: [{ type: 'tool-call', id: callId, name: 'read_image', arguments: JSON.stringify({ file_path: path }) }],
+        })
+        const result = results[0]?.result
+        if (result === undefined || result.isError || !result.content.some(block => block.type === 'image') || result.meta?.path !== join(root, path) || 'originalVersion' in result.meta) {
+          throw new Error(`Stock read_image fixture failed for ${name}: ${result?.error?.message ?? 'unexpected result'}`)
+        }
+        return { meta: result.meta, message: createToolResultMessage({ callId, isError: false, content: result.content }) }
+      }
+    }
+    const imageResult = async (callId, name) => runReadImage === undefined
+      ? { message: createToolResultMessage({ callId, isError: false, content: [{ type: 'text', text: 'Image read' }] }) }
+      : runReadImage(callId, name)
     const handle = await context.sessionPersistence.create({
       id: SessionId('session-chat-image-link-fixture'),
       createdAt: Date.now(),
-      cwd: attachmentFixtures,
+      cwd: root,
       version: 4,
       isSeeded: false,
       delegationDepth: 0,
@@ -71,7 +108,7 @@ export const seedChatImageLinkSession = async ({ homeRoot }) => {
         data: {
           turn: 1,
           step: 1,
-          message: createToolResultMessage({ callId: 'fixture-read-image-red-older', isError: false, content: [{ type: 'text', text: 'Image read' }] }),
+          ...await imageResult('fixture-read-image-red-older', 'red.png'),
         },
       },
       { type: 'step/end', seq: 8, time: 750, data: { turn: 1, step: 1 } },
@@ -118,7 +155,7 @@ export const seedChatImageLinkSession = async ({ homeRoot }) => {
         data: {
           turn: 2,
           step: 1,
-          message: createToolResultMessage({ callId: 'fixture-read-image-blue-later', isError: false, content: [{ type: 'text', text: 'Image read' }] }),
+          ...await imageResult('fixture-read-image-blue-later', 'blue.png'),
         },
       },
       {
@@ -135,7 +172,7 @@ export const seedChatImageLinkSession = async ({ homeRoot }) => {
         data: {
           turn: 2,
           step: 1,
-          message: createToolResultMessage({ callId: 'fixture-read-image-red-later', isError: false, content: [{ type: 'text', text: 'Image read' }] }),
+          ...await imageResult('fixture-read-image-red-later', 'red.png'),
         },
       },
       { type: 'step/end', seq: 18, time: 990, data: { turn: 2, step: 1 } },
