@@ -24,13 +24,16 @@
     "test:e2e": "node ../../../tooling/dshx/scripts/run-e2e.mjs"
   },
   "dependencies": {
+    "@deepseek-ai/schemastery": "catalog:",
     "@dshfiles/chat": "workspace:*",
     "@dshfiles/dshx": "workspace:*",
     "@dshfiles/plugin-ui": "workspace:*",
     "@dshfiles/preview": "workspace:*",
     "@dshfiles/shared-runtime": "workspace:*",
     "@dshfiles/user-questions": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "parse5": "7.3.0",
+    "shiki": "catalog:"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:",
@@ -72,7 +75,8 @@
     "@deepseek-ai/dsh-client-ui-renderer": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-client-ui-slots": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-client-ui-tool": ">=0.2.2-rc.2 <0.3.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.2 <0.3.0-0"
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/schemastery": "~3.19.0"
   },
   "dsh": {
     "bundle": {

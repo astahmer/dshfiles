@@ -285,6 +285,7 @@ const PROFILE_NAMESPACES = [
   'dshfiles-agent-telemetry',
   'dshfiles-traces',
   'dshfiles-agent-plan',
+  'dshfiles-html-render',
   'dshfiles-background-jobs',
   'mcp-manager',
   'dshfiles-onboarding',
@@ -352,7 +353,7 @@ describe('settings groups: the default profile', () => {
     expect(layout?.pages.map(current => current.title)).toEqual(['Main tabs', 'Docked panes', 'Thread panel'])
     expect(layout).toMatchObject({ label: 'Layout', sectionId: 'dshfiles-status-bar', sectionLabel: 'Status bar' })
     expect(profileEntry('composer')?.pages.map(current => current.title)).toEqual(['Composer', 'Message queue', 'Saved prompts'])
-    expect(profileEntry('transcript')?.pages.map(current => current.title)).toEqual(['Turn summary', 'Tool details', 'Agent plan'])
+    expect(profileEntry('transcript')?.pages.map(current => current.title)).toEqual(['Turn summary', 'Tool details', 'Agent plan', 'HTML pages'])
     expect(profileEntry('plugin:jj-integration')?.pages.map(current => current.title)).toEqual(['Thread workspaces', 'Git worktrees', 'Undo a turn'])
     expect(profileEntry('link:mcp-servers')).toBeUndefined()
     expect(profileEntry('plugin:mcp-manager')).toMatchObject({ label: 'MCP servers', link: { panelId: 'mcp-servers' } })

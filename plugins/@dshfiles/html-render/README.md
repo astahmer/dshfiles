@@ -81,6 +81,27 @@ the `@dshfiles/preview` Host Chromium and returns a JPEG.
 - **Dependency.** html-render calls preview's `preview-render` contract (`@dshfiles/preview/render-api`) with
   `createHostApiClient`; without the preview plugin the tool says to enable it.
 
+## Code highlighting
+
+Both publishing tools colour code blocks with [Shiki](https://shiki.style) on the Host, before the page is stored, so
+the card, **Open in new tab** and `html_render_screenshot` show the same colours.
+
+- **What is coloured.** `<pre><code class="language-ts">` (or `lang-ts`, on either element) holding plain escaped text,
+  in any language Shiki bundles. Blocks with no or an unknown language, with markup inside, and inline `<code>` stay as
+  written. The parser decides what is markup: a `<pre>` inside a script, comment or `<template>` is never touched.
+- **Theme.** Colours are `--shiki-token-*` variables: an `auto` page reads the live Host values and follows a light/dark
+  switch; a pinned page and the screenshot use the generated palette. They are fitted to `--dsh-bg` and
+  `--dsh-surface`; a page that hard-codes another code background can lose contrast.
+- **Limits.** At most 40,000 code characters per page, lines over 2,000 characters stay plain, and a block that would
+  take the page past 640 KB is left as written. The 512 KB cap applies to the source. **Copy HTML** copies the
+  highlighted markup; the workspace file read by `html_preview` is not changed. A highlighting failure publishes the
+  page without colours and logs a warning.
+- **Cost.** Shiki loads on the first page that has such a block; tokenizing runs synchronously on the Host: about 0.1 s for a full 40,000-character budget on one developer Mac, after a one-time load of a few tens of milliseconds; a bare Node process grew from about 40 MB to 165 MB of resident memory.
+- **Not covered.** Pages published before this feature, and ` ```html preview ` fences in questions.
+
+**Setting** (Settings › General › Transcript › HTML pages, `dshfiles-html-render`): `highlightCode`, on by default,
+applies to the next published page. Installing or updating the plugin needs a DSH restart.
+
 ## Isolation
 
 The page is untrusted (the model wrote it, possibly from untrusted input), so it never runs as a DSH document:
