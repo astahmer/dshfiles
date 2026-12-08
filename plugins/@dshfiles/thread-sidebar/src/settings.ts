@@ -85,6 +85,11 @@ export const threadSidebarSettings = defineSettings({
       .description(
         'List the pages for plugin authors (Component gallery, Plugin guide) in a Developer group at the end of Settings. Off: ⌘K still opens them.',
       ),
+    animateWorkingIndicators: Schema.boolean()
+      .default(DEFAULT_PREFERENCES.animateWorkingIndicators)
+      .description(
+        'Turn the working spinners and sweep the step shimmer while threads run. Off holds them still and saves browser CPU; the status and elapsed time still show.',
+      ),
     navigationDensity: Schema.union(['compact', 'comfortable'] as const)
       .default(DEFAULT_PREFERENCES.navigationDensity)
       .description('Row height of the expanded navigation list.'),
