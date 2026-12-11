@@ -97,7 +97,7 @@ Confidence key: **[P]** primary source (vendor docs, vendor blog, peer-reviewed 
 ### A8. Built-in sample data so the first screen is not empty
 
 1. **What:** a zero-config data source lets users see value before connecting anything.
-2. **Who:** Grafana's built-in `-- Grafana --` data source produces a Random Walk series for a first dashboard. [P] https://grafana.com/docs/grafana/latest/getting-started/getting-started
+2. **Who:** Grafana's built-in `-- Grafana --` data source produces a Random Walk series for a first dashboard. [P] https://grafana.com/docs/grafana/latest/fundamentals/getting-started/first-dashboards
 3. **Why it works:** time to first value no longer depends on external setup.
 4. **When it fails:** fake data that gets mistaken for real data, or that never leaves.
 5. **dshfiles:** a "sandbox repo" option (a temp jj repo) so a user without provider auth or a chosen repo can still try a thread or subagent UI. Label it clearly as a sandbox.
