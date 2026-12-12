@@ -1604,7 +1604,8 @@
         "The inline notice is absent while automatic exhausted-limit failover is enabled and the ladder stored no recovery for the turn.",
         "A recovery recorded with exhausted-limit failover enabled, because no other account could take the request, still shows its controls inline.",
         "The notice re-reads this turn's recovery when it appears, so a page of continuations cached before the failure cannot hide the controls.",
-        "A manual route switch accepts only a currently catalogued provider/model and applies the reasoning effort before queuing the saved request."
+        "A manual route switch accepts only a currently catalogued provider/model and applies the reasoning effort before queuing the saved request.",
+        "DSH announces each Schedule change to the thread it targets with a [SCHEDULE CHANGE] notice; creating or deleting a recovery's own schedule therefore lands such a notice in the thread, and it neither retires the recovery nor deletes its schedule. Real newer work still does."
       ],
       "externalDependencies": [],
       "verification": [
@@ -1670,6 +1671,12 @@
           "kind": "gherkin",
           "id": "ai-accounts.quota-auto-resume",
           "featureFile": "tooling/dshx/e2e/features/ai-accounts.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "ai-accounts.quota-recovery-survives-schedule-notice",
+          "file": "plugins/@dshfiles/ai-accounts/src/quota-recovery-schedule-notice-host.test.ts",
+          "testName": "keeps the recovery and its schedule when DSH announces the schedule it just created"
         }
       ],
       "telemetry": [

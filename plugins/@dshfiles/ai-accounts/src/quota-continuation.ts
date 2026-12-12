@@ -122,7 +122,7 @@ const userMessageData = Schema.Struct({
 const wireUserActivity = (event: SessionWireEvent): UserActivityIdentity | undefined => {
   if (event.type !== 'user/message') return undefined
   const message = AiAccountsSchema.decodeResult(userMessageData, event.data)
-  return message._tag === 'Success' ? QuotaContinuationMessage.userActivityForMessage(message.success) : undefined
+  return message._tag === 'Success' ? QuotaContinuationMessage.activityForMessage(message.success) : undefined
 }
 
 /** Reads the Session log backwards until it covers `sinceSeq`, without activating a cold Session. */
@@ -352,7 +352,7 @@ const createQuotaContinuationService = ({
     (await allRecords()).filter(record => record.sessionId === sessionId && isActive(record))
 
   const isQueuedExternalWork = (agent: Pick<QuotaFailureAgent, 'inbox'>): boolean =>
-    [...agent.inbox.nextTurn, ...agent.inbox.nextStep].some(message => QuotaContinuationMessage.continuationIdOf(message) === null)
+    [...agent.inbox.nextTurn, ...agent.inbox.nextStep].some(QuotaContinuationMessage.isNewerWork)
 
   const reconcileAgent = async (agent: Agent): Promise<void> => {
     const sessionId = agent.id
@@ -360,7 +360,7 @@ const createQuotaContinuationService = ({
       const records = await activeForSession(sessionId)
       const events = agent.session.ownEvents()
       const activities = collectUserActivities(events, event =>
-        event.type === 'user/message' ? QuotaContinuationMessage.userActivityForMessage(event.data) : undefined,
+        event.type === 'user/message' ? QuotaContinuationMessage.activityForMessage(event.data) : undefined,
       )
       for (const record of records) {
         if (hasNewerUserWork(record, activities) || isQueuedExternalWork(agent)) {
@@ -410,6 +410,8 @@ const createQuotaContinuationService = ({
   }
 
   const handleInserted = (agent: Agent, message: AgentUserMessage): void => {
+    // Creating or deleting this recovery's own schedule makes DSH announce it here; that notice is not newer work.
+    if (QuotaContinuationMessage.isScheduleChangeNotice(message)) return
     void serialize(agent.id, async () => {
       const records = await activeForSession(agent.id)
       const continuationId = QuotaContinuationMessage.continuationIdOf(message)
@@ -421,7 +423,7 @@ const createQuotaContinuationService = ({
           return
         }
         const activities = collectUserActivities(agent.session.ownEvents(), event =>
-          event.type === 'user/message' ? QuotaContinuationMessage.userActivityForMessage(event.data) : undefined,
+          event.type === 'user/message' ? QuotaContinuationMessage.activityForMessage(event.data) : undefined,
         )
         if (hasNewerUserWork(record, activities)) {
           await invalidate(record, 'newerWork')
@@ -462,7 +464,7 @@ const createQuotaContinuationService = ({
     if (originalIds.size === 0) return decision
 
     const kept: AgentUserMessage[] = []
-    const competingWork = isQueuedExternalWork(agent) || decision.messages.some(message => QuotaContinuationMessage.continuationIdOf(message) === null)
+    const competingWork = isQueuedExternalWork(agent) || decision.messages.some(QuotaContinuationMessage.isNewerWork)
     for (const message of decision.messages) {
       const continuationId = originalIds.get(message.id) ?? QuotaContinuationMessage.continuationIdOf(message)
       if (continuationId === null) {
@@ -477,7 +479,7 @@ const createQuotaContinuationService = ({
         if (record === undefined || record.sessionId !== agent.id || !isActive(record)) continue
 
         const activities = collectUserActivities(agent.session.ownEvents(), event =>
-          event.type === 'user/message' ? QuotaContinuationMessage.userActivityForMessage(event.data) : undefined,
+          event.type === 'user/message' ? QuotaContinuationMessage.activityForMessage(event.data) : undefined,
         )
         const newerWork = competingWork || hasNewerUserWork(record, activities)
         const notReady = isScheduleMessage && !isReady(record, now())
