@@ -18,6 +18,11 @@ const SHARED_DIRECTORIES = ['sessions', 'archived_sessions', 'sqlite', 'shell_sn
 
 const PRIVATE_ENTRIES: ReadonlySet<string> = new Set(['auth.json', 'models_cache.json'])
 const SHADOW_LOCAL_ENTRIES: ReadonlySet<string> = new Set(['log', 'memories', 'tmp'])
+/**
+ * SQLite resolves a symlinked database and keeps its sidecars beside the real file, so the shadow never needs them; and
+ * they come and go with each connection, so a listed one may be gone a moment later.
+ */
+const SQLITE_SIDECAR = /-(?:shm|wal|journal)$/u
 
 type LinkState = { readonly tag: 'missing' } | { readonly tag: 'notSymlink' } | { readonly tag: 'symlink'; readonly target: string }
 
@@ -142,14 +147,14 @@ const materializeCodexShadowHomeUnlocked = async (layout: CodexHomeLayout): Prom
     names = []
   }
   for (const name of names) {
-    if (PRIVATE_ENTRIES.has(name) || SHADOW_LOCAL_ENTRIES.has(name)) continue
+    if (PRIVATE_ENTRIES.has(name) || SHADOW_LOCAL_ENTRIES.has(name) || SQLITE_SIDECAR.test(name)) continue
     sharedEntries.add(name)
   }
 
-  for (const entryName of sharedEntries) {
-    await mkdir(join(sharedHomePath, entryName), { recursive: true }).catch(() => undefined)
-    await ensureSymlink(sharedHomePath, effectiveHomePath, entryName)
-  }
+  // Only the known directories are created: a listed name may be a file that vanished since (a closed database's
+  // `-wal`, a renamed `.tmp-*`), and a directory left at its path stops Codex from opening its state.
+  for (const directory of SHARED_DIRECTORIES) await mkdir(join(sharedHomePath, directory), { recursive: true }).catch(() => undefined)
+  for (const entryName of sharedEntries) await ensureSymlink(sharedHomePath, effectiveHomePath, entryName)
   await ensurePrivateAuth(sharedHomePath, effectiveHomePath)
   return layout
 }
