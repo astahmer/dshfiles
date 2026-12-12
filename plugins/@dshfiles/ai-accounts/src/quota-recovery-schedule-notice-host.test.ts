@@ -4,6 +4,7 @@ import * as Schema from 'effect/Schema'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountsHostFixture, type AccountsHost } from './accounts-host.fixture.js'
 import { quotaContinuationSummarySchema } from './quota-continuation-model.js'
+import { quotaFailureLogEntrySchema } from './quota-failure-log-model.js'
 
 /**
  * A thread stopped on "You have hit your ChatGPT usage limit (plus plan). Try again in ~271 min." with automatic retry
@@ -42,6 +43,18 @@ const setAutoRetry = async (host: AccountsHost, input: { readonly continuationId
   return result.value.output.updated
 }
 
+const retirements = async (host: AccountsHost, sessionId: string) => {
+  const result = await AccountsHostFixture.callApi({
+    host: host.host,
+    apiId: 'ai-accounts',
+    method: 'quotaFailureLog',
+    payload: { sessionId },
+    output: Schema.Struct({ entries: Schema.Array(quotaFailureLogEntrySchema) }),
+  })
+  if (!result.ok) throw new Error(result.error.message)
+  return result.value.output.entries.filter(entry => entry.event === 'recovery-retired').map(entry => entry.trigger)
+}
+
 const scheduleChangeNotices = (agent: Agent): readonly string[] =>
   AccountsHostFixture.eventsOfType(agent, 'agent/inbox/spliced')
     .flatMap(event => JSON.stringify(event.data).match(/\[SCHEDULE CHANGE\][^"]*?change: (\w+)/g) ?? [])
@@ -73,6 +86,8 @@ describe('quota recovery next to the native Schedule service', { timeout: 30_000
     expect(await continuations(host)).toMatchObject([{ sessionId: 'thread-usage-limit', state: 'waiting', autoRetry: true, scheduled: true }])
     const listed = await host.host.ctx.get('schedule')?.list({ active: true })
     expect(listed?.items.map(task => task.title)).toEqual(['Quota recovery'])
+    // Before the fix the durable log read `trigger=inbox:schedule:[SCHEDULE CHANGE]` here.
+    expect(await retirements(host, 'thread-usage-limit')).toEqual([])
   })
 
   it('still lets real newer work overtake the recovery', async () => {

@@ -6,6 +6,7 @@ import { method } from './api-schema.js'
 import { routeQuoteSchema } from './cost-estimate.js'
 import { AiAccountsSchema } from './effect-schema.js'
 import { quotaContinuationSummarySchema } from './quota-continuation-model.js'
+import { quotaFailureLogEntrySchema } from './quota-failure-log-model.js'
 import { fastModeUsageHistorySchema } from './fast-mode-usage-model.js'
 import { extraUsageSchema } from './extra-usage-schema.js'
 import { MAX_USAGE_HISTORY_POINTS, usageHistoryPointSchema, usageMetaSchema } from './usage-history-model.js'
@@ -952,6 +953,17 @@ export const aiAccountsApi = defineApi({
       description:
         'Durable quota-blocked Sessions that can be resumed or snoozed: each continuation, its Session, its reset evidence and whether automatic retry is on. Read-only.',
       tool: { name: 'ai_accounts_continuations', readOnly: true, render: compactJson },
+    }),
+    /** The durable journal of quota-recovery decisions, newest first, to explain a thread that did not resume. */
+    quotaFailureLog: method({
+      input: Schema.Struct({
+        sessionId: Schema.optional(AiAccountsSchema.trimmedName(256)),
+        limit: Schema.optional(Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(300))),
+      }),
+      output: Schema.Struct({ entries: AiAccountsSchema.list(quotaFailureLogEntrySchema, 300) }),
+      description:
+        'Why a thread stopped on a quota did or did not resume: the durable, redacted journal of each failed request ai-accounts saw (classification, decision, recovery), each quota recovery stored, skipped or retired (and what retired it), and each quota-like turn end ai-accounts never saw. Newest first; filter by sessionId. Read-only.',
+      tool: { name: 'ai_accounts_failure_log', readOnly: true, render: compactJson },
     }),
     /** Models currently available for an inline quota-recovery route switch. */
     quotaRecoveryModelCatalog: method({ input: Schema.Void, output: modelCatalogSchema }),

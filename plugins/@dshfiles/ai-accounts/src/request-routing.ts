@@ -14,6 +14,7 @@ import type { ModelFallbackRouter } from './model-fallback-router.js'
 import type { Route } from './provider-routes.js'
 import { RequestAccountRouting } from './request-account-routing.js'
 import { QuotaFailureDiagnostics, type FailureDecision } from './quota-failure-diagnostics.js'
+import type { QuotaFailureLogInput } from './quota-failure-log.js'
 import { RequestRoutingHooks } from './request-routing-promise.js'
 import { RetryWait } from './retry-wait.js'
 import { isRetryId, retryNotice } from './retry-notice.js'
@@ -57,6 +58,8 @@ export interface RoutingWorld {
     readonly failedSelection: { readonly provider: string; readonly model: string } | undefined
     readonly message: string
   }) => Effect.Effect<void>
+  /** Stores one entry in the durable quota failure log; never fails. */
+  readonly noteFailure: (entry: QuotaFailureLogInput) => Effect.Effect<void>
   /** The guarded thread selection, or the legacy controller selection when no thread policy exists. */
   readonly selectModel: (input: {
     readonly agent: Agent
@@ -71,10 +74,10 @@ const nativeSelection = (route: FallbackRoute): ModelSelection =>
     ? { provider: route.provider, model: route.model }
     : { provider: route.provider, model: route.model, reasoningEffort: ReasoningEffortId(route.reasoningEffort) }
 
-/** Logs and annotates the current span with why a failed request did or did not leave a quota recovery. */
-const logFailureDecision = (input: Parameters<typeof QuotaFailureDiagnostics.describe>[0]) => {
+/** Logs, stores and annotates the current span with why a failed request did or did not leave a quota recovery. */
+const logFailureDecision = (world: Pick<RoutingWorld, 'noteFailure'>, input: Parameters<typeof QuotaFailureDiagnostics.describe>[0]) => {
   const diagnostic = QuotaFailureDiagnostics.describe(input)
-  return Effect.andThen(Effect.annotateCurrentSpan(diagnostic.attributes), Effect.logInfo(diagnostic.line))
+  return Effect.annotateCurrentSpan(diagnostic.attributes).pipe(Effect.andThen(Effect.logInfo(diagnostic.line)), Effect.andThen(world.noteFailure(diagnostic.entry)))
 }
 
 const continuationText = (input: { readonly from: string; readonly to: string }): string =>
@@ -217,7 +220,7 @@ export class RequestRouting extends Context.Service<
           if (planBlock.until !== null) pool.view.noteDeclaredReset(accountId, Math.max(planBlock.until - now, 1), now)
           yield* Effect.logInfo(`ai-accounts: ${planBlock.message}`)
           const autoRetry = (yield* settings.current).quotaRetry.autoRetryDefault
-          yield* logFailureDecision({
+          yield* logFailureDecision(world, {
             sessionId: id,
             provider: request.provider,
             accountId,
@@ -295,7 +298,7 @@ export class RequestRouting extends Context.Service<
         if (action.kind === 'pass') {
           const failureKind = FailureRecoveryModel.classifyFailure(failure)
           const passed: FailureDecision = failureKind === undefined ? { kind: 'unclassified' } : { kind: 'unrouted', failureKind }
-          yield* logFailureDecision({ sessionId: id, provider, accountId: routedAccountId, failure, decision: passed })
+          yield* logFailureDecision(world, { sessionId: id, provider, accountId: routedAccountId, failure, decision: passed })
           return yield* next
         }
         if (action.kind === 'give-up') {
@@ -306,7 +309,7 @@ export class RequestRouting extends Context.Service<
             rescued: decision !== undefined,
             autoRetryDefault: (yield* settings.current).quotaRetry.autoRetryDefault,
           })
-          yield* logFailureDecision({
+          yield* logFailureDecision(world, {
             sessionId: id,
             provider,
             accountId: action.account,

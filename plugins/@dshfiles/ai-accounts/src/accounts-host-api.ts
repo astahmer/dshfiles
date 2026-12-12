@@ -469,6 +469,11 @@ export const accountsHostApi = Api.bind(aiAccountsApi, {
     return yield* quoteRoutesWith((yield* accountSettings.current).pricing)(input, call)
   }),
   quotaContinuations: effectHandler(aiAccountsApi, 'quotaContinuations', async ({ ctx }) => quotaContinuationServiceFor(ctx).list()),
+  quotaFailureLog: effectHandler(aiAccountsApi, 'quotaFailureLog', async ({ ctx, input }) => {
+    const log = accountRuntime(ctx)?.quotaFailureLog
+    if (log === undefined) throw new Error('The quota failure log needs the updated Host. Restart DSH when idle, then read it again.')
+    return { entries: [...(await log.list({ sessionId: input.sessionId, limit: input.limit }))] }
+  }),
   quotaRecoveryModelCatalog: effectHandler(aiAccountsApi, 'quotaRecoveryModelCatalog', async ({ ctx }) => {
     const controller = ctx.get('sessionController')
     if (controller === undefined) throw new HostServiceUnavailable({ service: 'session-controller' })

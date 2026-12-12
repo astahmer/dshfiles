@@ -58,6 +58,18 @@ interface FailureDiagnostic {
   readonly line: string
   /** Span attributes under `ai_accounts.failure.*`. */
   readonly attributes: Readonly<Record<string, DiagnosticValue>>
+  /** The same decision as one durable failure-log entry (fields already redacted). */
+  readonly entry: {
+    readonly sessionId: string
+    readonly event: 'failed-request'
+    readonly decision: string
+    readonly kind: string
+    readonly recovery: string
+    readonly provider: string
+    readonly account?: string
+    readonly code: string
+    readonly message: string
+  }
 }
 
 const failureKindOf = (decision: FailureDecision): string => {
@@ -116,7 +128,18 @@ const describe = (input: {
   const fields = Object.entries(attributes)
     .filter(([key]) => key !== 'ai_accounts.failure.message')
     .map(([key, value]) => `${key.slice('ai_accounts.failure.'.length)}=${String(value)}`)
-  return { line: `ai-accounts: failed request ${fields.join(' ')} message=${JSON.stringify(attributes['ai_accounts.failure.message'])}`, attributes }
+  const entry: FailureDiagnostic['entry'] = {
+    sessionId: input.sessionId,
+    event: 'failed-request',
+    decision: decision.kind === 'give-up' ? `give-up:${decision.then}${decision.rescued ? ':rescued' : ''}` : decision.kind,
+    kind: attributes['ai_accounts.failure.kind'],
+    recovery: attributes['ai_accounts.failure.recovery'],
+    provider: attributes['ai_accounts.failure.provider'],
+    ...(input.accountId !== undefined && { account: attributes['ai_accounts.failure.account'] }),
+    code: failure.status === undefined ? failure.code : `${failure.code}:${String(failure.status)}`,
+    message: attributes['ai_accounts.failure.message'],
+  }
+  return { line: `ai-accounts: failed request ${fields.join(' ')} message=${JSON.stringify(attributes['ai_accounts.failure.message'])}`, attributes, entry }
 }
 
 /** What `recordFailure` did with a quota failure it was handed. */
@@ -134,6 +157,19 @@ type RecordOutcome =
       readonly scheduled: boolean
     }
 
+/** What retired a waiting recovery: the transition cause and the event that set it off. */
+interface RetireOutcome {
+  readonly continuationId: string
+  readonly cause: 'newerWork' | 'dropped'
+  readonly trigger: string
+}
+
+const retireLine = (sessionId: string, outcome: RetireOutcome): string =>
+  `ai-accounts: quota recovery retired session=${sessionId} continuation=${outcome.continuationId} cause=${outcome.cause} trigger=${outcome.trigger}`
+
+/** The framing header of an inbox message (`[SCHEDULE CHANGE]`, `[SCHEDULE REMINDER]`), never its content. */
+const framingOf = (text: string | undefined): string | undefined => /^\[[A-Z][A-Z -]{0,40}\]/.exec(text ?? '')?.[0]
+
 const recordLine = (sessionId: string, outcome: RecordOutcome): string => {
   if (outcome.kind === 'skipped-subagent') return `ai-accounts: quota recovery skipped session=${sessionId} reason=subagent-session`
   if (outcome.kind === 'capacity-full') return `ai-accounts: quota recovery skipped session=${sessionId} reason=capacity-full`
@@ -145,6 +181,8 @@ export class QuotaFailureDiagnostics {
   static readonly redact = redact
   static readonly describe = describe
   static readonly recordLine = recordLine
+  static readonly retireLine = retireLine
+  static readonly framingOf = framingOf
 }
 
-export type { FailureDecision, FailureDiagnostic, RecordOutcome }
+export type { FailureDecision, FailureDiagnostic, RecordOutcome, RetireOutcome }

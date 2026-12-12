@@ -83,6 +83,8 @@ import { randomUUID } from 'node:crypto'
 import { CodexCredentialStore } from './codex-credential.js'
 import { CodexModelCatalog } from './codex-model-catalog.js'
 import { createQuotaContinuationService } from './quota-continuation.js'
+import { createQuotaFailureLog } from './quota-failure-log.js'
+import { watchUnseenQuotaTurnEnds } from './quota-turn-end-watch.js'
 import { QuotaAttention } from './quota-attention-promise.js'
 import { ProviderProfileModel, EffortPinnedAdapter } from './provider-profile.js'
 import { DeclaredRetryAfter } from './provider-retry-after.js'
@@ -265,9 +267,14 @@ const startAccountsHost = (input: {
   onRelease(() => {
     void closeModelFallbacks().catch(() => ctx.logger.warn('ai-accounts: model fallback storage could not close cleanly'))
   })
+  // Every quota-recovery decision lands in this bounded journal, so a thread that never resumed is explainable after a restart.
+  const quotaFailureLog = createQuotaFailureLog(ctx)
+  runtime.quotaFailureLog = quotaFailureLog
+  const stopTurnEndWatch = watchUnseenQuotaTurnEnds(ctx, quotaFailureLog)
   const quotaContinuations = createQuotaContinuationService({
     context: ctx,
     readResetAt: accountId => AccountsHostApiModel.readQuotaResetAt(ctx, store, accountId),
+    failureLog: quotaFailureLog,
   })
   runtime.quotaContinuations = quotaContinuations
   const stopQuotaContinuations = quotaContinuations.start()
@@ -282,6 +289,9 @@ const startAccountsHost = (input: {
     stopQuotaContinuations()
     if (runtime.quotaContinuations === quotaContinuations) delete runtime.quotaContinuations
     void quotaContinuations.close().catch(() => ctx.logger.warn('ai-accounts: quota recovery storage could not close cleanly'))
+    stopTurnEndWatch()
+    if (runtime.quotaFailureLog === quotaFailureLog) delete runtime.quotaFailureLog
+    void quotaFailureLog.close().catch(() => ctx.logger.warn('ai-accounts: quota failure log could not close cleanly'))
   })
   // The store layer read the file before activation, so routes exist by the time the plugin is active.
   const initialFile = store.current()
@@ -995,6 +1005,7 @@ const startAccountsHost = (input: {
     recovery,
     servingAccount,
     recordQuotaFailure: RequestRoutingHooks.recordQuotaFailure(quotaContinuations),
+    noteFailure: entry => Effect.promise(() => quotaFailureLog.append(entry)),
     selectModel: RequestRoutingHooks.selectModel(ctx),
   }
   return { world }

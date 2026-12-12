@@ -685,6 +685,22 @@ created|reused … autoRetry=… due=… scheduled=…`. The message is redacted
 e-mail addresses, keys, URL paths and long ids are masked, and it is cut at 200
 characters.
 
+These lines live only in the Host's memory, so the same decisions also land in a
+durable journal that survives a restart: ask the Agent to read
+`ai_accounts_failure_log` (read-only; filter with `sessionId`). Each entry is a
+`failed-request` (the fields above), a `recovery-recorded` (`created`/`reused`,
+`waiting:scheduled`), a `recovery-skipped` (subagent thread, capacity full), a
+`recovery-retired` with what retired it (`trigger=inbox:user`,
+`pre-step:competing-work`, `dismissed`, `session-stopped`, …; only the message
+kind and its framing header, never its text), or a `turn-end-unseen`: a turn
+that ended on a quota-like error ai-accounts never saw as a failed request
+(`recovery=none:request-error-hook-not-reached`), which also logs a Host
+warning. The journal keeps the newest 300 entries for 14 days in the
+`dshfiles_ai_accounts_failure_log` storage domain, with the same redaction.
+DSH's own `[SCHEDULE CHANGE]` notice, which it injects into a thread whenever a
+schedule targeting it is created or deleted (including the recovery's own), is
+not newer work and never retires a recovery.
+
 When a turn ends with an authentication failure (including an invalid API key
 or a missing credential), an inline **Add or fix credentials** action opens the
 AI Accounts panel. Use the account's **Set up key…** action there to store a key
