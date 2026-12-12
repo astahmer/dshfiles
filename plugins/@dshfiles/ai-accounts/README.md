@@ -673,6 +673,18 @@ selects, defaulting to the same model on another provider when one offers it;
 the saved request. The notice re-reads this turn's recovery when it appears, so
 a continuations page cached before the failure never hides these controls.
 
+**Why a thread did not resume.** Every failed request on an account route logs
+one Host line, `ai-accounts: failed request session=… kind=… decision=…
+recovery=…`, and the same fields annotate the `ai-accounts request error` span
+(`ai_accounts.failure.*`). `recovery=recorded` means a recovery was stored;
+`none:unclassified-failure` means the wording was not recognised as a spent plan
+(report the logged `message`), `none:dsh-retried-the-step` that DSH took the step
+over, and `none:provider-not-routed-by-ai-accounts` that the model ran on a native
+provider. Each stored recovery then logs `ai-accounts: quota recovery
+created|reused … autoRetry=… due=… scheduled=…`. The message is redacted:
+e-mail addresses, keys, URL paths and long ids are masked, and it is cut at 200
+characters.
+
 When a turn ends with an authentication failure (including an invalid API key
 or a missing credential), an inline **Add or fix credentials** action opens the
 AI Accounts panel. Use the account's **Set up key…** action there to store a key

@@ -54,6 +54,9 @@ const spentPlan: readonly LlmFailure[] = [
     code: 'PI_AI_ERROR',
   },
   { message: "You've hit your limit · resets 3:00 PM", code: 'PI_AI_ERROR' },
+  // Claude's plan window, verbatim from a thread that stopped and was never resumed (2026-12-11).
+  { message: "You've hit your 5-hour limit · resets 9:50pm (Europe/Paris)", code: 'PI_AI_ERROR' },
+  { message: 'You’ve hit your 7-day limit · resets Monday 9am', code: 'PI_AI_ERROR' },
   { message: "429 This request would exceed your account's monthly spend limit. Please try again later.", code: 'PI_AI_ERROR', status: 429 },
 ]
 
@@ -116,6 +119,7 @@ describe('classifyFailure', () => {
   it('leaves warnings and unrelated wording alone', () => {
     expect(FailureRecoveryModel.classifyFailure({ message: 'You are approaching your usage limit', code: 'PI_AI_ERROR' })).toBeUndefined()
     expect(FailureRecoveryModel.classifyFailure({ message: 'You have hit your rate limit', code: 'PI_AI_ERROR' })).toBeUndefined()
+    expect(FailureRecoveryModel.classifyFailure({ message: 'You have hit your 5-hour rate limit', code: 'PI_AI_ERROR' })).toBeUndefined()
     expect(FailureRecoveryModel.classifyFailure({ message: 'the limit was reached by the tool', code: 'PI_AI_ERROR' })).toBeUndefined()
     expect(FailureRecoveryModel.classifyFailure({ message: 'the event loop was overloaded by the tool', code: 'PI_AI_ERROR' })).toBeUndefined()
   })

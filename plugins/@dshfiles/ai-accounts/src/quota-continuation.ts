@@ -18,6 +18,7 @@ import { quotaContinuationDomain, type QuotaContinuationTable } from './quota-co
 import type { QuotaContinuationRecord, QuotaContinuationSummary } from './quota-continuation-model.js'
 import { QuotaContinuationMessage, type UserActivityIdentity } from './quota-continuation-message.js'
 import { isActive, transition } from './quota-continuation-transition.js'
+import { QuotaFailureDiagnostics, type RecordOutcome } from './quota-failure-diagnostics.js'
 import { quotaRetryAt } from './quota-retry-backoff.js'
 import { resetAtFromMessage } from './quota-reset.js'
 
@@ -521,6 +522,22 @@ const createQuotaContinuationService = ({
     }
   }
 
+  /** One line per recorded failure, so a thread that never resumed shows whether a recovery existed and was queued. */
+  const logRecorded = async (kind: 'created' | 'reused', continuationId: string): Promise<void> => {
+    const stored = (await table()).get(continuationId)
+    if (stored === undefined) return
+    const outcome: RecordOutcome = {
+      kind,
+      continuationId,
+      state: stored.state,
+      autoRetry: stored.autoRetry,
+      dueFrom: stored.resetAt === null ? 'backoff' : 'reset',
+      dueAt: stored.resetAt ?? stored.retryAt,
+      scheduled: stored.scheduleId !== null,
+    }
+    context.logger.info(QuotaFailureDiagnostics.recordLine(stored.sessionId, outcome))
+  }
+
   const recordFailure = async (
     agent: QuotaFailureAgent,
     accountId: string,
@@ -529,7 +546,10 @@ const createQuotaContinuationService = ({
     failureMessage?: string,
   ): Promise<void> => {
     try {
-      if (isSubagentSession(agent)) return
+      if (isSubagentSession(agent)) {
+        context.logger.info(QuotaFailureDiagnostics.recordLine(agent.id, { kind: 'skipped-subagent' }))
+        return
+      }
       const nowAtFailure = now()
       const resetAt = (await readResetAt(accountId).catch(() => null)) ?? resetAtFromMessage(failureMessage ?? '', nowAtFailure)
       await serialize(agent.id, async () => {
@@ -559,6 +579,7 @@ const createQuotaContinuationService = ({
           const record = isQueuedExternalWork(agent) ? transition(taken, { kind: 'newerWork' }) : taken
           await storage.put(record.continuationId, record)
           if (record.state === 'waiting') await ensureScheduled(record)
+          await logRecorded('reused', record.continuationId)
           return
         }
 
@@ -575,7 +596,7 @@ const createQuotaContinuationService = ({
           .sort((left, right) => right.failedAt - left.failedAt)[0]
         const retryAttempt = lastRan === undefined ? 0 : lastRan.retryAttempt + 1
         if (!(await makeRoom(records, nowAtFailure))) {
-          context.logger.warn('ai-accounts: quota recovery capacity is full')
+          context.logger.warn(QuotaFailureDiagnostics.recordLine(agent.id, { kind: 'capacity-full' }))
           return
         }
 
@@ -601,6 +622,7 @@ const createQuotaContinuationService = ({
         const record = hasQueuedWork ? transition(waiting, { kind: 'newerWork' }) : waiting
         await storage.put(continuationId, record)
         if (record.state === 'waiting') await ensureScheduled(record)
+        await logRecorded('created', continuationId)
       })
     } catch (error) {
       context.logger.warn(`ai-accounts: could not persist quota recovery: ${String(error)}`)
