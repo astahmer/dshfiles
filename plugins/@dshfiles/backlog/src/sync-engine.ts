@@ -92,6 +92,9 @@ const readFields = (context: BindingContext): ProviderField[] => {
   })
 }
 
+/** An item's tag limit: a released item's provider tag replaces its oldest tag when the item is full. */
+const MAX_ITEM_TAGS = 20
+
 const isOpenRecord = (record: RemoteRecord): boolean => record.status === null || (record.status.category !== 'done' && record.status.category !== 'dropped')
 
 /** The kind an imported item's labels name, first match wins. */
@@ -546,6 +549,39 @@ export class BacklogSyncEngine extends Context.Service<
         yield* sources.deleteRef({ bindingId: input.ref.bindingId, key: input.ref.key }).pipe(Effect.orDie)
       })
 
+      /**
+       * A remote item that left the binding's filter (reassigned to someone else): the item is dropped, so it archives
+       * with its history and agent work, tagged `<provider>:<reason>`, and loses the ref. Nothing is written remotely.
+       */
+      const released = Effect.fnUntraced(function* (input: {
+        readonly context: BindingContext
+        readonly itemId: number
+        readonly ref: ExternalRef
+        readonly reason: string
+      }) {
+        const item = yield* itemOf(input.itemId)
+        const origin = `remote:${input.context.binding.id}`
+        if (item !== undefined) {
+          const tag = `${input.context.provider.descriptor.kind}:${input.reason}`.slice(0, 60)
+          const open = item.status !== 'done' && item.status !== 'dropped'
+          yield* store
+            .update({
+              id: item.id,
+              ...(open && { status: 'dropped' as const }),
+              ...(!item.tags.includes(tag) && { tags: [...item.tags, tag].slice(-MAX_ITEM_TAGS) }),
+              actor: { kind: 'system' },
+              origin,
+            })
+            .pipe(Effect.orDie)
+          yield* store.comment({
+            id: item.id,
+            text: `${input.context.connection.label} ${input.ref.displayKey} no longer matches this binding's filter (${input.reason}); the link is removed${open ? ', the item dropped' : ''} and tagged ${tag}. Its history and agent work stay here. Link it again from its menu to resume syncing.`,
+            actor: { kind: 'system' },
+          })
+        }
+        yield* sources.deleteRef({ bindingId: input.ref.bindingId, key: input.ref.key }).pipe(Effect.orDie)
+      })
+
       const importRecord = Effect.fn('backlog sync import item')(function* (input: {
         readonly context: BindingContext
         readonly record: RemoteRecord
@@ -666,6 +702,12 @@ export class BacklogSyncEngine extends Context.Service<
                 if (stored._tag === 'None') continue
                 const item = yield* itemOf(itemId)
                 if (item === undefined) continue
+                if (record.outOfScope !== undefined) {
+                  handled.add(record.key)
+                  yield* released({ context, itemId, ref: stored.value.ref, reason: record.outOfScope })
+                  removedCount += 1
+                  continue
+                }
                 const unchanged =
                   record.version === stored.value.ref.lastRemoteVersion &&
                   BacklogSyncModel.stateOf(stored.value.ref, yield* snapshotOf(context, item, maps)) === 'synced'
@@ -673,7 +715,7 @@ export class BacklogSyncEngine extends Context.Service<
                 if (!unchanged) results.push(yield* syncRef({ context, itemId, ref: stored.value.ref, record }))
                 continue
               }
-              if (!importNew || record.deleted === true || !isOpenRecord(record)) continue
+              if (!importNew || record.deleted === true || record.outOfScope !== undefined || !isOpenRecord(record)) continue
               const created = yield* Effect.result(importRecord({ context, record, project: binding.scope, actor: { kind: 'system' } }))
               if (created._tag === 'Success') {
                 handled.add(record.key)

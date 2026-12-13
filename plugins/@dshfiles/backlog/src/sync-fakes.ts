@@ -32,6 +32,19 @@ const linearBody = Schema.fromJsonString(
         Schema.Struct({
           updatedAt: Schema.optionalKey(Schema.Struct({ gt: Schema.String })),
           state: Schema.optionalKey(Schema.Struct({ type: Schema.Struct({ nin: Schema.Array(Schema.String) }) })),
+          assignee: Schema.optionalKey(
+            Schema.Struct({
+              isMe: Schema.optionalKey(Schema.Struct({ eq: Schema.Boolean })),
+              or: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    email: Schema.optionalKey(Schema.Struct({ eqIgnoreCase: Schema.String })),
+                    displayName: Schema.optionalKey(Schema.Struct({ eqIgnoreCase: Schema.String })),
+                  }),
+                ),
+              ),
+            }),
+          ),
         }),
       ),
       input: Schema.optionalKey(
@@ -77,6 +90,13 @@ interface FakeLinearIssue {
   parentId: string | null
   updatedAt: number
   comments: { id: string; body: string; createdAt: number; user: { name: string } | null }[]
+  assignee: FakeLinearUser | null
+}
+
+interface FakeLinearUser {
+  readonly isMe: boolean
+  readonly email: string
+  readonly displayName: string
 }
 
 /**
@@ -110,6 +130,22 @@ export const fakeLinear = () => {
     nextRelation: 1,
     teams: [{ key: 'ENG', name: 'Engineering' }],
   }
+  /** The key's own user, and a teammate. */
+  const users = {
+    me: { isMe: true, email: 'ada@acme.test', displayName: 'ada' },
+    teammate: { isMe: false, email: 'bob@acme.test', displayName: 'bob' },
+  } satisfies Record<string, FakeLinearUser>
+  type AssigneeFilter = NonNullable<NonNullable<(typeof linearBody.Type)['variables']['filter']>['assignee']>
+  const matchesFilter = (user: FakeLinearUser | null, filter: AssigneeFilter | undefined): boolean => {
+    if (filter === undefined) return true
+    if (user === null) return false
+    if (filter.isMe !== undefined) return user.isMe === filter.isMe.eq
+    return (filter.or ?? []).some(
+      clause =>
+        clause.email?.eqIgnoreCase.toLowerCase() === user.email.toLowerCase() ||
+        clause.displayName?.eqIgnoreCase.toLowerCase() === user.displayName.toLowerCase(),
+    )
+  }
   const stateOfId = (stateId: string) => states.find(candidate => candidate.id === stateId) ?? states[1]
   const view = (issue: FakeLinearIssue) => ({
     id: issue.id,
@@ -131,6 +167,7 @@ export const fakeLinear = () => {
       nodes: relations.filter(relation => relation.to === issue.id).map(relation => ({ id: relation.id, type: relation.type, issue: { id: relation.from } })),
     },
     comments: { nodes: issue.comments.map(comment => ({ ...comment, createdAt: new Date(comment.createdAt).toISOString() })) },
+    assignee: issue.assignee,
   })
   const find = (id: string) => [...state.issues.values()].find(issue => issue.id === id || issue.identifier === id)
 
@@ -142,6 +179,7 @@ export const fakeLinear = () => {
     readonly labels?: readonly string[]
     readonly priority?: number
     readonly parentId?: string
+    readonly assignee?: FakeLinearUser | null
   }) => {
     const number = state.nextNumber++
     const issue: FakeLinearIssue = {
@@ -155,6 +193,7 @@ export const fakeLinear = () => {
       parentId: input.parentId ?? null,
       updatedAt: state.now,
       comments: [],
+      assignee: input.assignee ?? null,
     }
     state.issues.set(issue.id, issue)
     return issue
@@ -178,7 +217,12 @@ export const fakeLinear = () => {
       const since = variables.filter?.updatedAt?.gt
       const excluded = variables.filter?.state?.type.nin ?? []
       const nodes = [...state.issues.values()]
-        .filter(issue => (since === undefined || issue.updatedAt > Date.parse(since)) && !excluded.includes(stateOfId(issue.stateId)?.type ?? ''))
+        .filter(
+          issue =>
+            (since === undefined || issue.updatedAt > Date.parse(since)) &&
+            !excluded.includes(stateOfId(issue.stateId)?.type ?? '') &&
+            matchesFilter(issue.assignee, variables.filter?.assignee),
+        )
         .map(view)
       return { data: { issues: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } }
     }
@@ -260,7 +304,12 @@ export const fakeLinear = () => {
     issue.updatedAt = state.now
   }
 
-  return { state, client, seed, remoteComment, relate, relations, find, typeOfIssue, stateNameOf, setType, labels }
+  const assign = (issue: FakeLinearIssue, user: FakeLinearUser | null) => {
+    issue.assignee = user
+    issue.updatedAt = state.now
+  }
+
+  return { state, client, seed, remoteComment, relate, relations, find, typeOfIssue, stateNameOf, setType, assign, users, labels }
 }
 
 interface FakeGithubIssue {

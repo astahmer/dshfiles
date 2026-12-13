@@ -53,6 +53,24 @@ export const backlogSettings = defineSettings({
       .description('Let Jev suggest closing In progress items when their thread ends a turn, never closing one by itself.'),
     reuseCaptureProject: Schema.boolean().default(true).description('Put the next capture in the project of the last one.'),
     startThreadOpensCreated: Schema.boolean().default(false).description('Open a thread started from a backlog item as soon as it exists.'),
+    autoDispatch: Schema.boolean()
+      .default(false)
+      .description('Start one agent thread per open synced item no agent has taken yet (no agent: tag, no thread). Checked each minute; nothing runs when none waits. Spends tokens.'),
+    autoDispatchBindings: Schema.array(Schema.string())
+      .default([])
+      .description('Binding ids to dispatch, such as linear-eng. Empty dispatches every enabled binding that pulls.'),
+    autoDispatchMaxRunning: Schema.natural()
+      .min(1)
+      .max(10)
+      .default(3)
+      .description('Items in triage (tagged agent:triaging) at once; the rest wait.'),
+    autoDispatchAgent: Schema.string().default('').description('Agent handle for dispatched threads, without @. Empty uses the provider and model below.'),
+    autoDispatchProvider: Schema.string().default('').description('Provider id for dispatched threads when no agent is set.'),
+    autoDispatchModel: Schema.string().default('').description('Model for dispatched threads when no agent is set.'),
+    autoDispatchPrompt: Schema.string()
+      .role('textarea')
+      .default('')
+      .description('Routing brief a dispatched thread opens with. Empty uses the built-in one (bug → fix, simple → implement, unclear → questions and a spec).'),
     smartThreadRouting: Schema.boolean()
       .default(false)
       .description('Start a linked @dsh thread when a plain item reply asks for work (other replies stay replies).'),
