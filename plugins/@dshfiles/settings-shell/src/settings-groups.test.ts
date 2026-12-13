@@ -269,6 +269,7 @@ const PROFILE_NAMESPACES = [
   'subagent-model-selection-settings',
   'dshfiles-memory',
   'dshfiles-web-search-brave',
+  'dshfiles-web-search-autom',
   'web-search-deepseek',
   'web-deepseek-api',
   'dshfiles-backlog',

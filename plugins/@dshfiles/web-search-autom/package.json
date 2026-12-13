@@ -1,0 +1,64 @@
+{
+  "name": "@dshfiles/web-search-autom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Autom /v1/search provider for ctx.web (Google, Brave, Bing, DuckDuckGo, Yahoo, Baidu fallback), with the key bound as a Secret Catalog reference.",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "scripts": {
+    "build": "dshx build",
+    "fmt": "oxfmt .",
+    "fmt:check": "oxfmt --check .",
+    "lint": "oxlint src tests dshx.config.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:boot": "node ../../../tooling/dshx/scripts/boot-check-web.mjs --plugin"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "catalog:",
+    "@deepseek-ai/dsh": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-llm": "catalog:",
+    "@deepseek-ai/dsh-tools": "catalog:",
+    "@deepseek-ai/dsh-web": "0.2.2-rc.2",
+    "@deepseek-ai/schemastery": "catalog:",
+    "@dshfiles/credential-port": "workspace:*",
+    "@dshfiles/dshx": "workspace:*",
+    "@effect/vitest": "catalog:",
+    "@types/node": "22.20.5",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/dsh-web": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/schemastery": "~3.19.0",
+    "@dshfiles/credential-port": "workspace:*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dshx": {
+    "features": "./dshx.features.json"
+  }
+}

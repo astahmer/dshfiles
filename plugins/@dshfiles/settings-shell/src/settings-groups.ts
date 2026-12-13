@@ -236,6 +236,7 @@ const NAMESPACE_PLACEMENT: Readonly<Record<string, Placement>> = {
   // Web access: which provider searches and fetches, then each provider's own settings.
   web: { group: 'tools', label: 'Providers', order: 0, entry: 'web-access' },
   'dshfiles-web-search-brave': { group: 'tools', label: 'Brave search', order: 1, entry: 'web-access' },
+  'dshfiles-web-search-autom': { group: 'tools', label: 'Autom search', order: 1, entry: 'web-access' },
   'web-search-deepseek': { group: 'tools', label: 'DeepSeek search', order: 2, entry: 'web-access' },
   'web-deepseek-api': { group: 'tools', label: 'DeepSeek web API', order: 3, entry: 'web-access' },
   'dshfiles-web-fetch-readable': { group: 'tools', label: 'Page fetch', order: 4, entry: 'web-access' },
