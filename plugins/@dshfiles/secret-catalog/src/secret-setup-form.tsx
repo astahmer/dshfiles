@@ -2,12 +2,13 @@ import { useApi, useSettings } from '@dshfiles/dshx/client'
 import { DEFAULT_SECRET_ENVIRONMENT } from '@dshfiles/credential-port'
 import type { SecretScope } from '@dshfiles/credential-port'
 import { Button } from '@dshfiles/plugin-ui/components/ui/button'
-import { revalidateLogic, useAppForm } from '@dshfiles/plugin-ui/form'
+import { useAppForm } from '@dshfiles/plugin-ui/form'
 import { useMutation, useQuery, useQueryClient } from '@dshfiles/plugin-ui/query'
 import { type FormEvent } from 'react'
 import { secretSetupApi } from './api.js'
 import type { SecretCreateInput } from './secret-catalog.js'
 import { bindStoredSecret, storeAndBindSecret } from './secret-setup-flow.js'
+import { clearSecretValue, secretSetupFormValidation } from './secret-setup-form-options.js'
 import type { SecretSetupResult } from './secret-setup-flow.js'
 import { SecretSetupModel } from './secret-setup-model.js'
 import { SecretSetupSteps, type SecretSetupStep } from './secret-setup-step.js'
@@ -120,8 +121,7 @@ export const SecretSetupForm = (props: SecretSetupFormProps): JSX.Element => {
       : SecretSetupModel.draftDefaults({ ...draftDefaultsInput, suggestedAlias: props.target.suggestedAlias })
   const form = useAppForm({
     defaultValues,
-    validationLogic: revalidateLogic({ mode: 'blur', modeAfterSubmission: 'change' }),
-    validators: { onDynamic: SecretSetupModel.draftSchema },
+    ...secretSetupFormValidation,
     onSubmit: async ({ value }) => {
       if (storedReference !== undefined) {
         await retryBinding(storedReference)
@@ -137,7 +137,7 @@ export const SecretSetupForm = (props: SecretSetupFormProps): JSX.Element => {
       }
       const issue = SecretSetupModel.issue({ draft: value, cwd: props.target.cwd, rows })
       if (issue === 'duplicate') {
-        form.setFieldValue('value', '')
+        clearSecretValue(form)
         props.onStepChange(SecretSetupSteps.draft())
         return
       }
@@ -147,7 +147,7 @@ export const SecretSetupForm = (props: SecretSetupFormProps): JSX.Element => {
       }
       if (issue !== null) return
       const request = SecretSetupModel.createInput({ draft: value, cwd: props.target.cwd })
-      form.setFieldValue('value', '')
+      clearSecretValue(form)
       const creating = SecretSetupSteps.startCreate(props.step)
       props.onStepChange(creating)
       let result: SecretSetupResult
