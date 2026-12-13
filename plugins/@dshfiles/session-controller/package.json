@@ -34,6 +34,10 @@
       "types": "./src/thread-model-api.ts",
       "default": "./dist/thread-model-api.js"
     },
+    "./thread-placement": {
+      "types": "./src/thread-placement.ts",
+      "default": "./dist/thread-placement.js"
+    },
     "./sessions-api": {
       "types": "./src/sessions-api.ts",
       "default": "./dist/sessions-api.js"
@@ -56,6 +60,7 @@
   "dependencies": {
     "@dshfiles/session-log-window": "workspace:*",
     "@dshfiles/shared-runtime": "workspace:*",
+    "@dshfiles/vcs-provider-port": "workspace:*",
     "effect": "catalog:",
     "mime-types": "3.0.2"
   },

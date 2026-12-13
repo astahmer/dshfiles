@@ -1,5 +1,6 @@
 import { defineApi, method } from '@dshfiles/dshx/api'
 import { Effect, Schema } from 'effect'
+import { ThreadPlacement } from './thread-placement.js'
 
 const sessionId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256))
 const text = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100_000))
@@ -27,6 +28,20 @@ const threadRow = Schema.Struct({
 const transcriptEntry = Schema.Struct({ seq: Schema.Number.check(Schema.isInt()), role: Schema.Literals(['user', 'assistant']), text: Schema.String })
 
 const instructionEntries = Schema.Struct({ entries: Schema.Array(Schema.Struct({ key: Schema.String, text: Schema.String })) })
+
+/** Canonical create input shared by Host API and external tool adapters. */
+export const sessionCreateInput = Schema.Struct({
+  projectId: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256))),
+  cwd: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096))),
+  agentPreset: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200))),
+  title: Schema.optional(Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(200))),
+  model: Schema.optional(modelSelection),
+  prompt: Schema.optional(text),
+  placement: Schema.optional(ThreadPlacement.intent),
+}).check(
+  Schema.makeFilter(input => (input.projectId === undefined || input.cwd === undefined ? true : 'Name a project or a directory, not both.')),
+  Schema.makeFilter(input => (input.placement?.kind !== 'isolated' || input.projectId !== undefined ? true : 'Isolated placement requires projectId.')),
+)
 
 /**
  * Drive threads from another plugin or a browser: create one, prompt it, run its commands, add a message on its
@@ -74,15 +89,9 @@ export const sessionsApi = defineApi({
       readOnly: true,
     }),
     create: method({
-      description: 'Start a thread in a project (projectId) or a directory (cwd), optionally with an agent preset, a title, a model and a first prompt.',
-      input: Schema.Struct({
-        projectId: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256))),
-        cwd: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096))),
-        agentPreset: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200))),
-        title: Schema.optional(Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(200))),
-        model: Schema.optional(modelSelection),
-        prompt: Schema.optional(text),
-      }).check(Schema.makeFilter(input => (input.projectId === undefined || input.cwd === undefined ? true : 'Name a project or a directory, not both.'))),
+      description:
+        'Start a thread in a project (projectId) or directory (cwd), optionally with a preset, title, model and first prompt. Omitted/existing placement keeps its current directory without VCS discovery. Explicit isolated placement requires a project and an available isolation provider; refusal creates no Session and never falls back to a shared checkout.',
+      input: sessionCreateInput,
       output: Schema.Struct({ sessionId: Schema.String }),
     }),
     prompt: method({

@@ -1,6 +1,7 @@
 import { encodeSessionReferenceUri } from '@deepseek-ai/dsh-session-reference'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { PluginApiError, type ApiCaller } from '@dshfiles/dshx/api'
+import { isApiError, PluginApiError, type ApiCaller } from '@dshfiles/dshx/api'
+import type { ThreadPlacementIntent } from '@dshfiles/session-controller/thread-placement'
 import type { FolderInspection } from '@dshfiles/workspace-folder-picker/project-lifecycle-api'
 import { Effect, Option, Schedule, Schema } from 'effect'
 import { ThreadHostCallFailed } from './sidebar-errors.js'
@@ -61,6 +62,7 @@ export interface ThreadActionDeps {
     readonly projectId?: string
     readonly cwd?: string
     readonly agentPreset?: string
+    readonly placement?: ThreadPlacementIntent
   }) => HostEffect<{ readonly sessionId: string; readonly agentPreset?: string }>
   /** Hand one message to a thread: queue starts its next turn, steer folds it into the running one. */
   readonly prompt: (input: { readonly sessionId: string; readonly text: string; readonly mode: 'queue' | 'steer' }) => HostEffect<void>
@@ -132,6 +134,7 @@ export interface ThreadCreateInput {
   readonly agentPreset?: string | undefined
   readonly text?: string | undefined
   readonly notifyCreator?: boolean | undefined
+  readonly placement?: ThreadPlacementIntent | undefined
 }
 export interface ThreadPromptInput {
   readonly sessionId?: string | undefined
@@ -227,7 +230,10 @@ const decodeRemoteFailure = Schema.decodeUnknownOption(remoteFailureSchema)
 
 const hostCause = (error: ThreadHostCallFailed): unknown => error.cause
 
-const errorCode = (error: ThreadHostCallFailed): string | undefined => Option.getOrUndefined(decodeRemoteFailure(hostCause(error)))?.code
+const errorCode = (error: ThreadHostCallFailed): string | undefined => {
+  const cause = hostCause(error)
+  return (isApiError(cause) ? cause.remoteCode : undefined) ?? Option.getOrUndefined(decodeRemoteFailure(cause))?.code
+}
 
 const pluginCode = (code: string | undefined): string => (code !== undefined && /^[a-z][a-z0-9-]{0,63}$/u.test(code) ? code : 'action-failed')
 
@@ -527,15 +533,19 @@ export const createThreadActions = (deps: ThreadActionDeps) => ({
   }),
 
   create: Effect.fn('thread actions create')(function* ({ input, caller }: ThreadActionContext<ThreadCreateInput>) {
-    // The Host accounts a Session to a workspace or to a bare cwd, never both, and a bare cwd leaves it ungrouped:
-    // when the directory is a registered project, create the thread in that project instead.
-    const requestedProjectId = input.projectId ?? projectIdForPath(deps, input.cwd)
-    const projectId = requestedProjectId === undefined ? undefined : yield* attempt(deps.ownWorkspaceFor(requestedProjectId), 'Could not start a new thread.')
+    // Only legacy omitted-placement calls group a directory under its registered owning project.
+    const requestedProjectId = input.placement === undefined ? (input.projectId ?? projectIdForPath(deps, input.cwd)) : input.projectId
+    // Explicit raw arguments are admitted by Session controller; only omitted intent gets legacy normalization.
+    let projectId = requestedProjectId
+    if (projectId !== undefined && input.placement === undefined) {
+      projectId = yield* attempt(deps.ownWorkspaceFor(projectId), 'Could not start a new thread.')
+    }
     const created = yield* attempt(
       deps.create({
         ...(projectId === undefined ? undefined : { projectId }),
-        ...(projectId === undefined && input.cwd !== undefined ? { cwd: input.cwd } : undefined),
+        ...(input.cwd !== undefined && (input.placement !== undefined || projectId === undefined) ? { cwd: input.cwd } : undefined),
         ...(input.agentPreset === undefined ? undefined : { agentPreset: input.agentPreset }),
+        ...(input.placement === undefined ? undefined : { placement: input.placement }),
       }),
       'Could not start a new thread.',
     )

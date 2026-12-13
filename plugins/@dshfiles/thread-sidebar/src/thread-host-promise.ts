@@ -126,6 +126,7 @@ export class ThreadActions extends Context.Service<ThreadActions, ThreadActionSe
                 ...(input.projectId === undefined ? undefined : { projectId: input.projectId }),
                 ...(input.cwd === undefined ? undefined : { cwd: input.cwd }),
                 ...(input.agentPreset === undefined ? undefined : { agentPreset: input.agentPreset }),
+                ...(input.placement === undefined ? undefined : { placement: input.placement }),
               },
               { signal },
             ),

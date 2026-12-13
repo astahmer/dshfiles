@@ -1,7 +1,11 @@
 import type { Context as CordisContext } from '@deepseek-ai/cordis'
 import { PluginApiError } from '@dshfiles/dshx/api'
-import { DshxEffect } from '@dshfiles/dshx/effect'
+import { DshxEffect, HostContext } from '@dshfiles/dshx/effect'
+import { HostApis } from '@dshfiles/dshx/effect/host-apis'
 import { Context, Effect, Layer, Schema } from 'effect'
+import { WorkspaceId } from '@deepseek-ai/dsh-workspace'
+import { VcsProviderService } from '@dshfiles/vcs-provider-port/effect'
+import type { ThreadPlacementPorts } from './thread-placement-host.ts'
 
 export class ThreadNotFound extends Schema.TaggedError<ThreadNotFound>()('ThreadNotFound', {
   message: Schema.String,
@@ -49,6 +53,7 @@ export const trySessionControllerOperation = <Value>(operation: string, run: () 
 
 interface SessionControllerHostServices {
   readonly ctx: CordisContext
+  readonly placementPorts: ThreadPlacementPorts
   readonly sessionController: CordisContext['sessionController'] | undefined
   readonly commands: CordisContext['commands'] | undefined
   readonly workspaceRegistry: CordisContext['workspaceRegistry'] | undefined
@@ -68,6 +73,9 @@ export class SessionControllerHostRuntime extends Context.Service<SessionControl
 export const sessionControllerRootLayer = (ctx: CordisContext) =>
   Layer.succeed(SessionControllerHostRuntime, {
     ctx,
+    placementPorts: {
+      pathFor: projectId => ctx.get('workspaceRegistry')?.get(WorkspaceId(projectId))?.path,
+    },
     get sessionController() {
       return ctx.get('sessionController')
     },
@@ -83,7 +91,11 @@ export const sessionControllerRootLayer = (ctx: CordisContext) =>
     get agentPresets() {
       return ctx.get('agentPresets')
     },
-  })
+  }).pipe(
+    Layer.provideMerge(
+      VcsProviderService.layer.pipe(Layer.provide(HostApis.layer), Layer.provide(HostContext.layer({ ctx, packageId: '@dshfiles/session-controller' }))),
+    ),
+  )
 
 const { hostApi, ...effectPlugin } = DshxEffect.plugin({
   layer: sessionControllerRootLayer,

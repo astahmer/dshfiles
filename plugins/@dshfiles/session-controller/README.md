@@ -8,6 +8,41 @@ Owned fork of DSH's native Session controller row (Host commands, `session/follo
 Session client). It keeps the native behaviour and changes what a thread costs to open (see Local delta): on the live
 profile one Anthropic thread opened with a 26 MB snapshot, 17 MB of it thinking signatures the browser never reads.
 
+## Host thread placement admission
+
+`sessionsApi.create` accepts an optional `placement` intent. Omitting it, or
+passing `{ kind: 'existing' }`, preserves the ordinary cwd/project/preset/model/
+title/prompt path and performs **zero VCS discovery**. Plain conversation is
+not made dependent on a repository or bookmark.
+
+For `{ kind: 'isolated', base?: string }`, supply `projectId` (not `cwd`). The
+Session owner resolves that project's provider through `vcs-provider-port`,
+passes its exact workspace id and base, and creates the Session only after the
+provider returns `isolated: true`. Missing providers, refused/ambiguous bases
+and non-isolating results fail closed with `placement-*` codes and recovery;
+they never silently start a Session in the shared checkout. Cancellation is
+checked before discovery and after provisioning, before native creation starts.
+Cancellation after native create has started can still allow asynchronous preset
+resolution to finish and mint a Session; cancellable native creation is a residual
+for the next phase, not guaranteed here. A cancelled provider may already have
+prepared a workspace; this slice adds no cleanup, retry deduplication or second
+metadata owner.
+
+The `thread_create` agent tool exposes the same placement schema and forwards
+explicit raw projectId/cwd without legacy normalization or workspace preselection.
+The Session owner rejects isolated cwd-only and combined projectId/cwd arguments;
+the tool cannot silently upgrade or drop them. Provider refusal codes survive the
+Host adapter. Omitted intent keeps its existing selection behavior. The MCP endpoint's `create_thread` publishes
+the canonical Session create input and forwards it unchanged.
+
+The published `@dshfiles/session-controller/thread-placement` module owns the
+intent/result schemas; it imports no provider implementation. Repository work
+stays in the existing VCS adapter. This is a first Host API admission slice of
+[Plan A](../../../docs/plugin-independence-audit.md#plan-a--conversation-admission-independent-of-vcs-priority-1),
+not a browser first-send fix: composer capture, draft/attachment transfer,
+existing UI isolation defaults and backlog/automation entry points are unchanged.
+The later browser migration must replace its old delivery path atomically.
+
 ## Upstream and license
 
 - Upstream: [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)
