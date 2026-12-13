@@ -46,6 +46,15 @@ describe('SandboxedDocument.resolveTheme', () => {
     expect(resolved.tokens.fg).toBe(fallbackTokens.dark.fg)
   })
 
+  it('hands the code colours to the page, from the Host in auto mode and the palette otherwise', () => {
+    const host = new Map([['--shiki-token-keyword', 'oklch(0.7 0.1 300)']])
+    const resolved = SandboxedDocument.resolveTheme({ theme: 'auto', hostScheme: 'dark', readHostToken: name => host.get(name) ?? '' })
+    expect(resolved.tokens.syntax.string).toBe(fallbackTokens.dark.syntax.string)
+    expect(fallbackTokens.dark.syntax.keyword).not.toBe(fallbackTokens.light.syntax.keyword)
+    const css = reparse(SandboxedDocument.build({ html: '<p></p>', ...resolved })).querySelector('style[data-dsh-theme]')?.textContent
+    expect(css).toContain('--shiki-token-keyword:oklch(0.7 0.1 300);')
+  })
+
   it('pins the palette for an explicit theme', () => {
     expect(SandboxedDocument.resolveTheme({ theme: 'light', hostScheme: 'dark', readHostToken: () => '#000' })).toEqual({
       scheme: 'light',

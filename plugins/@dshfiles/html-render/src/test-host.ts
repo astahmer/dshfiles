@@ -25,7 +25,7 @@ import hostDefinition from './host.js'
 type ScreenshotMethod = (typeof previewRenderApi)['methods']['screenshotHtml']
 type ScreenshotHtml = (input: ApiHostInput<ScreenshotMethod>) => Promise<ApiHostOutput<ScreenshotMethod>>
 
-export const createHtmlRenderHost = async (options: { readonly renderer?: ScreenshotHtml } = {}) => {
+export const createHtmlRenderHost = async (options: { readonly renderer?: ScreenshotHtml; readonly settings?: Readonly<Record<string, boolean>> } = {}) => {
   const cleanups: Array<() => Promise<void>> = []
   const root = await realpath(await mkdtemp(join(tmpdir(), 'dsh-html-render-')))
   cleanups.push(() => rm(root, { recursive: true, force: true }))
@@ -43,6 +43,11 @@ export const createHtmlRenderHost = async (options: { readonly renderer?: Screen
   await host.ctx.plugin(AgentRegistry)
   await host.ctx.plugin(AgentLoop)
   await host.ctx.plugin(LocalAttachmentStore, { dshHome: root })
+  // Stands in for DSH's settings forms, which need a composed profile: one stored document for this plugin's namespace.
+  host.ctx.provide('settings', {
+    describe: () => [{ ns: 'dshfiles-html-render', value: options.settings ?? {}, revision: 1 }],
+    configure: () => () => {},
+  } as never)
   const renderer = options.renderer
   if (renderer !== undefined)
     await host.mount(defineHost({ name: '@dshfiles/preview', apis: [previewRenderApi.host({ screenshotHtml: ({ input }) => renderer(input) })] }), {

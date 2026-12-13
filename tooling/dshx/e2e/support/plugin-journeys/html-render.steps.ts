@@ -92,6 +92,13 @@ Then('the preview card shows the file with its relative stylesheet and script in
     await expect(frame.getByRole('heading', { name: PREVIEW_TITLE })).toBeVisible()
     await expect(frame.locator('#status')).toHaveText('stylesheet and script inlined', { timeout: 10_000 })
   })
+  await recordAssertion(page, 'html-preview-card-highlights-code', async () => {
+    const code = page.getByRole('region', { name: PREVIEW_TITLE }).frameLocator('iframe[data-html-render-frame]').locator('pre code')
+    await expect(code).toHaveText('const answer: number = 42 // highlighted on the Host')
+    // The keyword takes its theme colour, so it differs from the block's own text colour.
+    const plain = await code.evaluate(element => getComputedStyle(element).color)
+    await expect(code.locator('span', { hasText: /^const$/ })).not.toHaveCSS('color', plain)
+  })
 })
 
 When('the fake model screenshots its latest page with html_render_screenshot', async ({ page }: { page: Page }) => {

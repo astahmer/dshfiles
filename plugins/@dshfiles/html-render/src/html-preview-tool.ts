@@ -5,6 +5,7 @@ import { Effect, Option, Schema } from 'effect'
 import { HtmlHost } from './html-host-promise.js'
 import { HTML_PREVIEW_TOOL, HtmlPageLimits, HtmlPageModel, htmlPageSchema, htmlPageThemes } from './html-page.js'
 import { HtmlPages } from './html-page-store.js'
+import { highlightedPage } from './highlighted-page.js'
 import { HtmlToolRefused } from './html-refusal.js'
 import { RelativeAssets } from './relative-assets.js'
 
@@ -83,6 +84,7 @@ export const htmlPreviewTool = Tool.make({
     'Show an HTML file from this thread’s workspace to the user as a card in the chat transcript (the same sandboxed, themed card as html_render).',
     `path is relative to the thread working directory and must stay inside the thread workspace; at most ${HtmlPageModel.formatBytes(HtmlPageLimits.maxHtmlBytes)} after inlining.`,
     'Relative <link rel="stylesheet" href>, <script src> and <img src> files are inlined; CSS url(), @import, fonts, srcset, fetch and remote URLs are not, and the card has no network. Read-only.',
+    'Code blocks written as <pre><code class="language-ts">…</code></pre> are syntax-highlighted in the card; the file is not changed.',
   ].join(' '),
   input: inputSchema,
   output: outputSchema,
@@ -128,7 +130,8 @@ export const htmlPreviewTool = Tool.make({
     const displayPath = relative(host.processPath(workspace), host.processPath(target)) || basename(target.displayPath)
     const page = HtmlPageModel.parse({ title: args.title ?? basename(target.displayPath), html: inlined.html, height: args.height, theme: args.theme })
     if (!page.ok) return yield* refuse(page.error.replaceAll('html_render', 'html_preview'))
-    yield* HtmlPages.use(pages => pages.remember({ sessionId: agent.id, callId: call.callId, page: page.page, bytes: page.bytes }))
-    return { ...page.page, bytes: page.bytes, path: displayPath, inlined: [...inlined.inlined], skipped: [...inlined.skipped] }
+    const shown = yield* highlightedPage(page.page)
+    yield* HtmlPages.use(pages => pages.remember({ sessionId: agent.id, callId: call.callId, page: shown, bytes: HtmlPageModel.byteLength(shown.html) }))
+    return { ...shown, bytes: page.bytes, path: displayPath, inlined: [...inlined.inlined], skipped: [...inlined.skipped] }
   }),
 })
