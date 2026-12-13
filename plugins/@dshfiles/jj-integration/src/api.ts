@@ -275,6 +275,12 @@ export const jjIntegrationApi = defineApi({
       // A Host from before the destination field omits it; the client then reads the destination itself.
       output: provisionOutputSchema,
     }),
+    sessionWorkspace: method({
+      input: Schema.Struct({ sessionId: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)) }),
+      output: Schema.Struct({ path: Schema.NullOr(Schema.String) }),
+      description:
+        'The thread workspace a Session moved into with jj_thread_isolate (kept across DSH restarts), or null when it works in its own working directory. Read-only.',
+    }),
     destination: method({
       input: destinationInputSchema,
       output: destinationSchema,
@@ -425,10 +431,17 @@ export const jjIntegrationApi = defineApi({
       description: 'A bounded jj revision graph for the thread, configured bookmark, origin bookmark, and default workspace.',
     }),
     isolate: method({
-      input: emptyInputSchema,
+      input: Schema.Struct({
+        path: Schema.optional(
+          Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096)).annotate({
+            description:
+              'An existing thread workspace of this Session’s repository to take back instead of creating one, when this thread already worked there but status and Open in no longer find it. Refused when another thread holds it.',
+          }),
+        ),
+      }),
       output: isolatedWorkspaceSchema,
       description:
-        'Before the first code edit, call when this task needs code changes and the current Session is not already in a dedicated thread workspace. Creates one from the configured bookmark, independently of local checkout commits. The Session cwd does not change: use the returned absolute path for every subsequent file operation and shell workdir. Relative @ file references still resolve against the original Session cwd; use absolute thread-workspace paths for file references. No commit or rebase occurs.',
+        'Before the first code edit, call when this task needs code changes and the current Session is not already in a dedicated thread workspace. Creates one from the configured bookmark, independently of local checkout commits; the binding survives a DSH restart. The Session cwd does not change: use the returned absolute path for every subsequent file operation and shell workdir. Relative @ file references still resolve against the original Session cwd; use absolute thread-workspace paths for file references. No commit or rebase occurs.',
       tool: {
         name: 'jj_thread_isolate',
         render: output =>
