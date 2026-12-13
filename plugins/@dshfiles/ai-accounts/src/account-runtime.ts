@@ -2,6 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { AiAccountsConfig } from './account-config.js'
 import type { AccountPoolView } from './account-pool.js'
 import type { QuotaContinuationService } from './quota-continuation.js'
+import type { QuotaFailureLog } from './quota-failure-log.js'
 import type { UsageSnapshotPromise } from './usage-snapshot-promise.js'
 import type { AccountsUsage } from './api.js'
 import type { LlmResolvedModelInfo } from '@deepseek-ai/dsh-llm'
@@ -20,6 +21,8 @@ interface AccountRuntime {
   accounts?: { config: AiAccountsConfig; pool: AccountPoolView }
   scheduler?: { readonly collectNow: () => Promise<number> }
   quotaContinuations?: QuotaContinuationService
+  /** The durable journal of quota-recovery decisions, read by `ai_accounts_failure_log`. */
+  quotaFailureLog?: QuotaFailureLog
   refreshRoutes?: () => Promise<void>
   /** Accounts the last route build left out (e.g. a refused Codex home), each `instanceId: reason`. */
   rejectedRoutes?: readonly string[]

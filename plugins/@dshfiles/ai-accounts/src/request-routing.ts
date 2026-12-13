@@ -13,6 +13,8 @@ import { ModelFallbackModel } from './model-fallback.js'
 import type { ModelFallbackRouter } from './model-fallback-router.js'
 import type { Route } from './provider-routes.js'
 import { RequestAccountRouting } from './request-account-routing.js'
+import { QuotaFailureDiagnostics, type FailureDecision } from './quota-failure-diagnostics.js'
+import type { QuotaFailureLogInput } from './quota-failure-log.js'
 import { RequestRoutingHooks } from './request-routing-promise.js'
 import { RetryWait } from './retry-wait.js'
 import { isRetryId, retryNotice } from './retry-notice.js'
@@ -56,6 +58,8 @@ export interface RoutingWorld {
     readonly failedSelection: { readonly provider: string; readonly model: string } | undefined
     readonly message: string
   }) => Effect.Effect<void>
+  /** Stores one entry in the durable quota failure log; never fails. */
+  readonly noteFailure: (entry: QuotaFailureLogInput) => Effect.Effect<void>
   /** The guarded thread selection, or the legacy controller selection when no thread policy exists. */
   readonly selectModel: (input: {
     readonly agent: Agent
@@ -69,6 +73,12 @@ const nativeSelection = (route: FallbackRoute): ModelSelection =>
   route.reasoningEffort === undefined
     ? { provider: route.provider, model: route.model }
     : { provider: route.provider, model: route.model, reasoningEffort: ReasoningEffortId(route.reasoningEffort) }
+
+/** Logs, stores and annotates the current span with why a failed request did or did not leave a quota recovery. */
+const logFailureDecision = (world: Pick<RoutingWorld, 'noteFailure'>, input: Parameters<typeof QuotaFailureDiagnostics.describe>[0]) => {
+  const diagnostic = QuotaFailureDiagnostics.describe(input)
+  return Effect.annotateCurrentSpan(diagnostic.attributes).pipe(Effect.andThen(Effect.logInfo(diagnostic.line)), Effect.andThen(world.noteFailure(diagnostic.entry)))
+}
 
 const continuationText = (input: { readonly from: string; readonly to: string }): string =>
   `[ai-accounts fail-over] The previous request failed on ${input.from}, so this thread moved to ${input.to}. Continue the interrupted work from where it stopped. Check the recorded tool outcomes first and ask before repeating anything that may already have taken effect.`
@@ -209,10 +219,18 @@ export class RequestRouting extends Context.Service<
           const now = Date.now()
           if (planBlock.until !== null) pool.view.noteDeclaredReset(accountId, Math.max(planBlock.until - now, 1), now)
           yield* Effect.logInfo(`ai-accounts: ${planBlock.message}`)
+          const autoRetry = (yield* settings.current).quotaRetry.autoRetryDefault
+          yield* logFailureDecision(world, {
+            sessionId: id,
+            provider: request.provider,
+            accountId,
+            failure: { code: 'QUOTA', message: planBlock.message },
+            decision: { kind: 'plan-blocked', autoRetry },
+          })
           yield* world.recordQuotaFailure({
             agent,
             accountId,
-            autoRetry: (yield* settings.current).quotaRetry.autoRetryDefault,
+            autoRetry,
             failedSelection: { provider: request.provider, model: request.model },
             message: planBlock.message,
           })
@@ -277,7 +295,12 @@ export class RequestRouting extends Context.Service<
           const standIn = action.step.to
           yield* Ref.update(activeRoutes, current => HashMap.set(current, id, { ...active, accountId: standIn }))
         }
-        if (action.kind === 'pass') return yield* next
+        if (action.kind === 'pass') {
+          const failureKind = FailureRecoveryModel.classifyFailure(failure)
+          const passed: FailureDecision = failureKind === undefined ? { kind: 'unclassified' } : { kind: 'unrouted', failureKind }
+          yield* logFailureDecision(world, { sessionId: id, provider, accountId: routedAccountId, failure, decision: passed })
+          return yield* next
+        }
         if (action.kind === 'give-up') {
           const decision = action.then === 'dsh' ? yield* next : undefined
           const config = requestConfig()
@@ -285,6 +308,13 @@ export class RequestRouting extends Context.Service<
             failureKind: action.failureKind,
             rescued: decision !== undefined,
             autoRetryDefault: (yield* settings.current).quotaRetry.autoRetryDefault,
+          })
+          yield* logFailureDecision(world, {
+            sessionId: id,
+            provider,
+            accountId: action.account,
+            failure,
+            decision: { kind: 'give-up', failureKind: action.failureKind, then: action.then, rescued: decision !== undefined, recovery: quotaRecovery },
           })
           if (quotaRecovery !== undefined) {
             yield* world.recordQuotaFailure({

@@ -27,13 +27,15 @@ const OVERLOADED_TEXT = /\bservers? (?:is|are) (?:currently )?overloaded\b|\bser
 const OVERSIZED_TEXT = /\b(?:request|payload|body)(?: entity)? (?:is )?too large\b/i
 /**
  * Spent-plan wording that carries no `usage limit exceeded` phrase to match, e.g.
- * ChatGPT's "You have hit your ChatGPT usage limit (plus plan). Try again in ~151 min."
- * or Claude's "You've hit your limit · resets 3:00 PM". `isQuotaExceededError` needs the
+ * ChatGPT's "You have hit your ChatGPT usage limit (plus plan). Try again in ~151 min.",
+ * Claude's "You've hit your limit · resets 3:00 PM" or its plan window
+ * "You've hit your 5-hour limit · resets 9:50pm (Europe/Paris)". `isQuotaExceededError` needs the
  * limit word followed by exceeded/exhausted/reached; recognize Anthropic's explicit
  * monthly-spend wording separately because it says the spend limit would be exceeded.
+ * "Rate limit" stays out: a rate limit is retried, not a spent plan.
  */
 const SPENT_PLAN_HINT =
-  /\byou(?:'ve| have)\s+(?:hit|reached)\s+(?:your|the)\s+(?:(?:\w+\s+){0,2}(?:usage|weekly|daily|monthly|plan|message|spend|cost|credit|token|quota)\s+)?limits?\b/i
+  /\byou(?:'ve|’ve| have)\s+(?:hit|reached)\s+(?:your|the)\s+(?:(?:\w+\s+){0,2}(?:usage|weekly|daily|monthly|session|plan|message|spend|cost|credit|token|quota|\d+[- ]?(?:hours?|h|days?|d|weeks?))\s+)?limits?\b/i
 
 /** `undefined` for failures this plugin leaves alone (image offload, empty responses, cancellations…). */
 const classifyFailure = (failure: Pick<LlmFailure, 'code' | 'message' | 'status'>): FailureKind | undefined => {

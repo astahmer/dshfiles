@@ -13,6 +13,9 @@ export type UserActivityIdentity = {
 
 const CONTINUATION_MARKER = 'ai-accounts-quota-continuation'
 const SCHEDULE_REMINDER_HEADER = '[SCHEDULE REMINDER]\n'
+// DSH's Schedule service tells each live Session a task involves about every create, edit or delete with this framing.
+// It says itself that it is "not a delivery of the task and needs no action": it is never newer user work.
+const SCHEDULE_CHANGE_HEADER = '[SCHEDULE CHANGE]\n'
 // The Schedule service delivers a one-shot reminder as framing whose last line carries the stored prompt as JSON.
 const SCHEDULE_REMINDER_PROMPT_LINE = /\nreminder_prompt_json: (".*")$/
 
@@ -49,6 +52,18 @@ export class QuotaContinuationMessage {
     if (message.source.kind === 'user' && message.source.rpcId === continuationId) return continuationId
     return null
   }
+
+  /** A Schedule service change notice: informational, so it neither runs nor overtakes a recovery. */
+  static isScheduleChangeNotice = (message: ContinuationMessage): boolean =>
+    message.source.kind === 'schedule' && (QuotaContinuationMessage.textOf(message)?.startsWith(SCHEDULE_CHANGE_HEADER) ?? false)
+
+  /** Work that overtakes a recovery: anything but the recovery's own prompt or a schedule change notice. */
+  static isNewerWork = (message: ContinuationMessage): boolean =>
+    QuotaContinuationMessage.continuationIdOf(message) === null && !QuotaContinuationMessage.isScheduleChangeNotice(message)
+
+  /** The activity a recorded user message stands for, or `undefined` for a schedule change notice. */
+  static activityForMessage = (message: ContinuationMessage): UserActivityIdentity | undefined =>
+    QuotaContinuationMessage.isScheduleChangeNotice(message) ? undefined : QuotaContinuationMessage.userActivityForMessage(message)
 
   static userActivityForMessage = (message: ContinuationMessage): UserActivityIdentity => {
     const continuationId = QuotaContinuationMessage.continuationIdOf(message)

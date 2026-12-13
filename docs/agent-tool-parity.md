@@ -379,7 +379,8 @@ clear action.
 Bound now (sibling revision `feat(ai-accounts): expose account and quota control
 as agent tools`): read-only `ai_accounts_identity`, `ai_accounts_catalog`,
 `ai_accounts_history`, `ai_accounts_fast_mode_history`, `ai_accounts_continuations`,
-`ai_accounts_pricing_status`, `ai_accounts_native_providers` (plus the existing
+`ai_accounts_failure_log` (the durable quota-recovery decision journal; Agent-only
+diagnostics, no UI), `ai_accounts_pricing_status`, `ai_accounts_native_providers` (plus the existing
 `ai_accounts` and `ai_accounts_quota`), and the writes
 `ai_accounts_refresh_quota`, `ai_accounts_collect_usage`,
 `ai_accounts_set_distribution`, `ai_accounts_move_account`,

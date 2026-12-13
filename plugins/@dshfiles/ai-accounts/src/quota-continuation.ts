@@ -18,6 +18,8 @@ import { quotaContinuationDomain, type QuotaContinuationTable } from './quota-co
 import type { QuotaContinuationRecord, QuotaContinuationSummary } from './quota-continuation-model.js'
 import { QuotaContinuationMessage, type UserActivityIdentity } from './quota-continuation-message.js'
 import { isActive, transition } from './quota-continuation-transition.js'
+import { QuotaFailureDiagnostics, type RecordOutcome } from './quota-failure-diagnostics.js'
+import type { QuotaFailureLog } from './quota-failure-log.js'
 import { quotaRetryAt } from './quota-retry-backoff.js'
 import { resetAtFromMessage } from './quota-reset.js'
 
@@ -65,6 +67,8 @@ type ServiceOptions = {
   readonly sessionController?: SessionControllerPort
   readonly archivedSessionIds?: () => readonly string[]
   readonly now?: () => number
+  /** Where each stored, skipped or retired recovery is journaled durably; absent, only the Host logger hears of it. */
+  readonly failureLog?: Pick<QuotaFailureLog, 'append'>
 }
 type QuotaContinuationService = {
   start(): () => void
@@ -121,7 +125,7 @@ const userMessageData = Schema.Struct({
 const wireUserActivity = (event: SessionWireEvent): UserActivityIdentity | undefined => {
   if (event.type !== 'user/message') return undefined
   const message = AiAccountsSchema.decodeResult(userMessageData, event.data)
-  return message._tag === 'Success' ? QuotaContinuationMessage.userActivityForMessage(message.success) : undefined
+  return message._tag === 'Success' ? QuotaContinuationMessage.activityForMessage(message.success) : undefined
 }
 
 /** Reads the Session log backwards until it covers `sinceSeq`, without activating a cold Session. */
@@ -187,6 +191,7 @@ const createQuotaContinuationService = ({
   sessionController: sessionControllerOverride,
   archivedSessionIds: readArchivedSessionIds = () => context.workspaceRegistry?.archivedSessionIds.map(String) ?? [],
   now = Date.now,
+  failureLog,
 }: ServiceOptions): QuotaContinuationService => {
   let domainOpening: Promise<QuotaContinuationDomain> | undefined
   const perAgent = new Map<string, () => void>()
@@ -321,11 +326,21 @@ const createQuotaContinuationService = ({
     }
   }
 
-  const invalidate = async (record: QuotaContinuationRecord, cause: 'newerWork' | 'dropped' = 'dropped'): Promise<void> => {
+  /** Retires an active recovery and journals what retired it, so a recovery that silently vanished is explainable. */
+  const invalidate = async (record: QuotaContinuationRecord, cause: 'newerWork' | 'dropped', trigger: string): Promise<void> => {
     if (!isActive(record)) return
     const storage = await table()
     await storage.update(record.continuationId, current => transition(current, { kind: cause }))
     await cancelScheduled(record)
+    context.logger.info(QuotaFailureDiagnostics.retireLine(record.sessionId, { continuationId: record.continuationId, cause, trigger }))
+    void failureLog?.append({ sessionId: record.sessionId, event: 'recovery-retired', decision: cause, continuationId: record.continuationId, trigger })
+  }
+
+  /** The inbox message kind that overtook a recovery: its source and framing header, never its content. */
+  const triggerFor = (message: AgentUserMessage): string => {
+    const first = message.content[0]
+    const framing = QuotaFailureDiagnostics.framingOf(first?.type === 'text' ? first.text : undefined)
+    return `inbox:${String(message.source.kind)}${framing === undefined ? '' : `:${framing}`}`
   }
 
   const summary = (record: QuotaContinuationRecord, now: number, scheduleAvailable: boolean): QuotaContinuationSummary => {
@@ -351,7 +366,7 @@ const createQuotaContinuationService = ({
     (await allRecords()).filter(record => record.sessionId === sessionId && isActive(record))
 
   const isQueuedExternalWork = (agent: Pick<QuotaFailureAgent, 'inbox'>): boolean =>
-    [...agent.inbox.nextTurn, ...agent.inbox.nextStep].some(message => QuotaContinuationMessage.continuationIdOf(message) === null)
+    [...agent.inbox.nextTurn, ...agent.inbox.nextStep].some(QuotaContinuationMessage.isNewerWork)
 
   const reconcileAgent = async (agent: Agent): Promise<void> => {
     const sessionId = agent.id
@@ -359,11 +374,11 @@ const createQuotaContinuationService = ({
       const records = await activeForSession(sessionId)
       const events = agent.session.ownEvents()
       const activities = collectUserActivities(events, event =>
-        event.type === 'user/message' ? QuotaContinuationMessage.userActivityForMessage(event.data) : undefined,
+        event.type === 'user/message' ? QuotaContinuationMessage.activityForMessage(event.data) : undefined,
       )
       for (const record of records) {
         if (hasNewerUserWork(record, activities) || isQueuedExternalWork(agent)) {
-          await invalidate(record, 'newerWork')
+          await invalidate(record, 'newerWork', isQueuedExternalWork(agent) ? 'session-restored:queued-work' : 'session-restored:newer-history')
           for (const message of [...agent.inbox.nextTurn, ...agent.inbox.nextStep]) {
             if (QuotaContinuationMessage.continuationIdOf(message) === record.continuationId) agent.inbox.remove(message.id)
           }
@@ -409,6 +424,8 @@ const createQuotaContinuationService = ({
   }
 
   const handleInserted = (agent: Agent, message: AgentUserMessage): void => {
+    // Creating or deleting this recovery's own schedule makes DSH announce it here; that notice is not newer work.
+    if (QuotaContinuationMessage.isScheduleChangeNotice(message)) return
     void serialize(agent.id, async () => {
       const records = await activeForSession(agent.id)
       const continuationId = QuotaContinuationMessage.continuationIdOf(message)
@@ -420,10 +437,10 @@ const createQuotaContinuationService = ({
           return
         }
         const activities = collectUserActivities(agent.session.ownEvents(), event =>
-          event.type === 'user/message' ? QuotaContinuationMessage.userActivityForMessage(event.data) : undefined,
+          event.type === 'user/message' ? QuotaContinuationMessage.activityForMessage(event.data) : undefined,
         )
         if (hasNewerUserWork(record, activities)) {
-          await invalidate(record, 'newerWork')
+          await invalidate(record, 'newerWork', 'continuation-delivered:newer-history')
           if (isScheduledMessage) agent.inbox.remove(message.id)
           return
         }
@@ -442,7 +459,7 @@ const createQuotaContinuationService = ({
       }
 
       for (const record of records) {
-        await invalidate(record, 'newerWork')
+        await invalidate(record, 'newerWork', triggerFor(message))
         for (const pending of [...agent.inbox.nextTurn, ...agent.inbox.nextStep]) {
           if (QuotaContinuationMessage.continuationIdOf(pending) === record.continuationId) agent.inbox.remove(pending.id)
         }
@@ -461,7 +478,7 @@ const createQuotaContinuationService = ({
     if (originalIds.size === 0) return decision
 
     const kept: AgentUserMessage[] = []
-    const competingWork = isQueuedExternalWork(agent) || decision.messages.some(message => QuotaContinuationMessage.continuationIdOf(message) === null)
+    const competingWork = isQueuedExternalWork(agent) || decision.messages.some(QuotaContinuationMessage.isNewerWork)
     for (const message of decision.messages) {
       const continuationId = originalIds.get(message.id) ?? QuotaContinuationMessage.continuationIdOf(message)
       if (continuationId === null) {
@@ -476,12 +493,12 @@ const createQuotaContinuationService = ({
         if (record === undefined || record.sessionId !== agent.id || !isActive(record)) continue
 
         const activities = collectUserActivities(agent.session.ownEvents(), event =>
-          event.type === 'user/message' ? QuotaContinuationMessage.userActivityForMessage(event.data) : undefined,
+          event.type === 'user/message' ? QuotaContinuationMessage.activityForMessage(event.data) : undefined,
         )
         const newerWork = competingWork || hasNewerUserWork(record, activities)
         const notReady = isScheduleMessage && !isReady(record, now())
         const competingManual = isScheduleMessage && record.queueSource === 'manual'
-        if (newerWork) await invalidate(record, 'newerWork')
+        if (newerWork) await invalidate(record, 'newerWork', competingWork ? 'pre-step:competing-work' : 'pre-step:newer-history')
         if (newerWork || notReady || competingManual) {
           if (notReady && !newerWork && !competingManual) {
             const updated = await storage.update(record.continuationId, current => transition(current, { kind: 'notReady' }))
@@ -514,11 +531,35 @@ const createQuotaContinuationService = ({
     })
     perAgent.set(agent.id, dispose)
     try {
-      if (source === 'clear' || source === 'compact') await stopSession(agent.id)
+      if (source === 'clear' || source === 'compact') await stopSession(agent.id, `session-${source}`)
       else await reconcileAgent(agent)
     } catch (error) {
       context.logger.warn(`ai-accounts: quota recovery could not reconcile a restored Session: ${String(error)}`)
     }
+  }
+
+  /** One line per recorded failure, so a thread that never resumed shows whether a recovery existed and was queued. */
+  const logRecorded = async (kind: 'created' | 'reused', continuationId: string): Promise<void> => {
+    const stored = (await table()).get(continuationId)
+    if (stored === undefined) return
+    const outcome: RecordOutcome = {
+      kind,
+      continuationId,
+      state: stored.state,
+      autoRetry: stored.autoRetry,
+      dueFrom: stored.resetAt === null ? 'backoff' : 'reset',
+      dueAt: stored.resetAt ?? stored.retryAt,
+      scheduled: stored.scheduleId !== null,
+    }
+    context.logger.info(QuotaFailureDiagnostics.recordLine(stored.sessionId, outcome))
+    void failureLog?.append({
+      sessionId: stored.sessionId,
+      event: 'recovery-recorded',
+      decision: kind,
+      continuationId,
+      recovery: `${stored.state}${stored.scheduleId === null ? '' : ':scheduled'}`,
+      trigger: stored.state === 'invalidated' ? 'queued-work' : `due-from:${outcome.dueFrom}`,
+    })
   }
 
   const recordFailure = async (
@@ -529,7 +570,11 @@ const createQuotaContinuationService = ({
     failureMessage?: string,
   ): Promise<void> => {
     try {
-      if (isSubagentSession(agent)) return
+      if (isSubagentSession(agent)) {
+        context.logger.info(QuotaFailureDiagnostics.recordLine(agent.id, { kind: 'skipped-subagent' }))
+        void failureLog?.append({ sessionId: agent.id, event: 'recovery-skipped', decision: 'subagent-session' })
+        return
+      }
       const nowAtFailure = now()
       const resetAt = (await readResetAt(accountId).catch(() => null)) ?? resetAtFromMessage(failureMessage ?? '', nowAtFailure)
       await serialize(agent.id, async () => {
@@ -538,7 +583,7 @@ const createQuotaContinuationService = ({
         const oldRecords = [...storage.entries()]
           .map(([, record]) => record)
           .filter(record => record.sessionId === agent.id && isActive(record) && record.continuationId !== reused?.continuationId)
-        for (const oldRecord of oldRecords) await invalidate(oldRecord)
+        for (const oldRecord of oldRecords) await invalidate(oldRecord, 'dropped', 'superseded-by-new-failure')
         const failedRouteFields = failedSelection === undefined ? {} : { failedProvider: failedSelection.provider, failedModel: failedSelection.model }
 
         if (reused !== undefined) {
@@ -559,6 +604,7 @@ const createQuotaContinuationService = ({
           const record = isQueuedExternalWork(agent) ? transition(taken, { kind: 'newerWork' }) : taken
           await storage.put(record.continuationId, record)
           if (record.state === 'waiting') await ensureScheduled(record)
+          await logRecorded('reused', record.continuationId)
           return
         }
 
@@ -575,7 +621,8 @@ const createQuotaContinuationService = ({
           .sort((left, right) => right.failedAt - left.failedAt)[0]
         const retryAttempt = lastRan === undefined ? 0 : lastRan.retryAttempt + 1
         if (!(await makeRoom(records, nowAtFailure))) {
-          context.logger.warn('ai-accounts: quota recovery capacity is full')
+          context.logger.warn(QuotaFailureDiagnostics.recordLine(agent.id, { kind: 'capacity-full' }))
+          void failureLog?.append({ sessionId: agent.id, event: 'recovery-skipped', decision: 'capacity-full' })
           return
         }
 
@@ -601,6 +648,7 @@ const createQuotaContinuationService = ({
         const record = hasQueuedWork ? transition(waiting, { kind: 'newerWork' }) : waiting
         await storage.put(continuationId, record)
         if (record.state === 'waiting') await ensureScheduled(record)
+        await logRecorded('created', continuationId)
       })
     } catch (error) {
       context.logger.warn(`ai-accounts: could not persist quota recovery: ${String(error)}`)
@@ -653,7 +701,7 @@ const createQuotaContinuationService = ({
       try {
         const activities = await userActivitiesSince(controller, SessionId(current.sessionId), current.failedSeq, AbortSignal.timeout(15_000))
         if (hasNewerUserWork(current, activities)) {
-          await invalidate(current, 'newerWork')
+          await invalidate(current, 'newerWork', 'resume:newer-history')
           return { accepted: false }
         }
         if (selection !== undefined) {
@@ -727,14 +775,14 @@ const createQuotaContinuationService = ({
     return serialize(record.sessionId, async () => {
       const current = storage.get(continuationId)
       if (current === undefined || current.state !== 'waiting') return { dismissed: false }
-      await invalidate(current)
+      await invalidate(current, 'dropped', 'dismissed')
       return { dismissed: true }
     })
   }
 
-  const stopSession = async (sessionId: string): Promise<void> => {
+  const stopSession = async (sessionId: string, trigger: string): Promise<void> => {
     await serialize(sessionId, async () => {
-      for (const record of await activeForSession(sessionId)) await invalidate(record)
+      for (const record of await activeForSession(sessionId)) await invalidate(record, 'dropped', trigger)
     })
   }
 
@@ -780,14 +828,14 @@ const createQuotaContinuationService = ({
       perAgent.delete(agent.id)
     })
     const offActivity = context.on('workspace/session-activity', reportActivity)
-    const offStop = context.on('workspace/session-stop', ({ sessionId }) => stopSession(sessionId))
+    const offStop = context.on('workspace/session-stop', ({ sessionId }) => stopSession(sessionId, 'session-stopped'))
     const reconcile = async (): Promise<void> => {
       try {
         const records = await allRecords()
         const subagents = records.some(isActive) ? await subagentSessionIds() : new Set<string>()
         for (const record of records) {
           if (record.state === 'invalidated') await cancelScheduled(record)
-          else if (subagents.has(record.sessionId)) await invalidate(record)
+          else if (subagents.has(record.sessionId)) await invalidate(record, 'dropped', 'subagent-session')
           else if (record.state === 'waiting') await serialize(record.sessionId, () => ensureScheduled(record))
         }
       } catch {

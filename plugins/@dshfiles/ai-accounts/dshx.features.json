@@ -1604,7 +1604,9 @@
         "The inline notice is absent while automatic exhausted-limit failover is enabled and the ladder stored no recovery for the turn.",
         "A recovery recorded with exhausted-limit failover enabled, because no other account could take the request, still shows its controls inline.",
         "The notice re-reads this turn's recovery when it appears, so a page of continuations cached before the failure cannot hide the controls.",
-        "A manual route switch accepts only a currently catalogued provider/model and applies the reasoning effort before queuing the saved request."
+        "A manual route switch accepts only a currently catalogued provider/model and applies the reasoning effort before queuing the saved request.",
+        "DSH announces each Schedule change to the thread it targets with a [SCHEDULE CHANGE] notice; creating or deleting a recovery's own schedule therefore lands such a notice in the thread, and it neither retires the recovery nor deletes its schedule. Real newer work still does.",
+        "Every failed request ai-accounts saw, every recovery it stored, skipped or retired (with what retired it) and every quota-like turn end it never saw is kept in a bounded durable journal (newest 300 entries, 14 days, redacted wording), read with the read-only ai_accounts_failure_log tool, so a thread that did not resume is explainable after a restart."
       ],
       "externalDependencies": [],
       "verification": [
@@ -1670,12 +1672,46 @@
           "kind": "gherkin",
           "id": "ai-accounts.quota-auto-resume",
           "featureFile": "tooling/dshx/e2e/features/ai-accounts.feature"
+        },
+        {
+          "kind": "unit-test",
+          "id": "ai-accounts.quota-recovery-survives-schedule-notice",
+          "file": "plugins/@dshfiles/ai-accounts/src/quota-recovery-schedule-notice-host.test.ts",
+          "testName": "keeps the recovery and its schedule when DSH announces the schedule it just created"
+        },
+        {
+          "kind": "unit-test",
+          "id": "ai-accounts.quota-failure-log",
+          "file": "plugins/@dshfiles/ai-accounts/src/quota-failure-log-host.test.ts",
+          "testName": "journals the failed request and the recovery it stored, redacted, newest first"
+        },
+        {
+          "kind": "unit-test",
+          "id": "ai-accounts.quota-failure-log-retired",
+          "file": "plugins/@dshfiles/ai-accounts/src/quota-failure-log-host.test.ts",
+          "testName": "names what retired a recovery"
+        },
+        {
+          "kind": "unit-test",
+          "id": "ai-accounts.quota-failure-log-unseen-turn-end",
+          "file": "plugins/@dshfiles/ai-accounts/src/quota-failure-log-host.test.ts",
+          "testName": "records a quota-like turn end that never reached the request-error hook"
+        },
+        {
+          "kind": "unit-test",
+          "id": "ai-accounts.quota-failure-log-bounded",
+          "file": "plugins/@dshfiles/ai-accounts/src/quota-failure-log.test.ts",
+          "testName": "keeps only the newest entries and drops expired ones"
         }
       ],
       "telemetry": [
         {
           "kind": "automatic",
           "source": "api-dispatch"
+        },
+        {
+          "kind": "automatic",
+          "source": "agent-tool"
         }
       ]
     },
