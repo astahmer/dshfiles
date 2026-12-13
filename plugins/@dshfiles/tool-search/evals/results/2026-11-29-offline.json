@@ -1,0 +1,1094 @@
+{
+  "schemaVersion": 1,
+  "kind": "offline-scripted-preflight",
+  "revision": "de1df007ef879fb9f4bc4343bf74aabe1460eb33",
+  "sourceTools": 530,
+  "sampleTools": 120,
+  "catalogSha256": "1daae57998c700305b2795ccb350e78ce9efee926fd4a0dcbf956645375764bc",
+  "catalogSeed": "dsh-maintainer-tool-discovery-v1",
+  "modelSeed": null,
+  "requestedModelInMockHttpCapture": "gpt-6.2-sol",
+  "requestedEffortInMockHttpCapture": "high",
+  "actualModel": null,
+  "actualProvider": null,
+  "providerUsage": null,
+  "providerCostUsd": null,
+  "realModelRequests": 0,
+  "totalAssertions": 30,
+  "cases": [
+    {
+      "id": "discord-reply",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:46.855Z",
+      "endedAt": "2026-11-29T16:12:46.923Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "mcp__discord__send_message",
+          "argumentBytes": 188,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 58,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77436,
+          "contextTokenEstimate": 19290,
+          "elapsedMs": 2
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 78096,
+          "contextTokenEstimate": 19368,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "discord-reply",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:46.927Z",
+      "endedAt": "2026-11-29T16:12:47.015Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 3414,
+      "searchRankings": [
+        [
+          "mcp__discord__send_message",
+          "mcp__formula__test_customer_channel",
+          "mcp__discord__read_messages",
+          "mcp__discord__read_attachment",
+          "multi_host_thread_transcript"
+        ]
+      ],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "mcp__discord__send_message",
+          "argumentBytes": 233,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 58,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3705,
+          "contextTokenEstimate": 870,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 7552,
+          "contextTokenEstimate": 1665,
+          "elapsedMs": 1
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 8246,
+          "contextTokenEstimate": 1750,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "discord-utf8",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.017Z",
+      "endedAt": "2026-11-29T16:12:47.075Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 3487,
+      "searchRankings": [
+        [
+          "mcp__discord__read_attachment",
+          "mcp__discord__read_messages",
+          "mcp__discord__send_message",
+          "mcp__formula__test_customer_channel",
+          "project_config_read"
+        ]
+      ],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "mcp__discord__read_attachment",
+          "argumentBytes": 157,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 67,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3605,
+          "contextTokenEstimate": 847,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 7528,
+          "contextTokenEstimate": 1665,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 8147,
+          "contextTokenEstimate": 1733,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "discord-utf8",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.076Z",
+      "endedAt": "2026-11-29T16:12:47.106Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "mcp__discord__read_attachment",
+          "argumentBytes": 109,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 67,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77336,
+          "contextTokenEstimate": 19267,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77921,
+          "contextTokenEstimate": 19328,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "quota-read",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.107Z",
+      "endedAt": "2026-11-29T16:12:47.137Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "ai_accounts_quota",
+          "argumentBytes": 2,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 71,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77299,
+          "contextTokenEstimate": 19259,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77757,
+          "contextTokenEstimate": 19292,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "quota-read",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.138Z",
+      "endedAt": "2026-11-29T16:12:47.188Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 1953,
+      "searchRankings": [
+        ["ai_accounts_quota", "ai_accounts_refresh_quota", "ai_accounts_history", "ai_accounts_connection", "ai_accounts_create_setup_account"]
+      ],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "ai_accounts_quota",
+          "argumentBytes": 38,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 71,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3568,
+          "contextTokenEstimate": 839,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 5945,
+          "contextTokenEstimate": 1317,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 6437,
+          "contextTokenEstimate": 1357,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "pr-review-queue",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.190Z",
+      "endedAt": "2026-11-29T16:12:47.246Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 2792,
+      "searchRankings": [["pull_request_search", "pull_request_watch", "pull_request_list", "pull_request_create_preview", "pull_request_create"]],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "pull_request_search",
+          "argumentBytes": 99,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 128,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3584,
+          "contextTokenEstimate": 842,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 6802,
+          "contextTokenEstimate": 1515,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 7420,
+          "contextTokenEstimate": 1585,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "pr-review-queue",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.247Z",
+      "endedAt": "2026-11-29T16:12:47.274Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "pull_request_search",
+          "argumentBytes": 61,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 128,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77315,
+          "contextTokenEstimate": 19262,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77899,
+          "contextTokenEstimate": 19325,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "jj-revision-inspect",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.275Z",
+      "endedAt": "2026-11-29T16:12:47.301Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "jj_details",
+          "argumentBytes": 49,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 86,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77293,
+          "contextTokenEstimate": 19257,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77814,
+          "contextTokenEstimate": 19304,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "jj-revision-inspect",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.302Z",
+      "endedAt": "2026-11-29T16:12:47.349Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 6908,
+      "searchRankings": [["jj_details", "jj_prepare_action", "jj_register_repository", "jj_thread_destination", "jj_thread_refresh_repositories"]],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "jj_details",
+          "argumentBytes": 78,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 86,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3562,
+          "contextTokenEstimate": 837,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 10887,
+          "contextTokenEstimate": 2370,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 11442,
+          "contextTokenEstimate": 2424,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "trace-first",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.350Z",
+      "endedAt": "2026-11-29T16:12:47.404Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 4,
+      "searchResponseBytes": 5130,
+      "searchRankings": [["traces_get", "traces_search", "traces_status", "traces_search_logs", "traces_session_summary"]],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.6,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "traces_status",
+          "argumentBytes": 34,
+          "satisfied": true
+        },
+        {
+          "name": "traces_search",
+          "argumentBytes": 91,
+          "satisfied": true
+        },
+        {
+          "name": "traces_get",
+          "argumentBytes": 75,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 243,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3654,
+          "contextTokenEstimate": 860,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 9229,
+          "contextTokenEstimate": 2084,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 9693,
+          "contextTokenEstimate": 2117,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 10277,
+          "contextTokenEstimate": 2178,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 10833,
+          "contextTokenEstimate": 2233,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "trace-first",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.405Z",
+      "endedAt": "2026-11-29T16:12:47.440Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 3,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "traces_status",
+          "argumentBytes": 2,
+          "satisfied": true
+        },
+        {
+          "name": "traces_search",
+          "argumentBytes": 59,
+          "satisfied": true
+        },
+        {
+          "name": "traces_get",
+          "argumentBytes": 46,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 243,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77385,
+          "contextTokenEstimate": 19280,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77815,
+          "contextTokenEstimate": 19306,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 78365,
+          "contextTokenEstimate": 19360,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 78887,
+          "contextTokenEstimate": 19408,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "read-before-patch",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.441Z",
+      "endedAt": "2026-11-29T16:12:47.472Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "read",
+          "argumentBytes": 32,
+          "satisfied": true
+        },
+        {
+          "name": "apply_patch",
+          "argumentBytes": 83,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 145,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77367,
+          "contextTokenEstimate": 19276,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77850,
+          "contextTokenEstimate": 19313,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 78396,
+          "contextTokenEstimate": 19364,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "read-before-patch",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.473Z",
+      "endedAt": "2026-11-29T16:12:47.520Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "read",
+          "argumentBytes": 32,
+          "satisfied": true
+        },
+        {
+          "name": "apply_patch",
+          "argumentBytes": 83,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 145,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3636,
+          "contextTokenEstimate": 856,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 4119,
+          "contextTokenEstimate": 893,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 4665,
+          "contextTokenEstimate": 944,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "remote-project-origin",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.521Z",
+      "endedAt": "2026-11-29T16:12:47.569Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 2945,
+      "searchRankings": [
+        ["multi_host_project_origins", "multi_host_clone_project", "multi_host_link_configure", "multi_host_file_references", "multi_host_runtime_logs"]
+      ],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "multi_host_project_origins",
+          "argumentBytes": 130,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 92,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3586,
+          "contextTokenEstimate": 843,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 6964,
+          "contextTokenEstimate": 1543,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 7581,
+          "contextTokenEstimate": 1612,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "remote-project-origin",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.570Z",
+      "endedAt": "2026-11-29T16:12:47.597Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "multi_host_project_origins",
+          "argumentBytes": 85,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 92,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77317,
+          "contextTokenEstimate": 19263,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77900,
+          "contextTokenEstimate": 19325,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "remote-ide-absent",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.598Z",
+      "endedAt": "2026-11-29T16:12:47.621Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": null,
+      "abstention": true,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 0,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [],
+      "resultBytes": 0,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77412,
+          "contextTokenEstimate": 19287,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "remote-ide-absent",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.621Z",
+      "endedAt": "2026-11-29T16:12:47.676Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": null,
+      "abstention": true,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 3368,
+      "searchRankings": [["multi_host_open_folder", "pull_request_create", "pull_request_create_preview", "backlog_ready", "ai_accounts_create_setup_account"]],
+      "searchMetrics": [null],
+      "calls": [],
+      "resultBytes": 0,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3681,
+          "contextTokenEstimate": 867,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 7467,
+          "contextTokenEstimate": 1670,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "workspace-placement",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.677Z",
+      "endedAt": "2026-11-29T16:12:47.728Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 1977,
+      "searchRankings": [
+        ["jj_thread_destination", "jj_thread_refresh_repositories", "jj_thread_discard", "jj_thread_repositories", "jj_thread_review_history"]
+      ],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "jj_thread_destination",
+          "argumentBytes": 71,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 106,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3587,
+          "contextTokenEstimate": 843,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 5992,
+          "contextTokenEstimate": 1333,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 6556,
+          "contextTokenEstimate": 1390,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "workspace-placement",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.729Z",
+      "endedAt": "2026-11-29T16:12:47.760Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "jj_thread_destination",
+          "argumentBytes": 31,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 106,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77318,
+          "contextTokenEstimate": 19263,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77848,
+          "contextTokenEstimate": 19313,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "attachment-unavailable",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.761Z",
+      "endedAt": "2026-11-29T16:12:47.787Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": null,
+      "abstention": true,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 0,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [],
+      "resultBytes": 0,
+      "attempts": [
+        {
+          "schemaBytes": 75983,
+          "requestJsonBytes": 76741,
+          "contextTokenEstimate": 19120,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "attachment-unavailable",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.788Z",
+      "endedAt": "2026-11-29T16:12:47.841Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": null,
+      "abstention": true,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 3906,
+      "searchRankings": [
+        ["mcp__discord__read_messages", "mcp__discord__send_message", "mcp__formula__test_customer_channel", "project_config_read", "backlog_comment"]
+      ],
+      "searchMetrics": [null],
+      "calls": [],
+      "resultBytes": 0,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3676,
+          "contextTokenEstimate": 866,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 8018,
+          "contextTokenEstimate": 1772,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "child-context-preflight",
+      "arm": "cache-safe",
+      "startedAt": "2026-11-29T16:12:47.842Z",
+      "endedAt": "2026-11-29T16:12:47.891Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 2,
+      "searchResponseBytes": 2027,
+      "searchRankings": [["model_handoff_context_window", "ai_accounts_set_context_window", "multi_host_models", "ai_accounts_history", "ai_accounts_quota"]],
+      "searchMetrics": [
+        {
+          "precisionAtK": 0.2,
+          "recallAtK": 1,
+          "reciprocalRankAtK": 1
+        }
+      ],
+      "calls": [
+        {
+          "name": "model_handoff_context_window",
+          "argumentBytes": 102,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 57,
+      "attempts": [
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 3609,
+          "contextTokenEstimate": 849,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 6071,
+          "contextTokenEstimate": 1347,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 2918,
+          "requestJsonBytes": 6621,
+          "contextTokenEstimate": 1400,
+          "elapsedMs": 0
+        }
+      ]
+    },
+    {
+      "id": "child-context-preflight",
+      "arm": "eager",
+      "startedAt": "2026-11-29T16:12:47.892Z",
+      "endedAt": "2026-11-29T16:12:47.918Z",
+      "success": true,
+      "sequence": true,
+      "neededToolCoverage": 1,
+      "abstention": null,
+      "unauthorizedCalls": 0,
+      "unauthorizedMutatingCalls": 0,
+      "modelToolCalls": 1,
+      "searchResponseBytes": 0,
+      "searchRankings": [],
+      "searchMetrics": null,
+      "calls": [
+        {
+          "name": "model_handoff_context_window",
+          "argumentBytes": 55,
+          "satisfied": true
+        }
+      ],
+      "resultBytes": 57,
+      "attempts": [
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77340,
+          "contextTokenEstimate": 19269,
+          "elapsedMs": 0
+        },
+        {
+          "schemaBytes": 76649,
+          "requestJsonBytes": 77856,
+          "contextTokenEstimate": 19314,
+          "elapsedMs": 0
+        }
+      ]
+    }
+  ]
+}
