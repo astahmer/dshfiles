@@ -142,10 +142,17 @@ createInterface({ input: process.stdin }).on('line', async line => {
     const text = message.params.prompt.map(block => block.text ?? '').join('')
     log('prompt ' + JSON.stringify(text))
     const say = value => update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: value }, messageId: 'm' + steps })
+    // One prompt in which Vibe ran its own tools: the totals sum many LLM calls, used stays the live context size.
+    const manyCalls = text.includes('MANY_CALLS')
+    if (manyCalls) {
+      promptTokens += 41380563
+      completionTokens += 20000
+      cachedTokens += 41048320
+    }
     // Vibe reports the session's cumulative stats after each LLM call, so the route can bill one step's share.
     update(sessionId, {
       sessionUpdate: 'usage_update',
-      used: 4000 * steps,
+      used: manyCalls ? (text.includes('PAST_WINDOW') ? 450000 : 300000) : 4000 * steps,
       size: 1048576,
       cost: { amount: 0.5 * steps, currency: 'USD' },
       _meta: { steps, promptTokens, completionTokens, cachedTokens, totalTokens: promptTokens + completionTokens, lastTurnTotalTokens: 1234 },

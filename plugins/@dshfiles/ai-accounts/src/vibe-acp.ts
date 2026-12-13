@@ -288,6 +288,8 @@ interface Session {
   /** The cumulative usage Vibe last reported, and what the ledger already took from it. */
   totals: UsageTotals
   reported: UsageTotals
+  /** The context size Vibe last reported; undefined until its first `usage_update`. */
+  contextTokens: number | undefined
   /** Whether a `usage_update` ever carried token meta; the prompt result is only a fallback when none did. */
   metaSeen: boolean
   /** The folder removal started for this process, so cleanup runs it once. */
@@ -355,6 +357,25 @@ const bridgedToolGuidance = (tools: readonly Tool[]): string => {
 
 const zeroTotals = (): UsageTotals => ({ prompt: 0, completion: 0, cached: 0, cost: 0 })
 
+/**
+ * One step's usage as DSH reads it: disjoint buckets that together are the context size. Vibe counts cached tokens
+ * inside its prompt tokens, and one step can span many of Vibe's own LLM calls (its builtins run without DSH), whose
+ * prompts sum far past the window. DSH reads such a sum as a context overflow: it discards the finished step, compacts
+ * and runs it again. Past the live context size Vibe reports, the prompt is therefore scaled down to fit it. That size
+ * never exceeds the published window either: Vibe can end a step just past it, and a real overflow arrives as an error.
+ * A step at the window is over DSH's compaction threshold, so the next step compacts first.
+ */
+const stepUsage = (input: { readonly step: UsageTotals; readonly liveContext: number | undefined; readonly contextWindow: number }) => {
+  const { step } = input
+  const contextTokens = Math.min(input.liveContext ?? input.contextWindow, input.contextWindow)
+  const cached = Math.min(step.cached, step.prompt)
+  if (step.prompt <= contextTokens) return { input: step.prompt - cached, output: step.completion, cacheRead: cached }
+  const output = Math.min(step.completion, contextTokens)
+  const prompt = contextTokens - output
+  const cacheRead = Math.round((prompt * cached) / step.prompt)
+  return { input: prompt - cacheRead, output, cacheRead }
+}
+
 const delta = (total: number, reported: number): number => Math.max(0, total - reported)
 
 export class VibeAcpSessions {
@@ -394,7 +415,7 @@ export class VibeAcpSessions {
     }
     try {
       const session = this.attach(model, context, streamOptions)
-      this.pipe({ session, stream, output, fail, signal: streamOptions?.signal })
+      this.pipe({ session, stream, output, fail, contextWindow: model.contextWindow, signal: streamOptions?.signal })
     } catch (error) {
       fail('error', `Vibe ACP: ${error instanceof Error ? error.message : String(error)}`)
     }
@@ -679,6 +700,8 @@ export class VibeAcpSessions {
     if (update.sessionUpdate === 'agent_message_chunk' && 'content' in update) this.emit(session, { kind: 'text', text: update.content.text })
     if (update.sessionUpdate === 'agent_thought_chunk' && 'content' in update) this.emit(session, { kind: 'thought', text: update.content.text })
     if (update.sessionUpdate === 'usage_update') {
+      // Vibe's own compaction resets its gauge to zero until the next LLM call.
+      if ('used' in update && update.used !== undefined && update.used > 0) session.contextTokens = update.used
       if ('_meta' in update && update._meta !== undefined) {
         session.metaSeen = true
         session.totals = {
@@ -842,6 +865,7 @@ export class VibeAcpSessions {
       toolInputsById: new Map(),
       totals: zeroTotals(),
       reported: zeroTotals(),
+      contextTokens: undefined,
       metaSeen: false,
       removal: undefined,
       phase: { kind: 'starting' },
@@ -955,6 +979,7 @@ export class VibeAcpSessions {
     readonly stream: AssistantMessageEventStream
     readonly output: AssistantMessage
     readonly fail: (reason: 'error' | 'aborted', message: string) => void
+    readonly contextWindow: number
     readonly signal: AbortSignal | undefined
   }): void {
     const { session, stream, output, fail } = input
@@ -964,12 +989,11 @@ export class VibeAcpSessions {
     let toolCalls = 0
     const applyUsage = (): void => {
       const step = VibeAcpSessions.takeUsage(session)
+      const usage = stepUsage({ step, liveContext: session.contextTokens, contextWindow: input.contextWindow })
       output.usage = {
         ...output.usage,
-        input: step.prompt,
-        output: step.completion,
-        cacheRead: step.cached,
-        totalTokens: step.prompt + step.completion + step.cached,
+        ...usage,
+        totalTokens: usage.input + usage.output + usage.cacheRead,
         cost: { ...output.usage.cost, total: step.cost },
       }
     }

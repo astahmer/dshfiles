@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { normalizeContext, type AssistantMessage, type AssistantMessageEventStream, type Message, type Model } from '@earendil-works/pi-ai'
+import { isContextOverflow } from '@earendil-works/pi-ai/utils/overflow'
 import { defineTool } from '@dshfiles/dshx/host'
 import { createTestHost } from '@dshfiles/dshx/testing'
 import { recordSpans } from '@dshfiles/dshx/tracing'
@@ -94,9 +95,29 @@ describe('the Vibe ACP route', () => {
     const reply = await finished(cli.stream(model(), context([{ role: 'user', content: 'plain answer', timestamp: 1 }]), { sessionId: 'plain' }))
     expect(textOf(reply)).toMatch(/^echo \d+ deepseek-v4-1-flash-1017\/low\/dsh: plain answer$/u)
     expect(reply.stopReason).toBe('stop')
-    expect(reply.usage).toMatchObject({ input: 1200, output: 34, cacheRead: 900, totalTokens: 2134 })
+    // Vibe counts cached tokens inside its prompt tokens; pi-ai's buckets are disjoint.
+    expect(reply.usage).toMatchObject({ input: 300, output: 34, cacheRead: 900, totalTokens: 1234 })
     expect(reply.usage.cost.total).toBe(0.5)
     expect(fake.events().filter(event => event.startsWith('session/new '))).toHaveLength(1)
+  })
+
+  it('reports the live context size, not the sum of Vibe s own LLM calls, so a finished step is no context overflow', async () => {
+    const { cli, model } = setup()
+    const reply = await finished(cli.stream(model(), context([{ role: 'user', content: 'MANY_CALLS please', timestamp: 1 }]), { sessionId: 'many' }))
+    expect(reply.stopReason).toBe('stop')
+    expect(isContextOverflow(reply, model().contextWindow)).toBe(false)
+    expect(reply.usage.input + reply.usage.cacheRead + reply.usage.output).toBe(300_000)
+    expect(reply.usage.totalTokens).toBe(300_000)
+    expect(reply.usage.cacheRead).toBeGreaterThan(reply.usage.input)
+  })
+
+  it('keeps a finished step whose context ran past the published window, so DSH compacts before the next step instead', async () => {
+    const { cli, model } = setup()
+    const window = model().contextWindow
+    expect(window).toBeLessThan(450_000)
+    const reply = await finished(cli.stream(model(), context([{ role: 'user', content: 'MANY_CALLS PAST_WINDOW', timestamp: 1 }]), { sessionId: 'past' }))
+    expect(isContextOverflow(reply, window)).toBe(false)
+    expect(reply.usage.totalTokens).toBe(window)
   })
 
   it('runs Vibe with the managed agent profile: DSH instructions, DSH tools and the builtins the route gates listed, the account home', async () => {
@@ -145,7 +166,7 @@ describe('the Vibe ACP route', () => {
     const first = await finished(cli.stream(model(), context(messages), options))
     expect(first.stopReason).toBe('toolUse')
     expect(first.content).toEqual([{ type: 'toolCall', id: 'call_1', name: 'echo', arguments: { value: 'ping' } }])
-    expect(first.usage).toMatchObject({ input: 1200, output: 34, cacheRead: 900 })
+    expect(first.usage).toMatchObject({ input: 300, output: 34, cacheRead: 900 })
     // The step ended on the published call while Vibe's MCP proxy still waits for DSH's result.
     expect(fake.events()).not.toContain('bridge-answered')
 
