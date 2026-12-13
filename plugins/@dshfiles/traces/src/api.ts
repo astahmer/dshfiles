@@ -1,6 +1,7 @@
 import { defineApi, method } from '@dshfiles/dshx/api'
 import * as Schema from 'effect/Schema'
 import {
+  attentionSnapshotSchema,
   errorGroupSchema,
   eventLoopStallSchema,
   logListSchema,
@@ -215,6 +216,13 @@ export const tracesApi = defineApi({
       description:
         'The OTLP receiver: viewer mode, listen address and state (listening, port in use, off), request and item counters, forwarding, what the store retains, where this DSH process exports its own spans and metrics, and a diagnosis of why telemetry does or does not arrive. Read-only.',
       tool: { name: 'traces_status', readOnly: true, render: compactJson },
+    }),
+    attention: method({
+      input: Schema.Struct({}),
+      output: attentionSnapshotSchema,
+      description:
+        'Needs-attention snapshot: error spans in the last hour of retained local traces (capped count and latest sample), last stored span start, live receiver state and last processed OTLP request. No stored spans or an unreadable store means failures are unknown; zero observed errors never means healthy. For receiver diagnosis use traces_status. Read-only.',
+      tool: { name: 'traces_attention', readOnly: true, render: compactJson },
     }),
     stalls: method({
       input: Schema.Struct({

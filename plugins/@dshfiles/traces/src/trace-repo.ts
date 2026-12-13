@@ -8,6 +8,8 @@ import { SpanCost } from './span-cost.js'
 import { buildSpanTree } from './span-tree.js'
 import { LatencyStats } from './stats.js'
 import {
+  ATTENTION_ERROR_LIMIT,
+  type AttentionSnapshot,
   attributeValueSchema,
   type AttributeValue,
   type ErrorGroup,
@@ -259,6 +261,15 @@ const eventsJson = Schema.fromJsonString(
   Schema.Array(Schema.Struct({ name: Schema.String, timeUs: finiteNumber, attributes: Schema.Record(Schema.String, attributeValueSchema) })),
 )
 const metricTypeSchema = Schema.Literals(['gauge', 'sum', 'histogram', 'exponentialHistogram', 'summary'])
+
+type AttentionWindow = { readonly windowStartMs: number; readonly observedAtMs: number }
+
+const attentionRow = Schema.Struct({
+  latest_span_us: Schema.NullOr(finiteNumber),
+  error_spans: Schema.Int,
+  latest_error_us: Schema.NullOr(finiteNumber),
+  sample_trace_id: Schema.NullOr(Schema.String.check(Schema.isPattern(/^[0-9a-fA-F]{32}$/))),
+})
 
 const traceRow = Schema.Struct({
   trace_id: Schema.String,
@@ -1004,6 +1015,57 @@ const make = Effect.gen(function* () {
     return yield* statsOf(query)
   }, orDieOnStorage)
 
+  const readAttention = SqlSchema.findOne({
+    Request: Schema.Struct({ windowStartMs: finiteNumber, observedAtMs: finiteNumber }),
+    Result: attentionRow,
+    // A single SQLite snapshot. The existing indexes bound the newest-span seek and the error walk;
+    // the extra row distinguishes exactly the output limit from a lower bound. No content columns are read.
+    execute: ({ windowStartMs, observedAtMs }) =>
+      sql`WITH recent_errors AS MATERIALIZED (
+            SELECT start_us, trace_id FROM spans INDEXED BY spans_errors
+            WHERE status_code = 2 AND start_us BETWEEN ${windowStartMs * 1000} AND ${observedAtMs * 1000}
+            ORDER BY start_us DESC LIMIT ${ATTENTION_ERROR_LIMIT + 1}
+          )
+          SELECT (SELECT start_us FROM spans INDEXED BY spans_start WHERE start_us <= ${observedAtMs * 1000} ORDER BY start_us DESC LIMIT 1) AS latest_span_us,
+                 (SELECT COUNT(*) FROM recent_errors) AS error_spans,
+                 latest.start_us AS latest_error_us, latest.trace_id AS sample_trace_id
+          FROM (SELECT 1) AS snapshot
+          LEFT JOIN (SELECT start_us, trace_id FROM recent_errors ORDER BY start_us DESC LIMIT 1) AS latest ON TRUE`,
+  })
+
+  const attentionStorage = (window: AttentionWindow): Effect.Effect<AttentionSnapshot['storage']> =>
+    readAttention(window).pipe(
+      Effect.map((row): AttentionSnapshot['storage'] => {
+        const latestSpanStartedAtMs = row.latest_span_us === null ? null : usToMs(row.latest_span_us)
+        if (row.latest_error_us !== null && row.sample_trace_id !== null)
+          return {
+            state: 'available',
+            latestSpanStartedAtMs,
+            failures: {
+              state: 'observed',
+              errorSpans: Math.min(row.error_spans, ATTENTION_ERROR_LIMIT),
+              countIsLowerBound: row.error_spans > ATTENTION_ERROR_LIMIT,
+              latestErrorStartedAtMs: usToMs(row.latest_error_us),
+              sampleTraceId: row.sample_trace_id,
+            },
+          }
+        return {
+          state: 'available',
+          latestSpanStartedAtMs,
+          failures:
+            latestSpanStartedAtMs === null || latestSpanStartedAtMs < window.windowStartMs
+              ? { state: 'no-spans-in-window' }
+              : { state: 'none-observed', errorSpans: 0 },
+        }
+      }),
+      Effect.catch(error =>
+        Effect.as(Effect.logWarning('traces: attention store read failed', error._tag), {
+          state: 'unavailable',
+          nextStep: 'Check the DSH Host logs for the traces storage warning, then retry traces_attention.',
+        } as const),
+      ),
+    )
+
   const errorSpans = SqlSchema.findAll({
     Request: Schema.Number,
     Result: errorSpanRow,
@@ -1285,6 +1347,7 @@ const make = Effect.gen(function* () {
     trace,
     timeline,
     stats,
+    attentionStorage,
     errorGroups,
     serviceMap,
     sessionSummary,
@@ -1312,6 +1375,7 @@ export class TraceRepo extends Context.Service<
     readonly trace: (traceId: string) => Effect.Effect<TraceDetail, TraceNotFound>
     readonly timeline: (query: { readonly sessionId: string; readonly limit: number }) => Effect.Effect<SessionTimelineTraces>
     readonly stats: (query: { readonly windowMinutes: number; readonly service?: string | undefined; readonly limit: number }) => Effect.Effect<TraceStats>
+    readonly attentionStorage: (window: AttentionWindow) => Effect.Effect<AttentionSnapshot['storage']>
     readonly errorGroups: (query: { readonly windowMinutes: number; readonly limit: number }) => Effect.Effect<ErrorGroup[]>
     readonly serviceMap: (query: { readonly windowMinutes: number }) => Effect.Effect<ServiceMap>
     readonly sessionSummary: (sessionId: string) => Effect.Effect<SessionSummary>

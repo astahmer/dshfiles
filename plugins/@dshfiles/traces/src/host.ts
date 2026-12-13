@@ -4,7 +4,7 @@ import { HostApis } from '@dshfiles/dshx/effect/host-apis'
 import { Settings } from '@dshfiles/dshx/effect/settings'
 import { otlpExportTarget } from '@dshfiles/dshx/tracing'
 import { NodeFileSystem, NodePath } from '@effect/platform-node'
-import { Effect, Layer, Stream } from 'effect'
+import { Clock, Effect, Layer, Stream } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { AlertAttention } from './alerts/alert-attention.js'
 import { AlertEngine } from './alerts/alert-engine.js'
@@ -21,7 +21,7 @@ import { Receiver } from './receiver.js'
 import { tracesSettings, TracesSettingsService } from './settings.js'
 import { EventLoopStallMonitor } from './stall-monitor.js'
 import { TraceDb, TraceRepo } from './trace-repo.js'
-import type { Exporters } from './types.js'
+import { ATTENTION_WINDOW_MS, type AttentionSnapshot, type Exporters } from './types.js'
 import { AlertWorker, RetentionWorker } from './workers.js'
 
 const exportersOf = (boundPort: number | null): Exporters => {
@@ -104,6 +104,22 @@ const status = Effect.gen(function* () {
   }
 })
 
+const attention = Effect.gen(function* () {
+  const settings = yield* TracesSettingsService
+  const receiver = yield* Receiver
+  const repo = yield* TraceRepo
+  const { mode } = yield* settings.get
+  const { state, startedAt, lastReceivedAt } = yield* receiver.status
+  const observedAtMs = yield* Clock.currentTimeMillis
+  const windowStartMs = observedAtMs - ATTENTION_WINDOW_MS
+  return {
+    observedAtMs,
+    windowStartMs,
+    receiver: { mode, state, startedAtMs: startedAt, lastProcessedRequestAtMs: lastReceivedAt },
+    storage: yield* repo.attentionStorage({ windowStartMs, observedAtMs }),
+  } satisfies AttentionSnapshot
+})
+
 /** The dispatch span of a traces API is dropped at ingest, so its children must not exist: they would be stored as orphans on every poll. */
 const untraced = Effect.withTracerEnabled(false)
 
@@ -123,6 +139,7 @@ export default DshxPlugin.make({
           TraceRepo.use(repo => Effect.map(repo.errorGroups({ windowMinutes: input.windowMinutes ?? 60, limit: input.limit ?? 50 }), groups => ({ groups }))),
         ),
       status: () => untraced(status),
+      attention: () => untraced(attention),
       logs: input => untraced(TraceRepo.use(repo => repo.searchLogs(input))),
       metrics: input =>
         untraced(

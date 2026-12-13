@@ -10,6 +10,7 @@ describe('traces agent tools', () => {
   test('every traces capability is a named tool and only clear and reclaim write', () => {
     const tools = Object.values(tracesApi.methods).flatMap(method => (method.tool === undefined ? [] : [method.tool]))
     expect(tools.map(tool => tool.name).sort()).toEqual([
+      'traces_attention',
       'traces_clear',
       'traces_error_groups',
       'traces_get',
