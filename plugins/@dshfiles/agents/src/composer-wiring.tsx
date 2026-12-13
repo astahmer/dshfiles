@@ -74,6 +74,10 @@ export const createComposerAgentPorts = (ctx: Context): ComposerAgentPorts => {
     recordAgent: async (sessionId, handle) => {
       await api.recordThreadAgent({ sessionId, handle })
     },
+    stageIntroduction: async (input, signal) => {
+      const staged = await api.stageComposerIntroduction(input, signal === undefined ? undefined : { signal })
+      if (staged.error !== null) throw new Error(staged.error)
+    },
     rename: async (sessionId, title) => {
       // SAFETY: the composer passes the Host Session id it is about to prompt.
       const result = await ctx.remote.session.rename({ sessionId: sessionId as SessionId, title })

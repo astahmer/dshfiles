@@ -37,6 +37,7 @@ import type { InputSubmitMode } from './contract/composer-submission.ts'
 import { startInteraction, startSpan } from '@dshfiles/dshx/tracing/client'
 import type { BrowserSpan } from '@dshfiles/dshx/tracing/client'
 import { TaskQueue } from '../file-upload-queue.ts'
+import type { BeforeComposerPrompt } from '../composer-send.ts'
 import { isImageMediaType } from './canonical-image-type.ts'
 import { jpegComplete, jpegCopy, sniffImageType } from './image-bytes.ts'
 
@@ -298,6 +299,7 @@ export class ConversationController extends Service implements IConversation {
    * @param mode - queue or steer delivery selected by composer policy.
    * @param signal - optional cancellation for the complete Host admission.
    * @param accept - called inside the Session's acceptance, before the echo renders, so the composer settles with it.
+   * @param beforePrompt - Host preparation bound to this prompt's request identity.
    * @returns the Host admission outcome; local attachment preparation failures reject.
    */
   async sendSession(
@@ -307,12 +309,13 @@ export class ConversationController extends Service implements IConversation {
     mode: InputSubmitMode,
     signal?: AbortSignal,
     accept?: () => void,
+    beforePrompt?: readonly BeforeComposerPrompt[],
   ): Promise<SubmitOutcome> {
     const interaction = startInteraction('composer send', {
       attributes: { 'dshx.composer.mode': mode, 'dshx.composer.attachments': attachmentIds.length },
     })
     try {
-      const outcome = await this.admitSession(session, text, attachmentIds, mode, signal, accept)
+      const outcome = await this.admitSession(session, text, attachmentIds, mode, signal, accept, beforePrompt)
       interaction.setAttribute('dshx.composer.outcome', outcome.kind)
       return outcome
     } catch (error) {
@@ -331,6 +334,7 @@ export class ConversationController extends Service implements IConversation {
     mode: InputSubmitMode,
     signal?: AbortSignal,
     accept?: () => void,
+    beforePrompt?: readonly BeforeComposerPrompt[],
   ): Promise<SubmitOutcome> {
     const attachments = this.resolveDraftAttachments(attachmentIds)
     if (attachments.length !== attachmentIds.length) {
@@ -393,6 +397,11 @@ export class ConversationController extends Service implements IConversation {
       await nextPaint()
       const uploaded = await serializeAttachments()
       content = [...uploaded, ...(text === '' ? [] : [{ type: 'text' as const, text }])]
+      for (const prepare of beforePrompt ?? []) {
+        signal?.throwIfAborted()
+        await prepare(signal === undefined ? { requestId: submission.requestId } : { requestId: submission.requestId, signal })
+      }
+      signal?.throwIfAborted()
     } catch (error) {
       submission.abandon()
       throw error

@@ -49,6 +49,14 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:",
     "@deepseek-ai/dsh": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-agent": "catalog:",
+    "@deepseek-ai/dsh-agent-loop": "catalog:",
+    "@deepseek-ai/dsh-llm": "catalog:",
+    "@deepseek-ai/dsh-session-projection": "catalog:",
+    "@deepseek-ai/dsh-system-prompt": "catalog:",
+    "@deepseek-ai/dsh-token-meter": "catalog:",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.2-rc.2",
+    "@deepseek-ai/dsh-tools": "catalog:",
     "@deepseek-ai/dsh-agent-preset-registry": "0.2.2-rc.2",
     "@deepseek-ai/dsh-api-gateway": "0.2.2-rc.2",
     "@deepseek-ai/dsh-api-session-controller": "catalog:",
@@ -79,6 +87,8 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",
     "@deepseek-ai/dsh": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/dsh-agent": ">=0.2.2-rc.2 <0.3.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-agent-preset-registry": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-api-gateway": ">=0.2.2-rc.2 <0.3.0-0",
     "@deepseek-ai/dsh-api-session-controller": ">=0.2.2-rc.2 <0.3.0-0",

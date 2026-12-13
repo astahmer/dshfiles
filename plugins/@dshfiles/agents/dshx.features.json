@@ -622,7 +622,7 @@
       "id": "composer-agent",
       "title": "Start a new thread as the project's default agent",
       "summary": "A new thread starts as its project's default agent, and the chip beside the composer's tools switches or sets it.",
-      "details": "A new thread's composer shows the agent it starts as (\"as @reviewer\"): the project's default agent, a thread workspace counting for its project, or @dsh. Sending the first message starts it as that agent the way a dispatch does: its Agent preset, its model route (unless the person picked a model for the draft), the recorded thread agent and an opening message with its instructions ahead of the text as typed. The chip's menu switches this one thread to another agent or @dsh, and makes the shown agent the project's default or stops it being one; a message that starts with an @agent mention runs as that agent instead.",
+      "details": "A new thread's composer shows the agent it starts as (\"as @reviewer\"): the project's default agent, a thread workspace counting for its project, or @dsh. Sending the first message starts it as that agent the way a dispatch does: its Agent preset, its model route (unless the person picked a model for the draft), the recorded thread agent and separate model context for its instructions. The human message keeps the text as typed. The chip's menu switches this one thread to another agent or @dsh, and makes the shown agent the project's default or stops it being one; a message that starts with an @agent mention runs as that agent instead.",
       "surfaces": ["client", "host", "tool"],
       "surface": "composerContribution",
       "destination": "composer",
@@ -631,7 +631,7 @@
       "states": ["hidden", "project-default", "picked", "mentioned", "sent"],
       "failureModes": [
         "Someone with no agents of their own and no project default sees no chip; the composer is unchanged.",
-        "A preset, model or record step the Host refuses is logged and skipped; the message still goes out with the agent's instructions.",
+        "A refused introduction preflight leaves the draft available to retry. If another prompt wins after preflight, neither prompt borrows the configured context and the accepted message is kept.",
         "A slash command as the first message is sent as typed and leaves the thread's agent undecided.",
         "A project default that names a removed or disabled agent falls back to @dsh, as the Host's resolution does."
       ],
@@ -658,6 +658,12 @@
           "id": "agents.composer-agent-first-send",
           "file": "plugins/@dshfiles/agents/src/composer-agent-preparer.test.ts",
           "testName": "starts the thread as the project default agent: preset, model and instructions, no manual step"
+        },
+        {
+          "kind": "unit-test",
+          "id": "agents.composer-agent-native-history",
+          "file": "plugins/@dshfiles/agents/src/composer-introduction.test.ts",
+          "testName": "never lends the introduction to a concurrent native request or drops the accepted human prompt"
         },
         {
           "kind": "unit-test",

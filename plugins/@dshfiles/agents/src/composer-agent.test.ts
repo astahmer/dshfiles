@@ -95,11 +95,8 @@ describe('ComposerAgent.plan', () => {
 })
 
 describe('the composer opening message', () => {
-  it('opens like a dispatch and keeps the message exactly as typed, however long', () => {
-    const text = `@{reviewer} ${'x'.repeat(5_000)}\n`
-    const message = AgentDispatch.composerMessage(reviewer, text)
-    expect(message.startsWith('Work as @reviewer — Reviewer.\n\nAct as reviewer.\n\n---\n\n')).toBe(true)
-    expect(message.endsWith(text)).toBe(true)
+  it('keeps the configured introduction separate from the human prompt', () => {
+    expect(Agents.composerIntroduction(reviewer)).toBe('Work as @reviewer — Reviewer.\n\nAct as reviewer.')
   })
 
   it('pins the agent route as a model selection, or none for the harness default', () => {
