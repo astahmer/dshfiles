@@ -12,8 +12,8 @@ import { ScriptJson } from '../../scripts/json.ts'
  * the same strictness. Every workspace manifest also names exact versions
  * outside peerDependencies, so an install never re-resolves a range, and the
  * package graph stays acyclic because pnpm and Turbo refuse a cyclic task graph.
- * A Host bundle that spawns through DSH's `subprocess` service injects it, or
- * Cordis may activate the bundle before that service exists.
+ * A Host bundle declares required subprocess injection or uses the SDK-owned
+ * optional layer whose missing-service branch refuses process starts explicitly.
  */
 
 const workspaceRoot = join(import.meta.dirname, '..')
@@ -154,13 +154,43 @@ const sourceFiles = (directory: string): readonly string[] =>
     .filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name))
     .map(entry => join(entry.parentPath, entry.name))
 
-const subprocessInjectProblems = (directory: string): string[] => {
+const astMatches = (text: string, pattern: string, selector?: string): readonly string[] => {
+  let output: string
+  try {
+    output = execFileSync(join(repositoryRoot, 'node_modules/.bin/ast-grep'), ['run', '--lang', 'ts', '--pattern', pattern, ...(selector === undefined ? [] : ['--selector', selector]), '--json=compact', '--stdin'], { input: text, encoding: 'utf8' })
+  } catch (cause) {
+    if (cause instanceof Error && 'status' in cause && cause.status === 1) return []
+    throw cause
+  }
+  const decoded = ScriptJson.decodeJsonSafe(Schema.Array(Schema.Struct({ text: Schema.String })), output)
+  if (!decoded.success) throw new Error('Cannot decode subprocess contract AST matches.')
+  return decoded.data.map(match => match.text)
+}
+
+/** Explicit SDK optionalLayer calls own their failed-start fallback; comments/strings and mixed direct use do not qualify. */
+export const subprocessInjectProblems = (directory: string): string[] => {
   const source = join(directory, 'src')
   if (!existsSync(source)) return []
   const texts = sourceFiles(source).map(file => readFileSync(file, 'utf8'))
-  const spawns = texts.some(text => text.includes("'@dshfiles/dshx/effect/child-process-spawner'"))
-  // `DshxPlugin.make({ inject: [...] })` or a raw Cordis plugin's `export const inject = [...]`.
-  const injects = texts.some(text => /inject\s*[:=]\s*\[[^\]]*'subprocess'/.test(text))
+  const module = '@dshfiles/dshx/effect/child-process-spawner'
+  const consumers = texts.filter(text => text.includes(module))
+  const spawns = consumers.some(text => {
+    const optionalCalls = astMatches(text, 'DshChildProcessSpawner.optionalLayer()').length
+    const imports = ["'", '"'].reduce((count, quote) => count + astMatches(text, `import $$$IMPORTS from ${quote}${module}${quote}`).length, 0)
+    const canonicalImports = ["'", '"'].reduce((count, quote) => count + astMatches(text, `import { DshChildProcessSpawner } from ${quote}${module}${quote}`).length, 0)
+    // Only a single canonical SDK binding qualifies. Unknown aliases/namespace imports fail closed.
+    // A local shadow or another direct/escaped identifier adds a use and cannot borrow the allowance.
+    return imports !== 1 || canonicalImports !== 1 || optionalCalls === 0 || astMatches(text, 'DshChildProcessSpawner').length !== optionalCalls + 1
+  })
+  // Parse real injection declarations, not comments or strings saying "inject: ['subprocess']".
+  const injects = texts.some(text => {
+    if (!text.includes('inject') || !text.includes('subprocess')) return false
+    const declarations = [
+      ...astMatches(text, '({ inject: $VALUE })', 'pair').filter(value => /^inject\s*:\s*\[/.test(value)),
+      ...astMatches(text, 'const inject = $VALUE').filter(value => /^const inject\s*=\s*\[/.test(value)),
+    ]
+    return declarations.some(value => astMatches(value, "'subprocess'").length > 0 || astMatches(value, '"subprocess"').length > 0)
+  })
   return spawns && !injects ? ["uses DshChildProcessSpawner without inject: ['subprocess'] — add it to DshxPlugin.make so Cordis waits for the service."] : []
 }
 
@@ -179,22 +209,25 @@ const problemsFor = (name: string): string[] => {
   ].map(problem => `@dshfiles/${name} ${problem}`)
 }
 
-const baseTsconfig = ScriptJson.decodeJsonSafe(baseTsconfigSchema, readFileSync(join(workspaceRoot, '..', 'tsconfig.base.client.json'), 'utf8'))
-const projects = workspaceProjects()
+const main = (): void => {
+  const baseTsconfig = ScriptJson.decodeJsonSafe(baseTsconfigSchema, readFileSync(join(workspaceRoot, '..', 'tsconfig.base.client.json'), 'utf8'))
+  const projects = workspaceProjects()
 
-const problems = [
-  ...(baseTsconfig.success ? [] : describeFailure(baseTsconfig.error).map(problem => `tsconfig.base.client.json ${problem}`)),
-  ...readdirSync(packagesRoot, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && existsSync(join(packagesRoot, entry.name, 'package.json')))
-    .flatMap(entry => problemsFor(entry.name)),
-  ...rangeProblems(projects),
-  ...cycleProblems(projects),
-]
+  const problems = [
+    ...(baseTsconfig.success ? [] : describeFailure(baseTsconfig.error).map(problem => `tsconfig.base.client.json ${problem}`)),
+    ...readdirSync(packagesRoot, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && existsSync(join(packagesRoot, entry.name, 'package.json')))
+      .flatMap(entry => problemsFor(entry.name)),
+    ...rangeProblems(projects),
+    ...cycleProblems(projects),
+  ]
 
-if (problems.length > 0) {
-  console.error(problems.join('\n'))
-  process.exit(1)
+  if (problems.length > 0) {
+    console.error(problems.join('\n'))
+    process.exit(1)
+  }
+  console.log(
+    'Workspace contract: every package has its scripts, uses its declared strict tsconfig base, pins exact versions outside peers, declares required or SDK-owned optional subprocess capability, and forms an acyclic package graph.',
+  )
 }
-console.log(
-  'Workspace contract: every package has its scripts, uses its declared strict tsconfig base, pins exact versions outside peers, injects the services it spawns through, and forms an acyclic package graph.',
-)
+if (import.meta.main) main()

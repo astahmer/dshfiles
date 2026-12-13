@@ -80,20 +80,10 @@ export class CliProcesses extends Context.Service<
   )
 
   /**
-   * The service on the Host's DSH subprocess spawner. A Host without that service still activates AI Accounts: only
-   * Antigravity accounts then report that `agy` cannot run, instead of every account route failing to load.
+   * The service on the Host's DSH subprocess spawner. A Host without that service still activates AI Accounts:
+   * CLI-backed routes fail their start explicitly, while the other account routes remain available.
    */
-  static readonly hostLayer = CliProcesses.layer.pipe(
-    Layer.provide(DshChildProcessSpawner.layer),
-    Layer.catch(() =>
-      Layer.succeed(
-        CliProcesses,
-        CliProcesses.of({
-          start: () => Effect.fail(new CliProcessFailed({ missing: false, cause: 'This Host offers no subprocess service to run the CLI.' })),
-        }),
-      ),
-    ),
-  )
+  static readonly hostLayer = CliProcesses.layer.pipe(Layer.provide(DshChildProcessSpawner.optionalLayer()))
 }
 
 /** A running CLI as a transport drives it: send a line, and stop it (resolves once its process range is gone). */
