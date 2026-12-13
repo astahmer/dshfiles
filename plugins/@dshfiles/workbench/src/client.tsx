@@ -34,6 +34,7 @@ import {
 } from './registry.js'
 import { PanelTitles } from './panel-titles.js'
 import { createDockPaneActions, migrateDockVisibility, rightPaneVisibility } from './right-panel-mode.js'
+import { createThreadPaneVisibility, rightPaneOpenThreads } from './thread-pane-visibility.js'
 import { createRightPaneContents } from './right-pane-contents.js'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
 import { createMainPanelSources } from './panel-sources.js'
@@ -162,7 +163,9 @@ export default defineClient({
     let syncMainTabs: (() => void) | undefined
     let resettingLayout = false
     // On a phone the same controls open the thread panel sheet instead of the remembered desktop right pane.
-    const dockActions = phoneAwareDockActions(createDockPaneActions(rightPaneVisibility, createRightPaneContents(registry)))
+    // The pane's open state follows the thread on screen (rightPaneScope), like VS Code's secondary side bar per editor.
+    const paneVisibility = createThreadPaneVisibility({ thread: ctx.sidebarRight.mounted, openThreads: rightPaneOpenThreads, window: rightPaneVisibility })
+    const dockActions = phoneAwareDockActions(createDockPaneActions(paneVisibility, createRightPaneContents(registry)))
     ctx.effect(() => {
       // Legacy settings are decode-only compatibility data, never renderer choices.
       ctx.get('mainSurface')?.setMode('workbench')
@@ -979,7 +982,7 @@ export default defineClient({
 
     /** The same browser-owned controller serves every toggle, including native shortcut adapters. */
     const ToggleRightPanel = (): JSX.Element | null => {
-      const shown = rightPaneVisibility.useValue() === true
+      const shown = paneVisibility.useValue()
       return shown ? null : (
         <DropdownMenuItem onSelect={dockActions.open}>
           <PanelRightOpenIcon aria-hidden />
@@ -1506,7 +1509,7 @@ export default defineClient({
     }
     const RightPanelModeReporter = decorate(() => {
       const settings = useSettings(workbenchSettings)
-      const desktopShown = rightPaneVisibility.useValue() === true
+      const desktopShown = paneVisibility.useValue()
       const phone = usePhoneWidth()
       const sheetOpen = usePhoneSheetOpen()
       // A phone shows the dock only as its sheet, from this page's own open state.
@@ -1514,6 +1517,10 @@ export default defineClient({
       useLayoutEffect(() => {
         if (settings.value !== undefined || settings.status !== 'loading') migrateDockVisibility(settings.value?.rightPanel === 'dock' ? 'dock' : 'native')
       }, [settings.value, settings.status])
+      const scope = settings.value?.rightPaneScope ?? 'thread'
+      useLayoutEffect(() => {
+        paneVisibility.setScope(scope)
+      }, [scope])
       useLayoutEffect(() => {
         ctx.get('rightPanel')?.setMode(shown ? 'dock' : 'native')
       }, [shown])

@@ -31,6 +31,7 @@ import { createMainSurfaceSeat } from '../../main-surface.ts'
 import { createRightPanelSeat } from '../../right-panel.ts'
 import { registerRootAcrossReloads } from '../../root-handoff.ts'
 import { ZenMode } from '../../zen-mode.ts'
+import { SIDEBAR_LEFT_TOGGLE_DEFAULTS } from '../../sidebar-shortcut.ts'
 
 // Contract exports only (export-convergence rule: cross-package consumers
 // keep a symbol exported; test-only/package-internal symbols live off /src).
@@ -279,13 +280,7 @@ export function apply(ctx: ClientContext, statusStrip: ComponentType<StatusStrip
     })
     const disposeShortcut = ctx.shortcuts.register({
       id: 'sidebar.left.toggle' as ShortcutCommandId, label: () => t('toggle'), aliases: ['sidebar', 'toggle left sidebar'],
-      defaults: {
-        'desktop:macos': { code: 'KeyB', modifiers: ['primary'] },
-        'desktop:windows': { code: 'KeyB', modifiers: ['primary'] },
-        'desktop:linux': { code: 'KeyB', modifiers: ['primary'] },
-        'web:macos': { code: 'KeyB', modifiers: ['primary', 'alt'] },
-        'web:windows': { code: 'KeyB', modifiers: ['primary', 'alt'] },
-      },
+      defaults: SIDEBAR_LEFT_TOGGLE_DEFAULTS,
       regions: ['page', 'editable'], modals: ['sidebar'],
       resolve: ({ modal }) => modal !== null && modal !== 'sidebar'
         ? { status: 'pass' }

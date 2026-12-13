@@ -23,7 +23,14 @@ export interface RightPaneContents {
   readonly close: (panel: WorkbenchPanelIdentity) => void
 }
 
-export const createDockPaneActions = (visibility: StoredValue<boolean | null, null>, contents: RightPaneContents): DockPaneActions => {
+/** What the dock actions need from a visibility source: the browser-wide stored value or the per-thread one. */
+export interface DockVisibility {
+  readonly get: () => boolean | null
+  readonly set: (open: boolean) => void
+  readonly subscribe: (listener: () => void) => () => void
+}
+
+export const createDockPaneActions = (visibility: DockVisibility, contents: RightPaneContents): DockPaneActions => {
   const close = () => {
     if (visibility.get() === true) {
       const panels = contents.panels()

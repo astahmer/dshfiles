@@ -60,8 +60,9 @@ export function registerSidebarShortcuts(
         'desktop:macos': { code: 'KeyB', modifiers: ['primary', 'alt'] },
         'desktop:windows': { code: 'KeyB', modifiers: ['primary', 'alt'] },
         'desktop:linux': { code: 'KeyB', modifiers: ['primary', 'alt'] },
-        'web:macos': { code: 'KeyB', modifiers: ['primary', 'shift'] },
-        'web:windows': { code: 'KeyB', modifiers: ['primary', 'shift'] },
+        // VS Code's secondary side bar chord on the web too; frame-layout's left toggle took primary+B there.
+        'web:macos': { code: 'KeyB', modifiers: ['primary', 'alt'] },
+        'web:windows': { code: 'KeyB', modifiers: ['primary', 'alt'] },
       },
       regions: ['page', 'editable', 'terminal'],
       modals: [],
