@@ -1,5 +1,7 @@
 import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { JsonBlock } from '@deepseek-ai/dsh-client-ui-primitives'
+import { JsonBlock, MarkdownDelegateProvider, useMarkdownDelegate } from '@deepseek-ai/dsh-client-ui-primitives'
+import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
+import { readImageOrigin } from './image-gallery.ts'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ConversationLocationDataStore, ConversationTurnDataMap } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { ChatNodeHookContext, ChatNodeOwnerProps, ChatFlowSlotProps, UsePresentation } from '../contract/slots.ts'
@@ -69,6 +71,16 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   const node = useChatNode(nodeKey)
   const routedNode = node as ChatNode | undefined
   const turn = turnOf(routedNode)
+  const markdown = useMarkdownDelegate()
+  const scopedFileOpen: ChatNodeOwnerProps['openFile'] = useCallback((path, options) => {
+    const imageOrigin = routedNode?.kind === 'tool-call'
+      ? { kind: 'tool' as const, turn, resultSeq: readImageOrigin(routedNode.data.root, path, value => resolveWorkspacePath(cwd, value)) }
+      : { kind: 'link' as const, turn }
+    openFile(path, { ...options, imageOrigin })
+  }, [routedNode, turn, openFile, cwd])
+  const openMarkdown: typeof markdown.openFile = useCallback((path, options) => {
+    openFile(path, { ...options, imageOrigin: { kind: 'link', turn } })
+  }, [openFile, turn])
   const processPresentation = useChatNodeProcess(nodeKey)
   const processSpec = processPresentation?.spec
   const storedOpen = useStore(state => processSpec !== undefined
@@ -164,14 +176,14 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     : {
       ...groupPart === undefined ? {} : { groupPart },
       cwd,
-      openFile,
+      openFile: scopedFileOpen,
       inspectCall,
       forkAt,
       loadImage,
       useProjection,
       turnProcess,
     }, [
-    node, groupPart, cwd, openFile, inspectCall, forkAt,
+    node, groupPart, cwd, scopedFileOpen, inspectCall, forkAt,
     loadImage, useProjection, turnProcess,
   ])
   if (routedNode === undefined || owner === null) return null
@@ -183,7 +195,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   // distribute an object containing a union into a union of objects itself.
   const routedOwner = { ...owner, node: routedNode } as RoutedChatNodeOwner
   const flowKey = groupPart === undefined || groupPart === 'response' ? routedNode.key : JSON.stringify([routedNode.key, groupPart])
-  const content = routineContextHidden ? null : renderSlot('conversation.chat.node', routedOwner, {
+  const rendered = routineContextHidden ? null : renderSlot('conversation.chat.node', routedOwner, {
     entryKey: routedNode.kind,
     hookContext,
     fallback: (
@@ -194,6 +206,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       />
     ),
   })
+  const content = rendered === null ? null : <MarkdownDelegateProvider {...markdown} openFile={openMarkdown}>{rendered}</MarkdownDelegateProvider>
   return (
     <div
       ref={wrapperRef}

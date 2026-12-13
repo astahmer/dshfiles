@@ -8,6 +8,8 @@
 
 ![Choose how widely Chat image previews can browse](docs/screenshots/image-gallery-scope.png)
 
+![Open an original image in its desktop app or show it in its containing folder](docs/screenshots/image-gallery-desktop.png)
+
 ![Find text anywhere in a long thread](docs/screenshots/find-in-thread.png)
 
 ![Typed turn map with filters and Turn keys](docs/screenshots/turn-map.png)
@@ -21,6 +23,13 @@
 ![Open an unread thread at its final answer](docs/screenshots/unread-final-answer.png)
 
 ![See a draft annotation beside the passage it quotes, comment it there, and read it in the right column](docs/screenshots/inline-annotations.png)
+
+Open a workspace image link in Chat and choose **Image actions** (or press Shift+F10 on that button) to open the
+current file in its default app or show its containing folder. In a saved `read_image` preview, first choose **Preview
+current file**; the **Current file** badge distinguishes the live file from the saved attachment. The Host verifies the
+preview bytes and rechecks the file before handing it off. Desktop actions support local PNG, JPEG, GIF and WebP files up
+to 704 KiB. For larger files, use the workspace file browser. The Agent can prepare and inspect the same file;
+handoff requires an explicit user request and one-time approval.
 
 Owned fork of DSH's native Chat client plugin. It keeps the native transcript, its Slots, renderers, settings and
 scroll behaviour, and mounts only the newest transcript rows plus the ones the reader scrolls up to (see Local delta):

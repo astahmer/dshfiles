@@ -9,6 +9,7 @@ import { Option } from 'effect'
 import * as Schema from 'effect/Schema'
 import { CHAT_SETTINGS_NAMESPACE, IMAGE_GALLERY_SCOPE_FIELD, TRANSCRIPT_VIEW_FIELD, UNREAD_LANDING_FIELD } from './chat-settings.ts'
 import { transcriptViewApi } from './transcript-view-api.ts'
+import { imageDesktopHost } from './image-desktop-host.ts'
 import { savedTranscriptView, type TranscriptViewMode } from './transcript-view-modes.ts'
 
 import { ChatSettingsFields } from './chat-settings.ts'
@@ -92,6 +93,6 @@ const transcriptViewHost = transcriptViewApi.host({
  */
 export default defineHost({
   Config,
-  apis: [transcriptViewHost],
+  apis: [transcriptViewHost, imageDesktopHost],
   setup: (ctx: Context) => { apply(ctx) },
 })

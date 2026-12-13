@@ -91,6 +91,12 @@ Feature: Chat browser journeys
     When a read image tool summary path is opened
     Then the read image tool path opens in a navigable gallery rather than a side panel
 
+  @scenario:chat.gallery-desktop-actions
+  Scenario: The selected gallery image opens or reveals its original on the Host desktop
+    Given a scratch Chat with verified original images and an inert desktop is booted
+    When the user opens the image actions with the keyboard
+    Then the gallery hands the selected original to the inert app and file manager on desktop and phone
+
   @scenario:chat.image-gallery-thread-scope
   Scenario: The thread gallery includes images from other turns
     Given the isolated plugin composition of "@dshfiles/chat, @dshfiles/session-controller" is booted
