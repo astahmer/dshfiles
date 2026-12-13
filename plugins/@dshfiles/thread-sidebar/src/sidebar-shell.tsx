@@ -167,6 +167,8 @@ interface SidebarShellExtras {
   /** The Session the stage shows right now (a draft's local key until its first message creates it); optional for old callers. */
   readStageSession?: () => string | undefined
   subscribeStageSession?: (listener: () => void) => () => void
+  /** New thread in the project the list's project filter names; optional for old callers, which keep `startSession`. */
+  startSessionInProject?: (projectFilter: string | null) => void
 }
 
 const NO_STAGE_SESSION = (): undefined => undefined
@@ -427,6 +429,13 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
   const hostShortcuts = props.useShortcuts(entries => entries)
   const { preferences, updatePreferences, openPalette, selectedThreadId, pickedThread, threadTitle, hostBacked, layoutMergeOnHost, settingsSettled } =
     useSidebarState()
+  // New thread starts in the project the list shows, not in the project of the thread on screen.
+  const { startSessionInProject } = props
+  const projectFilter = preferences.workspaceFilter
+  const startThread = useCallback(
+    (): void => (startSessionInProject === undefined ? startSession() : startSessionInProject(projectFilter)),
+    [projectFilter, startSession, startSessionInProject],
+  )
   // The phone top bar names the thread on the stage. The live stage Session wins over the list selection, which a
   // draft that became a thread does not update; read reactively so a rename (a first turn's title) shows at once.
   const stageSession = useSyncExternalStore(props.subscribeStageSession ?? NO_SUBSCRIPTION, props.readStageSession ?? NO_STAGE_SESSION, NO_STAGE_SESSION)
@@ -903,7 +912,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
   const activateHeaderEntry = useCallback(
     (entry: HeaderEntry): void => {
       if (entry.kind === 'new-thread') {
-        startSession()
+        startThread()
         return
       }
       if (entry.kind === 'search') {
@@ -912,7 +921,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
       }
       if (entry.panelId !== undefined) selectPanel(entry.panelId)
     },
-    [openPalette, selectPanel, startSession],
+    [openPalette, selectPanel, startThread],
   )
 
   const headerIconFor = useCallback(
@@ -1476,7 +1485,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
               className="dshx:text-muted-foreground"
               aria-label={text(props.t, 'threadSidebarNewThread')}
               title={text(props.t, 'threadSidebarNewThread')}
-              onClick={() => startSession()}
+              onClick={startThread}
             >
               <SquarePenIcon className="dshx:size-4" aria-hidden="true" />
             </Button>
@@ -1576,7 +1585,7 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
             )}
             // SAFETY: the destination shell only offers panel ids it read from this sidebar's panel metadata.
             selectPanel={panelId => selectPanel(panelId as SidebarPanelMetadata['id'])}
-            startSession={() => startSession()}
+            startSession={startThread}
             searchThreads={preferences.hiddenHeaderIds.includes('search') ? null : () => openPalette('threads')}
             showNewThread={!preferences.hiddenHeaderIds.includes('new-thread')}
             customizeThreads={{ label: text(props.t, 'threadSidebarSettings'), expanded: customizeOpen, toggle: () => setCustomizeOpen(value => !value) }}

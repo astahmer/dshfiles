@@ -44,7 +44,8 @@ interface SidebarWorkbenchSources {
   readonly panelInfo: HostObservable<PanelInfo>
   readonly selectPanel: SidebarRootInjected['selectPanel']
   readonly expandSidebar: () => void
-  readonly startSession: () => void
+  /** New thread, in the project the thread list is narrowed to (its project filter), when it names one. */
+  readonly startSession: (projectFilter: string | null) => void
   readonly searchThreads: () => void
   readonly newThreadLabel: string
   readonly searchThreadsLabel: string
@@ -126,7 +127,7 @@ export const registerSidebarWorkbenchPanels = (
           {/* Keep the shared top-right Show tab row affordance clear when this panel is content-only. */}
           <SidebarSettingsButton label={sources.sidebarSettingsLabel} onClick={sources.customizeSidebar} />
           {preferences.hiddenHeaderIds.includes('new-thread') ? null : (
-            <Button size="sm" variant="outline" className="dshx:min-w-0 dshx:flex-1" onClick={sources.startSession}>
+            <Button size="sm" variant="outline" className="dshx:min-w-0 dshx:flex-1" onClick={() => sources.startSession(preferences.workspaceFilter)}>
               {sources.newThreadLabel}
             </Button>
           )}
