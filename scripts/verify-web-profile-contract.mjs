@@ -34,6 +34,8 @@ const packageIdFromExternal = external => /^@dshfiles\/[^/]+/.exec(external)?.[0
 // opencode-compat loads third-party OpenCode plugin code into the Host, so a profile owner selects it deliberately.
 // component-gallery is a plugin author's reference page; its ~0.5 MB client was parsed on every page load for users
 // who never open it, so plugin authors add it to their own profile.
+// backlog-gitea needs an explicit remote instance, credential and binding; keep-awake starts an OS sleep inhibitor
+// during work by default. Neither belongs to an unconfigured shared profile.
 const optInWebBundles = new Set([
   '@dshfiles/tool-search',
   '@dshfiles/resource-packs',
@@ -44,6 +46,8 @@ const optInWebBundles = new Set([
   '@dshfiles/tool-fs',
   '@dshfiles/opencode-compat',
   '@dshfiles/component-gallery',
+  '@dshfiles/backlog-gitea',
+  '@dshfiles/keep-awake',
 ])
 
 /** A seeded profile reconciles only this region, so a stock-row override above it never reaches an existing profile. */
