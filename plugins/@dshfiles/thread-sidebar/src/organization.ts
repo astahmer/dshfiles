@@ -141,6 +141,11 @@ export interface SidebarPreferences {
   showRailRestart: boolean
   /** The Developer group at the end of Settings (pages for plugin authors); off hides it, the palette still opens them. */
   showDeveloperPages: boolean
+  /**
+   * The working spinners and shimmer move (the default); off holds them still page-wide, which stops the compositor
+   * drawing a frame per display refresh while threads work (plugin-ui lib/working-motion).
+   */
+  animateWorkingIndicators: boolean
   headerRegionHeight: number | null
   headerOrder: string[]
   hiddenHeaderIds: string[]
@@ -253,6 +258,7 @@ export const DEFAULT_PREFERENCES: SidebarPreferences = {
   // One restart control (DESIGN.md): the status strip's item. The rail button is for someone who asks for it.
   showRailRestart: false,
   showDeveloperPages: true,
+  animateWorkingIndicators: true,
   headerRegionHeight: null,
   headerOrder: [],
   hiddenHeaderIds: [],

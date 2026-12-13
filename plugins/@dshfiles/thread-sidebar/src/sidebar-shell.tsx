@@ -22,6 +22,7 @@ import { MenuCheckGlyph } from '@dshfiles/plugin-ui/components/ui/menu-check'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@dshfiles/plugin-ui/components/ui/dialog'
 import { Textarea } from '@dshfiles/plugin-ui/components/ui/textarea'
 import { Checkbox } from '@dshfiles/plugin-ui/components/ui/checkbox'
+import { useWorkingMotion } from '@dshfiles/plugin-ui/lib/working-motion'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@dshfiles/plugin-ui/components/ui/popover'
 import { Switch } from '@dshfiles/plugin-ui/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@dshfiles/plugin-ui/components/ui/toggle-group'
@@ -427,6 +428,8 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
   const hostShortcuts = props.useShortcuts(entries => entries)
   const { preferences, updatePreferences, openPalette, selectedThreadId, pickedThread, threadTitle, hostBacked, layoutMergeOnHost, settingsSettled } =
     useSidebarState()
+  // The page-wide still marks (Customize › Animate working indicators).
+  useWorkingMotion(preferences.animateWorkingIndicators)
   // The phone top bar names the thread on the stage. The live stage Session wins over the list selection, which a
   // draft that became a thread does not update; read reactively so a rename (a first turn's title) shows at once.
   const stageSession = useSyncExternalStore(props.subscribeStageSession ?? NO_SUBSCRIPTION, props.readStageSession ?? NO_STAGE_SESSION, NO_STAGE_SESSION)
@@ -1649,6 +1652,13 @@ const SidebarRootContent = (props: SidebarShellProps): JSX.Element => {
               <label className="dshx:flex dshx:items-center dshx:gap-2 dshx:pt-1 dshx:text-sm">
                 <Checkbox checked={preferences.showDeveloperPages} onCheckedChange={checked => updatePreferences({ showDeveloperPages: checked === true })} />
                 {text(props.t, 'threadSidebarShowDeveloperPages')}
+              </label>
+              <label className="dshx:flex dshx:items-center dshx:gap-2 dshx:pt-1 dshx:text-sm">
+                <Checkbox
+                  checked={preferences.animateWorkingIndicators}
+                  onCheckedChange={checked => updatePreferences({ animateWorkingIndicators: checked === true })}
+                />
+                {text(props.t, 'threadSidebarAnimateWorkingIndicators')}
               </label>
             </div>
             <section className="dshx:flex dshx:flex-col dshx:gap-1.5 dshx:px-2" aria-labelledby={`${headerRegionId}-rows`}>

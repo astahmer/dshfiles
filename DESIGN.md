@@ -767,7 +767,9 @@ anything beyond a CSS transition.
 **Working** is the one looping state. Its mark is the `StatusGlyph` spinner: a faint ring with a turning arc, no colour,
 one 900ms turn, every spinner on the page phase-locked to the same clock, paused off screen and still under reduced
 motion. A working thread row may also sweep a 2.2s shimmer over its live activity line (`.dshx-live-shimmer`), which
-pauses off screen too and is plain text under reduced motion. Any other spin or pulse carries
+pauses off screen too and is plain text under reduced motion. Both also stand still, exactly as under reduced motion,
+when the user turns off **Animate working indicators** (thread-sidebar's Customize panel and setting; it writes
+`html[data-still-indicators]` through plugin-ui `lib/working-motion`). Any other spin or pulse carries
 `motion-reduce:animate-none`.
 
 A status glyph that changes while on screen cross-fades in 120ms; a row that just became Needs you, Failed or

@@ -627,6 +627,15 @@ default) drops the Host brand mark and name from the header to make room; the
 collapse button stays, drawn as a panel icon. With the setting off the header
 renders the Host's `sidebar.brand.*` slots unchanged.
 
+**Working motion.** Customize › Animate working indicators (setting
+`animateWorkingIndicators`, on by default; the Agent switches it with
+`settings_set`). Off, every working spinner and step shimmer on the page stands
+still, as under reduced motion, while the status glyph, step and elapsed time
+still show. It saves the browser's compositor a frame per display refresh while
+threads work (~16% of a core → ~0% in a software-rendered browser; see
+[performance](../../../docs/performance.md#working-indicators-held-still-2026-12-03)).
+Applies at once, no reload.
+
 **Back / Forward.** The header ← → walk visited threads and panels (⌘[ / ⌘]).
 Right-click or hold either arrow, or click the ▾ beside them, for the recent
 history menu (newest first, current entry marked); picking an entry jumps there

@@ -139,6 +139,7 @@ const preferencesInputFields = {
   showRailActions: SchemaHelpers.withDecodedDefault(Schema.Boolean, () => DEFAULT_PREFERENCES.showRailActions),
   showRailRestart: SchemaHelpers.withDecodedDefault(Schema.Boolean, () => DEFAULT_PREFERENCES.showRailRestart),
   showDeveloperPages: SchemaHelpers.withDecodedDefault(Schema.Boolean, () => DEFAULT_PREFERENCES.showDeveloperPages),
+  animateWorkingIndicators: SchemaHelpers.withDecodedDefault(Schema.Boolean, () => DEFAULT_PREFERENCES.animateWorkingIndicators),
   headerRegionHeight: SchemaHelpers.withDecodedDefault(
     Schema.NullOr(
       Schema.Number.check(Schema.isFinite()).check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(40)).check(Schema.isLessThanOrEqualTo(10000)),
