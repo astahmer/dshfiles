@@ -38,13 +38,19 @@ const render = async (node: JSX.Element): Promise<HTMLElement> => {
   return container
 }
 
-const chip = (input: { agents: readonly Agent[]; defaults: { projectId: string; handle: string }[]; projectId?: string }) => (
+const chip = (input: {
+  agents: readonly Agent[]
+  defaults: { projectId: string; handle: string }[]
+  projectId?: string
+  onAgentPicked?: (agent: Agent) => void
+}) => (
   <ComposerAgentChip
     sessionId="s1"
     projectId={input.projectId ?? 'w-app'}
     loadAgents={async () => input.agents}
     loadProjectDefaults={async () => input.defaults}
     setProjectDefault={async (projectId, handle) => ({ kind: 'applied', projects: handle === null ? [] : [{ projectId, handle }] })}
+    onAgentPicked={input.onAgentPicked}
   />
 )
 
@@ -84,6 +90,18 @@ describe('the new-thread agent chip', () => {
     await act(async () => ComposerAgentChoices.set('s1', 'dsh'))
     expect(trigger(container)?.dataset.composerAgent).toBe('dsh')
     expect(trigger(container)?.dataset.composerAgentSource).toBe('choice')
+  })
+
+  it('hands a picked agent to the composer, so its model shows before the send', async () => {
+    const lead = agent('lead', { route: { provider: 'anthropic', model: 'claude-opus-5-5' } })
+    const onAgentPicked = vi.fn()
+    const container = await render(chip({ agents: [dsh, reviewer, lead], defaults: [], onAgentPicked }))
+    await act(async () => trigger(container)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 })))
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find(row => row.textContent?.includes('@lead'))
+    await act(async () => item?.click())
+    expect(onAgentPicked).toHaveBeenCalledExactlyOnceWith(lead)
+    expect(ComposerAgentChoices.get('s1')).toBe('lead')
+    expect(trigger(container)?.dataset.composerAgent).toBe('lead')
   })
 })
 

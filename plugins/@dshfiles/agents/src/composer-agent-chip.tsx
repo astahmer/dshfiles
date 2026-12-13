@@ -30,6 +30,8 @@ export interface ComposerAgentChipProps {
     projectId: string,
     handle: string | null,
   ) => Promise<{ readonly kind: 'applied' | 'missing-agent'; readonly projects: readonly { readonly projectId: string; readonly handle: string }[] }>
+  /** A person picked this agent in the menu: the composer shows its model right away. */
+  readonly onAgentPicked?: ((agent: Agent) => void) | undefined
 }
 
 /**
@@ -58,8 +60,9 @@ const AgentRow = (props: { readonly agent: Agent; readonly projectDefault: boole
 /**
  * The agent a new thread starts as, beside the composer's tools: "as @reviewer". It shows once the project has a
  * default agent, the person picked one, or any agent of their own exists; the menu switches this one thread to another
- * agent or to `@dsh`, and makes the shown agent the project's default (or stops it being one). A pick is only read here:
- * the first send applies it (preset, model, instructions and the recorded agent).
+ * agent or to `@dsh`, and makes the shown agent the project's default (or stops it being one). A pick puts the agent's
+ * model on the draft at once (`onAgentPicked`); the first send applies the rest (preset, instructions and the recorded
+ * agent).
  */
 export const ComposerAgentChip = (props: ComposerAgentChipProps): ReactNode => {
   const agents = useQuery({ queryKey: composerAgentKeys.agents, queryFn: ({ signal }) => props.loadAgents(signal), staleTime: 30_000 })
@@ -88,7 +91,11 @@ export const ComposerAgentChip = (props: ComposerAgentChipProps): ReactNode => {
   if (projectDefault === null && choice === null && !ownAgents) return null
   const resolution = ComposerAgent.resolve({ agents: agents.data, projectDefault, choice })
   const handle = resolution.agent.handle
-  const pick = (next: string): void => ComposerAgentChoices.set(props.sessionId, next === projectDefault ? null : next)
+  const pick = (next: string): void => {
+    ComposerAgentChoices.set(props.sessionId, next === projectDefault ? null : next)
+    const picked = agents.data.find(agent => agent.handle === next)
+    if (picked !== undefined) props.onAgentPicked?.(picked)
+  }
   const enabled = agents.data.filter(agent => agent.enabled)
   return (
     <DropdownMenu modal={false} open={menu.open} onOpenChange={menu.onOpenChange}>
@@ -142,7 +149,7 @@ export const ComposerAgentChip = (props: ComposerAgentChipProps): ReactNode => {
         <p role="status" className={cn('dshx:px-2 dshx:py-1.5 dshx:text-xs dshx:text-muted-foreground', makeDefault.isError && 'dshx:text-destructive')}>
           {makeDefault.isError
             ? `${errorMessage(makeDefault.error, 'The project default did not change.')} Pick another agent and try again.`
-            : 'Its model, preset and instructions apply when you send. A message that starts with an @agent mention runs as that agent instead.'}
+            : 'Picking an agent selects its model; a model you pick afterwards stays. Its preset and instructions apply when you send. A message that starts with an @agent mention runs as that agent instead.'}
         </p>
       </DropdownMenuContent>
     </DropdownMenu>

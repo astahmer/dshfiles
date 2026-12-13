@@ -1,6 +1,8 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Agents } from './agent.js'
+import { ComposerAgentModels } from './composer-agent-models.js'
 import { createAgentMentionToneSource, createComposerAgentPorts } from './composer-wiring.js'
 import type { ComposerAgentPorts } from './composer-agent-preparer.js'
 
@@ -20,7 +22,17 @@ afterEach(async () => {
  * The agents client entry's services: a sibling plugin (the page's Host connection) provides `remote.agentPresets`, and
  * the entry does not inject it. Cordis resolves an uninjected service only from the consumer's own ancestors.
  */
-const portsInClientEntry = async (select: (sessionId: string, preset: string) => Promise<{ ok: true } | { ok: false; error: { message: string } }>) => {
+/** The part of the owned session controller's `sessionDrafts` the composer ports read. */
+interface DraftsDouble {
+  readonly list: ReturnType<typeof createSnapshotStore<Record<string, { local: boolean; model?: { provider: string; model: string } }>>>
+  readonly stageModel: (sessionId: string, model: { provider: string; model: string }) => boolean
+  readonly stagePreset: () => boolean
+}
+
+const portsInClientEntry = async (
+  select: (sessionId: string, preset: string) => Promise<{ ok: true } | { ok: false; error: { message: string } }>,
+  sessionDrafts?: DraftsDouble,
+) => {
   const root = new Context()
   contexts.push(root)
   await root
@@ -30,6 +42,7 @@ const portsInClientEntry = async (select: (sessionId: string, preset: string) =>
         ctx.provide('remote.agentPresets', { select })
         ctx.provide('remote.session', {})
         ctx.provide('workspaces', { list: createSnapshotStore({ items: [] }) })
+        if (sessionDrafts !== undefined) ctx.provide('sessionDrafts', sessionDrafts)
       },
     })
     .await()
@@ -52,6 +65,31 @@ describe('composer agent ports', () => {
     const ports = await portsInClientEntry(select)
     await expect(ports.applyPreset('session-1', 'standard')).resolves.toBeNull()
     expect(select).toHaveBeenCalledExactlyOnceWith('session-1', 'standard')
+  })
+
+  it("stages a picked agent's model on the local draft, and only a model picked afterwards counts as the person's", async () => {
+    const list = createSnapshotStore<Record<string, { local: boolean; model?: { provider: string; model: string } }>>({
+      's-new': { local: true, model: { provider: 'openai', model: 'gpt-5.6-sol' } },
+    })
+    const stageModel = vi.fn((sessionId: string, model: { provider: string; model: string }) => {
+      list.set({ ...list.getSnapshot(), [sessionId]: { local: true, model } })
+      return true
+    })
+    const ports = await portsInClientEntry(async () => ({ ok: true }), { list, stageModel, stagePreset: () => false })
+    const lead = { ...Agents.builtIn(0), handle: 'lead', builtIn: false, route: { provider: 'anthropic', model: 'claude-opus-5-5' } }
+    // A model picked before the agent: a manual pick until the agent replaces it.
+    expect(ports.modelPicked('s-new')).toBe(true)
+    await ComposerAgentModels.follow({ sessionId: 's-new', agent: lead, applyModel: ports.applyModel })
+    expect(stageModel).toHaveBeenCalledExactlyOnceWith('s-new', { provider: 'anthropic', model: 'claude-opus-5-5' })
+    expect(list.getSnapshot()['s-new']?.model).toEqual({ provider: 'anthropic', model: 'claude-opus-5-5' })
+    expect(ports.modelPicked('s-new')).toBe(false)
+    // A model picked after the agent stays.
+    list.set({ 's-new': { local: true, model: { provider: 'openai', model: 'gpt-5.6-sol' } } })
+    expect(ports.modelPicked('s-new')).toBe(true)
+    // The send forgets the agent's model with the pick.
+    list.set({ 's-new': { local: true, model: { provider: 'anthropic', model: 'claude-opus-5-5' } } })
+    ports.clearChoice('s-new')
+    expect(ports.modelPicked('s-new')).toBe(true)
   })
 })
 
